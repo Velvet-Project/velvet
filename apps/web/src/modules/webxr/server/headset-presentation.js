@@ -116,7 +116,9 @@ export function headsetListable(item, capabilities) {
 /** A presentation's renditions with a file available now. */
 export const availableRenditions = (presentation) =>
   (presentation?.renditions || []).filter((rendition) =>
-    (rendition.availability || []).some((location) => location.available)
+    (rendition.availability || []).some(
+      (location) => location.available && location.source?.enabled !== false
+    )
   );
 
 /** The tallest rendition, then the highest bitrate; null for none. */

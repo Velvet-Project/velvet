@@ -894,7 +894,7 @@ msgstr "1 تا 90 روز. دورهٔ جدید برای گزارش‌هایی ا�
 msgid "1–2 hours"
 msgstr "1 تا 2 ساعت"
 
-#: src/components/DeviceTokenManager.tsx:403
+#: src/components/DeviceTokenManager.tsx:443
 msgid "1."
 msgstr "1."
 
@@ -906,7 +906,7 @@ msgstr "10 تا 20 دقیقه"
 msgid "2"
 msgstr "2"
 
-#: src/components/DeviceTokenManager.tsx:407
+#: src/components/DeviceTokenManager.tsx:447
 msgid "2."
 msgstr "2."
 
@@ -922,7 +922,7 @@ msgstr "20 تا 40 دقیقه"
 msgid "3"
 msgstr "3"
 
-#: src/components/DeviceTokenManager.tsx:416
+#: src/components/DeviceTokenManager.tsx:456
 msgid "3."
 msgstr "3."
 
@@ -1163,7 +1163,7 @@ msgstr "افزودن"
 msgid "Add a description..."
 msgstr "اضافه کردن توضیحات..."
 
-#: src/components/DeviceTokenManager.tsx:292
+#: src/components/DeviceTokenManager.tsx:331
 msgid "Add a device to sign in from another screen."
 msgstr "دستگاهی را برای ورود به سیستم از صفحه دیگری اضافه کنید."
 
@@ -1197,7 +1197,7 @@ msgstr "افزودن یک مکان Velvet"
 msgid "Add another folder"
 msgstr "افزودن پوشهٔ دیگر"
 
-#: src/components/DeviceTokenManager.tsx:275
+#: src/components/DeviceTokenManager.tsx:308
 msgid "Add device"
 msgstr "افزودن دستگاه"
 
@@ -1233,7 +1233,7 @@ msgstr "افزودن ارائه‌دهنده"
 msgid "Add scenes to this list from any scene page"
 msgstr "از هر صفحه صحنه صحنه هایی را به این لیست اضافه کنید"
 
-#: src/components/DeviceTokenManager.tsx:409
+#: src/components/DeviceTokenManager.tsx:449
 msgid "Add server:"
 msgstr "افزودن سرور:"
 
@@ -1278,7 +1278,7 @@ msgstr "افزوده‌شده در سال گذشته"
 msgid "Added today"
 msgstr "افزوده‌شده امروز"
 
-#: src/components/DeviceTokenManager.tsx:275
+#: src/components/DeviceTokenManager.tsx:308
 msgid "Adding device..."
 msgstr "در حال افزودن دستگاه..."
 
@@ -2370,7 +2370,7 @@ msgstr "در حال محاسبه…"
 #: src/components/BrowseFilterPanel.tsx:272
 #: src/components/ClipRow.tsx:70
 #: src/components/DevicePairingPanel.tsx:221
-#: src/components/DeviceTokenManager.tsx:364
+#: src/components/DeviceTokenManager.tsx:403
 #: src/components/EditorPageActions.tsx:45
 #: src/components/problemReports/ProblemReportDialog.tsx:451
 #: src/components/ProfileMergeChoice.tsx:44
@@ -2771,7 +2771,7 @@ msgstr "بستن"
 msgid "Close confirmation"
 msgstr "بستن تأیید"
 
-#: src/components/DeviceTokenManager.tsx:164
+#: src/components/DeviceTokenManager.tsx:195
 msgid "Close connected devices"
 msgstr "دستگاه های متصل را ببندید"
 
@@ -2831,7 +2831,7 @@ msgstr "صفحهٔ اعضای خوشه بارگیری شد."
 msgid "Cluster name"
 msgstr "نام خوشه"
 
-#: src/components/DeviceTokenManager.tsx:211
+#: src/components/DeviceTokenManager.tsx:242
 msgid "Code"
 msgstr "کد"
 
@@ -3024,7 +3024,7 @@ msgstr "اتصال به Stash"
 msgid "Connected Clients ("
 msgstr "کلاینت‌های متصل ("
 
-#: src/components/DeviceTokenManager.tsx:159
+#: src/components/DeviceTokenManager.tsx:190
 msgid "Connected Devices"
 msgstr "دستگاه های متصل"
 
@@ -3141,7 +3141,8 @@ msgid "Converted to a flat view"
 msgstr "به نمای تخت تبدیل شد"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:84
-#: src/components/DeviceTokenManager.tsx:226
+#: src/components/DeviceTokenManager.tsx:54
+#: src/components/DeviceTokenManager.tsx:259
 #: src/components/EntityMetadataRefresh.tsx:1184
 #: src/components/problemReports/ProblemReportDialog.tsx:268
 #: src/components/ProviderIdDetails.tsx:148
@@ -3155,10 +3156,14 @@ msgid "Copies could not be loaded."
 msgstr ""
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:84
-#: src/components/DeviceTokenManager.tsx:231
+#: src/components/DeviceTokenManager.tsx:264
 #: src/components/problemReports/ProblemReportDialog.tsx:268
 msgid "Copy"
 msgstr "کپی کنید"
+
+#: src/components/DeviceTokenManager.tsx:54
+msgid "Copy address"
+msgstr "کپی نشانی"
 
 #: src/components/EntityMetadataRefresh.tsx:1171
 #: src/components/EntityMetadataRefresh.tsx:1181
@@ -3281,7 +3286,7 @@ msgstr ""
 msgid "Could not stop external playback. Try again; the link will expire automatically."
 msgstr "توقف پخش خارجی ممکن نشد. دوباره تلاش کنید؛ پیوند به‌طور خودکار منقضی می‌شود."
 
-#: src/components/DeviceTokenManager.tsx:72
+#: src/components/DeviceTokenManager.tsx:103
 msgid "Couldn’t add the device — try again"
 msgstr "دستگاه اضافه نشد — دوباره تلاش کنید"
 
@@ -3784,17 +3789,17 @@ msgstr "دستگاه تأیید شد."
 msgid "Device class"
 msgstr "ردهٔ دستگاه"
 
-#: src/components/DeviceTokenManager.tsx:67
+#: src/components/DeviceTokenManager.tsx:98
 msgid "Device limit reached. Remove an unused device first."
 msgstr "به سقف تعداد دستگاه‌ها رسیده‌اید. ابتدا یک دستگاه بی‌استفاده را حذف کنید."
 
-#: src/components/DeviceTokenManager.tsx:252
-#: src/components/DeviceTokenManager.tsx:253
+#: src/components/DeviceTokenManager.tsx:285
+#: src/components/DeviceTokenManager.tsx:286
 msgid "Device name"
 msgstr "نام دستگاه"
 
 #: src/components/DevicePairingPanel.tsx:44
-#: src/components/DeviceTokenManager.tsx:71
+#: src/components/DeviceTokenManager.tsx:102
 msgid "Device sign-in is not set up on this server."
 msgstr "ورود دستگاه در این سرور راه‌اندازی نشده است."
 
@@ -3802,7 +3807,7 @@ msgstr "ورود دستگاه در این سرور راه‌اندازی نشد�
 msgid "Device Token"
 msgstr "توکن دستگاه"
 
-#: src/components/DeviceTokenManager.tsx:261
+#: src/components/DeviceTokenManager.tsx:294
 msgid "Device type"
 msgstr "نوع دستگاه"
 
@@ -3982,7 +3987,7 @@ msgstr "پیوند نده"
 #: src/app/pages/admin/LibraryScanAdmin.tsx:434
 #: src/components/CatalogEntityEditDialog.tsx:138
 #: src/components/DevicePairingPanel.tsx:136
-#: src/components/DeviceTokenManager.tsx:239
+#: src/components/DeviceTokenManager.tsx:272
 #: src/components/EditorPageActions.tsx:45
 #: src/components/problemReports/ProblemReportDialog.tsx:284
 #: src/components/SaveClipDialog.tsx:103
@@ -4319,7 +4324,7 @@ msgstr ""
 msgid "Enter the Stash address. Velvet adds /graphql automatically."
 msgstr "نشانی Stash را وارد کنید. Velvet مسیر /graphql را به‌طور خودکار اضافه می‌کند."
 
-#: src/components/DeviceTokenManager.tsx:417
+#: src/components/DeviceTokenManager.tsx:457
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "نام کاربری و کد 12 کاراکتری را به عنوان رمز عبور وارد کنید"
 
@@ -5480,7 +5485,7 @@ msgstr "پیش‌نمایش هنگام نگه‌داشتن نشانگر، ابت
 msgid "Hover-preview generation"
 msgstr "تولید پیش‌نمایش هنگام نگه‌داشتن نشانگر"
 
-#: src/components/DeviceTokenManager.tsx:399
+#: src/components/DeviceTokenManager.tsx:438
 msgid "How to connect"
 msgstr "نحوه اتصال"
 
@@ -5676,6 +5681,10 @@ msgstr "در کتابخانهٔ شما"
 #: src/components/sfw/SFWSidebar.tsx:50
 msgid "Inbox"
 msgstr "صندوق ورودی"
+
+#: src/components/DeviceTokenManager.tsx:316
+msgid "Include the headset model in the device name, such as Quest 3, so HereSphere gets compatible video quality options."
+msgstr "مدل هدست، مثلاً Quest 3، را در نام دستگاه بگنجانید تا HereSphere گزینه‌های کیفیت ویدیوی سازگار را ارائه کند."
 
 #: src/hooks/usePersonalizationToggle.ts:122
 msgid "Incorrect PIN. Please try again."
@@ -6101,7 +6110,7 @@ msgid "Last used"
 msgstr "آخرین استفاده"
 
 #. placeholder {0}: formatDate(token.lastUsedAt)
-#: src/components/DeviceTokenManager.tsx:335
+#: src/components/DeviceTokenManager.tsx:374
 msgid "Last used {0}"
 msgstr "آخرین استفاده: {0}"
 
@@ -6568,7 +6577,7 @@ msgstr ""
 msgid "Loading thumbnails…"
 msgstr "در حال بارگیری تصاویر بندانگشتی…"
 
-#: src/components/DeviceTokenManager.tsx:286
+#: src/components/DeviceTokenManager.tsx:325
 msgid "Loading your devices..."
 msgstr "در حال بارگیری دستگاه های شما..."
 
@@ -7005,8 +7014,8 @@ msgid "Media inspection must provide a valid duration first."
 msgstr "بازرسی رسانه ابتدا باید یک مدت زمان معتبر ارائه کند."
 
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:97
-#: src/components/DeviceTokenManager.tsx:264
-#: src/components/DeviceTokenManager.tsx:300
+#: src/components/DeviceTokenManager.tsx:297
+#: src/components/DeviceTokenManager.tsx:339
 msgid "Media player"
 msgstr "پخش‌کنندهٔ رسانه"
 
@@ -7679,7 +7688,7 @@ msgstr "دلیل دقیق خرابی ثبت نشده است. برای اطلاع
 msgid "No device is waiting with this code. Check the code on the device, or start again there."
 msgstr "هیچ دستگاهی با این کد منتظر نیست. کد روی دستگاه را بررسی کنید، یا از همان‌جا دوباره شروع کنید."
 
-#: src/components/DeviceTokenManager.tsx:290
+#: src/components/DeviceTokenManager.tsx:329
 msgid "No devices connected yet"
 msgstr "هنوز دستگاهی متصل نشده است"
 
@@ -8353,7 +8362,7 @@ msgstr ""
 msgid "Open Help any time to replay this tour."
 msgstr "برای پخش مجدد این تور هر زمان خواستید راهنما را باز کنید."
 
-#: src/components/DeviceTokenManager.tsx:404
+#: src/components/DeviceTokenManager.tsx:444
 msgid "Open Jellyfin-compatible app (Infuse, Vidhub)"
 msgstr "باز کردن برنامه سازگار با Jellyfin (Infuse، Vidhub)"
 
@@ -8389,6 +8398,10 @@ msgstr "باز کردن صف بررسی"
 #: src/modules/jellyfin/pages/JellyfinLogin.tsx:341
 msgid "Open the web app on your computer"
 msgstr "برنامه وب را در رایانه خود باز کنید"
+
+#: src/components/DeviceTokenManager.tsx:36
+msgid "Open this address in HereSphere. Enter the device username and use the code as the password."
+msgstr "این نشانی را در HereSphere باز کنید. نام کاربری دستگاه را وارد کنید و از کد به عنوان گذرواژه استفاده کنید."
 
 #: src/modules/webxr/components/OpenVRHubLink.tsx:10
 msgid "Open VR Hub"
@@ -8520,7 +8533,7 @@ msgid "Pair a device"
 msgstr "جفت‌سازی دستگاه"
 
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:104
-#: src/components/DeviceTokenManager.tsx:326
+#: src/components/DeviceTokenManager.tsx:365
 msgid "Paired"
 msgstr "جفت‌شده"
 
@@ -9023,7 +9036,7 @@ msgstr "پخش از قوی‌ترین رمزگذار سالم استفاده م�
 msgid "Player"
 msgstr "پخش‌کننده"
 
-#: src/components/DeviceTokenManager.tsx:420
+#: src/components/DeviceTokenManager.tsx:460
 msgid "Players paired before this server kept device sign-ins need to be added again."
 msgstr "پخش‌کننده‌هایی که پیش از نگه‌داری ورود دستگاه‌ها در این سرور جفت شده‌اند باید دوباره اضافه شوند."
 
@@ -9911,7 +9924,7 @@ msgstr "باقی‌مانده"
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:139
 #: src/app/pages/admin/PluginsAdmin.tsx:802
 #: src/app/pages/PlaylistDetail.tsx:536
-#: src/components/DeviceTokenManager.tsx:358
+#: src/components/DeviceTokenManager.tsx:397
 #: src/components/SceneEditDialog.tsx:510
 #: src/components/SceneSubtitles.tsx:116
 msgid "Remove"
@@ -9966,8 +9979,8 @@ msgstr "حذف برچسب مسدود {name}"
 msgid "Remove catalog metadata only"
 msgstr "حذف فقط فرادادهٔ کاتالوگ"
 
-#: src/components/DeviceTokenManager.tsx:371
-#: src/components/DeviceTokenManager.tsx:372
+#: src/components/DeviceTokenManager.tsx:410
+#: src/components/DeviceTokenManager.tsx:411
 msgid "Remove device"
 msgstr "دستگاه را بردارید"
 
@@ -10643,7 +10656,7 @@ msgstr "هنگام مرور، استودیوها را ذخیره کنید تا �
 msgid "Save tags while browsing and they will appear here."
 msgstr "هنگام مرور، برچسب‌ها را ذخیره کنید تا اینجا نمایش داده شوند."
 
-#: src/components/DeviceTokenManager.tsx:194
+#: src/components/DeviceTokenManager.tsx:225
 msgid "Save these sign-in details"
 msgstr "این جزئیات ورود به سیستم را ذخیره کنید"
 
@@ -13357,7 +13370,7 @@ msgstr "پیش‌نمایش ویدیو را تغییر دهید"
 msgid "Too many attempts just now. Try again later."
 msgstr "تلاش‌های بیش از حد در همین چند لحظه. بعداً دوباره امتحان کنید."
 
-#: src/components/DeviceTokenManager.tsx:69
+#: src/components/DeviceTokenManager.tsx:100
 msgid "Too many devices were added just now. Try again later."
 msgstr "همین الان دستگاه‌های بیش از حدی اضافه شد. بعداً دوباره تلاش کنید."
 
@@ -13883,7 +13896,7 @@ msgid "User data is turned on, but the server isn't storing it."
 msgstr "داده های کاربر روشن است، اما سرور آن را ذخیره نمی‌کند."
 
 #: src/app/pages/InteractiveSignIn.tsx:80
-#: src/components/DeviceTokenManager.tsx:205
+#: src/components/DeviceTokenManager.tsx:236
 msgid "Username"
 msgstr "نام کاربری"
 
@@ -14203,7 +14216,7 @@ msgstr "مشاهده: {0}"
 
 #: src/app/pages/Settings.tsx:135
 #: src/components/CanonicalSceneCard.tsx:174
-#: src/components/DeviceTokenManager.tsx:321
+#: src/components/DeviceTokenManager.tsx:360
 #: src/components/VideoTypeDropdown.tsx:22
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
@@ -14231,7 +14244,7 @@ msgstr ""
 msgid "VR only · {viewAngle}°"
 msgstr ""
 
-#: src/components/DeviceTokenManager.tsx:265
+#: src/components/DeviceTokenManager.tsx:298
 msgid "VR players only (30 days)"
 msgstr "فقط پخش‌کننده‌های VR (30 روز)"
 
@@ -14484,7 +14497,7 @@ msgstr "شما هنوز هیچ لیستی ایجاد نکرده اید"
 msgid "You haven't sent any reports."
 msgstr "هیچ گزارشی نفرستاده‌اید."
 
-#: src/components/DeviceTokenManager.tsx:197
+#: src/components/DeviceTokenManager.tsx:228
 msgid "You won’t be able to view this code again."
 msgstr "دیگر نمی‌توانید این کد را مشاهده کنید."
 

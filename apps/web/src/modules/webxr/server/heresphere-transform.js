@@ -3,6 +3,7 @@
  * and meanings are in docs/heresphere-api-reference.md. This module only formats: the router
  * reads Core, and the neutral layer decides what is listed, shown and linked.
  */
+import { addScanCard } from './heresphere-metadata.js';
 import { DEOVR_DEVICE_PROFILES, deovrDeviceProfile } from './deovr-devices.js';
 import {
   chaptersOf,
@@ -125,7 +126,7 @@ export const heresphereSignedOut = (access) => ({
  * 5), null to clear it (0 or less, as XBVR reads it), else the nearest half star from 0.5 to 5.
  */
 export function heresphereRatingEdit(body) {
-  const value = body?.rating;
+  const value = body && Object.hasOwn(body, 'rating') ? body.rating : body?.userRating;
   if (typeof value !== 'number' || !Number.isFinite(value) || value > 5) return undefined;
   if (value <= 0) return null;
   return Math.max(0.5, Math.round(value * 2) / 2);
@@ -134,7 +135,7 @@ export function heresphereRatingEdit(body) {
 /** Scan data for every listed video, once, in list order, with the owner's favorites and ratings. */
 export function toHereSphereScan(
   sections,
-  { baseUrl, favorites = new Set(), ratings = new Map() }
+  { baseUrl, favorites = new Set(), ratings = new Map(), tagDefinitions }
 ) {
   const seen = new Set();
   const scanData = [];
@@ -155,6 +156,7 @@ export function toHereSphereScan(
     if (rating !== undefined) entry.rating = rating;
     entry.isFavorite = favorites.has(item.id);
     entry.tags = heresphereTags(item);
+    if (tagDefinitions) addScanCard(entry, item, tagDefinitions);
     scanData.push(entry);
   }
   return { scanData };

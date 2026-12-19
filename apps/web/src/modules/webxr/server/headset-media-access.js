@@ -46,6 +46,8 @@ export function createHeadsetMediaAccess({
     navigate,
     icon: () => `${media}/Icon`,
     resource: (path, file) => (path ? `${media}/m/${grantFor({ path })}/resource/${file}` : null),
+    subtitle: (path, { durationMs = 0 } = {}) =>
+      `${media}/m/${grantFor({ path, lifetimeMs: durationMs + HEADSET_SCENE_GRANT_SLACK_MS })}/resource/subtitle.vtt`,
     original: (sceneId, renditionId, extension, options) =>
       `${sceneMedia(sceneId, options, { kind: 'original', renditionId })}/original/${sceneId}/${renditionId}/video.${extension}`,
     hls: (sceneId, renditionId, height, stream, options) =>

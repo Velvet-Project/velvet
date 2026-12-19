@@ -894,7 +894,7 @@ msgstr "1 עד 90 ימים. תקופה חדשה חלה על דיווחים שי�
 msgid "1–2 hours"
 msgstr "1–2 שעות"
 
-#: src/components/DeviceTokenManager.tsx:403
+#: src/components/DeviceTokenManager.tsx:443
 msgid "1."
 msgstr "1."
 
@@ -906,7 +906,7 @@ msgstr "10–20 דקות"
 msgid "2"
 msgstr "2"
 
-#: src/components/DeviceTokenManager.tsx:407
+#: src/components/DeviceTokenManager.tsx:447
 msgid "2."
 msgstr "2."
 
@@ -922,7 +922,7 @@ msgstr "20–40 דקות"
 msgid "3"
 msgstr "3"
 
-#: src/components/DeviceTokenManager.tsx:416
+#: src/components/DeviceTokenManager.tsx:456
 msgid "3."
 msgstr "3."
 
@@ -1163,7 +1163,7 @@ msgstr "הוסף"
 msgid "Add a description..."
 msgstr "הוסף תיאור..."
 
-#: src/components/DeviceTokenManager.tsx:292
+#: src/components/DeviceTokenManager.tsx:331
 msgid "Add a device to sign in from another screen."
 msgstr "הוסף מכשיר כדי להיכנס ממסך אחר."
 
@@ -1197,7 +1197,7 @@ msgstr "הוסף מיקום Velvet"
 msgid "Add another folder"
 msgstr "הוסף תיקייה נוספת"
 
-#: src/components/DeviceTokenManager.tsx:275
+#: src/components/DeviceTokenManager.tsx:308
 msgid "Add device"
 msgstr "הוסף מכשיר"
 
@@ -1233,7 +1233,7 @@ msgstr "הוסף ספק"
 msgid "Add scenes to this list from any scene page"
 msgstr "הוסף סצנות לרשימה זו מכל דף סצנה"
 
-#: src/components/DeviceTokenManager.tsx:409
+#: src/components/DeviceTokenManager.tsx:449
 msgid "Add server:"
 msgstr "הוסף שרת:"
 
@@ -1278,7 +1278,7 @@ msgstr "נוספו בשנה האחרונה"
 msgid "Added today"
 msgstr "נוספו היום"
 
-#: src/components/DeviceTokenManager.tsx:275
+#: src/components/DeviceTokenManager.tsx:308
 msgid "Adding device..."
 msgstr "מוסיף מכשיר..."
 
@@ -2370,7 +2370,7 @@ msgstr "מחשב…"
 #: src/components/BrowseFilterPanel.tsx:272
 #: src/components/ClipRow.tsx:70
 #: src/components/DevicePairingPanel.tsx:221
-#: src/components/DeviceTokenManager.tsx:364
+#: src/components/DeviceTokenManager.tsx:403
 #: src/components/EditorPageActions.tsx:45
 #: src/components/problemReports/ProblemReportDialog.tsx:451
 #: src/components/ProfileMergeChoice.tsx:44
@@ -2771,7 +2771,7 @@ msgstr "לסגור"
 msgid "Close confirmation"
 msgstr "סגור אישור"
 
-#: src/components/DeviceTokenManager.tsx:164
+#: src/components/DeviceTokenManager.tsx:195
 msgid "Close connected devices"
 msgstr "סגור מכשירים מחוברים"
 
@@ -2831,7 +2831,7 @@ msgstr "דף חברי האשכול נטען."
 msgid "Cluster name"
 msgstr "שם האשכול"
 
-#: src/components/DeviceTokenManager.tsx:211
+#: src/components/DeviceTokenManager.tsx:242
 msgid "Code"
 msgstr "קוד"
 
@@ -3024,7 +3024,7 @@ msgstr "התחבר ל-Stash"
 msgid "Connected Clients ("
 msgstr "לקוחות מחוברים ("
 
-#: src/components/DeviceTokenManager.tsx:159
+#: src/components/DeviceTokenManager.tsx:190
 msgid "Connected Devices"
 msgstr "התקנים מחוברים"
 
@@ -3141,7 +3141,8 @@ msgid "Converted to a flat view"
 msgstr "הומר לתצוגה שטוחה"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:84
-#: src/components/DeviceTokenManager.tsx:226
+#: src/components/DeviceTokenManager.tsx:54
+#: src/components/DeviceTokenManager.tsx:259
 #: src/components/EntityMetadataRefresh.tsx:1184
 #: src/components/problemReports/ProblemReportDialog.tsx:268
 #: src/components/ProviderIdDetails.tsx:148
@@ -3155,10 +3156,14 @@ msgid "Copies could not be loaded."
 msgstr ""
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:84
-#: src/components/DeviceTokenManager.tsx:231
+#: src/components/DeviceTokenManager.tsx:264
 #: src/components/problemReports/ProblemReportDialog.tsx:268
 msgid "Copy"
 msgstr "להעתיק"
+
+#: src/components/DeviceTokenManager.tsx:54
+msgid "Copy address"
+msgstr "העתקת הכתובת"
 
 #: src/components/EntityMetadataRefresh.tsx:1171
 #: src/components/EntityMetadataRefresh.tsx:1181
@@ -3281,7 +3286,7 @@ msgstr ""
 msgid "Could not stop external playback. Try again; the link will expire automatically."
 msgstr "לא ניתן היה לעצור את ההשמעה החיצונית. נסה שוב; הקישור יפוג באופן אוטומטי."
 
-#: src/components/DeviceTokenManager.tsx:72
+#: src/components/DeviceTokenManager.tsx:103
 msgid "Couldn’t add the device — try again"
 msgstr "לא ניתן היה להוסיף את המכשיר — נסה שוב"
 
@@ -3784,17 +3789,17 @@ msgstr "המכשיר אושר."
 msgid "Device class"
 msgstr "סוג מכשיר"
 
-#: src/components/DeviceTokenManager.tsx:67
+#: src/components/DeviceTokenManager.tsx:98
 msgid "Device limit reached. Remove an unused device first."
 msgstr "הגעת למגבלת המכשירים. הסר קודם מכשיר שאינו בשימוש."
 
-#: src/components/DeviceTokenManager.tsx:252
-#: src/components/DeviceTokenManager.tsx:253
+#: src/components/DeviceTokenManager.tsx:285
+#: src/components/DeviceTokenManager.tsx:286
 msgid "Device name"
 msgstr "שם המכשיר"
 
 #: src/components/DevicePairingPanel.tsx:44
-#: src/components/DeviceTokenManager.tsx:71
+#: src/components/DeviceTokenManager.tsx:102
 msgid "Device sign-in is not set up on this server."
 msgstr "כניסת מכשירים אינה מוגדרת בשרת הזה."
 
@@ -3802,7 +3807,7 @@ msgstr "כניסת מכשירים אינה מוגדרת בשרת הזה."
 msgid "Device Token"
 msgstr "אסימון מכשיר"
 
-#: src/components/DeviceTokenManager.tsx:261
+#: src/components/DeviceTokenManager.tsx:294
 msgid "Device type"
 msgstr "סוג מכשיר"
 
@@ -3982,7 +3987,7 @@ msgstr "אל תקשר"
 #: src/app/pages/admin/LibraryScanAdmin.tsx:434
 #: src/components/CatalogEntityEditDialog.tsx:138
 #: src/components/DevicePairingPanel.tsx:136
-#: src/components/DeviceTokenManager.tsx:239
+#: src/components/DeviceTokenManager.tsx:272
 #: src/components/EditorPageActions.tsx:45
 #: src/components/problemReports/ProblemReportDialog.tsx:284
 #: src/components/SaveClipDialog.tsx:103
@@ -4319,7 +4324,7 @@ msgstr ""
 msgid "Enter the Stash address. Velvet adds /graphql automatically."
 msgstr "הזינו את כתובת Stash. Velvet יוסיף את /graphql באופן אוטומטי."
 
-#: src/components/DeviceTokenManager.tsx:417
+#: src/components/DeviceTokenManager.tsx:457
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "הזן את שם המשתמש ואת הקוד בן 12 התווים כסיסמה"
 
@@ -5480,7 +5485,7 @@ msgstr "התצוגה המקדימה בריחוף מדלגת על תחילת הס
 msgid "Hover-preview generation"
 msgstr "יצירת תצוגות מקדימות בריחוף"
 
-#: src/components/DeviceTokenManager.tsx:399
+#: src/components/DeviceTokenManager.tsx:438
 msgid "How to connect"
 msgstr "איך להתחבר"
 
@@ -5676,6 +5681,10 @@ msgstr "בספרייה שלך"
 #: src/components/sfw/SFWSidebar.tsx:50
 msgid "Inbox"
 msgstr "תיבת דואר נכנס"
+
+#: src/components/DeviceTokenManager.tsx:316
+msgid "Include the headset model in the device name, such as Quest 3, so HereSphere gets compatible video quality options."
+msgstr "יש לכלול את דגם המשקפיים בשם המכשיר, למשל Quest 3, כדי ש־HereSphere יציע אפשרויות מתאימות לאיכות הווידאו."
 
 #: src/hooks/usePersonalizationToggle.ts:122
 msgid "Incorrect PIN. Please try again."
@@ -6101,7 +6110,7 @@ msgid "Last used"
 msgstr "שימוש אחרון"
 
 #. placeholder {0}: formatDate(token.lastUsedAt)
-#: src/components/DeviceTokenManager.tsx:335
+#: src/components/DeviceTokenManager.tsx:374
 msgid "Last used {0}"
 msgstr "שימוש אחרון: {0}"
 
@@ -6568,7 +6577,7 @@ msgstr ""
 msgid "Loading thumbnails…"
 msgstr "טוען תמונות ממוזערות…"
 
-#: src/components/DeviceTokenManager.tsx:286
+#: src/components/DeviceTokenManager.tsx:325
 msgid "Loading your devices..."
 msgstr "טוען את המכשירים שלך..."
 
@@ -7005,8 +7014,8 @@ msgid "Media inspection must provide a valid duration first."
 msgstr "בדיקת המדיה חייבת לספק תחילה משך תקין."
 
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:97
-#: src/components/DeviceTokenManager.tsx:264
-#: src/components/DeviceTokenManager.tsx:300
+#: src/components/DeviceTokenManager.tsx:297
+#: src/components/DeviceTokenManager.tsx:339
 msgid "Media player"
 msgstr "נגן מדיה"
 
@@ -7679,7 +7688,7 @@ msgstr "לא נרשמה סיבה מפורטת לכשל. בדוק את 'פעיל�
 msgid "No device is waiting with this code. Check the code on the device, or start again there."
 msgstr "אין מכשיר שממתין עם הקוד הזה. בדקו את הקוד במכשיר, או התחילו שם מחדש."
 
-#: src/components/DeviceTokenManager.tsx:290
+#: src/components/DeviceTokenManager.tsx:329
 msgid "No devices connected yet"
 msgstr "עדיין לא מחוברים מכשירים"
 
@@ -8353,7 +8362,7 @@ msgstr ""
 msgid "Open Help any time to replay this tour."
 msgstr "פתח את העזרה בכל עת כדי להפעיל מחדש את הסיור הזה."
 
-#: src/components/DeviceTokenManager.tsx:404
+#: src/components/DeviceTokenManager.tsx:444
 msgid "Open Jellyfin-compatible app (Infuse, Vidhub)"
 msgstr "פתח אפליקציה תואמת Jellyfin (Infuse, Vidhub)"
 
@@ -8389,6 +8398,10 @@ msgstr "פתיחת תור הבדיקה"
 #: src/modules/jellyfin/pages/JellyfinLogin.tsx:341
 msgid "Open the web app on your computer"
 msgstr "פתח את אפליקציית האינטרנט במחשב שלך"
+
+#: src/components/DeviceTokenManager.tsx:36
+msgid "Open this address in HereSphere. Enter the device username and use the code as the password."
+msgstr "יש לפתוח את הכתובת הזו ב־HereSphere, להזין את שם המשתמש של המכשיר ולהשתמש בקוד כסיסמה."
 
 #: src/modules/webxr/components/OpenVRHubLink.tsx:10
 msgid "Open VR Hub"
@@ -8520,7 +8533,7 @@ msgid "Pair a device"
 msgstr "צימוד מכשיר"
 
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:104
-#: src/components/DeviceTokenManager.tsx:326
+#: src/components/DeviceTokenManager.tsx:365
 msgid "Paired"
 msgstr "מצומד"
 
@@ -9023,7 +9036,7 @@ msgstr "הניגון משתמש במקודד התקין החזק ביותר"
 msgid "Player"
 msgstr "נגן"
 
-#: src/components/DeviceTokenManager.tsx:420
+#: src/components/DeviceTokenManager.tsx:460
 msgid "Players paired before this server kept device sign-ins need to be added again."
 msgstr "נגנים שהותאמו לפני שהשרת הזה שמר כניסות מכשירים צריכים להתווסף מחדש."
 
@@ -9911,7 +9924,7 @@ msgstr "נותר"
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:139
 #: src/app/pages/admin/PluginsAdmin.tsx:802
 #: src/app/pages/PlaylistDetail.tsx:536
-#: src/components/DeviceTokenManager.tsx:358
+#: src/components/DeviceTokenManager.tsx:397
 #: src/components/SceneEditDialog.tsx:510
 #: src/components/SceneSubtitles.tsx:116
 msgid "Remove"
@@ -9966,8 +9979,8 @@ msgstr "הסר את התג החסום {name}"
 msgid "Remove catalog metadata only"
 msgstr "הסר רק את מטא-נתוני הקטלוג"
 
-#: src/components/DeviceTokenManager.tsx:371
-#: src/components/DeviceTokenManager.tsx:372
+#: src/components/DeviceTokenManager.tsx:410
+#: src/components/DeviceTokenManager.tsx:411
 msgid "Remove device"
 msgstr "הסר את המכשיר"
 
@@ -10643,7 +10656,7 @@ msgstr "שמרו אולפנים בזמן הגלישה והם יופיעו כאן
 msgid "Save tags while browsing and they will appear here."
 msgstr "שמרו תגים בזמן הגלישה והם יופיעו כאן."
 
-#: src/components/DeviceTokenManager.tsx:194
+#: src/components/DeviceTokenManager.tsx:225
 msgid "Save these sign-in details"
 msgstr "שמור את פרטי הכניסה האלה"
 
@@ -13357,7 +13370,7 @@ msgstr "החלף את התצוגה המקדימה של הסרטון"
 msgid "Too many attempts just now. Try again later."
 msgstr "יותר מדי ניסיונות ממש עכשיו. נסו שוב מאוחר יותר."
 
-#: src/components/DeviceTokenManager.tsx:69
+#: src/components/DeviceTokenManager.tsx:100
 msgid "Too many devices were added just now. Try again later."
 msgstr "נוספו יותר מדי מכשירים זה עתה. נסה שוב מאוחר יותר."
 
@@ -13883,7 +13896,7 @@ msgid "User data is turned on, but the server isn't storing it."
 msgstr "נתוני משתמש מופעלים, אבל השרת לא שומר אותם."
 
 #: src/app/pages/InteractiveSignIn.tsx:80
-#: src/components/DeviceTokenManager.tsx:205
+#: src/components/DeviceTokenManager.tsx:236
 msgid "Username"
 msgstr "שם משתמש"
 
@@ -14203,7 +14216,7 @@ msgstr "צפייה: {0}"
 
 #: src/app/pages/Settings.tsx:135
 #: src/components/CanonicalSceneCard.tsx:174
-#: src/components/DeviceTokenManager.tsx:321
+#: src/components/DeviceTokenManager.tsx:360
 #: src/components/VideoTypeDropdown.tsx:22
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
@@ -14231,7 +14244,7 @@ msgstr ""
 msgid "VR only · {viewAngle}°"
 msgstr ""
 
-#: src/components/DeviceTokenManager.tsx:265
+#: src/components/DeviceTokenManager.tsx:298
 msgid "VR players only (30 days)"
 msgstr "נגני VR בלבד (30 יום)"
 
@@ -14484,7 +14497,7 @@ msgstr "עדיין לא יצרת רשימות"
 msgid "You haven't sent any reports."
 msgstr "לא שלחת דיווחים."
 
-#: src/components/DeviceTokenManager.tsx:197
+#: src/components/DeviceTokenManager.tsx:228
 msgid "You won’t be able to view this code again."
 msgstr "לא תוכל לראות את הקוד הזה שוב."
 

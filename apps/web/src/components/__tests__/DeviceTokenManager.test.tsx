@@ -130,7 +130,7 @@ describe('DeviceTokenManager', () => {
     expect(screen.getByText('Bedroom TV')).toBeInTheDocument();
   });
 
-  it('creates a DeoVR-only credential when that type is chosen', async () => {
+  it('pairs VR players and copies the HereSphere address separately from the code', async () => {
     const user = userEvent.setup();
     vi.mocked(createDeviceCredential).mockResolvedValue({
       credential: { ...livingRoom, purpose: 'deovr' },
@@ -142,11 +142,16 @@ describe('DeviceTokenManager', () => {
 
     await user.type(screen.getByLabelText('Device name'), 'Quest');
     await user.selectOptions(screen.getByLabelText('Device type'), 'deovr');
+    expect(screen.getByText(/Include the headset model/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add device' }));
 
     await waitFor(() =>
       expect(createDeviceCredential).toHaveBeenCalledWith({ deviceName: 'Quest', purpose: 'deovr' })
     );
+    const address = `${window.location.origin}/heresphere`;
+    expect(await screen.findByText(address)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Copy address' }));
+    expect(await navigator.clipboard.readText()).toBe(address);
   });
 
   it.each([

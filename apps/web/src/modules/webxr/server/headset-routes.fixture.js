@@ -144,8 +144,13 @@ export function createHeadsetFixture({
           }
         : { scene: null }
     ),
-    listScenePage: vi.fn(async () => ({ items: IDS.map(summaryOf), total: 3, nextCursor: null })),
-    listScenesByIds: vi.fn(async (ids) => ids.filter((id) => FRAMES[id]).map(summaryOf)),
+    listScenePage: vi.fn(async ({ availableOnly } = {}) => {
+      const items = IDS.filter((id) => !availableOnly || id !== offlineId).map(summaryOf);
+      return { items, total: items.length, nextCursor: null };
+    }),
+    listScenesByIds: vi.fn(async (ids, { availableOnly } = {}) =>
+      ids.filter((id) => FRAMES[id] && (!availableOnly || id !== offlineId)).map(summaryOf)
+    ),
     listEntityDirectory: vi.fn(async () => []),
     listFeaturedCategories: vi.fn(async () => []),
     fetchResource: vi.fn(

@@ -894,7 +894,7 @@ msgstr "Da 1 a 90 giorni. Un nuovo periodo si applica alle segnalazioni ricevute
 msgid "1–2 hours"
 msgstr "1–2 ore"
 
-#: src/components/DeviceTokenManager.tsx:403
+#: src/components/DeviceTokenManager.tsx:443
 msgid "1."
 msgstr "1."
 
@@ -906,7 +906,7 @@ msgstr "10–20 minuti"
 msgid "2"
 msgstr "2"
 
-#: src/components/DeviceTokenManager.tsx:407
+#: src/components/DeviceTokenManager.tsx:447
 msgid "2."
 msgstr "2."
 
@@ -922,7 +922,7 @@ msgstr "20–40 minuti"
 msgid "3"
 msgstr "3"
 
-#: src/components/DeviceTokenManager.tsx:416
+#: src/components/DeviceTokenManager.tsx:456
 msgid "3."
 msgstr "3."
 
@@ -1163,7 +1163,7 @@ msgstr "Aggiungi"
 msgid "Add a description..."
 msgstr "Aggiungi una descrizione..."
 
-#: src/components/DeviceTokenManager.tsx:292
+#: src/components/DeviceTokenManager.tsx:331
 msgid "Add a device to sign in from another screen."
 msgstr "Aggiungi un dispositivo per accedere da un'altra schermata."
 
@@ -1197,7 +1197,7 @@ msgstr "Aggiungi una posizione Velvet"
 msgid "Add another folder"
 msgstr "Aggiungi un'altra cartella"
 
-#: src/components/DeviceTokenManager.tsx:275
+#: src/components/DeviceTokenManager.tsx:308
 msgid "Add device"
 msgstr "Aggiungi dispositivo"
 
@@ -1233,7 +1233,7 @@ msgstr "Aggiungi provider"
 msgid "Add scenes to this list from any scene page"
 msgstr "Aggiungi scene a questo elenco da qualsiasi pagina di scena"
 
-#: src/components/DeviceTokenManager.tsx:409
+#: src/components/DeviceTokenManager.tsx:449
 msgid "Add server:"
 msgstr "Aggiungi server:"
 
@@ -1278,7 +1278,7 @@ msgstr "Aggiunte nell'ultimo anno"
 msgid "Added today"
 msgstr "Aggiunte oggi"
 
-#: src/components/DeviceTokenManager.tsx:275
+#: src/components/DeviceTokenManager.tsx:308
 msgid "Adding device..."
 msgstr "Aggiunta del dispositivo..."
 
@@ -2370,7 +2370,7 @@ msgstr "Calcolo…"
 #: src/components/BrowseFilterPanel.tsx:272
 #: src/components/ClipRow.tsx:70
 #: src/components/DevicePairingPanel.tsx:221
-#: src/components/DeviceTokenManager.tsx:364
+#: src/components/DeviceTokenManager.tsx:403
 #: src/components/EditorPageActions.tsx:45
 #: src/components/problemReports/ProblemReportDialog.tsx:451
 #: src/components/ProfileMergeChoice.tsx:44
@@ -2771,7 +2771,7 @@ msgstr "Chiudi"
 msgid "Close confirmation"
 msgstr "Chiudi conferma"
 
-#: src/components/DeviceTokenManager.tsx:164
+#: src/components/DeviceTokenManager.tsx:195
 msgid "Close connected devices"
 msgstr "Chiudi i dispositivi collegati"
 
@@ -2831,7 +2831,7 @@ msgstr "Pagina dei membri del cluster caricata."
 msgid "Cluster name"
 msgstr "Nome del cluster"
 
-#: src/components/DeviceTokenManager.tsx:211
+#: src/components/DeviceTokenManager.tsx:242
 msgid "Code"
 msgstr "Codice"
 
@@ -3024,7 +3024,7 @@ msgstr "Collegati a Stash"
 msgid "Connected Clients ("
 msgstr "Client connessi ("
 
-#: src/components/DeviceTokenManager.tsx:159
+#: src/components/DeviceTokenManager.tsx:190
 msgid "Connected Devices"
 msgstr "Dispositivi connessi"
 
@@ -3141,7 +3141,8 @@ msgid "Converted to a flat view"
 msgstr "Convertito in vista piatta"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:84
-#: src/components/DeviceTokenManager.tsx:226
+#: src/components/DeviceTokenManager.tsx:54
+#: src/components/DeviceTokenManager.tsx:259
 #: src/components/EntityMetadataRefresh.tsx:1184
 #: src/components/problemReports/ProblemReportDialog.tsx:268
 #: src/components/ProviderIdDetails.tsx:148
@@ -3155,10 +3156,14 @@ msgid "Copies could not be loaded."
 msgstr ""
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:84
-#: src/components/DeviceTokenManager.tsx:231
+#: src/components/DeviceTokenManager.tsx:264
 #: src/components/problemReports/ProblemReportDialog.tsx:268
 msgid "Copy"
 msgstr "Copia"
+
+#: src/components/DeviceTokenManager.tsx:54
+msgid "Copy address"
+msgstr "Copia indirizzo"
 
 #: src/components/EntityMetadataRefresh.tsx:1171
 #: src/components/EntityMetadataRefresh.tsx:1181
@@ -3281,7 +3286,7 @@ msgstr ""
 msgid "Could not stop external playback. Try again; the link will expire automatically."
 msgstr "Impossibile interrompere la riproduzione esterna. Riprova; il link scadrà automaticamente."
 
-#: src/components/DeviceTokenManager.tsx:72
+#: src/components/DeviceTokenManager.tsx:103
 msgid "Couldn’t add the device — try again"
 msgstr "Impossibile aggiungere il dispositivo: riprova"
 
@@ -3784,17 +3789,17 @@ msgstr "Dispositivo approvato."
 msgid "Device class"
 msgstr "Classe di dispositivo"
 
-#: src/components/DeviceTokenManager.tsx:67
+#: src/components/DeviceTokenManager.tsx:98
 msgid "Device limit reached. Remove an unused device first."
 msgstr "Limite di dispositivi raggiunto. Rimuovi prima un dispositivo inutilizzato."
 
-#: src/components/DeviceTokenManager.tsx:252
-#: src/components/DeviceTokenManager.tsx:253
+#: src/components/DeviceTokenManager.tsx:285
+#: src/components/DeviceTokenManager.tsx:286
 msgid "Device name"
 msgstr "Nome del dispositivo"
 
 #: src/components/DevicePairingPanel.tsx:44
-#: src/components/DeviceTokenManager.tsx:71
+#: src/components/DeviceTokenManager.tsx:102
 msgid "Device sign-in is not set up on this server."
 msgstr "L'accesso dei dispositivi non è configurato su questo server."
 
@@ -3802,7 +3807,7 @@ msgstr "L'accesso dei dispositivi non è configurato su questo server."
 msgid "Device Token"
 msgstr "Token del dispositivo"
 
-#: src/components/DeviceTokenManager.tsx:261
+#: src/components/DeviceTokenManager.tsx:294
 msgid "Device type"
 msgstr "Tipo di dispositivo"
 
@@ -3982,7 +3987,7 @@ msgstr "Non collegare"
 #: src/app/pages/admin/LibraryScanAdmin.tsx:434
 #: src/components/CatalogEntityEditDialog.tsx:138
 #: src/components/DevicePairingPanel.tsx:136
-#: src/components/DeviceTokenManager.tsx:239
+#: src/components/DeviceTokenManager.tsx:272
 #: src/components/EditorPageActions.tsx:45
 #: src/components/problemReports/ProblemReportDialog.tsx:284
 #: src/components/SaveClipDialog.tsx:103
@@ -4319,7 +4324,7 @@ msgstr ""
 msgid "Enter the Stash address. Velvet adds /graphql automatically."
 msgstr "Inserisci l’indirizzo di Stash. Velvet aggiunge automaticamente /graphql."
 
-#: src/components/DeviceTokenManager.tsx:417
+#: src/components/DeviceTokenManager.tsx:457
 msgid "Enter the username, and the 12-character code as the password"
 msgstr "Inserisci il nome utente e il codice di 12 caratteri come password"
 
@@ -5480,7 +5485,7 @@ msgstr "Le anteprime al passaggio del puntatore saltano l’inizio e la fine del
 msgid "Hover-preview generation"
 msgstr "Generazione di anteprime al passaggio del mouse"
 
-#: src/components/DeviceTokenManager.tsx:399
+#: src/components/DeviceTokenManager.tsx:438
 msgid "How to connect"
 msgstr "Come connettersi"
 
@@ -5676,6 +5681,10 @@ msgstr "Nella tua libreria"
 #: src/components/sfw/SFWSidebar.tsx:50
 msgid "Inbox"
 msgstr "Posta in arrivo"
+
+#: src/components/DeviceTokenManager.tsx:316
+msgid "Include the headset model in the device name, such as Quest 3, so HereSphere gets compatible video quality options."
+msgstr "Includi il modello del visore nel nome del dispositivo, ad esempio Quest 3, per ottenere opzioni di qualità video compatibili in HereSphere."
 
 #: src/hooks/usePersonalizationToggle.ts:122
 msgid "Incorrect PIN. Please try again."
@@ -6101,7 +6110,7 @@ msgid "Last used"
 msgstr "Ultimo utilizzo"
 
 #. placeholder {0}: formatDate(token.lastUsedAt)
-#: src/components/DeviceTokenManager.tsx:335
+#: src/components/DeviceTokenManager.tsx:374
 msgid "Last used {0}"
 msgstr "Ultimo utilizzo: {0}"
 
@@ -6568,7 +6577,7 @@ msgstr ""
 msgid "Loading thumbnails…"
 msgstr "Caricamento miniature…"
 
-#: src/components/DeviceTokenManager.tsx:286
+#: src/components/DeviceTokenManager.tsx:325
 msgid "Loading your devices..."
 msgstr "Caricamento dei tuoi dispositivi..."
 
@@ -7005,8 +7014,8 @@ msgid "Media inspection must provide a valid duration first."
 msgstr "L'analisi del file multimediale deve prima fornire una durata valida."
 
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:97
-#: src/components/DeviceTokenManager.tsx:264
-#: src/components/DeviceTokenManager.tsx:300
+#: src/components/DeviceTokenManager.tsx:297
+#: src/components/DeviceTokenManager.tsx:339
 msgid "Media player"
 msgstr "Lettore multimediale"
 
@@ -7679,7 +7688,7 @@ msgstr "Non è stato registrato alcun motivo dettagliato dell'errore. Consulta A
 msgid "No device is waiting with this code. Check the code on the device, or start again there."
 msgstr "Nessun dispositivo è in attesa con questo codice. Controlla il codice sul dispositivo o ricomincia da lì."
 
-#: src/components/DeviceTokenManager.tsx:290
+#: src/components/DeviceTokenManager.tsx:329
 msgid "No devices connected yet"
 msgstr "Nessun dispositivo ancora connesso"
 
@@ -8353,7 +8362,7 @@ msgstr ""
 msgid "Open Help any time to replay this tour."
 msgstr "Apri la Guida in qualsiasi momento per riprodurre questo tour."
 
-#: src/components/DeviceTokenManager.tsx:404
+#: src/components/DeviceTokenManager.tsx:444
 msgid "Open Jellyfin-compatible app (Infuse, Vidhub)"
 msgstr "Apri l'app compatibile con Jellyfin (Infuse, Vidhub)"
 
@@ -8389,6 +8398,10 @@ msgstr "Apri la coda di revisione"
 #: src/modules/jellyfin/pages/JellyfinLogin.tsx:341
 msgid "Open the web app on your computer"
 msgstr "Apri l'app Web sul tuo computer"
+
+#: src/components/DeviceTokenManager.tsx:36
+msgid "Open this address in HereSphere. Enter the device username and use the code as the password."
+msgstr "Apri questo indirizzo in HereSphere. Inserisci il nome utente del dispositivo e usa il codice come password."
 
 #: src/modules/webxr/components/OpenVRHubLink.tsx:10
 msgid "Open VR Hub"
@@ -8520,7 +8533,7 @@ msgid "Pair a device"
 msgstr "Abbina un dispositivo"
 
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:104
-#: src/components/DeviceTokenManager.tsx:326
+#: src/components/DeviceTokenManager.tsx:365
 msgid "Paired"
 msgstr "Abbinato"
 
@@ -9023,7 +9036,7 @@ msgstr "la riproduzione usa l'encoder integro più potente"
 msgid "Player"
 msgstr "Lettore"
 
-#: src/components/DeviceTokenManager.tsx:420
+#: src/components/DeviceTokenManager.tsx:460
 msgid "Players paired before this server kept device sign-ins need to be added again."
 msgstr "I lettori associati prima che questo server conservasse gli accessi dei dispositivi devono essere aggiunti di nuovo."
 
@@ -9911,7 +9924,7 @@ msgstr "Rimanenti"
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:139
 #: src/app/pages/admin/PluginsAdmin.tsx:802
 #: src/app/pages/PlaylistDetail.tsx:536
-#: src/components/DeviceTokenManager.tsx:358
+#: src/components/DeviceTokenManager.tsx:397
 #: src/components/SceneEditDialog.tsx:510
 #: src/components/SceneSubtitles.tsx:116
 msgid "Remove"
@@ -9966,8 +9979,8 @@ msgstr "Rimuovi il tag bloccato {name}"
 msgid "Remove catalog metadata only"
 msgstr "Rimuovi solo i metadati del catalogo"
 
-#: src/components/DeviceTokenManager.tsx:371
-#: src/components/DeviceTokenManager.tsx:372
+#: src/components/DeviceTokenManager.tsx:410
+#: src/components/DeviceTokenManager.tsx:411
 msgid "Remove device"
 msgstr "Rimuovi il dispositivo"
 
@@ -10643,7 +10656,7 @@ msgstr "Salva gli studi durante la navigazione e appariranno qui."
 msgid "Save tags while browsing and they will appear here."
 msgstr "Salva i tag durante la navigazione e appariranno qui."
 
-#: src/components/DeviceTokenManager.tsx:194
+#: src/components/DeviceTokenManager.tsx:225
 msgid "Save these sign-in details"
 msgstr "Salva questi dettagli di accesso"
 
@@ -13357,7 +13370,7 @@ msgstr "Attiva/disattiva l'anteprima del video"
 msgid "Too many attempts just now. Try again later."
 msgstr "Troppi tentativi in poco tempo. Riprova più tardi."
 
-#: src/components/DeviceTokenManager.tsx:69
+#: src/components/DeviceTokenManager.tsx:100
 msgid "Too many devices were added just now. Try again later."
 msgstr "Sono stati aggiunti troppi dispositivi in poco tempo. Riprova più tardi."
 
@@ -13883,7 +13896,7 @@ msgid "User data is turned on, but the server isn't storing it."
 msgstr "I dati dell'utente sono attivati, ma il server non li sta salvando."
 
 #: src/app/pages/InteractiveSignIn.tsx:80
-#: src/components/DeviceTokenManager.tsx:205
+#: src/components/DeviceTokenManager.tsx:236
 msgid "Username"
 msgstr "Nome utente"
 
@@ -14203,7 +14216,7 @@ msgstr "Visualizzazione: {0}"
 
 #: src/app/pages/Settings.tsx:135
 #: src/components/CanonicalSceneCard.tsx:174
-#: src/components/DeviceTokenManager.tsx:321
+#: src/components/DeviceTokenManager.tsx:360
 #: src/components/VideoTypeDropdown.tsx:22
 #: src/modules/browse/savedSearchState.ts:196
 msgid "VR"
@@ -14231,7 +14244,7 @@ msgstr ""
 msgid "VR only · {viewAngle}°"
 msgstr ""
 
-#: src/components/DeviceTokenManager.tsx:265
+#: src/components/DeviceTokenManager.tsx:298
 msgid "VR players only (30 days)"
 msgstr "Solo lettori VR (30 giorni)"
 
@@ -14484,7 +14497,7 @@ msgstr "Non hai ancora creato alcun elenco"
 msgid "You haven't sent any reports."
 msgstr "Non hai inviato segnalazioni."
 
-#: src/components/DeviceTokenManager.tsx:197
+#: src/components/DeviceTokenManager.tsx:228
 msgid "You won’t be able to view this code again."
 msgstr "Non potrai visualizzare nuovamente questo codice."
 

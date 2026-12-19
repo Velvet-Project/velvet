@@ -155,6 +155,7 @@ export function createDeoVRMediaGrants({
   };
 
   return {
+    ttlMs,
     /**
      * A signed media grant. Format 2 adds `delivery`, the one media
      * the grant opens, sealed so a URL edit cannot change it: `{kind: 'original', renditionId}`,
@@ -768,7 +769,16 @@ export function createDeoVRRouter({
   const resourceHandler = async (req, res, next) => {
     try {
       const { path } = req.deovrMediaClaims;
-      if (!path || (req.params.file && !RESOURCE_FILE.test(req.params.file))) {
+      const subtitle =
+        /^\/api\/v1\/libraries\/[a-zA-Z0-9-]+\/scenes\/[a-f0-9-]+\/subtitles\/[a-f0-9-]+\/content$/i.test(
+          path
+        );
+      if (
+        !path ||
+        (subtitle
+          ? req.params.file !== 'subtitle.vtt'
+          : req.params.file && !RESOURCE_FILE.test(req.params.file))
+      ) {
         return res.status(404).json({ error: 'Media not found' });
       }
       const headers = {};
@@ -788,7 +798,11 @@ export function createDeoVRRouter({
         const value = upstream.headers.get(name);
         if (value) res.setHeader(name, value);
       }
-      res.setHeader('Cache-Control', 'private, max-age=300');
+      res.setHeader('Cache-Control', subtitle ? 'private, no-store' : 'private, max-age=300');
+      if (subtitle) {
+        res.setHeader('Content-Type', 'text/vtt; charset=utf-8');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+      }
       res.status(upstream.status);
       if (method === 'HEAD' || !upstream.body || upstream.status === 304) return res.end();
       await new Promise((resolve, reject) => {

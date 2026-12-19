@@ -91,7 +91,8 @@ async function checkHereSphere({
     return;
   const scan = await postJson(`${base}/heresphere/scan`, {}, headers);
   const scanned = Array.isArray(scan.json?.scanData) ? scan.json.scanData : [];
-  const unknown = scanned.filter((entry) => !urls.includes(entry.link)).length;
+  const indexed = new Set(urls);
+  const unknown = scanned.filter((entry) => !indexed.has(entry.link)).length;
   step(
     'scan',
     scanned.length > 0 && unknown === 0,

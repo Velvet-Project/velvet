@@ -594,7 +594,10 @@ export function createVelvetProtocolCatalog({
     'excludeTagId',
   ];
   // `category` is the account's content category (straight, gay, trans); omitted for all.
+  const availableMedia = { headers: { 'Velvet-Available-Only': 'true' } };
   const listScenePage = async ({
+    availableOnly = false,
+    linksOnly = false,
     sort = 'created_at',
     direction = 'desc',
     video = '',
@@ -610,6 +613,7 @@ export function createVelvetProtocolCatalog({
       sort: SCENE_SORTS.has(sort) ? sort : 'created_at',
       direction: direction === 'asc' ? 'asc' : 'desc',
     });
+    if (availableOnly) parameters.set('countMode', 'page');
     if (video === 'vr' || video === 'flat') parameters.set('video', video);
     if (CONTENT_CATEGORIES.has(category)) parameters.set('category', category);
     if (query) parameters.set('q', String(query).slice(0, 500));
@@ -621,7 +625,12 @@ export function createVelvetProtocolCatalog({
     }
     if (cursor) parameters.set('cursor', String(cursor));
     const page = await request(
-      `/api/v1/libraries/${encodeURIComponent(libraryId)}/scenes?${parameters}`
+      `/api/v1/libraries/${encodeURIComponent(libraryId)}/scenes?${parameters}`,
+      availableOnly && linksOnly
+        ? { headers: { ...availableMedia.headers, 'Velvet-Scene-Fields': 'id' } }
+        : availableOnly
+          ? availableMedia
+          : {}
     );
     return {
       items: page.items || [],
@@ -631,7 +640,7 @@ export function createVelvetProtocolCatalog({
   };
 
   // Core answers at most 50 IDs per read; unknown IDs are omitted. Items keep the given order.
-  const listScenesByIds = async (sceneIds) => {
+  const listScenesByIds = async (sceneIds, { availableOnly = false } = {}) => {
     const ids = [...new Set((sceneIds || []).map(String).filter((id) => UUID_PATTERN.test(id)))];
     if (ids.length === 0) return [];
     const libraryId = await getLibraryId();
@@ -642,7 +651,8 @@ export function createVelvetProtocolCatalog({
         request(
           `/api/v1/libraries/${encodeURIComponent(libraryId)}/scenes?${new URLSearchParams({
             ids: chunk.join(','),
-          })}`
+          })}`,
+          availableOnly ? availableMedia : {}
         )
       )
     );

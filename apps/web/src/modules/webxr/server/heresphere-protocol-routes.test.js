@@ -25,7 +25,7 @@ const GRANT_SECRET = 'heresphere-grant-secret-0123456789abcdef';
 const BASE = HEADSET_FIXTURE_BASE;
 const { sceneId, cubeId, offlineId, missingId, renditionId } = HEADSET_FIXTURE_IDS;
 const url = (id) => `${BASE}/heresphere/v/${id}`;
-const IDS = [sceneId, cubeId, offlineId];
+const IDS = [sceneId, cubeId];
 
 const servers = [];
 const closers = [];
@@ -308,8 +308,7 @@ describe('HereSphere protocol routes', () => {
 
   it('links no media, preview or script for a scene with no available file', async () => {
     const offline = await call(`/heresphere/v/${offlineId}`, { body: login() });
-    expect(offline.status).toBe(200);
-    expect(offline.body.duration).toBe(60_000);
+    expect(offline.status).toBe(404);
     expect(offline.body).not.toHaveProperty('media');
     expect(offline.body).not.toHaveProperty('scripts');
     expect(offline.body).not.toHaveProperty('thumbnailVideo');
@@ -319,7 +318,7 @@ describe('HereSphere protocol routes', () => {
     const scan = await call('/heresphere/scan', { body: login() });
     expect(scan.headers.get('heresphere-json-version')).toBe('1');
     expect(scan.body.scanData.map((entry) => entry.link)).toEqual(IDS.map(url));
-    expect(scan.body.scanData[0]).toEqual({
+    expect(scan.body.scanData[0]).toMatchObject({
       link: url(sceneId),
       title: 'Dome scene',
       dateReleased: '2024-02-03',
@@ -329,6 +328,172 @@ describe('HereSphere protocol routes', () => {
       tags: [{ name: 'Talent:Actor One', start: 0, end: 0, track: 1 }],
     });
     expect(scan.body.scanData[1].isFavorite).toBe(false);
+  });
+
+  it('refuses deletion before looking up media or applying any accompanying edits', async () => {
+    for (const auth of [login(), {}]) {
+      const result = await call(url(sceneId), {
+        body: { ...auth, deleteFile: true, isFavorite: false, rating: 5 },
+      });
+      expect(result.status).toBe(403);
+      expect(result.headers.get('heresphere-json-version')).toBe('1');
+    }
+    expect(catalog.getSceneDetails).not.toHaveBeenCalled();
+    expect(owner.writes()).toEqual([]);
+  });
+
+  it('keeps legacy milliseconds and sends current seconds, dictionary and owner rating', async () => {
+    catalog.getSceneDetails.mockResolvedValueOnce({
+      scene: sceneOf(sceneId),
+      summary: summaryOf(sceneId),
+      markers: [{ title: 'Start', startMs: 1250, endMs: 5500 }],
+    });
+    const { body } = await call(url(sceneId), {
+      body: { ...login(), rating: 4.5, needsMediaSource: false },
+    });
+    expect(body).toMatchObject({ duration: 60000, fullDuration: 60, rating: 4.5, userRating: 4.5 });
+    expect(body.tags[0]).toMatchObject({ start: 1250, end: 5500 });
+    const [marker, person] = body.tagMarkers;
+    expect(marker).toMatchObject({ start: 1.25, end: 5.5, track: 0 });
+    expect(body.tagDefinitions[marker.tagId]).toEqual({ name: 'Start', category: 'Marker' });
+    expect(body.tagDefinitions[person.tagId]).toEqual({ name: 'Actor One', category: 'Talent' });
+    expect(person).not.toHaveProperty('start');
+    const scan = await call('/heresphere/scan', { body: login() });
+    expect(scan.body.scanData[0]).toMatchObject({
+      fullDuration: 60,
+      userRating: 4.5,
+      tagMarkers: [person],
+    });
+    expect(scan.body.tagDefinitions[person.tagId]).toEqual(body.tagDefinitions[person.tagId]);
+  });
+
+  it('uses a paired model for generic OpenXR without overriding known clients', async () => {
+    const quest = core.create({ username: 'quest', deviceName: 'Den Quest 3S', purpose: 'deovr' });
+    const scene = sceneOf(sceneId, { width: 7680 });
+    scene.editions[0].presentations[0].renditions[0].height = 3840;
+    catalog.getSceneDetails.mockResolvedValue({ scene });
+    const request = async (body, agent = 'HereSphere/1.0') =>
+      (await call(url(sceneId), { body, headers: { 'User-Agent': agent } })).body.media;
+    const credentials = { username: quest.username, password: quest.code };
+    expect((await request(login()))[0].name).toBe('hls');
+    const media = await request(credentials);
+    expect(media[0].name).toBe('h265');
+    expect(media[1].sources[0].url).toContain('/quest3/');
+    expect(
+      (await request(credentials, 'HereSphere/1.0 (visionOS 26.0)'))[1].sources[0].url
+    ).toContain('/visionos/');
+  });
+
+  it('hydrates cards without detail reads, signs artwork, and revalidates only for the same credential and grant window', async () => {
+    const item = {
+      ...summaryOf(sceneId),
+      interactive: true,
+      previewState: 'ready',
+      previewUrl: '/api/v1/libraries/lib/generated-assets/p/content',
+    };
+    catalog.listScenePage.mockResolvedValue({
+      items: [item, { ...summaryOf(cubeId), artworkState: 'missing' }],
+    });
+    const index = await call('/heresphere?video=vr', { body: login() });
+    expect(index.body).toMatchObject({
+      limitPageRequests: true,
+      scanDoc: BASE + '/heresphere/scan?video=vr',
+    });
+    const scan = await call(index.body.scanDoc, { body: login() });
+    expect(scan.body).toMatchObject({
+      writeFavorite: true,
+      writeRating: true,
+      writeTags: false,
+      writeHsJson: false,
+    });
+    const [a, b] = scan.body.scanData;
+    expect(a.hasScript).toBe(true);
+    expect(a.thumbnailImage).toContain('/deovr/m/');
+    expect(a.thumbnailVideo).toContain('/resource/preview.mp4');
+    expect((await call(a.thumbnailImage, { method: 'GET' })).status).toBe(200);
+    expect(b.thumbnailImage).toBe(BASE + '/velvet-192.png');
+    expect(catalog.getSceneDetails).not.toHaveBeenCalled();
+    expect(scan.text).not.toContain(device.code);
+    const tag = scan.headers.get('etag');
+    const again = (body = login()) =>
+      call(index.body.scanDoc, { body, headers: { 'If-None-Match': tag } });
+    expect((await again()).status).toBe(304);
+    const other = core.create({ username: 'other' });
+    expect((await again({ username: other.username, password: other.code })).status).toBe(200);
+    owner.state.ratings.set(sceneId, 4);
+    expect((await again()).status).toBe(200);
+    owner.state.ratings.clear();
+    clock += 6 * 3600_000;
+    expect((await again()).status).toBe(200);
+    core.revoke(device.id);
+    expect((await again()).body.access).toBe(-1);
+  });
+
+  it('coalesces cold link walks without using the ID-only results as scan cards', async () => {
+    const prior = catalog.listScenePage.getMockImplementation();
+    const all = vi.fn(async (linksOnly) => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      return { items: [linksOnly ? { id: sceneId } : summaryOf(sceneId)] };
+    });
+    catalog.listScenePage.mockImplementation(async (query) =>
+      query.limit === 200 ? all(query.linksOnly) : { ...(await prior(query)), items: [] }
+    );
+    const answers = await Promise.all([1, 2].map(() => call('/heresphere', { body: login() })));
+    expect(answers[0].body.library.at(-1).list).toEqual([url(sceneId)]);
+    expect(answers[1].body.library).toEqual(answers[0].body.library);
+    expect(all.mock.calls).toEqual([[true]]);
+    const scan = await call('/heresphere/scan', { body: login() });
+    expect(scan.body.scanData[0].title).toBe('Dome scene');
+    expect(all).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks for a retry instead of replacing a saved library with a partial scan', async () => {
+    catalog.listScenePage.mockImplementation(async ({ cursor }) => {
+      if (cursor) throw new Error('Core unavailable');
+      return { items: [summaryOf(sceneId)], nextCursor: 'retry' };
+    });
+    const scan = await call('/heresphere/scan', { body: login() });
+    expect(scan.status).toBe(503);
+    expect(scan.headers.get('retry-after')).toBe('10');
+    expect(scan.body).not.toHaveProperty('scanData');
+  });
+
+  it('only links attached tracks on play, revokes with the credential and ignores foreign URLs', async () => {
+    const path = '/api/v1/libraries/lib/scenes/' + sceneId + '/subtitles';
+    const subtitle = {
+      id: renditionId,
+      libraryId: 'lib',
+      sceneId,
+      label: 'English',
+      language: 'en',
+      url: 'https://invalid.test',
+    };
+    const prior = playback.ownerJson.getMockImplementation();
+    playback.ownerJson.mockImplementation(async (headers, where) =>
+      where === path
+        ? { items: [subtitle, { ...subtitle, sceneId: offlineId }] }
+        : prior(headers, where)
+    );
+    playback.fetchArtwork = vi.fn(async () => new Response('WEBVTT\n\n'));
+    const ui = await call(url(sceneId), { body: { ...login(), needsMediaSource: false } });
+    expect(ui.body.subtitles).toBeUndefined();
+    expect(playback.ownerJson.mock.calls.some(([, p]) => p === path)).toBe(false);
+    const play = await call(url(sceneId), { body: login() });
+    expect(play.body.subtitles).toEqual([
+      { name: 'English', language: 'en', url: expect.stringContaining('/resource/subtitle.vtt') },
+    ]);
+    const link = play.body.subtitles[0].url;
+    const result = await call(link, { method: 'GET' });
+    expect(result.text).toContain('WEBVTT');
+    expect(result.headers.get('content-type')).toContain('text/vtt');
+    expect(result.headers.get('cache-control')).toContain('no-store');
+    expect(playback.fetchArtwork.mock.calls[0][1]).toBe(path + '/' + renditionId + '/content');
+    expect(playback.fetchArtwork.mock.calls[0][0].deovrUser.coreHeaders).toBeTruthy();
+    expect((await call(link.replace('subtitle.vtt', 'cover.jpg'), { method: 'GET' })).status).toBe(
+      404
+    );
+    core.revoke(device.id);
+    expect((await call(link, { method: 'GET' })).status).toBe(404);
   });
 
   it('adds and removes the owner’s favorite through Core with the clear generation', async () => {
@@ -368,7 +533,6 @@ describe('HereSphere protocol routes', () => {
         isFavorite: true,
         tags: [{ name: 'Talent:Someone' }],
         hsp: 'AAAA',
-        deleteFile: true,
         needsMediaSource: false,
       },
     });
@@ -414,7 +578,7 @@ describe('HereSphere protocol routes', () => {
     expect(unrated.body).not.toHaveProperty('rating');
     expect(unrated.body.writeRating).toBe(true);
     const scan = await call('/heresphere/scan', { body: login() });
-    expect(scan.body.scanData.map((entry) => entry.rating)).toEqual([undefined, 4, undefined]);
+    expect(scan.body.scanData.map((entry) => entry.rating)).toEqual([undefined, 4]);
     expect(owner.writes()).toEqual([]);
   });
 
@@ -427,6 +591,7 @@ describe('HereSphere protocol routes', () => {
     const cleared = await edit(0);
     expect(cleared.status).toBe(200);
     expect(cleared.body).not.toHaveProperty('rating');
+    expect(cleared.body.userRating).toBe(0);
     expect(owner.state.ratings.has(sceneId)).toBe(false);
     await edit(null);
     await edit(9);
@@ -837,9 +1002,9 @@ describe('HereSphere writes with authentication off', () => {
     expect(read.status).toBe(200);
     expect(read.body.writeFavorite).toBe(false);
     expect(read.body).not.toHaveProperty('eventServer');
-    // deleteFile is never a write: ignored, not refused.
+    // Never acknowledge a deletion, even in development.
     expect((await call(`/heresphere/v/${sceneId}`, { body: { deleteFile: true } })).status).toBe(
-      200
+      403
     );
     expect(ownerRequest).not.toHaveBeenCalled();
   });

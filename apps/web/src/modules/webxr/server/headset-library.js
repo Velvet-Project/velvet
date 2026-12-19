@@ -396,6 +396,8 @@ export function createHeadsetLibrary({
 
     // Every scene, newest first, reading at most `limit`; a failed page keeps what was read.
     async allScenes({
+      requireComplete = false,
+      linksOnly = false,
       limit = HEADSET_ALL_SCENES_LIMIT,
       pageSize: size = HEADSET_ALL_SCENES_PAGE_SIZE,
     } = {}) {
@@ -403,7 +405,10 @@ export function createHeadsetLibrary({
         allScenesCache &&
         limit === HEADSET_ALL_SCENES_LIMIT &&
         size === HEADSET_ALL_SCENES_PAGE_SIZE;
-      const cached = cacheable ? allScenesCache.get(chosenVideo) : undefined;
+      const key = linksOnly ? 'links:' + chosenVideo : chosenVideo;
+      const cached = cacheable
+        ? (allScenesCache.get(chosenVideo) ?? allScenesCache.get(key))
+        : undefined;
       if (cached) return { key: 'all', items: showable(cached) };
       let complete = true;
       const items = [];
@@ -415,6 +420,7 @@ export function createHeadsetLibrary({
         try {
           result = await catalog.listScenePage({
             sort: 'created_at',
+            ...(linksOnly ? { linksOnly: true } : {}),
             ...(chosenVideo ? { video: chosenVideo } : {}),
             limit: size,
             cursor,
@@ -439,10 +445,15 @@ export function createHeadsetLibrary({
         items.push(...page);
         cursor = result.nextCursor || '';
         // A cursor Core already gave would loop; stop there.
-        if (!cursor || seen.has(cursor) || page.length === 0) break;
+        if (!cursor) break;
+        if (seen.has(cursor) || page.length === 0) {
+          complete = false;
+          break;
+        }
         seen.add(cursor);
       }
-      if (cacheable && complete) allScenesCache.set(chosenVideo, items);
+      if (!complete && requireComplete) throw new Error('Incomplete catalog');
+      if (cacheable && complete) allScenesCache.set(key, items);
       return { key: 'all', items: showable(items) };
     },
 
@@ -495,11 +506,12 @@ export function createHeadsetLibrary({
     },
 
     // The owner's rated scenes as scene id → rating; empty without an owner or when Core cannot be read.
-    async ratings() {
+    async ratings({ unknownAsNull = false } = {}) {
       const rated = new Map();
-      if (!owner) return rated;
+      const unknown = unknownAsNull ? null : rated;
+      if (!owner) return unknown;
       const libraryId = await quietly(() => catalog.getLibraryId());
-      if (!libraryId) return rated;
+      if (!libraryId) return unknown;
       let cursor = '';
       for (let page = 0; page < HEADSET_RATING_MAX_PAGES; page += 1) {
         const parameters = new URLSearchParams({ limit: String(HEADSET_RATING_PAGE_SIZE) });
@@ -507,7 +519,8 @@ export function createHeadsetLibrary({
         const result = await ownerJson(
           `/api/v1/libraries/${encodeURIComponent(libraryId)}/ratings?${parameters}`
         );
-        for (const entry of result?.items || []) {
+        if (!result) return unknown;
+        for (const entry of result.items || []) {
           const value = headsetRating(entry?.rating);
           if (entry?.sceneId && value !== null) rated.set(entry.sceneId, value);
         }

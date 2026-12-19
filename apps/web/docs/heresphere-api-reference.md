@@ -227,7 +227,13 @@ suspend and resume events. O does not give an event field for where to resume.
 O also describes a TCP playback sync protocol (port 23554). It is fully supported only on the Vision
 Pro build, which is out of scope.
 
-## Velvet decisions (owner, 2026-12-02)
+## Connecting to Velvet
+
+1. In Connected Devices select **VR players only (30 days)**. Name the headset with its model, for example **Living Room Quest 3**. Save the username and code when they appear.
+2. In HereSphere open the address shown next to the code, ending in `/heresphere`. Use `/heresphere?video=vr` for the VR filter when the client preserves query strings.
+3. Sign in with the device username and enter the code as the password. Revoke that device in Velvet to stop access, including existing asset links.
+
+## Velvet behavior
 
 - **Sign-in:** the device credential (Account, Media players: username and code, `general` or
   `deovr`) as HereSphere's username and password. `/heresphere/auth` answers that same
@@ -236,13 +242,14 @@ Pro build, which is out of scope.
 - **Writes:** `writeFavorite` is `true`. A video POST whose body has `isFavorite` `true` or
   `false` adds or removes the owner's favorite through Core, which forwards it to the user-data
   plugin; nothing is written when it already matches. After an account data clear the favorite
-  write retries once. `writeTags` and `writeHSP` stay `false`, and `tags`, `hsp` and `deleteFile` are
-  ignored (Velvet is a player, not a host).
+  write retries once. Tag, HSP and `.hs.json` editing are disabled. A video POST with
+  `deleteFile: true` returns HTTP 403 before any other edits so the player keeps the local entry.
 - **Ratings:** `writeRating` is `true` when the viewer may write and Velvet's user data stores
   ratings (user-data 0.8.0, `home-rails.v10`); otherwise `false`, and edits are ignored (refused with authentication off). A rating
   is the owner's own, 0.5 to 5 in halves, kept per account in the user-data plugin through Core.
-  `rating` is sent in video and scan data, after `duration`, and left out when unrated. A POST
-  with `rating` 0 or less clears it; a missing or `null` rating, or one over 5, is no edit; others
+  The scan and video responses include `userRating` alongside the legacy `rating` when rated.
+  A cleared rating echoes `userRating: 0` in the video response. A POST with `rating` (or
+  `userRating` when `rating` is absent) of 0 or less clears it. A missing or `null` rating, or one over 5, is ignored. Other values
   are rounded to the nearest half (at least 0.5). Only a change is written, and an edit retries
   once after an account data clear, like a favorite. Ratings are not tied to the personalization
   setting: rating is an explicit action, like a favorite.
@@ -257,14 +264,25 @@ Pro build, which is out of scope.
   account data clear is dropped; later events from the same viewing still save.
 - **Authentication off:** writes and events are refused (403) and never offered, since any site
   could otherwise post them as the development user.
-- **Lists:** DeoVR's home lists, then "All Scenes" lists the whole library (up to 50,000
-  scenes). HereSphere has no paging. One walk is reused for a minute, so a new scene can take a
-  minute to appear. `/heresphere/scan` serves scan data for every listed video.
+- **Lists and scanning** — All Scenes includes up to 50,000 available scenes, newest first.
+  The initial index fetches links. The bulk scan supplies titles, signed thumbnails, available
+  previews, script indicators, tags, cast and ratings. `limitPageRequests` tells clients to
+  use this bulk document. Only the shared catalog walk is reused for a minute. Owner
+  information is fetched separately. Failed walks return 503 with a retry delay.
+  A POST to `scanDoc` can revalidate its private ETag. Grants refresh at least twice per
+  grant lifetime. Reconnect to refresh expired thumbnail URLs.
+- **Metadata** — `fullDuration` and chapter offsets in `tagMarkers` use seconds. Global
+  markers reference `tagDefinitions` without time fields. Legacy `duration` and `tags`
+  use milliseconds. Timed chapters are included in the video detail.
+- **Captions** — Attach SRT or WebVTT under Local subtitles in the scene editor. On play,
+  each track gets a scene-specific WebVTT URL that rechecks the viewer's device credential.
+  The optional [Speaches command](../../../deploy/compose/README.md#optional-speaches-service)
+  generates a file for review. Scanning or playing never triggers transcription.
 - **Cubemap value:** `cubemap` (`HERESPHERE_CUBEMAP_PROJECTION` in `heresphere-transform.js`)
   until a Quest test says otherwise.
 - **Formats:** cubemap and right-eye-first scenes play natively (`cubemap`, `isEyeSwapped`), unlike
   DeoVR. DeoVR's output does not change.
-- **Availability:** a scene with no available file gets no media links, as for DeoVR.
+- **Availability:** lists exclude unavailable sources. Opening an unavailable scene returns 404.
 
 ## Velvet data map
 
@@ -281,7 +299,7 @@ Pro build, which is out of scope.
 
 Not sent (no Velvet data): `favorites` and `comments` counts, `cameraIPD`, `hspArray`,
 `alphaPackedSettings`, `chromaKeySettings`, `alphaExternal`, `handyTokenUrl`, `banner`.
-`subtitles` depends on whether Core exposes subtitle files (not checked here).
+Personal view settings, passthrough masks, nested collections and TCP peripheral sync are outside this adapter.
 
 ## Open questions
 
@@ -298,7 +316,8 @@ app version with each answer:
 3. Scan: with `/heresphere/scan` served, does the app still GET each video URL, and do those GETs
    carry the `auth-token` header? A GET without it answers `access: 0`.
 4. Device: which User-Agent does the app send? Velvet picks a decoder profile from it
-   (`deovrDeviceKey`) and falls back to `unknown` (H.264 and HEVC, at most 5760 px).
+   (`deovrDeviceKey`). For generic OpenXR requests it checks the device name for an explicit
+   model such as Quest 3 or Quest 3S. Unidentified devices use the conservative 5760 px profile.
 5. Eyes: does a right-eye-first scene show each eye on the correct side (`isEyeSwapped`)?
 6. Scripts: send every axis file by name (as now), or only the main stroke script?
 7. Scripts in the library: does HereSphere show or filter scripted scenes before play? If so, send `scripts` in UI data too (today they come on every POST unless `needsMediaSource` is exactly `false`, and never on a GET).

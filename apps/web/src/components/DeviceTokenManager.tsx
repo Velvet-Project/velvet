@@ -28,6 +28,37 @@ interface DeviceTokenManagerProps {
   onClose?: () => void;
 }
 
+function HereSphereConnection() {
+  const url = `${window.location.origin}/heresphere`;
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="space-y-1 text-sm text-pearl-300">
+      <p>{t`Open this address in HereSphere. Enter the device username and use the code as the password.`}</p>
+      <div className="flex items-center gap-2">
+        <code className="min-w-0 select-all break-all text-pearl-100">{url}</code>
+        {navigator.clipboard?.writeText && (
+          <button
+            type="button"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 px-2 text-crimson-300"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(url);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+              } catch {
+                setCopied(false);
+              }
+            }}
+          >
+            <ClipboardDocumentIcon aria-hidden="true" className="size-4" />
+            {copied ? t`Copied` : t`Copy address`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const DeviceTokenManager: React.FC<DeviceTokenManagerProps> = ({ onClose }) => {
   const queryClient = useQueryClient();
   const {
@@ -215,6 +246,8 @@ const DeviceTokenManager: React.FC<DeviceTokenManagerProps> = ({ onClose }) => {
               </div>
             </div>
 
+            {generatedToken.credential.purpose === 'deovr' && <HereSphereConnection />}
+
             <div className="flex gap-2">
               <button
                 onClick={copyCredentials}
@@ -276,6 +309,12 @@ const DeviceTokenManager: React.FC<DeviceTokenManagerProps> = ({ onClose }) => {
               </span>
             </button>
           </div>
+        )}
+
+        {!generatedToken && newPurpose === 'deovr' && (
+          <p className="text-sm text-pearl-300">
+            {t`Include the headset model in the device name, such as Quest 3, so HereSphere gets compatible video quality options.`}
+          </p>
         )}
 
         {/* Token List */}
@@ -399,7 +438,8 @@ const DeviceTokenManager: React.FC<DeviceTokenManagerProps> = ({ onClose }) => {
                 {t`How to connect`}
               </summary>
               <div className="mt-3 ps-5 space-y-2.5 text-xs text-pearl-500">
-                <div className="flex gap-2">
+                <HereSphereConnection />
+                <div className="flex gap-2 border-t border-noir-700 pt-3">
                   <span className="text-pearl-500 font-mono">{t`1.`}</span>
                   <span>{t`Open Jellyfin-compatible app (Infuse, Vidhub)`}</span>
                 </div>

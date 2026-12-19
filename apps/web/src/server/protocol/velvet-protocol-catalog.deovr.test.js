@@ -223,3 +223,18 @@ describe('protocol catalog scene facts', () => {
     );
   });
 });
+
+it('requests available media on HereSphere pages and owner lists without affecting ordinary catalog calls', async () => {
+  const fetchImpl = vi.fn(async () => jsonResponse({ items: [] }));
+  const catalog = catalogWith(fetchImpl);
+  await catalog.listScenePage({ availableOnly: true, linksOnly: true });
+  expect(fetchImpl.mock.calls[0][1].headers['Velvet-Scene-Fields']).toBe('id');
+  await catalog.listScenesByIds([sceneId], { availableOnly: true });
+  await catalog.listScenePage();
+  expect(fetchImpl.mock.calls[0][0].searchParams.get('countMode')).toBe('page');
+  expect(fetchImpl.mock.calls.map(([, opts]) => opts.headers['Velvet-Available-Only'])).toEqual([
+    'true',
+    'true',
+    undefined,
+  ]);
+});

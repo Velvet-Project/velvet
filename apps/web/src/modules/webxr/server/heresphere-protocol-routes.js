@@ -23,6 +23,8 @@ import {
   createHeadsetPageCursors,
 } from './headset-library.js';
 import { createHeadsetMediaAccess, verifyHeadsetGrant } from './headset-media-access.js';
+import { addHereSphereMetadata, sendHereSphereScan } from './heresphere-metadata.js';
+import { selectHeadsetPresentation, selectHeadsetRendition } from './headset-presentation.js';
 import { previewHeadsetRungs } from './headset-media.js';
 import { createPlaybackEventPlanner, readPlaybackEvent } from './headset-playback-events.js';
 import { createOwnerUserData, historySceneDetails } from './headset-user-data.js';
@@ -70,7 +72,7 @@ export function createHereSphereRouter({
     typeof loginRateLimiter === 'function'
       ? { gate: loginRateLimiter, recordFailure() {} }
       : loginRateLimiter;
-  // Every response names the API version, errors included; none is cached or sends a Referer.
+  // Every response names the API version, errors included. Only authenticated scans may be revalidated.
   router.use((_req, res, next) => {
     res.setHeader('HereSphere-JSON-Version', HERESPHERE_JSON_VERSION);
     res.setHeader('Cache-Control', 'private, no-store');
@@ -105,6 +107,7 @@ export function createHereSphereRouter({
       if (result.status === 'authenticated') {
         req.heresphereUser = {
           userId: result.actor.userId,
+          deviceName: result.actor.deviceName,
           accountId: result.actor.accountId || '',
           tokenId: result.actor.tokenId || '',
           coreHeaders: result.actor.coreHeaders,
@@ -127,7 +130,7 @@ export function createHereSphereRouter({
     !identity?.authDisabled &&
     Boolean(user?.tokenId && user?.coreHeaders && playback?.ownerRequest);
   // A favorite edit: a POST naming isFavorite. Ratings are read by heresphereRatingEdit; tags,
-  // hsp and deleteFile are ignored.
+  // hsp are ignored. Deletion is explicitly refused before any edit.
   const favoriteEdit = (req) =>
     req.method === 'POST' && typeof req.body?.isFavorite === 'boolean' ? req.body.isFavorite : null;
 
@@ -150,25 +153,54 @@ export function createHereSphereRouter({
 
   // One cursor store for this router; it holds no person's data.
   const pageCursors = createHeadsetPageCursors();
-  const libraryFor = (req) =>
-    createHeadsetLibrary({
-      catalog,
+  // Include the same availability filter on batched playlist/history reads.
+  const playableCatalog = {
+    ...catalog,
+    listScenePage: (query) => catalog.listScenePage({ ...query, availableOnly: true }),
+    listScenesByIds: (ids) => catalog.listScenesByIds(ids, { availableOnly: true }),
+  };
+  // Only the shared catalog walk is coalesced. Owner rails and grants never are.
+  const walks = new Map();
+  const libraryFor = (req, linksOnly = false) => {
+    const video = videoOf(req);
+    const library = createHeadsetLibrary({
+      catalog: playableCatalog,
       owner: ownerFor(req),
-      video: videoOf(req),
+      video,
       cursors: pageCursors,
       allScenesCache,
       listable: heresphereListable,
       logger,
     });
+    return {
+      ...library,
+      allScenes() {
+        const key = linksOnly ? 'links:' + video : video;
+        if (!walks.has(key)) {
+          walks.set(
+            key,
+            library.allScenes({ requireComplete: true, linksOnly }).finally(() => walks.delete(key))
+          );
+        }
+        return walks.get(key);
+      },
+    };
+  };
 
   async function libraryHandler(req, res) {
     if (!req.heresphereUser) return res.json(heresphereSignedOut(signedOutAccess(req)));
     try {
-      const sections = await heresphereSections(libraryFor(req));
-      return res.json(toHereSphereLibrary(sections, { baseUrl: baseUrlOf(req) }));
+      const sections = await heresphereSections(libraryFor(req, true));
+      const baseUrl = baseUrlOf(req);
+      const filter = videoOf(req) ? `?video=${videoOf(req)}` : '';
+      return res.json({
+        ...toHereSphereLibrary(sections, { baseUrl }),
+        limitPageRequests: true,
+        scanDoc: `${baseUrl}/heresphere/scan${filter}`,
+      });
     } catch (error) {
       logger.error?.('HereSphere library error:', error.message);
-      return res.status(500).json({ access: 0, library: [], error: 'Failed to load library' });
+      return res.set('Retry-After', '10').status(503).json({ error: 'Failed to load library' });
     }
   }
 
@@ -184,13 +216,33 @@ export function createHereSphereRouter({
       const library = libraryFor(req);
       const [sections, favorites, ratings] = await Promise.all([
         heresphereSections(library),
-        library.favoriteIds(),
-        library.ratings(),
+        library.favoriteIds({ unknownAsNull: true }),
+        library.ratings({ unknownAsNull: true }),
       ]);
-      return res.json(toHereSphereScan(sections, { baseUrl: baseUrlOf(req), favorites, ratings }));
+      const baseUrl = baseUrlOf(req);
+      const tagDefinitions = Object.create(null);
+      const scan = {
+        ...toHereSphereScan(sections, {
+          baseUrl,
+          favorites: favorites ?? new Set(),
+          ratings: ratings ?? new Map(),
+          tagDefinitions,
+        }),
+        tagDefinitions,
+        writeFavorite: canWrite(req.heresphereUser) && favorites !== null,
+        writeRating: canWrite(req.heresphereUser) && ratings !== null,
+        writeTags: false,
+        writeHsJson: false,
+      };
+      return await sendHereSphereScan(req, res, scan, {
+        access: accessFor(req),
+        baseUrl,
+        now: now(),
+        ttlMs: grants.ttlMs,
+      });
     } catch (error) {
       logger.error?.('HereSphere scan error:', error.message);
-      return res.status(500).json({ scanData: [], error: 'Failed to load scan data' });
+      return res.set('Retry-After', '10').status(503).json({ error: 'Failed to load scan data' });
     }
   }
 
@@ -230,7 +282,36 @@ export function createHereSphereRouter({
     return current;
   }
 
+  // Never perform subtitle lookups for scans or edits. A missing optional
+  // service must not prevent playback. Issue only scene-bound Core URLs.
+  async function subtitlesFor(req, scene) {
+    const owner = ownerFor(req);
+    if (!owner) return [];
+    try {
+      const libraryId = scene.library?.id || (await catalog.getLibraryId());
+      if (!/^[a-zA-Z0-9-]+$/.test(libraryId) || !UUID.test(scene.id)) return [];
+      const path = `/api/v1/libraries/${libraryId}/scenes/${scene.id}/subtitles`;
+      const tracks = await owner.json(path);
+      return (tracks?.items || [])
+        .filter(
+          (track) =>
+            track.libraryId === libraryId && track.sceneId === scene.id && UUID.test(track.id)
+        )
+        .map((track) => ({
+          language: track.language,
+          name: track.label || track.language,
+          path: `${path}/${track.id}/content`,
+        }));
+    } catch {
+      return [];
+    }
+  }
+
   async function videoHandler(req, res) {
+    // Any 2xx for a delete makes both clients discard their local entry.
+    if (req.method === 'POST' && req.body?.deleteFile === true) {
+      return res.status(403).json({ error: 'File deletion is disabled' });
+    }
     if (!req.heresphereUser) return res.json({ access: signedOutAccess(req) });
     const wanted = favoriteEdit(req);
     const wantedRating = req.method === 'POST' ? heresphereRatingEdit(req.body) : undefined;
@@ -243,13 +324,24 @@ export function createHereSphereRouter({
         actingAccount: req.heresphereUser.accountId,
       });
       if (!details?.scene) return res.status(404).json({ error: 'Scene not found' });
+      const presentation = selectHeadsetPresentation(details.scene, HERESPHERE_CAPABILITIES);
+      if (!selectHeadsetRendition(presentation)) {
+        return res.status(404).json({ error: 'Scene media unavailable' });
+      }
       const library = libraryFor(req);
       const needsMedia = req.method === 'POST' && req.body?.needsMediaSource !== false;
-      const deviceKey = deovrDeviceKey(req.get('user-agent'));
+      // OpenXR sends just HereSphere/1.0. Use an explicit headset model
+      // from the paired device label only when the client omits it.
+      const detected = deovrDeviceKey(req.get('user-agent'));
+      const model = req.heresphereUser.deviceName?.match(
+        /\b(?:quest\s*(?:3s?|2|pro)|pico\s*4|vision\s*pro|visionos|win64|windows nt)\b/i
+      );
+      const deviceKey = detected === 'unknown' ? deovrDeviceKey(model?.[0]) : detected;
       // One favorites read that stops at this scene, and the rating; each null when Core cannot say.
-      const [favoriteRead, rated, rungs] = await Promise.all([
+      const [favoriteRead, rated, subtitles, rungs] = await Promise.all([
         library.isFavorite(details.scene.id),
         library.rating(details.scene.id),
+        needsMedia ? subtitlesFor(req, details.scene) : [],
         needsMedia &&
           previewHeadsetRungs(
             details.scene,
@@ -269,8 +361,9 @@ export function createHereSphereRouter({
       if (writeRating && wantedRating !== undefined && wantedRating !== rating) {
         rating = await saveRating(req, details.scene.id, wantedRating, rating);
       }
+      const access = accessFor(req);
       const video = toHereSphereVideo(details, {
-        access: accessFor(req),
+        access,
         isFavorite: Boolean(isFavorite),
         deviceKey,
         needsMedia,
@@ -281,6 +374,17 @@ export function createHereSphereRouter({
       });
       if (!video)
         return res.status(404).json({ error: 'This scene cannot be played in HereSphere' });
+      video.tagDefinitions = Object.create(null);
+      addHereSphereMetadata(video, video.tagDefinitions);
+      video.writeHsJson = false;
+      if (rated && rating === null) video.userRating = 0;
+      if (subtitles.length) {
+        video.subtitles = subtitles.map(({ name, language, path }) => ({
+          name,
+          language,
+          url: access.subtitle(path, { durationMs: video.duration }),
+        }));
+      }
       return res.json(video);
     } catch (error) {
       if (error?.status === 404) return res.status(404).json({ error: 'Scene not found' });

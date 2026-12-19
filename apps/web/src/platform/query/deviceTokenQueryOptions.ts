@@ -16,7 +16,7 @@ import { VelvetSdkError } from '../velvet/sdkTransport';
 
 /**
  * Media player credentials, kept by Velvet Server. `general` serves Jellyfin/Emby
- * players and DeoVR; `deovr` only DeoVR. Times are ISO 8601 strings.
+ * players, DeoVR and HereSphere. `deovr` covers both VR players. Times are ISO 8601 strings.
  */
 export type DeviceCredentialPurpose = DeviceCredential['purpose'];
 export type {
