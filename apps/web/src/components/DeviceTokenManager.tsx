@@ -50,7 +50,7 @@ function HereSphereConnection() {
               }
             }}
           >
-            <ClipboardDocumentIcon aria-hidden="true" className="size-4" />
+            <ClipboardDocumentIcon aria-hidden="true" className="h-4 w-4" />
             {copied ? t`Copied` : t`Copy address`}
           </button>
         )}
