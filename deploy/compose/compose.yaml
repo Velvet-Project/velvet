@@ -233,6 +233,7 @@ services:
       # every direct peer the trusted reverse proxy, and its rightmost X-Forwarded-For/-Proto/-Host
       # are believed. Unset: no forwarded header is trusted.
       VELVET_WEB_BEHIND_PROXY: "${VELVET_WEB_BEHIND_PROXY:-}"
+      VELVET_WEB_HTTP3: "${VELVET_WEB_HTTP3:-}"
       # Optional, for a CDN in front of the proxy: its egress ranges, walked past in
       # X-Forwarded-For. PUBLIC_URL below must be the public https origin. See README.md,
       # "Client addresses behind a proxy or CDN".

@@ -1,0 +1,40 @@
+# Dedicated UDP listener for a TLS gateway that accepts PROXY v2.
+# See docs/operations/http3.md. Replace the public name and upstream address.
+global
+    maxconn 768
+    nbthread 2
+    hard-stop-after 30m
+
+defaults
+    mode http
+    timeout connect 8s
+    timeout http-request 30s
+    timeout http-keep-alive 60s
+    timeout client 30m
+    timeout server 30m
+    retries 0
+
+resolvers docker
+    nameserver dns 127.0.0.11:53
+    hold valid 10s
+    resolve_retries 3
+    timeout resolve 2s
+    timeout retry 2s
+
+frontend velvet_http3
+    bind quic4@:8443 ssl crt /etc/velvet-tls/velvet.pem alpn h3 strict-sni
+    http-request deny deny_status 403 unless { hdr(host) -i velvet.example.com velvet.example.com:443 }
+    http-request deny deny_status 403 if { method CONNECT TRACE }
+    http-request set-header Host velvet.example.com
+    http-request del-header Forwarded
+    http-request del-header X-Forwarded-For
+    http-request del-header X-Forwarded-Proto
+    http-request del-header X-Forwarded-Host
+    http-request del-header X-Real-IP
+    http-request del-header X-Velvet-Proxy-Secret
+    http-request del-header CF-Connecting-IP
+    default_backend velvet_gateway
+
+backend velvet_gateway
+    http-reuse never
+    server proxy gateway:8443 resolvers docker init-addr last,libc,none resolve-prefer ipv4 send-proxy-v2 ssl verify required ca-file /etc/ssl/certs/ca-certificates.crt sni str(velvet.example.com) verifyhost velvet.example.com alpn h2,http/1.1

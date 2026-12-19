@@ -35,6 +35,35 @@ Before splitting origins, test allowed origins, range requests, seek and resume,
 credential scope and logout at both endpoints. Keep account credentials out
 of URLs. Keep private media out of shared caches and frontend relays.
 
+## When TCP already has a TLS gateway
+
+The [HAProxy example](../../deploy/compose/haproxy-http3.cfg.example) adds only
+UDP. Keep the existing TCP route, hostname and authentication checks. Replace
+`velvet.example.com` and `gateway:8443` with your public hostname and private
+TLS gateway. The example expects Docker DNS, a QUIC-enabled HAProxy 3.2 build
+and an upstream that accepts [PROXY protocol v2](https://docs.haproxy.org/3.2/configuration.html#5.2-send-proxy-v2).
+Use a dedicated static proxy address and trust just that address at the gateway.
+If the gateway sees the same address for every viewer, stop before advertising
+the new listener. Verify client IP handling and normal access checks on both paths.
+
+Mount just the hostname's PEM chain and key at `/etc/velvet-tls/velvet.pem`
+read-only. Validate with `haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg`
+and arrange graceful reloads on renewal. Publish UDP 443 to container UDP 8443.
+Run the transport check below over the public origin.
+
+If the existing TLS gateway cannot set `Alt-Svc`, Web can advertise the listener.
+Set `VELVET_PUBLIC_URL` to your HTTPS origin and configure
+[proxy trust](../../deploy/compose/README.md#client-addresses-behind-a-proxy-or-cdn).
+Set `VELVET_WEB_HTTP3=true` and recreate only Web. It advertises HTTP/3 on the
+same host and public port for five minutes at a time. Check an HTTP/2 response
+for the header and confirm that a client using the advertisement negotiates HTTP/3.
+Leave the setting empty when the proxy already supplies the header.
+
+To withdraw the advertisement, set `VELVET_WEB_HTTP3=clear` and recreate Web.
+Keep UDP up for at least five minutes before retiring that listener. Remove
+its trusted address before releasing the address for reuse. Unset the option
+on the next Web update. Leave TCP available throughout.
+
 ## Optional nginx example
 
 Start on a disposable host. [The example](../../deploy/compose/nginx-http3.conf.example)

@@ -7,6 +7,7 @@ import https from 'https';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createApiRateLimiter } from './api-admission.js';
+import { configureHttp3Advertisement } from './http3.js';
 // Dynamic import for openid-client compatibility
 import redisClient from './redis.js';
 import KeyValueSessionStore from './session-store.js';
@@ -172,6 +173,7 @@ applyGatewayTrust(app, WEB_TRUST);
 // port is reachable past the proxy (warned once, naming no address or header).
 const publicPeer = publicPeerWarning(WEB_TRUST, (message) => logger.error(message));
 app.use(publicPeer);
+configureHttp3Advertisement(app, process.env);
 logger.notice(describeGatewayTrust(WEB_TRUST));
 const retiredTrustWarning = retiredTrustProxyWarning(process.env);
 if (retiredTrustWarning) logger.error(retiredTrustWarning);
