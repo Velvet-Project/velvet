@@ -19,6 +19,7 @@ previous Velvet installation or backup. See the [0.4.0 upgrade checklist](releas
 - **A reverse proxy with HTTPS**, such as Traefik, Caddy or nginx. A reverse proxy is the program
   that receives web traffic for your domain, adds HTTPS and passes requests on to Velvet. You need
   a domain name pointing at it, for example `velvet.example.com`.
+  [HTTP/3 at the proxy](operations/http3.md) is optional. Keep HTTP/2 available.
 - Optional: a GPU for faster video conversion.
 
 ## Install

@@ -110,6 +110,10 @@ to reach Velvet without requiring a browser-only login; the header itself is not
 Transport uses a 30-minute idle timeout to accommodate long Server import/restore operations;
 align outer proxy timeouts if those operations are needed. Responses stream without retries.
 
+For optional HTTP/3 at the TLS proxy, see the [nginx example, transport check and
+rollback procedure](../../docs/operations/http3.md). The default stack keeps the
+same ports. Keep TCP available for HTTP/2 clients and networks that block UDP.
+
 ## Client addresses behind a proxy or CDN
 
 **First, the trust boundary: with `VELVET_WEB_BEHIND_PROXY=true`, every peer that can reach Web's

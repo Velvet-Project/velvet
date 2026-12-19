@@ -12,6 +12,11 @@ Use a disposable deployment and synthetic or rights-cleared media for these chec
 what was actually exercised and any unverified behavior. Build/test results, transport checks
 and browser playback are different evidence; keep their results distinct.
 
+For 1.0.0, complete the [HTTP/3 release checks](http3.md#playback-sign-off) on a
+reference deployment. Record authenticated playback over HTTP/3, HTTP/2 fallback
+with UDP blocked and a matched high-bitrate VR comparison. HTTP/3 remains optional
+for operators. Keep these checks separate from the 0.5.0 beta gate.
+
 ## Playback and file changes
 
 In the disposable deployment, check these flows in the browser:
