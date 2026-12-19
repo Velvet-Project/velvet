@@ -434,6 +434,10 @@ msgstr "Совпадают: {agreeingScenes} · Противоречат: {contr
 msgid "{alreadyQueued} already queued."
 msgstr "Уже в очереди: {alreadyQueued}."
 
+#: src/app/pages/admin/ScanVerification.tsx:67
+msgid "{amount} of {total} known files verified"
+msgstr "Проверено {amount} из {total} известных файлов"
+
 #: src/app/pages/admin/LibraryScanAdmin.tsx:127
 msgid "{count, plural, one {# enabled location: {names}, and {remaining} more} other {# enabled locations: {names}, and {remaining} more}}"
 msgstr "{count, plural, one {# включённое расположение: {names} и ещё {remaining}} few {# включённых расположения: {names} и ещё {remaining}} many {# включённых расположений: {names} и ещё {remaining}} other {# включённого расположения: {names} и ещё {remaining}}}"
@@ -1340,6 +1344,10 @@ msgstr "Дополнительные параметры импорта"
 msgid "Affected locations"
 msgstr "Затронутые расположения"
 
+#: src/app/pages/admin/ScanVerification.tsx:108
+msgid "After a restart, verified files and elapsed time carry over."
+msgstr "После перезапуска сохраняются результаты проверки и прошедшее время."
+
 #: src/components/AlsoKnownAs.tsx:12
 msgid "AKA {alias}"
 msgstr "другое имя: {alias}"
@@ -1507,10 +1515,6 @@ msgstr "разрешено"
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:290
 msgid "Allowed"
 msgstr "Разрешено"
-
-#: src/app/pages/admin/LibraryScanAdmin.tsx:302
-msgid "Already current"
-msgstr "Уже актуально"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:66
 msgid "Already installed."
@@ -2586,6 +2590,10 @@ msgstr ""
 msgid "Check your connection and try again."
 msgstr "Проверьте подключение и повторите попытку."
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:204
+msgid "Checked this pass"
+msgstr "Проверено за проход"
+
 #: src/app/pages/admin/LocationTypeReview.tsx:78
 msgid "Checking locations…"
 msgstr ""
@@ -2605,6 +2613,10 @@ msgstr "Проверка политики сервера…"
 #: src/app/pages/admin/LocationConflictReview.tsx:61
 msgid "Checking titles…"
 msgstr ""
+
+#: src/app/pages/ProvisionalTitles.tsx:35
+msgid "Checking video format…"
+msgstr "Проверка формата видео…"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:1091
 #: src/components/EntityMetadataRefresh.tsx:756
@@ -2757,7 +2769,8 @@ msgstr "закрыть"
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:526
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:749
 #: src/app/pages/CanonicalSceneDetail.tsx:241
-#: src/app/pages/ClipViewer.tsx:229
+#: src/app/pages/ClipViewer.tsx:244
+#: src/app/pages/ProvisionalTitles.tsx:152
 #: src/components/ActionPanel.tsx:113
 #: src/components/CatalogEntityEditDialog.tsx:79
 #: src/components/problemReports/ProblemReportDialog.tsx:243
@@ -3255,6 +3268,10 @@ msgstr ""
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "Не удалось подготовить внешнее воспроизведение. Используйте воспроизведение в браузере или повторите попытку."
 
+#: src/app/pages/ProvisionalTitles.tsx:139
+msgid "Could not prepare this video. Try again."
+msgstr "Не удалось подготовить видео. Повторите попытку."
+
 #: src/app/pages/InteractiveSignIn.tsx:42
 msgid "Could not reach the server. Try again."
 msgstr ""
@@ -3496,6 +3513,10 @@ msgstr "Текущий кадр поставлен в очередь."
 msgid "Current framing"
 msgstr "Текущее кадрирование"
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:345
+msgid "Current pass"
+msgstr "Текущий проход"
+
 #: src/components/ArtworkFramingEditor.tsx:113
 #: src/components/ArtworkFramingEditor.tsx:117
 msgid "Current portrait"
@@ -3533,6 +3554,10 @@ msgstr "Повреждённые медиа"
 #: src/components/sfw/SFWMailSettings.tsx:101
 msgid "Dark"
 msgstr "Темный"
+
+#: src/app/pages/admin/ScanVerification.tsx:88
+msgid "Data left to read"
+msgstr "Осталось прочитать"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:707
 msgid "Data storage"
@@ -4177,7 +4202,8 @@ msgstr "Итоговый предпросмотр"
 msgid "Either one works. Find both in <0>{settingsLinkText}</0>."
 msgstr "Подойдёт любой из них. Оба можно найти в разделе <0>{settingsLinkText}</0>."
 
-#: src/app/pages/admin/LibraryScanAdmin.tsx:313
+#: src/app/pages/admin/LibraryScanAdmin.tsx:227
+#: src/app/pages/admin/ScanVerification.tsx:91
 msgid "Elapsed"
 msgstr "Прошло"
 
@@ -4365,6 +4391,18 @@ msgstr "esc"
 #: src/app/pages/admin/JobOperationsAdmin.tsx:137
 msgid "Estimated {minutes} min remaining"
 msgstr "Осталось около {minutes} мин"
+
+#: src/app/pages/admin/ScanVerification.tsx:90
+msgid "Estimated time left"
+msgstr "Примерное время до конца"
+
+#: src/app/pages/admin/ScanVerification.tsx:106
+msgid "Estimates may change as more files are found."
+msgstr "Оценка может измениться при обнаружении новых файлов."
+
+#: src/app/pages/admin/ScanVerification.tsx:107
+msgid "Estimates use up to five minutes of recent reads."
+msgstr "Оценка учитывает чтение за последние пять минут или меньший период."
 
 #: src/app/pages/CanonicalEntityDetail.tsx:461
 #: src/components/PerformerBodyFields.tsx:26
@@ -4956,6 +4994,10 @@ msgstr "Формат"
 msgid "Forward 10 seconds"
 msgstr "Вперёд на 10 секунд"
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:201
+msgid "Found so far"
+msgstr "Найдено на данный момент"
+
 #: src/app/pages/sceneDetailSections.tsx:24
 #: src/app/pages/sceneDetailSections.tsx:170
 msgid "FPS"
@@ -5305,6 +5347,10 @@ msgstr "Обрабатывает конфиденциальные данные. 
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:28
 msgid "Hardware accelerators"
 msgstr "Аппаратные ускорители"
+
+#: src/app/pages/admin/LibraryScanAdmin.tsx:226
+msgid "Hashed this pass"
+msgstr "Хешей за проход"
 
 #: src/utils/performerFilterData.ts:34
 msgid "Hazel"
@@ -5819,10 +5865,6 @@ msgstr "Недопустимый ответ поставщика"
 msgid "Invalid response"
 msgstr ""
 
-#: src/app/pages/admin/LibraryScanAdmin.tsx:290
-msgid "Inventory checked"
-msgstr "Проверено по инвентарю"
-
 #: src/app/pages/Stats.tsx:84
 msgid "IP"
 msgstr "IP"
@@ -5999,6 +6041,10 @@ msgstr "Сочетания клавиш"
 #: src/app/pages/admin/PerformerReviewQueue.tsx:320
 msgid "Keys: ← previous, → next; each decision shows its key."
 msgstr "Клавиши: ← назад, → вперёд; у каждого решения указана своя клавиша."
+
+#: src/app/pages/admin/ScanVerification.tsx:74
+msgid "Known files verified"
+msgstr "Проверенные известные файлы"
 
 #: src/components/SceneSubtitles.tsx:147
 msgid "Label"
@@ -7589,14 +7635,20 @@ msgstr "Сначала новые"
 msgid "Newest or most first"
 msgstr "Сначала новые или самые многочисленные"
 
+#: src/app/pages/ProvisionalTitles.tsx:110
+#: src/app/pages/ProvisionalTitles.tsx:114
+msgid "Newly found"
+msgstr "Недавно найдены"
+
 #: src/app/pages/admin/LibraryScanAdmin.tsx:291
 msgid "Newly verified"
 msgstr "Впервые проверено"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:392
 #: src/app/pages/CanonicalSceneDetail.tsx:1551
-#: src/app/pages/ClipViewer.tsx:236
+#: src/app/pages/ClipViewer.tsx:251
 #: src/app/pages/Favorites.tsx:797
+#: src/app/pages/ProvisionalTitles.tsx:129
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
 msgid "Next"
@@ -8706,6 +8758,10 @@ msgstr "Приостановлено до <0>{until}</0>. Сервис попр�
 msgid "Pending"
 msgstr "Ожидает"
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:216
+msgid "Pending checks"
+msgstr "Ожидают проверки"
+
 #: src/app/pages/CanonicalScenes.tsx:644
 msgid "People and tags"
 msgstr "Люди и теги"
@@ -8898,12 +8954,15 @@ msgstr "Тангаж"
 msgid "Platform"
 msgstr "Платформа"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:307
+#: src/app/pages/ProvisionalTitles.tsx:187
+#: src/components/CanonicalPlaybackPlayer.tsx:321
 msgid "Play"
 msgstr "Воспроизвести"
 
+#. placeholder {0}: item.title
 #. placeholder {0}: scene.title
-#: src/components/CanonicalSceneCard.tsx:363
+#: src/app/pages/ProvisionalTitles.tsx:178
+#: src/components/CanonicalSceneCard.tsx:367
 msgid "Play {0}"
 msgstr ""
 
@@ -9173,6 +9232,10 @@ msgstr "Предпочтителен для воспроизведения"
 msgid "Preparing external playback…"
 msgstr "Подготовка внешнего воспроизведения…"
 
+#: src/app/pages/ProvisionalTitles.tsx:41
+msgid "Preparing playback…"
+msgstr "Подготовка к воспроизведению…"
+
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:597
 #: src/modules/playback/loadingStage.ts:43
 msgid "Preparing…"
@@ -9243,8 +9306,9 @@ msgstr "Видеопревью"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:383
 #: src/app/pages/CanonicalSceneDetail.tsx:1551
-#: src/app/pages/ClipViewer.tsx:227
+#: src/app/pages/ClipViewer.tsx:242
 #: src/app/pages/Favorites.tsx:781
+#: src/app/pages/ProvisionalTitles.tsx:122
 #: src/modules/homepage/components/HomepageScrollRail.tsx:59
 msgid "Previous"
 msgstr "Назад"
@@ -9545,6 +9609,10 @@ msgstr ""
 #: src/app/pages/sceneDetailSections.tsx:299
 msgid "Read full description"
 msgstr "Читать описание полностью"
+
+#: src/app/pages/admin/ScanVerification.tsx:89
+msgid "Read speed"
+msgstr "Скорость чтения"
 
 #: src/components/LocalMetadataImport.tsx:76
 msgid "Reading local metadata…"
@@ -10359,6 +10427,10 @@ msgstr "Вернуться на страницу плеера"
 #: src/components/SceneGenerationPanel.tsx:721
 msgid "Reused {0} existing jobs."
 msgstr "Повторно использовано существующих заданий: {0}."
+
+#: src/app/pages/admin/LibraryScanAdmin.tsx:214
+msgid "Reused verification"
+msgstr "Использованы прошлые проверки"
 
 #: src/platform/admin/pluginSourcesApi.ts:78
 msgid "Review current recovery evidence and acknowledge preserved effects."
@@ -12102,6 +12174,10 @@ msgstr "Остановить интерактивный вывод"
 msgid "Stop this scan after the current work settles?"
 msgstr "Остановить это сканирование после завершения текущей работы?"
 
+#: src/app/pages/ProvisionalTitles.tsx:153
+msgid "Stop waiting"
+msgstr "Не ждать"
+
 #: src/app/pages/admin/PerformerReviewQueue.tsx:447
 msgid "Stopped before all reviews were saved. Check the remaining selections."
 msgstr ""
@@ -12914,6 +12990,10 @@ msgstr "Обновление не удалось после того, как н�
 msgid "The username or password is incorrect."
 msgstr ""
 
+#: src/app/pages/ProvisionalTitles.tsx:37
+msgid "The verification queue is full. Try again shortly."
+msgstr "Очередь проверки заполнена. Повторите попытку чуть позже."
+
 #: src/components/sfw/SFWMailSettings.tsx:98
 msgid "Theme"
 msgstr "Тема"
@@ -13201,6 +13281,10 @@ msgstr "Для этой версии требуется более новый Ve
 msgid "This video is too large for this browser to play."
 msgstr ""
 
+#: src/app/pages/ProvisionalTitles.tsx:39
+msgid "This video is unavailable."
+msgstr "Видео недоступно."
+
 #: src/components/ColorWarningNotice.tsx:16
 msgid "This video's colors can't be shown correctly on this device."
 msgstr ""
@@ -13324,6 +13408,10 @@ msgstr ""
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:340
 msgid "Title credits"
 msgstr ""
+
+#: src/app/pages/ProvisionalTitles.tsx:158
+msgid "Titles come from filenames. Play prioritizes verification and opens the video when ready."
+msgstr "Названия взяты из имён файлов. При нажатии «Смотреть» видео проверяется в приоритетном порядке и открывается по готовности."
 
 #: src/components/SceneArtworkPicker.tsx:85
 msgid "TMDB backdrop"
@@ -13992,9 +14080,17 @@ msgstr "Velvet остановился во время обновления до 
 msgid "Velvet verified the installed package signature. Signed by {installedSigner}"
 msgstr ""
 
+#: src/app/pages/CanonicalScenes.tsx:878
+msgid "Verified videos will appear here."
+msgstr "Здесь появятся проверенные видео."
+
 #: src/app/pages/admin/LibraryScanAdmin.tsx:93
 msgid "Verifying files in {libraryName}"
 msgstr "Проверка файлов в «{libraryName}»"
+
+#: src/app/pages/ProvisionalTitles.tsx:33
+msgid "Verifying this video…"
+msgstr "Проверка видео…"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1571
 #: src/app/pages/Settings.tsx:370
@@ -14302,6 +14398,14 @@ msgstr "Дождитесь завершения текущего сканиро�
 #: src/app/pages/admin/PerformerReviewQueue.tsx:284
 msgid "Waiting for a decision"
 msgstr "Ожидает решения"
+
+#: src/app/pages/admin/ScanVerification.tsx:104
+msgid "Waiting for a steady read speed."
+msgstr "Ожидание стабильной скорости чтения."
+
+#: src/app/pages/ProvisionalTitles.tsx:31
+msgid "Waiting for a verification slot…"
+msgstr "Ожидание очереди на проверку…"
 
 #: src/app/pages/NewReleases.tsx:20
 msgid "Waiting for first check"

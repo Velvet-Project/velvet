@@ -476,6 +476,23 @@ export const GATEWAY_ROUTES = Object.freeze(
     route('PATCH', '/api/v1/libraries/{libraryId}', { tier: 'admin' }),
     route('DELETE', '/api/v1/libraries/{libraryId}', { tier: 'admin' }),
     route('GET', '/api/v1/libraries/{libraryId}/catalog-visibility', { tier: 'read' }),
+    route('GET', '/api/v1/libraries/{libraryId}/provisional-titles', {
+      tier: 'read',
+      noStore: true,
+    }),
+    route('GET', '/api/v1/libraries/{libraryId}/provisional-titles/{titleId}', {
+      tier: 'read',
+      params: opaque('titleId'),
+      noStore: true,
+      query: false,
+    }),
+    route('POST', '/api/v1/libraries/{libraryId}/provisional-titles/{titleId}/play', {
+      tier: 'read',
+      params: opaque('titleId'),
+      noStore: true,
+      query: false,
+      invalidates: false,
+    }),
     route('GET', '/api/v1/libraries/{libraryId}/scenes', { tier: 'read', cacheable: true }),
     // Scene cards ask for their pending scrubbers first. It only reorders queued work,
     // so no catalog read changes until a scrubber is ready, which the catalog cache's TTL picks up.
@@ -491,7 +508,9 @@ export const GATEWAY_ROUTES = Object.freeze(
     route('GET', '/api/v1/libraries/{libraryId}/content-categories', { tier: 'admin' }),
     route('GET', '/api/v1/libraries/{libraryId}/source-classifications', { tier: 'admin' }),
     route('POST', '/api/v1/libraries/{libraryId}/source-classifications', { tier: 'admin' }),
-    route('POST', '/api/v1/libraries/{libraryId}/source-classifications/resolve', { tier: 'admin' }),
+    route('POST', '/api/v1/libraries/{libraryId}/source-classifications/resolve', {
+      tier: 'admin',
+    }),
     route('GET', '/api/v1/libraries/{libraryId}/sources', { tier: 'admin' }),
     route('POST', '/api/v1/libraries/{libraryId}/sources', { tier: 'admin' }),
     route('GET', '/api/v1/libraries/{libraryId}/sources/{sourceId}', { tier: 'admin' }),

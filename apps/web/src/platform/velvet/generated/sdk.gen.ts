@@ -462,6 +462,9 @@ import type {
   GetProtocolResourceData,
   GetProtocolResourceErrors,
   GetProtocolResourceResponses,
+  GetProvisionalPlaybackData,
+  GetProvisionalPlaybackErrors,
+  GetProvisionalPlaybackResponses,
   GetRecommendationDiagnosticsData,
   GetRecommendationDiagnosticsErrors,
   GetRecommendationDiagnosticsResponses,
@@ -723,6 +726,9 @@ import type {
   ListProviderPortraitCandidatesData,
   ListProviderPortraitCandidatesErrors,
   ListProviderPortraitCandidatesResponses,
+  ListProvisionalTitlesData,
+  ListProvisionalTitlesErrors,
+  ListProvisionalTitlesResponses,
   ListRecommendationCandidatesData,
   ListRecommendationCandidatesErrors,
   ListRecommendationCandidatesResponses,
@@ -780,6 +786,9 @@ import type {
   PreviewEffectiveClientPolicyData,
   PreviewEffectiveClientPolicyErrors,
   PreviewEffectiveClientPolicyResponses,
+  PrioritizeProvisionalPlaybackData,
+  PrioritizeProvisionalPlaybackErrors,
+  PrioritizeProvisionalPlaybackResponses,
   PrioritizeSceneScrubbersData,
   PrioritizeSceneScrubbersErrors,
   PrioritizeSceneScrubbersResponses,
@@ -3355,6 +3364,60 @@ export const getCatalogVisibility = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/libraries/{libraryId}/catalog-visibility',
+    ...options,
+  });
+
+/**
+ * Browse newly discovered videos awaiting verification
+ *
+ * Title and optional metadata hints come only from filenames. These references cannot be used for media access. Mixed locations appear with scenes until inspection.
+ */
+export const listProvisionalTitles = <ThrowOnError extends boolean = false>(
+  options: Options<ListProvisionalTitlesData, ThrowOnError>
+): RequestResult<ListProvisionalTitlesResponses, ListProvisionalTitlesErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListProvisionalTitlesResponses,
+    ListProvisionalTitlesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/libraries/{libraryId}/provisional-titles',
+    ...options,
+  });
+
+/**
+ * Check verification and resolve the canonical scene when ready
+ */
+export const getProvisionalPlayback = <ThrowOnError extends boolean = false>(
+  options: Options<GetProvisionalPlaybackData, ThrowOnError>
+): RequestResult<GetProvisionalPlaybackResponses, GetProvisionalPlaybackErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetProvisionalPlaybackResponses,
+    GetProvisionalPlaybackErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/libraries/{libraryId}/provisional-titles/{titleId}',
+    ...options,
+  });
+
+/**
+ * Move this video ahead of background checks without preempting active reads
+ */
+export const prioritizeProvisionalPlayback = <ThrowOnError extends boolean = false>(
+  options: Options<PrioritizeProvisionalPlaybackData, ThrowOnError>
+): RequestResult<
+  PrioritizeProvisionalPlaybackResponses,
+  PrioritizeProvisionalPlaybackErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    PrioritizeProvisionalPlaybackResponses,
+    PrioritizeProvisionalPlaybackErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/libraries/{libraryId}/provisional-titles/{titleId}/play',
     ...options,
   });
 

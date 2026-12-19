@@ -410,6 +410,12 @@ func (handler *Handler) getCatalogVisibility(response http.ResponseWriter, reque
 		writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "Catalog visibility could not be checked.")
 		return
 	}
+	if scanner, ok := handler.libraryScans.(interface{ ScanningVideoKinds(string) (bool, bool) }); ok {
+		scenes, films := scanner.ScanningVideoKinds(libraryID)
+		result.Scanning = scenes || films
+		result.Scenes = result.Scenes || scenes
+		result.Films = result.Films || films
+	}
 	writeJSON(response, http.StatusOK, result)
 }
 

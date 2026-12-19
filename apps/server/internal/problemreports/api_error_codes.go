@@ -306,6 +306,7 @@ var APIErrorCodes = []string{
 	"subtitle_not_found",
 	"subtitles_unavailable",
 	"timed_action_not_found",
+	"title_not_found",
 	"unknown_operation",
 	"unsupported_api_version",
 	"unsupported_stash_version",

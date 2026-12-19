@@ -4,9 +4,27 @@ Velvet's filename parser is a deterministic, offline evidence parser. It does no
 providers and does not treat a filename as authority. Provider matching consumes the resulting
 identity later.
 
+## Newly found videos
+
+During an active library scan, open Scenes or Films with filters cleared. **Newly found**
+lists new video files as discovery saves them. Mixed locations appear under Scenes until
+inspection. Search matches the filename, including studio and performer names when present.
+The server keeps directory names private.
+
+For a name like `Studio - 2026-06-03 - Alex & Bo - Mountain Walk.mp4`, the library can
+show **Mountain Walk**, the studio, date and names before it reads the video. The scanner
+also recognizes numbered dates such as `123-2026.06.03-Mountain Walk.mp4` and strips
+paired VR layout suffixes such as `_8K_180x180_3dh` from display titles. These hints
+create no provider matches, performer records or playback settings.
+
+**Play** moves the file ahead of ordinary pending checks. Reads already in progress
+finish first. Once verification and media inspection resolve the catalog entry, Velvet
+opens the usual player. A duplicate can open an existing title. **Stop waiting** keeps
+the scan running and prevents the player from opening automatically.
+
 ## Versioned boundary
 
-The built-in parser is `velvet-filename` version `2.0.0`. A parse returns:
+The built-in parser is `velvet-filename` version `2.1.0`. A parse returns:
 
 - canonical title and confidence;
 - date or release year;

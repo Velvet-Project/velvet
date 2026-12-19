@@ -1389,6 +1389,55 @@ export type ScanJobStatus =
 
 export type ScanPhase = 'queued' | 'discovering' | 'verifying' | 'reconciling' | 'complete';
 
+/**
+ * Live progress for known files in this scan's locations. The inventory can grow during discovery and shrinks to the observed scope once the walk finishes.
+ */
+export type ScanVerification = {
+  knownFiles: number;
+  /**
+   * Includes previously verified files still current in this scope.
+   */
+  verifiedFiles: number;
+  /**
+   * Estimated bytes left to read, including partial files.
+   */
+  remainingBytes: number;
+  /**
+   * Rolling verification throughput over up to five minutes. Zero while measuring or when reads stop.
+   */
+  bytesPerSecond: number;
+  /**
+   * Estimated read time for known work, excluding reconciliation. Omitted without a recent stable rate or when checks fail.
+   */
+  estimatedSeconds?: number;
+  /**
+   * The current pass restarted after a server interruption. Elapsed time still begins at the original start.
+   */
+  restarted: boolean;
+};
+
+export type ProvisionalTitle = {
+  /**
+   * Opaque file version reference
+   */
+  id: string;
+  title: string;
+  studioName?: string;
+  releaseDate?: string;
+  releaseYear?: number;
+  performerNames?: Array<string>;
+  resolution?: string;
+  sizeBytes: number;
+};
+
+export type ProvisionalPlayback = {
+  status: 'queued' | 'verifying' | 'inspecting' | 'ready' | 'unavailable' | 'busy';
+  /**
+   * Only present when ready
+   */
+  sceneId?: string;
+};
+
 export type ScanJob = {
   /**
    * Selected source for a single-location scan. Absent for a full-library scan; retained in history even if the source is later removed.
@@ -1411,6 +1460,7 @@ export type ScanJob = {
   unchangedFiles: number;
   missingFiles: number;
   failedFiles: number;
+  verification?: ScanVerification;
   bytesHashed: number;
   error?: string;
   sourceErrors: Array<ScanSourceError>;
@@ -14026,12 +14076,189 @@ export type GetCatalogVisibilityResponses = {
   200: {
     scenes: boolean;
     films: boolean;
+    /**
+     * Newly discovered videos may be awaiting verification.
+     */
+    scanning?: boolean;
     pending?: boolean;
   };
 };
 
 export type GetCatalogVisibilityResponse =
   GetCatalogVisibilityResponses[keyof GetCatalogVisibilityResponses];
+
+export type ListProvisionalTitlesData = {
+  body?: never;
+  headers?: {
+    /**
+     * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+     */
+    'Velvet-API-Version'?: 'v1';
+  };
+  path: {
+    /**
+     * Opaque logical library identifier.
+     */
+    libraryId: string;
+  };
+  query: {
+    /**
+     * Literal filename search within the active scan
+     */
+    q?: string;
+    contentType: 'scene' | 'film';
+    /**
+     * Maximum number of items returned in one page.
+     */
+    limit?: number;
+    /**
+     * Opaque cursor returned by the preceding page.
+     */
+    cursor?: string;
+  };
+  url: '/api/v1/libraries/{libraryId}/provisional-titles';
+};
+
+export type ListProvisionalTitlesErrors = {
+  /**
+   * The request is invalid.
+   */
+  400: ApiError;
+  /**
+   * The logical library does not exist.
+   */
+  404: ApiError;
+  /**
+   * The requested API version is not supported.
+   */
+  426: ApiError;
+  /**
+   * The operation failed without exposing internal details.
+   */
+  500: ApiError;
+  /**
+   * The backing service is unavailable.
+   */
+  503: ApiError;
+};
+
+export type ListProvisionalTitlesError =
+  ListProvisionalTitlesErrors[keyof ListProvisionalTitlesErrors];
+
+export type ListProvisionalTitlesResponses = {
+  /**
+   * Titles in the active scan
+   */
+  200: {
+    items: Array<ProvisionalTitle>;
+    nextCursor: string | null;
+  };
+};
+
+export type ListProvisionalTitlesResponse =
+  ListProvisionalTitlesResponses[keyof ListProvisionalTitlesResponses];
+
+export type GetProvisionalPlaybackData = {
+  body?: never;
+  headers?: {
+    /**
+     * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+     */
+    'Velvet-API-Version'?: 'v1';
+  };
+  path: {
+    /**
+     * Opaque logical library identifier.
+     */
+    libraryId: string;
+    titleId: string;
+  };
+  query?: never;
+  url: '/api/v1/libraries/{libraryId}/provisional-titles/{titleId}';
+};
+
+export type GetProvisionalPlaybackErrors = {
+  /**
+   * The file is no longer available in this library
+   */
+  404: ApiError;
+  /**
+   * The requested API version is not supported.
+   */
+  426: ApiError;
+  /**
+   * The operation failed without exposing internal details.
+   */
+  500: ApiError;
+  /**
+   * The backing service is unavailable.
+   */
+  503: ApiError;
+};
+
+export type GetProvisionalPlaybackError =
+  GetProvisionalPlaybackErrors[keyof GetProvisionalPlaybackErrors];
+
+export type GetProvisionalPlaybackResponses = {
+  /**
+   * Use the normal playback flow once the scene is ready
+   */
+  200: ProvisionalPlayback;
+};
+
+export type GetProvisionalPlaybackResponse =
+  GetProvisionalPlaybackResponses[keyof GetProvisionalPlaybackResponses];
+
+export type PrioritizeProvisionalPlaybackData = {
+  body?: never;
+  headers?: {
+    /**
+     * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+     */
+    'Velvet-API-Version'?: 'v1';
+  };
+  path: {
+    /**
+     * Opaque logical library identifier.
+     */
+    libraryId: string;
+    titleId: string;
+  };
+  query?: never;
+  url: '/api/v1/libraries/{libraryId}/provisional-titles/{titleId}/play';
+};
+
+export type PrioritizeProvisionalPlaybackErrors = {
+  /**
+   * The file is no longer available in this library
+   */
+  404: ApiError;
+  /**
+   * The requested API version is not supported.
+   */
+  426: ApiError;
+  /**
+   * The operation failed without exposing internal details.
+   */
+  500: ApiError;
+  /**
+   * The backing service is unavailable.
+   */
+  503: ApiError;
+};
+
+export type PrioritizeProvisionalPlaybackError =
+  PrioritizeProvisionalPlaybackErrors[keyof PrioritizeProvisionalPlaybackErrors];
+
+export type PrioritizeProvisionalPlaybackResponses = {
+  /**
+   * Use the normal playback flow once the scene is ready
+   */
+  200: ProvisionalPlayback;
+};
+
+export type PrioritizeProvisionalPlaybackResponse =
+  PrioritizeProvisionalPlaybackResponses[keyof PrioritizeProvisionalPlaybackResponses];
 
 export type ListCanonicalScenesData = {
   body?: never;

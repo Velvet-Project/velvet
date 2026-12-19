@@ -389,7 +389,28 @@ func TestLibraryScanReusesActiveJobAndCanBeCancelled(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("the scan did not open its file")
 	}
-	waitForScanStatus(t, app, libraryID, first.ID, "running")
+	running := waitForScanStatus(t, app, libraryID, first.ID, "running")
+	if v := running.Verification; v == nil || v.KnownFiles != 1 || v.RemainingBytes != 5 || v.EstimatedSeconds != nil {
+		t.Fatalf("waiting scan progress: %+v", v)
+	}
+	list := httptest.NewRecorder()
+	path := "/api/v1/libraries/" + libraryID + "/provisional-titles"
+	app.Handler().ServeHTTP(list, newAuthenticatedRequest(http.MethodGet, path+"?contentType=scene", nil))
+	var titles struct {
+		Items []struct {
+			ID        string
+			Title     string
+			SizeBytes int64
+		}
+	}
+	if list.Code != http.StatusOK || json.Unmarshal(list.Body.Bytes(), &titles) != nil || len(titles.Items) != 1 || titles.Items[0].Title == "" || titles.Items[0].SizeBytes != 5 || strings.Contains(list.Body.String(), heldName) || strings.Contains(list.Body.String(), root) {
+		t.Fatalf("provisional list: %d %s", list.Code, list.Body.String())
+	}
+	play := httptest.NewRecorder()
+	app.Handler().ServeHTTP(play, newAuthenticatedRequest(http.MethodPost, path+"/"+titles.Items[0].ID+"/play", nil))
+	if play.Code != http.StatusOK || !strings.Contains(play.Body.String(), `"verifying"`) {
+		t.Fatalf("priority: %d %s", play.Code, play.Body.String())
+	}
 	if err := os.Rename(root, root+"-offline"); err != nil {
 		t.Fatalf("take source offline during active scan: %v", err)
 	}
@@ -416,7 +437,7 @@ func TestLibraryScanReusesActiveJobAndCanBeCancelled(t *testing.T) {
 	if err := json.NewDecoder(listed.Body).Decode(&scans); err != nil {
 		t.Fatalf("decode scan list: %v", err)
 	}
-	if len(scans.Items) != 1 {
+	if len(scans.Items) != 1 || scans.Items[0].Verification != nil {
 		t.Fatalf("expected one durable scan job, got %#v", scans.Items)
 	}
 }
@@ -550,6 +571,11 @@ func TestLibraryScanInventoriesValidSourcesAndReportsUnsupportedSources(t *testi
 }
 
 type scanStatusResponse struct {
+	Verification *struct {
+		KnownFiles       int64  `json:"knownFiles"`
+		RemainingBytes   int64  `json:"remainingBytes"`
+		EstimatedSeconds *int64 `json:"estimatedSeconds"`
+	} `json:"verification"`
 	ID             string `json:"id"`
 	Status         string `json:"status"`
 	ObservedFiles  int64  `json:"observedFiles"`

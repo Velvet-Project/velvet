@@ -150,7 +150,11 @@ func (capture *openSubtitlesCapture) Write(buffer []byte) (int, error) {
 func copyContext(ctx context.Context, destination io.Writer, source io.Reader, size int64) (int64, error) {
 	// Keep the sequential read size bounded without allocating a large buffer for
 	// small inputs. Still read through EOF to detect growth or truncation.
-	buffer := make([]byte, max(1, min(size, 128<<10)))
+	const chunk = 128 << 10
+	if size >= 8<<20 {
+		return copyLarge(ctx, destination, source)
+	}
+	buffer := make([]byte, max(1, min(size, chunk)))
 	var written int64
 	for {
 		if err := ctx.Err(); err != nil {
@@ -174,4 +178,55 @@ func copyContext(ctx context.Context, destination io.Writer, source io.Reader, s
 			return written, readErr
 		}
 	}
+}
+
+// copyLarge overlaps a single sequential read with digesting the preceding
+// chunk. The unbuffered handoff guarantees the writer has finished with the
+// older buffer before it is reused. Reads still pass through the playback
+// gate one at a time. Join the writer even on cancellation or a short file.
+func copyLarge(ctx context.Context, dst io.Writer, src io.Reader) (int64, error) {
+	chunks := make(chan []byte)
+	done := make(chan error, 1)
+	go func() {
+		for b := range chunks {
+			n, err := dst.Write(b)
+			if err != nil {
+				done <- err
+				return
+			}
+			if n != len(b) {
+				done <- io.ErrShortWrite
+				return
+			}
+		}
+		done <- nil
+	}()
+
+	buf, next := make([]byte, 128<<10), make([]byte, 128<<10)
+	var total int64
+	var err error
+	for err == nil {
+		if err = ctx.Err(); err != nil {
+			break
+		}
+		var n int
+		n, err = src.Read(buf)
+		if n > 0 {
+			select {
+			case chunks <- buf[:n]:
+				total += int64(n)
+				buf, next = next, buf
+			case writeErr := <-done:
+				return total, writeErr
+			}
+		}
+	}
+	close(chunks)
+	if writeErr := <-done; writeErr != nil {
+		return total, writeErr
+	}
+	if errors.Is(err, io.EOF) {
+		return total, ctx.Err()
+	}
+	return total, err
 }

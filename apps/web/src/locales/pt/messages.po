@@ -434,6 +434,10 @@ msgstr "{agreeingScenes} concordantes · {contradictingScenes} contraditórias �
 msgid "{alreadyQueued} already queued."
 msgstr "{alreadyQueued} já na fila."
 
+#: src/app/pages/admin/ScanVerification.tsx:67
+msgid "{amount} of {total} known files verified"
+msgstr "{amount} de {total} arquivos conhecidos verificados"
+
 #: src/app/pages/admin/LibraryScanAdmin.tsx:127
 msgid "{count, plural, one {# enabled location: {names}, and {remaining} more} other {# enabled locations: {names}, and {remaining} more}}"
 msgstr "{count, plural, one {# local ativado: {names} e mais {remaining}} many {# de locais ativados: {names} e mais {remaining}} other {# locais ativados: {names} e mais {remaining}}}"
@@ -1340,6 +1344,10 @@ msgstr "Opções avançadas de importação"
 msgid "Affected locations"
 msgstr "Locais afetados"
 
+#: src/app/pages/admin/ScanVerification.tsx:108
+msgid "After a restart, verified files and elapsed time carry over."
+msgstr "Os arquivos verificados e o tempo decorrido são mantidos após reiniciar."
+
 #: src/components/AlsoKnownAs.tsx:12
 msgid "AKA {alias}"
 msgstr "outro nome: {alias}"
@@ -1507,10 +1515,6 @@ msgstr "permitido"
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:290
 msgid "Allowed"
 msgstr "Permitido"
-
-#: src/app/pages/admin/LibraryScanAdmin.tsx:302
-msgid "Already current"
-msgstr "Já atualizado"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:66
 msgid "Already installed."
@@ -2586,6 +2590,10 @@ msgstr ""
 msgid "Check your connection and try again."
 msgstr "Verifique sua conexão e tente novamente."
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:204
+msgid "Checked this pass"
+msgstr "Conferidos nesta etapa"
+
 #: src/app/pages/admin/LocationTypeReview.tsx:78
 msgid "Checking locations…"
 msgstr ""
@@ -2605,6 +2613,10 @@ msgstr "Verificando a política do servidor…"
 #: src/app/pages/admin/LocationConflictReview.tsx:61
 msgid "Checking titles…"
 msgstr ""
+
+#: src/app/pages/ProvisionalTitles.tsx:35
+msgid "Checking video format…"
+msgstr "Verificando o formato do vídeo…"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:1091
 #: src/components/EntityMetadataRefresh.tsx:756
@@ -2757,7 +2769,8 @@ msgstr "fechar"
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:526
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:749
 #: src/app/pages/CanonicalSceneDetail.tsx:241
-#: src/app/pages/ClipViewer.tsx:229
+#: src/app/pages/ClipViewer.tsx:244
+#: src/app/pages/ProvisionalTitles.tsx:152
 #: src/components/ActionPanel.tsx:113
 #: src/components/CatalogEntityEditDialog.tsx:79
 #: src/components/problemReports/ProblemReportDialog.tsx:243
@@ -3255,6 +3268,10 @@ msgstr ""
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "Não foi possível preparar a reprodução externa. Use a reprodução na Web ou tente novamente."
 
+#: src/app/pages/ProvisionalTitles.tsx:139
+msgid "Could not prepare this video. Try again."
+msgstr "Não foi possível preparar o vídeo. Tente novamente."
+
 #: src/app/pages/InteractiveSignIn.tsx:42
 msgid "Could not reach the server. Try again."
 msgstr ""
@@ -3496,6 +3513,10 @@ msgstr "Quadro atual na fila."
 msgid "Current framing"
 msgstr "Enquadramento atual"
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:345
+msgid "Current pass"
+msgstr "Etapa atual"
+
 #: src/components/ArtworkFramingEditor.tsx:113
 #: src/components/ArtworkFramingEditor.tsx:117
 msgid "Current portrait"
@@ -3533,6 +3554,10 @@ msgstr "Mídia danificada"
 #: src/components/sfw/SFWMailSettings.tsx:101
 msgid "Dark"
 msgstr "Escuro"
+
+#: src/app/pages/admin/ScanVerification.tsx:88
+msgid "Data left to read"
+msgstr "Dados a ler"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:707
 msgid "Data storage"
@@ -4177,7 +4202,8 @@ msgstr "Prévia efetiva"
 msgid "Either one works. Find both in <0>{settingsLinkText}</0>."
 msgstr "Qualquer um funciona. Encontre ambos em <0>{settingsLinkText}</0>."
 
-#: src/app/pages/admin/LibraryScanAdmin.tsx:313
+#: src/app/pages/admin/LibraryScanAdmin.tsx:227
+#: src/app/pages/admin/ScanVerification.tsx:91
 msgid "Elapsed"
 msgstr "Decorrido"
 
@@ -4365,6 +4391,18 @@ msgstr "esc"
 #: src/app/pages/admin/JobOperationsAdmin.tsx:137
 msgid "Estimated {minutes} min remaining"
 msgstr "Cerca de {minutes} min restantes"
+
+#: src/app/pages/admin/ScanVerification.tsx:90
+msgid "Estimated time left"
+msgstr "Tempo restante estimado"
+
+#: src/app/pages/admin/ScanVerification.tsx:106
+msgid "Estimates may change as more files are found."
+msgstr "A estimativa pode mudar conforme mais arquivos forem encontrados."
+
+#: src/app/pages/admin/ScanVerification.tsx:107
+msgid "Estimates use up to five minutes of recent reads."
+msgstr "A estimativa considera até cinco minutos de leituras recentes."
 
 #: src/app/pages/CanonicalEntityDetail.tsx:461
 #: src/components/PerformerBodyFields.tsx:26
@@ -4956,6 +4994,10 @@ msgstr "Formato"
 msgid "Forward 10 seconds"
 msgstr "Avançar 10 segundos"
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:201
+msgid "Found so far"
+msgstr "Encontrados até agora"
+
 #: src/app/pages/sceneDetailSections.tsx:24
 #: src/app/pages/sceneDetailSections.tsx:170
 msgid "FPS"
@@ -5305,6 +5347,10 @@ msgstr "Lida com dados sensíveis. Revise o comportamento dele quanto a privacid
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:28
 msgid "Hardware accelerators"
 msgstr "Aceleradores de hardware"
+
+#: src/app/pages/admin/LibraryScanAdmin.tsx:226
+msgid "Hashed this pass"
+msgstr "Hashes calculados nesta etapa"
 
 #: src/utils/performerFilterData.ts:34
 msgid "Hazel"
@@ -5819,10 +5865,6 @@ msgstr "Resposta inválida do provedor"
 msgid "Invalid response"
 msgstr ""
 
-#: src/app/pages/admin/LibraryScanAdmin.tsx:290
-msgid "Inventory checked"
-msgstr "Inventário verificado"
-
 #: src/app/pages/Stats.tsx:84
 msgid "IP"
 msgstr "IP"
@@ -5999,6 +6041,10 @@ msgstr "Atalhos de teclado"
 #: src/app/pages/admin/PerformerReviewQueue.tsx:320
 msgid "Keys: ← previous, → next; each decision shows its key."
 msgstr "Teclas: ← anterior, → próximo; cada decisão mostra sua tecla."
+
+#: src/app/pages/admin/ScanVerification.tsx:74
+msgid "Known files verified"
+msgstr "Arquivos conhecidos verificados"
 
 #: src/components/SceneSubtitles.tsx:147
 msgid "Label"
@@ -7589,14 +7635,20 @@ msgstr "Mais recentes primeiro"
 msgid "Newest or most first"
 msgstr "Mais recentes ou mais numerosos primeiro"
 
+#: src/app/pages/ProvisionalTitles.tsx:110
+#: src/app/pages/ProvisionalTitles.tsx:114
+msgid "Newly found"
+msgstr "Recém-encontrados"
+
 #: src/app/pages/admin/LibraryScanAdmin.tsx:291
 msgid "Newly verified"
 msgstr "Verificados recentemente"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:392
 #: src/app/pages/CanonicalSceneDetail.tsx:1551
-#: src/app/pages/ClipViewer.tsx:236
+#: src/app/pages/ClipViewer.tsx:251
 #: src/app/pages/Favorites.tsx:797
+#: src/app/pages/ProvisionalTitles.tsx:129
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
 msgid "Next"
@@ -8706,6 +8758,10 @@ msgstr "Pausado até <0>{until}</0>. O serviço pediu ao Velvet para esperar."
 msgid "Pending"
 msgstr "Pendente"
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:216
+msgid "Pending checks"
+msgstr "Verificações pendentes"
+
 #: src/app/pages/CanonicalScenes.tsx:644
 msgid "People and tags"
 msgstr "Pessoas e tags"
@@ -8898,12 +8954,15 @@ msgstr "Inclinação"
 msgid "Platform"
 msgstr "Plataforma"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:307
+#: src/app/pages/ProvisionalTitles.tsx:187
+#: src/components/CanonicalPlaybackPlayer.tsx:321
 msgid "Play"
 msgstr "Reproduzir"
 
+#. placeholder {0}: item.title
 #. placeholder {0}: scene.title
-#: src/components/CanonicalSceneCard.tsx:363
+#: src/app/pages/ProvisionalTitles.tsx:178
+#: src/components/CanonicalSceneCard.tsx:367
 msgid "Play {0}"
 msgstr ""
 
@@ -9173,6 +9232,10 @@ msgstr "Preferida para reprodução"
 msgid "Preparing external playback…"
 msgstr "Preparando a reprodução externa…"
 
+#: src/app/pages/ProvisionalTitles.tsx:41
+msgid "Preparing playback…"
+msgstr "Preparando a reprodução…"
+
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:597
 #: src/modules/playback/loadingStage.ts:43
 msgid "Preparing…"
@@ -9243,8 +9306,9 @@ msgstr "Visualizar vídeo"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:383
 #: src/app/pages/CanonicalSceneDetail.tsx:1551
-#: src/app/pages/ClipViewer.tsx:227
+#: src/app/pages/ClipViewer.tsx:242
 #: src/app/pages/Favorites.tsx:781
+#: src/app/pages/ProvisionalTitles.tsx:122
 #: src/modules/homepage/components/HomepageScrollRail.tsx:59
 msgid "Previous"
 msgstr "Anterior"
@@ -9545,6 +9609,10 @@ msgstr ""
 #: src/app/pages/sceneDetailSections.tsx:299
 msgid "Read full description"
 msgstr "Ler a descrição completa"
+
+#: src/app/pages/admin/ScanVerification.tsx:89
+msgid "Read speed"
+msgstr "Velocidade de leitura"
 
 #: src/components/LocalMetadataImport.tsx:76
 msgid "Reading local metadata…"
@@ -10359,6 +10427,10 @@ msgstr "Retornar à página do player"
 #: src/components/SceneGenerationPanel.tsx:721
 msgid "Reused {0} existing jobs."
 msgstr "{0} tarefas existentes reutilizadas."
+
+#: src/app/pages/admin/LibraryScanAdmin.tsx:214
+msgid "Reused verification"
+msgstr "Verificações reutilizadas"
 
 #: src/platform/admin/pluginSourcesApi.ts:78
 msgid "Review current recovery evidence and acknowledge preserved effects."
@@ -12102,6 +12174,10 @@ msgstr "Parar saída interativa"
 msgid "Stop this scan after the current work settles?"
 msgstr "Parar esta varredura depois que o trabalho atual terminar?"
 
+#: src/app/pages/ProvisionalTitles.tsx:153
+msgid "Stop waiting"
+msgstr "Parar de esperar"
+
 #: src/app/pages/admin/PerformerReviewQueue.tsx:447
 msgid "Stopped before all reviews were saved. Check the remaining selections."
 msgstr ""
@@ -12914,6 +12990,10 @@ msgstr "A atualização falhou depois que a nova versão substituiu a antiga, en
 msgid "The username or password is incorrect."
 msgstr ""
 
+#: src/app/pages/ProvisionalTitles.tsx:37
+msgid "The verification queue is full. Try again shortly."
+msgstr "A fila de verificação está cheia. Tente de novo em instantes."
+
 #: src/components/sfw/SFWMailSettings.tsx:98
 msgid "Theme"
 msgstr "Tema"
@@ -13201,6 +13281,10 @@ msgstr "Esta versão requer um Velvet Server mais recente."
 msgid "This video is too large for this browser to play."
 msgstr ""
 
+#: src/app/pages/ProvisionalTitles.tsx:39
+msgid "This video is unavailable."
+msgstr "Este vídeo está indisponível."
+
 #: src/components/ColorWarningNotice.tsx:16
 msgid "This video's colors can't be shown correctly on this device."
 msgstr ""
@@ -13324,6 +13408,10 @@ msgstr ""
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:340
 msgid "Title credits"
 msgstr ""
+
+#: src/app/pages/ProvisionalTitles.tsx:158
+msgid "Titles come from filenames. Play prioritizes verification and opens the video when ready."
+msgstr "Os títulos vêm dos nomes dos arquivos. Reproduzir prioriza a verificação e abre o vídeo quando estiver pronto."
 
 #: src/components/SceneArtworkPicker.tsx:85
 msgid "TMDB backdrop"
@@ -13992,9 +14080,17 @@ msgstr "O Velvet parou durante a atualização para {version}. A versão anterio
 msgid "Velvet verified the installed package signature. Signed by {installedSigner}"
 msgstr ""
 
+#: src/app/pages/CanonicalScenes.tsx:878
+msgid "Verified videos will appear here."
+msgstr "Os vídeos verificados aparecerão aqui."
+
 #: src/app/pages/admin/LibraryScanAdmin.tsx:93
 msgid "Verifying files in {libraryName}"
 msgstr "Verificando arquivos em {libraryName}"
+
+#: src/app/pages/ProvisionalTitles.tsx:33
+msgid "Verifying this video…"
+msgstr "Verificando este vídeo…"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1571
 #: src/app/pages/Settings.tsx:370
@@ -14302,6 +14398,14 @@ msgstr "Aguarde a varredura ativa terminar ou cancele-a primeiro."
 #: src/app/pages/admin/PerformerReviewQueue.tsx:284
 msgid "Waiting for a decision"
 msgstr "Aguardando uma decisão"
+
+#: src/app/pages/admin/ScanVerification.tsx:104
+msgid "Waiting for a steady read speed."
+msgstr "Aguardando uma velocidade de leitura estável."
+
+#: src/app/pages/ProvisionalTitles.tsx:31
+msgid "Waiting for a verification slot…"
+msgstr "Aguardando a vez de verificar…"
 
 #: src/app/pages/NewReleases.tsx:20
 msgid "Waiting for first check"

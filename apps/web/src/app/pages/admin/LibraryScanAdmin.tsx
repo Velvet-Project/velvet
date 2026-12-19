@@ -19,6 +19,8 @@ import {
   cancelLibraryScanMutation,
   libraryScansQuery,
 } from '../../../platform/admin/libraryScansQueries';
+import { getFormattingLocale } from '../../../i18n/formattingLocale';
+import ScanVerification from './ScanVerification';
 import ModalDialogShell from '../../../components/ModalDialogShell';
 
 interface LibraryScanAdminProps {
@@ -185,7 +187,54 @@ const LibraryScanAdmin: React.FC<LibraryScanAdminProps> = ({ library, sources })
   });
 
   const mutationError = cancelMutation.error;
+  const verification =
+    latestScan?.status === 'running' &&
+    latestScan.verification?.knownFiles &&
+    (latestScan.phase === 'verifying' || latestScan.phase === 'discovering')
+      ? latestScan.verification
+      : undefined;
 
+  const counters = latestScan ? (
+    <dl className="grid grid-cols-2 divide-x divide-y divide-noir-700 sm:grid-cols-3 lg:grid-cols-4">
+      {[
+        [
+          latestScan.phase === 'discovering' ? t`Found so far` : t`Files found`,
+          latestScan.observedFiles,
+        ],
+        [t`Checked this pass`, latestScan.hashedFiles + latestScan.unchangedFiles],
+        [t`Newly verified`, latestScan.newFiles ?? t`Unknown`],
+        [t`Changed`, latestScan.changedFiles ?? t`Unknown`],
+        [
+          t`Other rechecks`,
+          Math.max(
+            0,
+            latestScan.hashedFiles - (latestScan.newFiles ?? 0) - (latestScan.changedFiles ?? 0)
+          ),
+        ],
+        [t`Reused verification`, latestScan.unchangedFiles],
+        [
+          isActive ? t`Pending checks` : t`Remaining`,
+          Math.max(
+            0,
+            latestScan.observedFiles -
+              latestScan.hashedFiles -
+              latestScan.unchangedFiles -
+              latestScan.failedFiles
+          ),
+        ],
+        verification
+          ? [t`Hashed this pass`, latestScan.hashedFiles]
+          : [t`Elapsed`, formatElapsed(latestScan, now)],
+      ].map(([label, value]) => (
+        <div key={label} className="min-w-0 px-3 py-3">
+          <dt className="text-xs uppercase tracking-wide text-pearl-500">{label}</dt>
+          <dd className="mt-1 text-sm font-medium tabular-nums text-pearl-200">
+            {typeof value === 'number' ? value.toLocaleString(getFormattingLocale()) : value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  ) : null;
   return (
     <>
       <section
@@ -284,40 +333,22 @@ const LibraryScanAdmin: React.FC<LibraryScanAdminProps> = ({ library, sources })
               </div>
             ) : null}
 
-            <dl className="grid grid-cols-2 divide-x divide-y divide-noir-700 sm:grid-cols-3 lg:grid-cols-4">
-              {[
-                [t`Files found`, latestScan.observedFiles],
-                [t`Inventory checked`, latestScan.hashedFiles + latestScan.unchangedFiles],
-                [t`Newly verified`, latestScan.newFiles ?? t`Unknown`],
-                [t`Changed`, latestScan.changedFiles ?? t`Unknown`],
-                [
-                  t`Other rechecks`,
-                  Math.max(
-                    0,
-                    latestScan.hashedFiles -
-                      (latestScan.newFiles ?? 0) -
-                      (latestScan.changedFiles ?? 0)
-                  ),
-                ],
-                [t`Already current`, latestScan.unchangedFiles],
-                [
-                  t`Remaining`,
-                  Math.max(
-                    0,
-                    latestScan.observedFiles -
-                      latestScan.hashedFiles -
-                      latestScan.unchangedFiles -
-                      latestScan.failedFiles
-                  ),
-                ],
-                [t`Elapsed`, formatElapsed(latestScan, now)],
-              ].map(([label, value]) => (
-                <div key={label} className="min-w-0 px-3 py-3">
-                  <dt className="text-xs uppercase tracking-wide text-pearl-500">{label}</dt>
-                  <dd className="mt-1 text-sm font-medium tabular-nums text-pearl-200">{value}</dd>
-                </div>
-              ))}
-            </dl>
+            {verification ? (
+              <>
+                <ScanVerification
+                  progress={verification}
+                  discovering={latestScan.phase === 'discovering'}
+                  sampledAt={scansQuery.dataUpdatedAt}
+                  elapsed={formatElapsed(latestScan, now)}
+                />
+                <details className="border-t border-noir-700">
+                  <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-medium text-pearl-300 hover:text-pearl-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-crimson-400">{t`Current pass`}</summary>
+                  {counters}
+                </details>
+              </>
+            ) : (
+              counters
+            )}
 
             {latestScan.error ? (
               <div className="border-t border-noir-700 px-4 py-3 text-sm text-crimson-200">

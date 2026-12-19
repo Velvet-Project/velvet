@@ -434,6 +434,10 @@ msgstr "一致 {agreeingScenes} 件 · 矛盾 {contradictingScenes} 件 · 未�
 msgid "{alreadyQueued} already queued."
 msgstr "{alreadyQueued} 件はすでにキューにあります。"
 
+#: src/app/pages/admin/ScanVerification.tsx:67
+msgid "{amount} of {total} known files verified"
+msgstr "検出済みの {total} 件中 {amount} 件を検証済み"
+
 #: src/app/pages/admin/LibraryScanAdmin.tsx:127
 msgid "{count, plural, one {# enabled location: {names}, and {remaining} more} other {# enabled locations: {names}, and {remaining} more}}"
 msgstr "{count, plural, other {有効な場所 # 件: {names}、ほか {remaining} 件}}"
@@ -1340,6 +1344,10 @@ msgstr "高度なインポートオプション"
 msgid "Affected locations"
 msgstr "影響を受ける場所"
 
+#: src/app/pages/admin/ScanVerification.tsx:108
+msgid "After a restart, verified files and elapsed time carry over."
+msgstr "再起動後も検証結果と経過時間は引き継がれます。"
+
 #: src/components/AlsoKnownAs.tsx:12
 msgid "AKA {alias}"
 msgstr "別名 {alias}"
@@ -1507,10 +1515,6 @@ msgstr "許可"
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:290
 msgid "Allowed"
 msgstr "許可"
-
-#: src/app/pages/admin/LibraryScanAdmin.tsx:302
-msgid "Already current"
-msgstr "すでに最新"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:66
 msgid "Already installed."
@@ -2586,6 +2590,10 @@ msgstr ""
 msgid "Check your connection and try again."
 msgstr "接続を確認して、もう一度試してください。"
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:204
+msgid "Checked this pass"
+msgstr "今回の確認数"
+
 #: src/app/pages/admin/LocationTypeReview.tsx:78
 msgid "Checking locations…"
 msgstr ""
@@ -2605,6 +2613,10 @@ msgstr "サーバーポリシーを確認しています…"
 #: src/app/pages/admin/LocationConflictReview.tsx:61
 msgid "Checking titles…"
 msgstr ""
+
+#: src/app/pages/ProvisionalTitles.tsx:35
+msgid "Checking video format…"
+msgstr "動画形式を確認中…"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:1091
 #: src/components/EntityMetadataRefresh.tsx:756
@@ -2757,7 +2769,8 @@ msgstr "閉じる"
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:526
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:749
 #: src/app/pages/CanonicalSceneDetail.tsx:241
-#: src/app/pages/ClipViewer.tsx:229
+#: src/app/pages/ClipViewer.tsx:244
+#: src/app/pages/ProvisionalTitles.tsx:152
 #: src/components/ActionPanel.tsx:113
 #: src/components/CatalogEntityEditDialog.tsx:79
 #: src/components/problemReports/ProblemReportDialog.tsx:243
@@ -3255,6 +3268,10 @@ msgstr ""
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "外部再生を準備できませんでした。Web 再生を使用するか、もう一度お試しください。"
 
+#: src/app/pages/ProvisionalTitles.tsx:139
+msgid "Could not prepare this video. Try again."
+msgstr "動画を準備できませんでした。もう一度お試しください。"
+
 #: src/app/pages/InteractiveSignIn.tsx:42
 msgid "Could not reach the server. Try again."
 msgstr ""
@@ -3496,6 +3513,10 @@ msgstr "現在のフレームをキューに追加しました。"
 msgid "Current framing"
 msgstr "現在のフレーミング"
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:345
+msgid "Current pass"
+msgstr "今回のスキャン"
+
 #: src/components/ArtworkFramingEditor.tsx:113
 #: src/components/ArtworkFramingEditor.tsx:117
 msgid "Current portrait"
@@ -3533,6 +3554,10 @@ msgstr "破損したメディア"
 #: src/components/sfw/SFWMailSettings.tsx:101
 msgid "Dark"
 msgstr "暗い"
+
+#: src/app/pages/admin/ScanVerification.tsx:88
+msgid "Data left to read"
+msgstr "未読み込みのデータ"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:707
 msgid "Data storage"
@@ -4177,7 +4202,8 @@ msgstr "有効なプレビュー"
 msgid "Either one works. Find both in <0>{settingsLinkText}</0>."
 msgstr "どちらでも使えます。どちらも <0>{settingsLinkText}</0> にあります。"
 
-#: src/app/pages/admin/LibraryScanAdmin.tsx:313
+#: src/app/pages/admin/LibraryScanAdmin.tsx:227
+#: src/app/pages/admin/ScanVerification.tsx:91
 msgid "Elapsed"
 msgstr "経過時間"
 
@@ -4365,6 +4391,18 @@ msgstr "ESC"
 #: src/app/pages/admin/JobOperationsAdmin.tsx:137
 msgid "Estimated {minutes} min remaining"
 msgstr "残り約 {minutes} 分"
+
+#: src/app/pages/admin/ScanVerification.tsx:90
+msgid "Estimated time left"
+msgstr "推定残り時間"
+
+#: src/app/pages/admin/ScanVerification.tsx:106
+msgid "Estimates may change as more files are found."
+msgstr "新しいファイルが見つかると予測が変わることがあります。"
+
+#: src/app/pages/admin/ScanVerification.tsx:107
+msgid "Estimates use up to five minutes of recent reads."
+msgstr "直近の最大5分間の読み込み速度から推定します。"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:461
 #: src/components/PerformerBodyFields.tsx:26
@@ -4956,6 +4994,10 @@ msgstr "形式"
 msgid "Forward 10 seconds"
 msgstr "10 秒進む"
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:201
+msgid "Found so far"
+msgstr "これまでの検出数"
+
 #: src/app/pages/sceneDetailSections.tsx:24
 #: src/app/pages/sceneDetailSections.tsx:170
 msgid "FPS"
@@ -5305,6 +5347,10 @@ msgstr "機密データを扱います。プライバシー、保持、エクス
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:28
 msgid "Hardware accelerators"
 msgstr "ハードウェアアクセラレーター"
+
+#: src/app/pages/admin/LibraryScanAdmin.tsx:226
+msgid "Hashed this pass"
+msgstr "今回のハッシュ計算数"
 
 #: src/utils/performerFilterData.ts:34
 msgid "Hazel"
@@ -5819,10 +5865,6 @@ msgstr "プロバイダーの応答が無効です"
 msgid "Invalid response"
 msgstr ""
 
-#: src/app/pages/admin/LibraryScanAdmin.tsx:290
-msgid "Inventory checked"
-msgstr "インベントリ確認済み"
-
 #: src/app/pages/Stats.tsx:84
 msgid "IP"
 msgstr "IP"
@@ -5999,6 +6041,10 @@ msgstr "キーボードショートカット"
 #: src/app/pages/admin/PerformerReviewQueue.tsx:320
 msgid "Keys: ← previous, → next; each decision shows its key."
 msgstr "キー：← 前へ、→ 次へ。各決定にキーを表示しています。"
+
+#: src/app/pages/admin/ScanVerification.tsx:74
+msgid "Known files verified"
+msgstr "検出済みファイルの検証数"
 
 #: src/components/SceneSubtitles.tsx:147
 msgid "Label"
@@ -7589,14 +7635,20 @@ msgstr "新しい順"
 msgid "Newest or most first"
 msgstr "新しい順 / 多い順"
 
+#: src/app/pages/ProvisionalTitles.tsx:110
+#: src/app/pages/ProvisionalTitles.tsx:114
+msgid "Newly found"
+msgstr "新しく見つかった動画"
+
 #: src/app/pages/admin/LibraryScanAdmin.tsx:291
 msgid "Newly verified"
 msgstr "新たに検証済み"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:392
 #: src/app/pages/CanonicalSceneDetail.tsx:1551
-#: src/app/pages/ClipViewer.tsx:236
+#: src/app/pages/ClipViewer.tsx:251
 #: src/app/pages/Favorites.tsx:797
+#: src/app/pages/ProvisionalTitles.tsx:129
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
 msgid "Next"
@@ -8706,6 +8758,10 @@ msgstr "<0>{until}</0> まで一時停止中です。サービスが Velvet に�
 msgid "Pending"
 msgstr "保留中"
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:216
+msgid "Pending checks"
+msgstr "確認待ち"
+
 #: src/app/pages/CanonicalScenes.tsx:644
 msgid "People and tags"
 msgstr "人物とタグ"
@@ -8898,12 +8954,15 @@ msgstr "ピッチ"
 msgid "Platform"
 msgstr "プラットフォーム"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:307
+#: src/app/pages/ProvisionalTitles.tsx:187
+#: src/components/CanonicalPlaybackPlayer.tsx:321
 msgid "Play"
 msgstr "再生"
 
+#. placeholder {0}: item.title
 #. placeholder {0}: scene.title
-#: src/components/CanonicalSceneCard.tsx:363
+#: src/app/pages/ProvisionalTitles.tsx:178
+#: src/components/CanonicalSceneCard.tsx:367
 msgid "Play {0}"
 msgstr ""
 
@@ -9173,6 +9232,10 @@ msgstr "再生に優先"
 msgid "Preparing external playback…"
 msgstr "外部再生を準備しています…"
 
+#: src/app/pages/ProvisionalTitles.tsx:41
+msgid "Preparing playback…"
+msgstr "再生を準備中…"
+
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:597
 #: src/modules/playback/loadingStage.ts:43
 msgid "Preparing…"
@@ -9243,8 +9306,9 @@ msgstr "動画をプレビュー"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:383
 #: src/app/pages/CanonicalSceneDetail.tsx:1551
-#: src/app/pages/ClipViewer.tsx:227
+#: src/app/pages/ClipViewer.tsx:242
 #: src/app/pages/Favorites.tsx:781
+#: src/app/pages/ProvisionalTitles.tsx:122
 #: src/modules/homepage/components/HomepageScrollRail.tsx:59
 msgid "Previous"
 msgstr "前へ"
@@ -9545,6 +9609,10 @@ msgstr ""
 #: src/app/pages/sceneDetailSections.tsx:299
 msgid "Read full description"
 msgstr "説明をすべて読む"
+
+#: src/app/pages/admin/ScanVerification.tsx:89
+msgid "Read speed"
+msgstr "読み込み速度"
 
 #: src/components/LocalMetadataImport.tsx:76
 msgid "Reading local metadata…"
@@ -10359,6 +10427,10 @@ msgstr "ページプレーヤーに戻る"
 #: src/components/SceneGenerationPanel.tsx:721
 msgid "Reused {0} existing jobs."
 msgstr "既存のジョブを {0} 件再利用しました。"
+
+#: src/app/pages/admin/LibraryScanAdmin.tsx:214
+msgid "Reused verification"
+msgstr "以前の検証結果を再利用"
 
 #: src/platform/admin/pluginSourcesApi.ts:78
 msgid "Review current recovery evidence and acknowledge preserved effects."
@@ -12102,6 +12174,10 @@ msgstr "インタラクティブ出力を停止"
 msgid "Stop this scan after the current work settles?"
 msgstr "現在の処理が落ち着いたら、このスキャンを停止しますか?"
 
+#: src/app/pages/ProvisionalTitles.tsx:153
+msgid "Stop waiting"
+msgstr "待機をやめる"
+
 #: src/app/pages/admin/PerformerReviewQueue.tsx:447
 msgid "Stopped before all reviews were saved. Check the remaining selections."
 msgstr ""
@@ -12914,6 +12990,10 @@ msgstr "新しいバージョンが古いバージョンを置き換えた後に
 msgid "The username or password is incorrect."
 msgstr ""
 
+#: src/app/pages/ProvisionalTitles.tsx:37
+msgid "The verification queue is full. Try again shortly."
+msgstr "検証待ちの件数が上限に達しました。しばらくしてからお試しください。"
+
 #: src/components/sfw/SFWMailSettings.tsx:98
 msgid "Theme"
 msgstr "テーマ"
@@ -13201,6 +13281,10 @@ msgstr "このバージョンには、より新しい Velvet Server が必要で
 msgid "This video is too large for this browser to play."
 msgstr ""
 
+#: src/app/pages/ProvisionalTitles.tsx:39
+msgid "This video is unavailable."
+msgstr "この動画は利用できません。"
+
 #: src/components/ColorWarningNotice.tsx:16
 msgid "This video's colors can't be shown correctly on this device."
 msgstr ""
@@ -13324,6 +13408,10 @@ msgstr ""
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:340
 msgid "Title credits"
 msgstr ""
+
+#: src/app/pages/ProvisionalTitles.tsx:158
+msgid "Titles come from filenames. Play prioritizes verification and opens the video when ready."
+msgstr "タイトルはファイル名に基づいています。再生を押すと優先的に検証され、準備ができ次第、動画が開きます。"
 
 #: src/components/SceneArtworkPicker.tsx:85
 msgid "TMDB backdrop"
@@ -13992,9 +14080,17 @@ msgstr "{version} への更新中に Velvet が停止しました。更新によ
 msgid "Velvet verified the installed package signature. Signed by {installedSigner}"
 msgstr ""
 
+#: src/app/pages/CanonicalScenes.tsx:878
+msgid "Verified videos will appear here."
+msgstr "検証された動画がここに表示されます。"
+
 #: src/app/pages/admin/LibraryScanAdmin.tsx:93
 msgid "Verifying files in {libraryName}"
 msgstr "{libraryName} のファイルを検証中"
+
+#: src/app/pages/ProvisionalTitles.tsx:33
+msgid "Verifying this video…"
+msgstr "動画を検証中…"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1571
 #: src/app/pages/Settings.tsx:370
@@ -14302,6 +14398,14 @@ msgstr "実行中のスキャンが完了するまで待つか、先にキャン
 #: src/app/pages/admin/PerformerReviewQueue.tsx:284
 msgid "Waiting for a decision"
 msgstr "判断待ち"
+
+#: src/app/pages/admin/ScanVerification.tsx:104
+msgid "Waiting for a steady read speed."
+msgstr "読み込み速度の安定を待っています。"
+
+#: src/app/pages/ProvisionalTitles.tsx:31
+msgid "Waiting for a verification slot…"
+msgstr "検証の順番待ち…"
 
 #: src/app/pages/NewReleases.tsx:20
 msgid "Waiting for first check"

@@ -453,3 +453,22 @@ func (database *Database) upsertVerifiedInventoryTx(ctx context.Context, tx *sql
 	}
 	return nil
 }
+
+// ScanVerificationTotals returns durable inventory for exactly the roots the
+// scanner admitted. Unchanged rows need not have the current scan's ID.
+func (database *Database) ScanVerificationTotals(ctx context.Context, libraryID string, sources []string) (ScanVerification, error) {
+	var totals ScanVerification
+	if len(sources) == 0 {
+		return totals, nil
+	}
+	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(sources)), ",")
+	err := database.sql.QueryRowContext(ctx, database.bind(`SELECT COUNT(*),
+		COUNT(*) FILTER (WHERE verified_at IS NOT NULL AND blob_id IS NOT NULL),
+		COALESCE(SUM(size_bytes) FILTER (WHERE verified_at IS NULL OR blob_id IS NULL),0)
+		FROM scan_inventory_entries WHERE available AND library_id=? AND source_id IN (`+placeholders+`)`),
+		append([]any{libraryID}, appendStringArguments(sources)...)...).Scan(&totals.KnownFiles, &totals.VerifiedFiles, &totals.RemainingBytes)
+	if err != nil {
+		return totals, fmt.Errorf("summarize scan inventory: %w", err)
+	}
+	return totals, nil
+}

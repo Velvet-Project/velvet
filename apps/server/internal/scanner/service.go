@@ -28,6 +28,7 @@ import (
 )
 
 const (
+	maxCephHashReaders        = 2
 	defaultBatchSize          = 128
 	defaultDiscoveryBatchSize = 1000
 	defaultCheckpointInterval = 5 * time.Second
@@ -131,7 +132,7 @@ type Service struct {
 	suspending         atomic.Bool
 
 	mutex            sync.Mutex
-	active           map[string]context.CancelFunc
+	active           map[string]*scanRun
 	terminalFailures map[string]terminalTransition
 	waiters          sync.WaitGroup
 
@@ -167,13 +168,13 @@ func NewWithOptions(repository Repository, options Options) *Service {
 		checkpointInterval: defaultCheckpointInterval,
 		compatibilityMD5:   options.CompatibilityMD5,
 		pathMappings:       parsePathMappings(options.PathMappings),
-		active:             make(map[string]context.CancelFunc), terminalFailures: make(map[string]terminalTransition),
+		active:             make(map[string]*scanRun), terminalFailures: make(map[string]terminalTransition),
 	}
 	if store, ok := repository.(processing.Store); ok {
 		service.processingControl = processing.New(store)
 	}
 	pace := &scanReadGate{streaming: options.Streaming, slot: make(chan struct{}, 1),
-		cephFiles: make(chan struct{}, 2), startupRemaining: options.StartupRemaining}
+		cephFiles: make(chan struct{}, maxCephHashReaders), startupRemaining: options.StartupRemaining}
 	service.hashFile = func(ctx context.Context, scanID, libraryID string, task scanTask) (*storage.ObservedFile, error) {
 		task.readGate = pace
 		return hashTaskWithOptions(ctx, scanID, libraryID, task, options.CompatibilityMD5)
@@ -335,8 +336,13 @@ func (service *Service) scanSources(ctx context.Context, libraryID, sourceID str
 
 func (service *Service) launch(job storage.ScanJob, enabled []storage.LibrarySource, sourceErrors []storage.ScanSourceError) {
 	runContext, cancel := context.WithCancel(context.Background())
+	run := &scanRun{libraryID: job.LibraryID, cancel: cancel, restarted: job.Status == storage.ScanJobRunning}
+	run.priority.init(job.ID, enabled)
+	for _, source := range enabled {
+		run.sources = append(run.sources, source.ID)
+	}
 	service.mutex.Lock()
-	service.active[job.ID] = cancel
+	service.active[job.ID] = run
 	service.mutex.Unlock()
 	service.waiters.Add(1)
 	go service.run(runContext, job, enabled, sourceErrors)
@@ -397,11 +403,21 @@ func (service *Service) Recover(ctx context.Context) error {
 }
 
 func (service *Service) Get(ctx context.Context, libraryID, scanID string) (storage.ScanJob, error) {
-	return service.repository.GetScanJob(ctx, libraryID, scanID)
+	job, err := service.repository.GetScanJob(ctx, libraryID, scanID)
+	if err == nil {
+		service.addVerification(ctx, &job)
+	}
+	return job, err
 }
 
 func (service *Service) List(ctx context.Context, libraryID string) ([]storage.ScanJob, error) {
-	return service.repository.ListScanJobs(ctx, libraryID)
+	jobs, err := service.repository.ListScanJobs(ctx, libraryID)
+	if err == nil {
+		for i := range jobs {
+			service.addVerification(ctx, &jobs[i])
+		}
+	}
+	return jobs, err
 }
 
 func (service *Service) ListFiles(ctx context.Context, libraryID string) ([]storage.FileLocation, error) {
@@ -663,11 +679,8 @@ func (service *Service) Cancel(ctx context.Context, libraryID, scanID string) (s
 	if err != nil {
 		return storage.ScanJob{}, err
 	}
-	service.mutex.Lock()
-	cancel := service.active[scanID]
-	service.mutex.Unlock()
-	if cancel != nil {
-		cancel()
+	if run := service.running(scanID); run != nil {
+		run.cancel()
 	}
 	return job, nil
 }
@@ -685,8 +698,8 @@ func (service *Service) Close() error {
 	service.admission.Unlock()
 
 	service.mutex.Lock()
-	for _, cancel := range service.active {
-		cancel()
+	for _, run := range service.active {
+		run.cancel()
 	}
 	service.mutex.Unlock()
 	service.waiters.Wait()
@@ -701,6 +714,7 @@ func (service *Service) Close() error {
 }
 
 type scanTask struct {
+	readBytes           *atomic.Int64
 	readGate            *scanReadGate
 	source              storage.LibrarySource
 	fullPath            string
@@ -717,6 +731,7 @@ type scanTask struct {
 }
 
 type scanResult struct {
+	priority    bool
 	newFile     bool
 	changedFile bool
 	file        *storage.ObservedFile
@@ -748,9 +763,13 @@ func (service *Service) run(ctx context.Context, job storage.ScanJob, sources []
 	for _, source := range sources {
 		sourceIDs = append(sourceIDs, source.ID)
 	}
-	progress := &scanProgress{interval: scanProgressInterval, publish: func(counters storage.ScanCounters) error {
+	run := service.running(job.ID)
+	progress := &run.progress
+	progress.priority = &run.priority
+	progress.interval = scanProgressInterval
+	progress.publish = func(counters storage.ScanCounters) error {
 		return service.repository.UpdateScanJobProgress(ctx, job.ID, counters)
-	}}
+	}
 	var resume storage.ScanResume
 	var err error
 	if !recovering {
@@ -779,7 +798,10 @@ func (service *Service) run(ctx context.Context, job storage.ScanJob, sources []
 	}
 	workContext, stopWork := context.WithCancel(ctx)
 	defer stopWork()
-	ready := make(chan scanTask, service.workerCount*2)
+	// Start a small prefix immediately. The durable inventory holds the
+	// backlog, so even a blocked hasher can't set the pace of the walk.
+	ready := make(chan scanTask, max(service.workerCount*2, min(1024, service.discoveryBatchSize)))
+	backlog := scanBacklog{direct: make(map[string]bool)}
 	tasks := make(chan scanTask, service.workerCount*2)
 	results := make(chan scanResult, service.workerCount*2)
 	go func() {
@@ -800,16 +822,20 @@ func (service *Service) run(ctx context.Context, job storage.ScanJob, sources []
 		if len(scanIDs) == 0 {
 			scanIDs = []string{resume.PriorScanID}
 		}
-		walkErr = service.queueUnverifiedInventory(workContext, job, sources, progress, ready, scanIDs)
+		run.priority.resume(scanIDs)
+		walkErr = service.queueInventory(workContext, job, sources, progress, ready, scanIDs, nil)
 	} else {
-		walkErr = service.discover(workContext, job, sources, progress, ready)
+		walkErr = service.discover(workContext, job, sources, progress, ready, &backlog)
 	}
-	close(ready)
 	if walkErr != nil && !errors.Is(walkErr, context.Canceled) {
 		stopWork()
 	} else if resume.PriorScanID == "" && ctx.Err() == nil {
+		progress.mu.Lock()
+		progress.walkComplete = true
+		progress.mu.Unlock()
 		if err := service.repository.UpdateScanJobPhase(ctx, job.ID, storage.ScanPhaseVerifying); err != nil {
 			stopWork()
+			close(ready)
 			<-hashErr
 			if ctx.Err() != nil || errors.Is(err, storage.ErrScanJobNotFound) {
 				service.finishBackground(newTerminalTransition(job, nil, storage.ScanJobCancelled, progress.snapshot(), ""))
@@ -820,13 +846,20 @@ func (service *Service) run(ctx context.Context, job storage.ScanJob, sources []
 			return
 		}
 	}
+	if walkErr == nil && backlog.deferred {
+		walkErr = service.queueInventory(workContext, job, sources, progress, ready, []string{job.ID}, backlog.direct)
+		if walkErr != nil {
+			stopWork()
+		}
+	}
+	close(ready)
 	verificationErr := <-hashErr
 	counters := progress.snapshot()
 	if ctx.Err() != nil {
 		service.finishBackground(newTerminalTransition(job, nil, storage.ScanJobCancelled, counters, ""))
 		return
 	}
-	if len(sourceErrors) > 0 || (walkErr != nil && !errors.Is(walkErr, context.Canceled)) ||
+	if counters.FailedFiles > 0 || len(sourceErrors) > 0 || (walkErr != nil && !errors.Is(walkErr, context.Canceled)) ||
 		(verificationErr != nil && !errors.Is(verificationErr, context.Canceled)) {
 		service.finishBackground(newTerminalTransition(job, nil, storage.ScanJobFailed,
 			counters, "One or more locations could not be scanned."))
@@ -847,9 +880,13 @@ func (service *Service) run(ctx context.Context, job storage.ScanJob, sources []
 }
 
 type scanProgress struct {
-	mu       sync.Mutex
-	counters storage.ScanCounters
-	publish  func(storage.ScanCounters) error
+	priority     *titlePriority
+	reads        readMeter
+	plannedBytes int64
+	walkComplete bool
+	mu           sync.Mutex
+	counters     storage.ScanCounters
+	publish      func(storage.ScanCounters) error
 	// interval, when set, publishes at most once per interval. A publication
 	// that comes too soon is left pending, and publishPending sends the current
 	// counters once the interval allows.
@@ -917,13 +954,22 @@ func (service *Service) prepareCancelledResume(ctx context.Context, job storage.
 	return resumer.PrepareCancelledScanResume(ctx, job.LibraryID, job.SourceID, job.ID)
 }
 
-func (service *Service) queueUnverifiedInventory(ctx context.Context, job storage.ScanJob, sources []storage.LibrarySource,
-	progress *scanProgress, forward chan<- scanTask, priorScanIDs []string) error {
+type scanBacklog struct {
+	direct   map[string]bool
+	deferred bool
+}
+
+func (service *Service) queueInventory(ctx context.Context, job storage.ScanJob, sources []storage.LibrarySource,
+	progress *scanProgress, forward chan<- scanTask, priorScanIDs []string, direct map[string]bool) error {
 	lister, ok := service.repository.(interface {
 		ListUnverifiedScanInventory(context.Context, string, string, int) (storage.ScanInventoryPage, error)
 	})
-	if !ok {
-		return errors.New("canceled scan inventory cannot be listed")
+	list := service.repository.ListScanInventoryFiles
+	if direct == nil {
+		if !ok {
+			return errors.New("canceled scan inventory cannot be listed")
+		}
+		list = lister.ListUnverifiedScanInventory
 	}
 	sourceByID := make(map[string]storage.LibrarySource, len(sources))
 	for _, source := range sources {
@@ -932,12 +978,15 @@ func (service *Service) queueUnverifiedInventory(ctx context.Context, job storag
 	for _, priorScanID := range priorScanIDs {
 		afterID := ""
 		for {
-			page, err := lister.ListUnverifiedScanInventory(ctx, priorScanID, afterID, 1000)
+			page, err := list(ctx, priorScanID, afterID, 1000)
 			if err != nil {
 				return err
 			}
 			for _, item := range page.Items {
 				afterID = item.ID
+				if direct[locationKey(item.SourceID, item.RelativePath)] {
+					continue
+				}
 				source, found := sourceByID[item.SourceID]
 				if !found {
 					progress.record(func(counters *storage.ScanCounters) { counters.FailedFiles++ })
@@ -948,11 +997,12 @@ func (service *Service) queueUnverifiedInventory(ctx context.Context, job storag
 				if err == nil {
 					info, err = os.Stat(fullPath)
 				}
-				if err != nil || !info.Mode().IsRegular() {
+				if err != nil || !info.Mode().IsRegular() || info.Size() != item.Size || !info.ModTime().Equal(item.ModifiedAt) {
 					progress.record(func(counters *storage.ScanCounters) { counters.FailedFiles++ })
+					progress.priority.finish(locationKey(item.SourceID, item.RelativePath), true)
 					continue
 				}
-				task := scanTask{source: source, fullPath: fullPath, relativePath: item.RelativePath, info: info}
+				task := scanTask{source: source, fullPath: fullPath, relativePath: item.RelativePath, info: info, alreadyObserved: direct != nil}
 				select {
 				case forward <- task:
 				case <-ctx.Done():
@@ -968,7 +1018,7 @@ func (service *Service) queueUnverifiedInventory(ctx context.Context, job storag
 }
 
 func (service *Service) discover(ctx context.Context, job storage.ScanJob, sources []storage.LibrarySource,
-	progress *scanProgress, forward chan<- scanTask) error {
+	progress *scanProgress, forward chan<- scanTask, backlog *scanBacklog) error {
 	workContext, stopWork := context.WithCancel(ctx)
 	defer stopWork()
 	walkAhead := service.walkAhead
@@ -1023,24 +1073,47 @@ func (service *Service) discover(ctx context.Context, job storage.ScanJob, sourc
 		if err := service.repository.CommitDiscoveredFiles(workContext, batch); err != nil {
 			return err
 		}
-		count := len(batch)
-		pending := append([]scanTask(nil), queued...)
-		batch = batch[:0]
-		queued = queued[:0]
+		// Current, cataloged files already have durable presence. Avoid
+		// queueing these behind large reads just to discard their results.
+		var skipped, planned int64
+		pending := queued[:0]
+		for _, task := range queued {
+			if task.recordCurrent && (task.existingTimedAction != nil || task.existing.Cataloged) {
+				skipped++
+				continue
+			}
+			if !service.canSkipHash(task) {
+				planned += task.info.Size()
+			}
+			task.alreadyObserved = true
+			pending = append(pending, task)
+		}
 		progress.record(func(counters *storage.ScanCounters) {
-			counters.ObservedFiles += int64(count)
+			counters.ObservedFiles += int64(len(batch))
+			counters.UnchangedFiles += skipped
+			progress.plannedBytes += planned
 		})
 		if err := progress.publishSnapshot(); err != nil {
 			return err
 		}
 		for _, task := range pending {
-			task.alreadyObserved = true
+			// Presence-only rows are deliberately not stamped with this scan ID.
+			if !task.recordCurrent {
+				if len(backlog.direct) >= cap(forward) {
+					backlog.deferred = true
+					continue
+				}
+				backlog.direct[locationKey(task.source.ID, task.relativePath)] = true
+			}
 			select {
 			case forward <- task:
 			case <-workContext.Done():
 				return workContext.Err()
 			}
 		}
+		clear(queued)
+		batch = batch[:0]
+		queued = queued[:0]
 		return nil
 	}
 	for task := range discovered {
@@ -1093,6 +1166,11 @@ func (service *Service) consumeHashResults(ctx context.Context, progress *scanPr
 		if err := service.repository.CommitObservedFiles(ctx, batch); err != nil {
 			return err
 		}
+		if progress.priority != nil {
+			for _, file := range batch {
+				progress.priority.finish(locationKey(file.SourceID, file.RelativePath), false)
+			}
+		}
 		batch = batch[:0]
 		if service.inspections != nil {
 			service.inspections.Notify()
@@ -1138,7 +1216,7 @@ func (service *Service) consumeHashResults(ctx context.Context, progress *scanPr
 				continue
 			}
 			batch = append(batch, *result.file)
-			if len(batch) >= service.batchSize {
+			if result.priority || len(batch) >= service.batchSize {
 				if err := flush(); err != nil {
 					terminalError = err
 					checkpoint.Stop()
@@ -1146,6 +1224,7 @@ func (service *Service) consumeHashResults(ctx context.Context, progress *scanPr
 				}
 			}
 		case <-checkpointC:
+			progress.reads.sample(time.Now())
 			if err := flush(); err != nil {
 				terminalError = err
 				checkpoint.Stop()
@@ -1296,44 +1375,108 @@ func (service *Service) verify(ctx context.Context, job storage.ScanJob, sources
 // refreshes managed catalog fields and records no scan presence.
 func (service *Service) startHashWorkers(ctx context.Context, scanID, libraryID string,
 	tasks <-chan scanTask, results chan<- scanResult, targeted bool) {
+	var reads *atomic.Int64
+	var priority *titlePriority
+	var wake <-chan struct{}
+	count := service.workerCount
+	if run := service.running(scanID); !targeted && run != nil {
+		run.progress.reads.sample(time.Now())
+		reads = &run.progress.reads.bytes
+		priority = &run.priority
+		wake = priority.wake
+		// On Ceph-only scans, avoid queueing extra open files behind the
+		// descriptor gate. Pick the next title when a reader actually frees up.
+		count = priority.readerCount(count, sourceroot.IsCephPath)
+	}
 	var workers sync.WaitGroup
-	for range service.workerCount {
+	for range count {
 		workers.Add(1)
 		go func() {
 			defer workers.Done()
-			for task := range tasks {
-				// The unchanged-file fast path needs no hash slot, but it still
-				// honors an administrator pause and cancellation before it
-				// records anything.
-				gate, waitErr := service.processingControl.Wait(ctx, processing.Gate, nil)
-				if waitErr != nil {
+			var ordinary *scanTask
+			for {
+				if ordinary == nil {
+					select {
+					case <-ctx.Done():
+						return
+					case <-wake:
+					case task, open := <-tasks:
+						if !open {
+							return
+						}
+						ordinary = &task
+					}
+				}
+				gate, err := service.processingControl.Wait(ctx, processing.Gate, nil)
+				if err != nil {
 					return
 				}
 				gate()
-				if service.sendUnchangedWithoutHash(ctx, scanID, libraryID, task, results, targeted) {
-					if ctx.Err() != nil {
-						return
+				if ordinary != nil && service.canSkipHash(*ordinary) {
+					if priority == nil || !priority.consumePromoted(*ordinary) {
+						service.sendUnchangedWithoutHash(ctx, scanID, libraryID, *ordinary, results, targeted)
 					}
+					ordinary = nil
 					continue
 				}
-				release, waitErr := service.processingControl.Wait(ctx, processing.Hashing, nil)
-				if waitErr != nil {
+				release, err := service.processingControl.Wait(ctx, processing.Hashing, nil)
+				if err != nil {
 					return
 				}
-				func() {
-					defer release()
-					file, err := service.hashFile(ctx, scanID, libraryID, task)
-					if file != nil {
-						file.RefreshManaged = targeted
+				var title storage.ProvisionalTitle
+				if priority != nil {
+					var ok bool
+					title, ok = priority.next(ordinary)
+					if !ok {
+						release()
+						ordinary = nil
+						continue
 					}
-					newFile := task.existing == nil && task.existingTimedAction == nil
-					changedFile := task.existing != nil && (task.existing.Size != task.info.Size() || !task.existing.ModifiedAt.Equal(task.info.ModTime())) ||
-						task.existingTimedAction != nil && (task.existingTimedAction.Size != task.info.Size() || !task.existingTimedAction.ModifiedAt.Equal(task.info.ModTime()))
-					if !sendResult(ctx, results, scanResult{file: file, err: err, observed: !task.alreadyObserved, newFile: newFile, changedFile: changedFile}) {
-						return
+				}
+				var task scanTask
+				if title.ID != "" {
+					// A regular hash may have committed between Play and admission.
+					current, lookupErr := service.repository.(titleStore).ProvisionalTitle(ctx, libraryID, title.ID)
+					if lookupErr != nil || current.Status != "queued" || current.ScanID != title.ScanID {
+						consumed := priority.abandon(title)
+						release()
+						// If another worker already consumed the ordinary turn, losing a
+						// promoted read must not silently reconcile an incomplete scan.
+						if consumed && lookupErr != nil {
+							sendResult(ctx, results, scanResult{err: lookupErr})
+						}
+						continue
 					}
-				}()
-				if ctx.Err() != nil {
+					task, err = priority.task(current)
+					if err != nil {
+						priority.finish(locationKey(title.SourceID, title.RelativePath), true)
+						release()
+						sendResult(ctx, results, scanResult{err: err})
+						continue
+					}
+				} else {
+					task = *ordinary
+					ordinary = nil
+				}
+				task.readBytes = reads
+				file, err := service.hashFile(ctx, scanID, libraryID, task)
+				release()
+				if file != nil {
+					file.RefreshManaged = targeted
+				}
+				var requested bool
+				if priority != nil {
+					key := locationKey(task.source.ID, task.relativePath)
+					if err != nil {
+						priority.finish(key, true)
+					} else {
+						requested = priority.flushImmediately(key)
+					}
+				}
+				newFile := task.existing == nil && task.existingTimedAction == nil
+				changedFile := task.existing != nil && (task.existing.Size != task.info.Size() || !task.existing.ModifiedAt.Equal(task.info.ModTime())) ||
+					task.existingTimedAction != nil && (task.existingTimedAction.Size != task.info.Size() || !task.existingTimedAction.ModifiedAt.Equal(task.info.ModTime()))
+				if !sendResult(ctx, results, scanResult{priority: requested, file: file, err: err, observed: !task.alreadyObserved, newFile: newFile, changedFile: changedFile}) {
 					return
 				}
 			}
@@ -1383,6 +1526,10 @@ func (service *Service) sendUnchangedWithoutHash(ctx context.Context, scanID, li
 		return true
 	}
 	return false
+}
+
+func (service *Service) canSkipHash(task scanTask) bool {
+	return timedActionCanSkipHash(task.existingTimedAction, task.info) || mediaCanSkipHash(task.existing, task.info, service.compatibilityMD5)
 }
 
 func timedActionCanSkipHash(existing *storage.TimedActionLocation, info fs.FileInfo) bool {
@@ -1657,9 +1804,13 @@ func hashTaskWithOptions(ctx context.Context, scanID, libraryID string, task sca
 	_, timedAxis, isTimedAction := timedactions.AxisForSidecar(task.relativePath)
 	sha256Value := ""
 	cheap := fingerprint.CheapResult{}
+	var input io.ReadSeeker = file
+	if task.readBytes != nil {
+		input = meteredReader{file, task.readBytes}
+	}
 	if isTimedAction {
 		digest := sha256.New()
-		read, hashErr := io.Copy(digest, &contextReader{ctx: ctx, reader: file})
+		read, hashErr := io.Copy(digest, &contextReader{ctx: ctx, reader: input})
 		if hashErr != nil {
 			return nil, hashErr
 		}
@@ -1668,7 +1819,7 @@ func hashTaskWithOptions(ctx context.Context, scanID, libraryID string, task sca
 		}
 		sha256Value = hex.EncodeToString(digest.Sum(nil))
 	} else {
-		reader := gatedHashReader{ReadSeeker: file, ctx: ctx, gate: task.readGate}
+		reader := gatedHashReader{ReadSeeker: input, ctx: ctx, gate: task.readGate}
 		if task.readGate != nil && sourceroot.IsCephFile(file) {
 			// Bound independent kernel read-ahead windows even before playback begins.
 			select {

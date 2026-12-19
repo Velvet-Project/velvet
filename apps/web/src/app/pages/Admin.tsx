@@ -30,10 +30,10 @@ import AssistedCurationAdmin from './admin/AssistedCurationAdmin';
 import CatalogTransferAdmin from './admin/CatalogTransferAdmin';
 import AdminHeaderActions from './admin/AdminHeaderActions';
 import ReviewInboxAdmin from './admin/ReviewInboxAdmin';
-import PerformanceAdmin from './admin/PerformanceAdmin';
 import GpuQuarantineAdmin from './admin/GpuQuarantineAdmin';
 import { countPerformerProposals } from '../../platform/admin/performerProposalsApi';
 import { queryKeys } from '../../platform/query/keys';
+const PerformanceAdmin = React.lazy(() => import('./admin/PerformanceAdmin'));
 const FeaturedCategoriesAdmin = React.lazy(() => import('./admin/FeaturedCategoriesAdmin'));
 const MediaProcessingTools = React.lazy(() => import('./admin/MediaProcessingTools'));
 const PluginsAdmin = React.lazy(() => import('./admin/PluginsAdmin'));
@@ -442,7 +442,11 @@ const Admin: React.FC = () => {
               hidden={activeSection !== 'performance'}
               className="[&>section]:mt-0 [&>section]:border-t-0 [&>section]:pt-0"
             >
-              {activeSection === 'performance' && <PerformanceAdmin />}
+              {activeSection === 'performance' && (
+                <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
+                  <PerformanceAdmin />
+                </React.Suspense>
+              )}
             </div>
             <div
               hidden={activeSection !== 'problem-reports'}

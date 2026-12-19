@@ -462,6 +462,8 @@ type AuditStore interface {
 }
 
 type LibraryScanService interface {
+	ListProvisionalTitles(context.Context, string, storage.ProvisionalTitleQuery) ([]storage.ProvisionalTitle, error)
+	ProvisionalPlayback(context.Context, string, string, bool) (storage.ProvisionalTitle, error)
 	Start(context.Context, string) (storage.ScanJob, bool, error)
 	StartSource(context.Context, string, string) (storage.ScanJob, bool, error)
 	Get(context.Context, string, string) (storage.ScanJob, error)

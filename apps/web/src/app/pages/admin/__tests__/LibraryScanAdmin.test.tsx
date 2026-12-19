@@ -142,11 +142,11 @@ describe('LibraryScanAdmin', () => {
     });
     expect(screen.getByText('Main Collection scan completed')).toBeTruthy();
     expect(screen.getByText('Files found')).toBeTruthy();
-    expect(screen.getByText('Inventory checked')).toBeTruthy();
+    expect(screen.getByText('Checked this pass')).toBeTruthy();
     expect(screen.getByText('Newly verified')).toBeTruthy();
     expect(screen.getByText('Changed')).toBeTruthy();
     expect(screen.getByText('Other rechecks')).toBeTruthy();
-    expect(screen.getByText('Already current')).toBeTruthy();
+    expect(screen.getByText('Reused verification')).toBeTruthy();
     expect(screen.getByText('Remaining')).toBeTruthy();
     expect(screen.getByText('Metadata matching')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'View matching activity' })).toHaveAttribute(
@@ -164,6 +164,83 @@ describe('LibraryScanAdmin', () => {
     expect(screen.getByText('20')).toBeTruthy();
     expect(screen.getByText('19')).toBeTruthy();
     expect(screen.getByText('5s')).toBeTruthy();
+  });
+
+  it('separates durable inventory, read ETA and pass counters across a restart', async () => {
+    const scan = {
+      ...runningScan,
+      observedFiles: 5000,
+      hashedFiles: 378,
+      unchangedFiles: 4195,
+      failedFiles: 0,
+      sourceErrors: [],
+      verification: {
+        knownFiles: 8309,
+        verifiedFiles: 6263,
+        remainingBytes: 27100000000000,
+        bytesPerSecond: 119000000,
+        estimatedSeconds: 226800,
+        restarted: true,
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ items: [scan], nextCursor: null })))
+    );
+    renderScanAdmin();
+    const bar = await screen.findByRole('progressbar', { name: 'Known files verified' });
+    expect(bar).toHaveAttribute('aria-valuenow', '6263');
+    expect(bar).toHaveAttribute('aria-valuemax', '8309');
+    expect(screen.getByText('6,263 of 8,309 known files verified')).toBeTruthy();
+    expect(screen.getByText('75%')).toBeTruthy();
+    expect(screen.getByText('27.1 TB')).toBeTruthy();
+    expect(screen.getByText('119 MB/s')).toBeTruthy();
+    expect(screen.getByText('2d 15h')).toBeTruthy();
+    expect(document.querySelector('time[datetime]')).toBeTruthy();
+    expect(screen.getByText(/Estimates may change/)).toHaveTextContent(/After a restart/);
+    expect(screen.queryByText('Remaining')).toBeNull();
+    fireEvent.click(screen.getByText('Current pass'));
+    expect(screen.getByText('Pending checks')).toBeVisible();
+    expect(screen.getByText('Found so far')).toBeVisible();
+    expect(screen.getByText('Hashed this pass')).toBeVisible();
+    expect(screen.getByText('427')).toBeVisible();
+  });
+
+  it('waits for rate data and removes an estimate when the scan stops', async () => {
+    vi.useFakeTimers();
+    const scan = {
+      ...runningScan,
+      phase: 'verifying',
+      verification: {
+        knownFiles: 1000,
+        verifiedFiles: 999,
+        remainingBytes: 1500000,
+        bytesPerSecond: 0,
+        restarted: false,
+      },
+    };
+    let requests = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ items: [requests++ === 0 ? scan : { ...scan, status: 'cancelled' }] })
+          )
+      )
+    );
+    renderScanAdmin();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(screen.getByText('99%')).toBeTruthy();
+    expect(screen.getByText('Waiting for a steady read speed.')).toBeTruthy();
+    expect(document.querySelector('time')).toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ACTIVE_SCAN_POLL_INTERVAL_MS + 1);
+    });
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByText('Estimated time left')).toBeNull();
   });
 
   it('requires inline confirmation before canceling an active scan', async () => {

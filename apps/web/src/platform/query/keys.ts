@@ -88,6 +88,19 @@ export const queryKeys = {
     ['velvet', 'scene', sceneId, 'recommendations', kind, targetId] as const,
   timedActionCandidates: (libraryId: string | undefined) =>
     ['velvet', 'timed-action-candidates', libraryId] as const,
+  provisionalTitles: (
+    libraryId: string,
+    epoch: number,
+    kind: string,
+    search: string,
+    cursor?: string
+  ) => ['velvet', 'provisional-titles', libraryId, epoch, kind, search, cursor] as const,
+  provisionalPlayback: (
+    libraryId: string,
+    epoch: number,
+    titleId: string | undefined,
+    attempt: number
+  ) => ['velvet', 'provisional-play', libraryId, epoch, titleId, attempt] as const,
   /** Prefix of every canonical scene list (the Scenes page). */
   canonicalScenesRoot: () => ['velvet', 'scenes'] as const,
   canonicalScenes: <const TOptions>(
@@ -177,8 +190,9 @@ export const queryKeys = {
     ['search', 'suggestions', query, scope, libraryId] as const,
   pluginAvailability: () => ['plugin-availability'] as const,
   // One library list for browse and admin views; see platform/velvet/librarySelection.
+  catalogVisibilityRoot: (library: string) => ['velvet', 'catalog-visibility', library] as const,
   catalogVisibility: (library: string, viewer: string) =>
-    ['velvet', 'catalog-visibility', library, viewer] as const,
+    [...queryKeys.catalogVisibilityRoot(library), viewer] as const,
   libraries: () => ['velvet', 'libraries'] as const,
   sourceTagChoices: (libraryId: string, term: string) =>
     ['admin', 'libraries', libraryId, 'source-tag-choices', term] as const,

@@ -465,6 +465,10 @@ msgstr "{agreeingScenes} Qochbe'bogh HaSta 'ay'mey · {contradictingScenes} Qoch
 msgid "{alreadyQueued} already queued."
 msgstr "Qu' tetlhDaq {alreadyQueued} chellu'ta'."
 
+#: src/app/pages/admin/ScanVerification.tsx:67
+msgid "{amount} of {total} known files verified"
+msgstr ""
+
 #: src/app/pages/admin/LibraryScanAdmin.tsx:127
 msgid "{count, plural, one {# enabled location: {names}, and {remaining} more} other {# enabled locations: {names}, and {remaining} more}}"
 msgstr "{count, plural, one {# Daq chu'lu'ta'bogh: {names}, {remaining} latlh je} other {# Daqmey chu'lu'ta'bogh: {names}, {remaining} latlh je}}"
@@ -1371,6 +1375,10 @@ msgstr "De' Qay'meH DuHmey po'"
 msgid "Affected locations"
 msgstr "Daqmey SIghlu'bogh"
 
+#: src/app/pages/admin/ScanVerification.tsx:108
+msgid "After a restart, verified files and elapsed time carry over."
+msgstr ""
+
 #: src/components/AlsoKnownAs.tsx:12
 msgid "AKA {alias}"
 msgstr "latlh pong: {alias}"
@@ -1538,10 +1546,6 @@ msgstr "chaw'lu'"
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:290
 msgid "Allowed"
 msgstr "chaw'lu'ta'"
-
-#: src/app/pages/admin/LibraryScanAdmin.tsx:302
-msgid "Already current"
-msgstr "DaH De' chu' ghajtaH"
 
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:66
 msgid "Already installed."
@@ -2617,6 +2621,10 @@ msgstr ""
 msgid "Check your connection and try again."
 msgstr "rar'a' jan? yI'ol, vaj yInIDqa'."
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:204
+msgid "Checked this pass"
+msgstr ""
+
 #: src/app/pages/admin/LocationTypeReview.tsx:78
 msgid "Checking locations…"
 msgstr ""
@@ -2635,6 +2643,10 @@ msgstr "turwI' chut nuDtaH…"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:61
 msgid "Checking titles…"
+msgstr ""
+
+#: src/app/pages/ProvisionalTitles.tsx:35
+msgid "Checking video format…"
 msgstr ""
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:1091
@@ -2788,7 +2800,8 @@ msgstr "yISoQmoH"
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:526
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:749
 #: src/app/pages/CanonicalSceneDetail.tsx:241
-#: src/app/pages/ClipViewer.tsx:229
+#: src/app/pages/ClipViewer.tsx:244
+#: src/app/pages/ProvisionalTitles.tsx:152
 #: src/components/ActionPanel.tsx:113
 #: src/components/CatalogEntityEditDialog.tsx:79
 #: src/components/problemReports/ProblemReportDialog.tsx:243
@@ -3286,6 +3299,10 @@ msgstr ""
 msgid "Could not prepare external playback. Use Web playback, or try again."
 msgstr "latlh muchwI'vaD HaSta ghuHmoHlaHbe' pat. WebDaq HaSta yImuch pagh yInIDqa'."
 
+#: src/app/pages/ProvisionalTitles.tsx:139
+msgid "Could not prepare this video. Try again."
+msgstr ""
+
 #: src/app/pages/InteractiveSignIn.tsx:42
 msgid "Could not reach the server. Try again."
 msgstr ""
@@ -3527,6 +3544,10 @@ msgstr "DaH HaSta mIllogh tetlhDaq chellu'ta'."
 msgid "Current framing"
 msgstr "DaH mIllogh 'ay'"
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:345
+msgid "Current pass"
+msgstr ""
+
 #: src/components/ArtworkFramingEditor.tsx:113
 #: src/components/ArtworkFramingEditor.tsx:117
 msgid "Current portrait"
@@ -3564,6 +3585,10 @@ msgstr "HaSta QIHlu'ta'bogh"
 #: src/components/sfw/SFWMailSettings.tsx:101
 msgid "Dark"
 msgstr "Hurgh"
+
+#: src/app/pages/admin/ScanVerification.tsx:88
+msgid "Data left to read"
+msgstr ""
 
 #: src/app/pages/admin/PluginsAdmin.tsx:707
 msgid "Data storage"
@@ -4208,7 +4233,8 @@ msgstr "DuHmey lo'lu'bogh ghantoH mach"
 msgid "Either one works. Find both in <0>{settingsLinkText}</0>."
 msgstr "Hoch lo'lu'laH. <0>{settingsLinkText}</0>Daq cha' Dochvam tISam."
 
-#: src/app/pages/admin/LibraryScanAdmin.tsx:313
+#: src/app/pages/admin/LibraryScanAdmin.tsx:227
+#: src/app/pages/admin/ScanVerification.tsx:91
 msgid "Elapsed"
 msgstr "poH lo'lu'ta'bogh"
 
@@ -4396,6 +4422,18 @@ msgstr "esc"
 #: src/app/pages/admin/JobOperationsAdmin.tsx:137
 msgid "Estimated {minutes} min remaining"
 msgstr "chaq {minutes} tup ratlh"
+
+#: src/app/pages/admin/ScanVerification.tsx:90
+msgid "Estimated time left"
+msgstr ""
+
+#: src/app/pages/admin/ScanVerification.tsx:106
+msgid "Estimates may change as more files are found."
+msgstr ""
+
+#: src/app/pages/admin/ScanVerification.tsx:107
+msgid "Estimates use up to five minutes of recent reads."
+msgstr ""
 
 #: src/app/pages/CanonicalEntityDetail.tsx:461
 #: src/components/PerformerBodyFields.tsx:26
@@ -4987,6 +5025,10 @@ msgstr "De' pat"
 msgid "Forward 10 seconds"
 msgstr "10 lup yIvegh"
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:201
+msgid "Found so far"
+msgstr ""
+
 #: src/app/pages/sceneDetailSections.tsx:24
 #: src/app/pages/sceneDetailSections.tsx:170
 msgid "FPS"
@@ -5336,6 +5378,10 @@ msgstr "De' pegh lo'. pegh polmeH mIw, De' polmeH mIw, De' Qay'meH mIw, De' teqm
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:28
 msgid "Hardware accelerators"
 msgstr "Qu' nommoHbogh janmey"
+
+#: src/app/pages/admin/LibraryScanAdmin.tsx:226
+msgid "Hashed this pass"
+msgstr ""
 
 #: src/utils/performerFilterData.ts:34
 msgid "Hazel"
@@ -5850,10 +5896,6 @@ msgstr "De' Hal jangmeH QIn lughbe'"
 msgid "Invalid response"
 msgstr ""
 
-#: src/app/pages/admin/LibraryScanAdmin.tsx:290
-msgid "Inventory checked"
-msgstr "De'ghommey tetlh nuDlu'ta'"
-
 #: src/app/pages/Stats.tsx:84
 msgid "IP"
 msgstr "IP"
@@ -6030,6 +6072,10 @@ msgstr "nItlh 'echlet mIwHommey"
 #: src/app/pages/admin/PerformerReviewQueue.tsx:320
 msgid "Keys: ← previous, → next; each decision shows its key."
 msgstr "leQmey: ← nung, → veb; Hoch wuqmeH leQ 'angmoH."
+
+#: src/app/pages/admin/ScanVerification.tsx:74
+msgid "Known files verified"
+msgstr ""
 
 #: src/components/SceneSubtitles.tsx:147
 msgid "Label"
@@ -7620,14 +7666,20 @@ msgstr "chu'qu'bogh Dochmey wa'DIch"
 msgid "Newest or most first"
 msgstr "chu'qu'bogh pagh law'qu'bogh Dochmey wa'DIch"
 
+#: src/app/pages/ProvisionalTitles.tsx:110
+#: src/app/pages/ProvisionalTitles.tsx:114
+msgid "Newly found"
+msgstr ""
+
 #: src/app/pages/admin/LibraryScanAdmin.tsx:291
 msgid "Newly verified"
 msgstr "DaH 'ollu'ta'"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:392
 #: src/app/pages/CanonicalSceneDetail.tsx:1551
-#: src/app/pages/ClipViewer.tsx:236
+#: src/app/pages/ClipViewer.tsx:251
 #: src/app/pages/Favorites.tsx:797
+#: src/app/pages/ProvisionalTitles.tsx:129
 #: src/modules/help/helpTour.ts:211
 #: src/modules/homepage/components/HomepageScrollRail.tsx:69
 msgid "Next"
@@ -8737,6 +8789,10 @@ msgstr "<0>{until}</0> qaSpa', Qu'vam mevmoHlu'ta'. Velvet loSmoH De' Hal."
 msgid "Pending"
 msgstr "loStaH"
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:216
+msgid "Pending checks"
+msgstr ""
+
 #: src/app/pages/CanonicalScenes.tsx:644
 msgid "People and tags"
 msgstr "ghotpu' permey je"
@@ -8929,12 +8985,15 @@ msgstr "Dung bIng taH"
 msgid "Platform"
 msgstr "jan pat"
 
-#: src/components/CanonicalPlaybackPlayer.tsx:307
+#: src/app/pages/ProvisionalTitles.tsx:187
+#: src/components/CanonicalPlaybackPlayer.tsx:321
 msgid "Play"
 msgstr "yImuch"
 
+#. placeholder {0}: item.title
 #. placeholder {0}: scene.title
-#: src/components/CanonicalSceneCard.tsx:363
+#: src/app/pages/ProvisionalTitles.tsx:178
+#: src/components/CanonicalSceneCard.tsx:367
 msgid "Play {0}"
 msgstr ""
 
@@ -9204,6 +9263,10 @@ msgstr "HaSta muchmeH jan maSlu'bogh"
 msgid "Preparing external playback…"
 msgstr "latlh muchwI'vaD HaSta ghuHmoHtaH…"
 
+#: src/app/pages/ProvisionalTitles.tsx:41
+msgid "Preparing playback…"
+msgstr ""
+
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:597
 #: src/modules/playback/loadingStage.ts:43
 msgid "Preparing…"
@@ -9274,8 +9337,9 @@ msgstr "HaSta ghantoH mach"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:383
 #: src/app/pages/CanonicalSceneDetail.tsx:1551
-#: src/app/pages/ClipViewer.tsx:227
+#: src/app/pages/ClipViewer.tsx:242
 #: src/app/pages/Favorites.tsx:781
+#: src/app/pages/ProvisionalTitles.tsx:122
 #: src/modules/homepage/components/HomepageScrollRail.tsx:59
 msgid "Previous"
 msgstr "nung"
@@ -9576,6 +9640,10 @@ msgstr ""
 #: src/app/pages/sceneDetailSections.tsx:299
 msgid "Read full description"
 msgstr "DelmeH De' naQ yIlaD"
+
+#: src/app/pages/admin/ScanVerification.tsx:89
+msgid "Read speed"
+msgstr ""
 
 #: src/components/LocalMetadataImport.tsx:76
 msgid "Reading local metadata…"
@@ -10390,6 +10458,10 @@ msgstr "nav HaSta muchwI'Daq yIchegh"
 #: src/components/SceneGenerationPanel.tsx:721
 msgid "Reused {0} existing jobs."
 msgstr "{0} Qu'mey tu'lu'bogh lo'qa'lu'ta'."
+
+#: src/app/pages/admin/LibraryScanAdmin.tsx:214
+msgid "Reused verification"
+msgstr ""
 
 #: src/platform/admin/pluginSourcesApi.ts:78
 msgid "Review current recovery evidence and acknowledge preserved effects."
@@ -12133,6 +12205,10 @@ msgstr "jangbogh jan yImevmoH"
 msgid "Stop this scan after the current work settles?"
 msgstr "Qu'vam ta'DI' pat, De'ghom nejmeH Qu' DamevmoH'a'?"
 
+#: src/app/pages/ProvisionalTitles.tsx:153
+msgid "Stop waiting"
+msgstr ""
+
 #: src/app/pages/admin/PerformerReviewQueue.tsx:447
 msgid "Stopped before all reviews were saved. Check the remaining selections."
 msgstr ""
@@ -12945,6 +13021,10 @@ msgstr "Segh ngo' qa' Segh chu', ghIq QapHa' Segh chu' jommeH Qu'. vaj Segh chu'
 msgid "The username or password is incorrect."
 msgstr ""
 
+#: src/app/pages/ProvisionalTitles.tsx:37
+msgid "The verification queue is full. Try again shortly."
+msgstr ""
+
 #: src/components/sfw/SFWMailSettings.tsx:98
 msgid "Theme"
 msgstr "mIllogh Segh"
@@ -13232,6 +13312,10 @@ msgstr "Velvet Server Segh chu' law' poQ Seghvam."
 msgid "This video is too large for this browser to play."
 msgstr ""
 
+#: src/app/pages/ProvisionalTitles.tsx:39
+msgid "This video is unavailable."
+msgstr ""
+
 #: src/components/ColorWarningNotice.tsx:16
 msgid "This video's colors can't be shown correctly on this device."
 msgstr ""
@@ -13354,6 +13438,10 @@ msgstr ""
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:340
 msgid "Title credits"
+msgstr ""
+
+#: src/app/pages/ProvisionalTitles.tsx:158
+msgid "Titles come from filenames. Play prioritizes verification and opens the video when ready."
 msgstr ""
 
 #: src/components/SceneArtworkPicker.tsx:85
@@ -14023,9 +14111,17 @@ msgstr "Segh {version} jomtaHvIS, mev Velvet. chaq De' Qay'ta' Segh chu'. De'vet
 msgid "Velvet verified the installed package signature. Signed by {installedSigner}"
 msgstr ""
 
+#: src/app/pages/CanonicalScenes.tsx:878
+msgid "Verified videos will appear here."
+msgstr ""
+
 #: src/app/pages/admin/LibraryScanAdmin.tsx:93
 msgid "Verifying files in {libraryName}"
 msgstr "{libraryName}Daq De'ghommey 'oltaH"
+
+#: src/app/pages/ProvisionalTitles.tsx:33
+msgid "Verifying this video…"
+msgstr ""
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1571
 #: src/app/pages/Settings.tsx:370
@@ -14333,6 +14429,14 @@ msgstr "nejmeH Qu' ta'DI' pat, bIvanglaH. pagh Qu' yIqIl."
 #: src/app/pages/admin/PerformerReviewQueue.tsx:284
 msgid "Waiting for a decision"
 msgstr "wuqta'ghach loStaH"
+
+#: src/app/pages/admin/ScanVerification.tsx:104
+msgid "Waiting for a steady read speed."
+msgstr ""
+
+#: src/app/pages/ProvisionalTitles.tsx:31
+msgid "Waiting for a verification slot…"
+msgstr ""
 
 #: src/app/pages/NewReleases.tsx:20
 msgid "Waiting for first check"

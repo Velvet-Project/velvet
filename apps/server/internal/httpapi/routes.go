@@ -261,6 +261,9 @@ func (handler *Handler) routeTable() []route {
 		{del, "/api/v1/libraries/{libraryId}/scenes/{sceneId}/rating", handler.deleteSceneRating, readCatalog, versioned},
 		{get, "/api/v1/libraries/{libraryId}/catalog-visibility", handler.getCatalogVisibility, readCatalog, versioned},
 		{get, "/api/v1/libraries/{libraryId}/scenes", handler.listCanonicalScenes, readCatalog, versioned},
+		{get, "/api/v1/libraries/{libraryId}/provisional-titles", handler.listProvisionalTitles, readCatalog, versioned},
+		{get, "/api/v1/libraries/{libraryId}/provisional-titles/{titleId}", handler.provisionalPlayback, readCatalog, versioned},
+		{post, "/api/v1/libraries/{libraryId}/provisional-titles/{titleId}/play", handler.provisionalPlayback, readCatalog, versioned},
 		// Scene cards ask for their pending scrubbers first.
 		{post, "/api/v1/libraries/{libraryId}/scrubber-priority", handler.prioritizeSceneScrubbers, readImages, versioned},
 		{get, "/api/v1/libraries/{libraryId}/renditions/{renditionId}/timed-actions", handler.listTimedActions, readCatalog, versioned},

@@ -260,9 +260,10 @@ func (db *Database) refreshBrowseKeys(ctx context.Context, tx *sql.Tx, kind stri
 
 // CatalogVisibility reports which navigation links the library can show.
 type CatalogVisibility struct {
-	Scenes  bool `json:"scenes"`
-	Films   bool `json:"films"`
-	Pending bool `json:"pending,omitempty"`
+	Scanning bool `json:"scanning,omitempty"`
+	Scenes   bool `json:"scenes"`
+	Films    bool `json:"films"`
+	Pending  bool `json:"pending,omitempty"`
 }
 
 // CatalogVisibility checks both kinds in one browse snapshot. Never hide a

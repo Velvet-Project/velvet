@@ -5,7 +5,11 @@ import { getCatalogVisibility } from './canonicalScenesSdk';
 import { browseLibraryId, librariesQueryOptions } from './librarySelection';
 
 const showBoth = { scenes: true, films: true };
-export const CatalogVisibility = createContext(showBoth);
+export const CatalogVisibility = createContext<{
+  scenes: boolean;
+  films: boolean;
+  scanning?: boolean;
+}>(showBoth);
 
 export function useCatalogVisibility(enabled: boolean, viewer: string, preferred?: string) {
   const libraries = useQuery({ ...librariesQueryOptions(), enabled });
@@ -18,13 +22,14 @@ export function useCatalogVisibility(enabled: boolean, viewer: string, preferred
     retry: false,
     refetchInterval: ({ state: { data } }) => {
       if (data?.pending) return 10_000;
+      if (data?.scanning) return 30_000;
       return data?.scenes && data.films ? 300_000 : 60_000;
     },
   });
   // Offline, older servers and incomplete snapshots cannot confirm an empty type.
   if (
     isError ||
-    data?.pending ||
+    (data?.pending && !data.scanning) ||
     typeof data?.scenes !== 'boolean' ||
     typeof data.films !== 'boolean'
   )

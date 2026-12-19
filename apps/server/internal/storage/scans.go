@@ -49,7 +49,18 @@ type ScanCounters struct {
 	BytesHashed    int64
 }
 
+// ScanVerification is a live estimate. It is not part of persisted job history.
+type ScanVerification struct {
+	KnownFiles       int64 `json:"knownFiles"`
+	VerifiedFiles    int64 `json:"verifiedFiles"`
+	RemainingBytes   int64 `json:"remainingBytes"`
+	BytesPerSecond   int64 `json:"bytesPerSecond"`
+	EstimatedSeconds int64 `json:"estimatedSeconds,omitempty"`
+	Restarted        bool  `json:"restarted"`
+}
+
 type ScanJob struct {
+	Verification *ScanVerification
 	ID           string
 	LibraryID    string
 	SourceID     string

@@ -2,6 +2,24 @@
 
 Velvet keeps a typed, versioned fingerprint set for each media blob. Fingerprints are computed and managed by the server; browsers and native clients never submit filesystem paths or authoritative hashes.
 
+## Reading scan progress
+
+**Found so far** counts supported files discovered in the current pass, including images
+and supported sidecars. It becomes **Files found** once discovery finishes.
+**Reused verification** counts files whose stored fingerprints or sidecar summaries
+are current and whose size and modification time still match. **Checked this pass**
+combines those files with the files hashed during this pass.
+
+The dashboard counts verified files across the known inventory for the selected locations.
+During discovery, the inventory can include files from an earlier pass. The total settles
+after the walk. The time estimate divides bytes still to read by recent throughput over
+up to five minutes, including pauses for playback. It needs at least 15 seconds of
+samples and disappears after 30 seconds without reads or when there are errors.
+It estimates verification time only. Inspection, metadata matching and preview creation
+can continue afterwards.
+
+See [Newly found videos](filename-parsing.md#newly-found-videos) to prioritize a file.
+
 ## Algorithms
 
 | Algorithm | Version | Purpose |

@@ -13,6 +13,7 @@ import (
 )
 
 type scanJobResponse struct {
+	Verification   *storage.ScanVerification `json:"verification,omitempty"`
 	ID             string                    `json:"id"`
 	LibraryID      string                    `json:"libraryId"`
 	SourceID       string                    `json:"sourceId,omitempty"`
@@ -238,7 +239,8 @@ func writeScanOperationError(response http.ResponseWriter, request *http.Request
 
 func toScanJobResponse(job storage.ScanJob) scanJobResponse {
 	response := scanJobResponse{
-		ID: job.ID, LibraryID: job.LibraryID, SourceID: job.SourceID, Status: job.Status, Phase: job.Phase,
+		Verification: job.Verification,
+		ID:           job.ID, LibraryID: job.LibraryID, SourceID: job.SourceID, Status: job.Status, Phase: job.Phase,
 		ObservedFiles: job.Counters.ObservedFiles, HashedFiles: job.Counters.HashedFiles,
 		NewFiles: job.Counters.NewFiles, ChangedFiles: job.Counters.ChangedFiles,
 		UnchangedFiles: job.Counters.UnchangedFiles, MissingFiles: job.Counters.MissingFiles,

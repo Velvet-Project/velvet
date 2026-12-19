@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -1393,13 +1394,53 @@ func normalizeStereoMode(raw, fileName string, hint filenameparser.VRHint) strin
 	}
 }
 
-func scannerTitle(relativePath string, inspection InspectionResult) string {
-	parsed := filenameparser.Parse(filenameparser.Input{RelativePath: relativePath,
-		DurationMS: inspection.DurationMS, Width: inspection.Width, Height: inspection.Height})
-	if parsed.Title == "" {
-		return "Untitled media"
+var (
+	// Some VR releases put a catalog number and a dotted date before the title.
+	scanNumberDate = regexp.MustCompile(`^[0-9]{2,7}-([0-9]{4}\.[0-9]{2}\.[0-9]{2})-(.+)$`)
+	// Require a paired field of view and stereo layout. A bare number or a
+	// hyphen in a regular film title is not a technical suffix.
+	scanVRSuffix = regexp.MustCompile(`(?i)(?:[_-][0-9]{5,7})?(?:[_-]([3-9]k|[0-9]{3,4}p|h26[45]))?[_-](?:(?:180_)?(?:180x180|180|360)[_-](?:3dh|3dv|lr|sbs)|(?:lr|sbs)[_-](?:180|360))(?:_lr)?(?:[ _]oculus)?$`)
+)
+
+// Use the same display name before and after verification. These hints are
+// never evidence for playback layout, media identity or metadata matching.
+func scannerName(relativePath string, inspection InspectionResult) filenameparser.Result {
+	base := filepath.Base(relativePath)
+	ext := filepath.Ext(base)
+	stem := strings.TrimSuffix(base, ext)
+	var date, resolution string
+	if match := scanNumberDate.FindStringSubmatch(stem); match != nil {
+		if d, err := time.Parse("2006.01.02", match[1]); err == nil {
+			date = d.Format("2006-01-02")
+			stem = match[2]
+		}
 	}
-	return truncateRunes(parsed.Title, 500)
+	if match := scanVRSuffix.FindStringSubmatch(stem); match != nil && len(match[0]) < len(stem) {
+		stem = strings.TrimSuffix(stem, match[0])
+		if !strings.Contains(stem, " ") && strings.Count(stem, "-") >= 2 {
+			stem = strings.ReplaceAll(stem, "-", " ")
+		}
+		if strings.HasSuffix(strings.ToLower(match[1]), "k") {
+			resolution = strings.ToUpper(match[1])
+		} else if strings.HasSuffix(strings.ToLower(match[1]), "p") {
+			resolution = strings.ToLower(match[1])
+		}
+	}
+	parsed := filenameparser.Parse(filenameparser.Input{RelativePath: stem + ext, DurationMS: inspection.DurationMS, Width: inspection.Width, Height: inspection.Height})
+	if parsed.Title == "" {
+		parsed.Title = "Untitled media"
+	}
+	if date != "" {
+		parsed.Date = date
+	}
+	if resolution != "" {
+		parsed.Technical.Resolution = resolution
+	}
+	return parsed
+}
+
+func scannerTitle(relativePath string, inspection InspectionResult) string {
+	return scannerName(relativePath, inspection).Title
 }
 
 func renditionLabel(inspection InspectionResult, inference inferredPresentation) string {

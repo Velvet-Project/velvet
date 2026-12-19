@@ -3050,6 +3050,7 @@ paths:
                 properties:
                   scenes: { type: boolean }
                   films: { type: boolean }
+                  scanning: { type: boolean, description: Newly discovered videos may be awaiting verification. }
                   pending: { type: boolean }
         '404': { $ref: '#/components/responses/LibraryNotFound' }
         '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
@@ -3057,6 +3058,71 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/libraries/{libraryId}/provisional-titles:
+    parameters:
+      - $ref: '#/components/parameters/LibraryID'
+      - $ref: '#/components/parameters/APIVersionHeader'
+    get:
+      operationId: listProvisionalTitles
+      summary: Browse newly discovered videos awaiting verification
+      description: Title and optional metadata hints come only from filenames. These references cannot be used for media access. Mixed locations appear with scenes until inspection.
+      parameters:
+        - { name: q, in: query, description: Literal filename search within the active scan, schema: { type: string, maxLength: 200 } }
+        - { name: contentType, in: query, required: true, schema: { type: string, enum: [scene, film] } }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Titles in the active scan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ProvisionalTitle' } }
+                  nextCursor: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '404': { $ref: '#/components/responses/LibraryNotFound' }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/v1/libraries/{libraryId}/provisional-titles/{titleId}:
+    parameters:
+      - $ref: '#/components/parameters/LibraryID'
+      - $ref: '#/components/parameters/APIVersionHeader'
+      - { name: titleId, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getProvisionalPlayback
+      summary: Check verification and resolve the canonical scene when ready
+      responses:
+        '200':
+          description: Use the normal playback flow once the scene is ready
+          content: { application/json: { schema: { $ref: '#/components/schemas/ProvisionalPlayback' } } }
+        '404':
+          description: The file is no longer available in this library
+          content: { application/json: { schema: { $ref: '#/components/schemas/APIError' } } }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/v1/libraries/{libraryId}/provisional-titles/{titleId}/play:
+    parameters:
+      - $ref: '#/components/parameters/LibraryID'
+      - $ref: '#/components/parameters/APIVersionHeader'
+      - { name: titleId, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: prioritizeProvisionalPlayback
+      summary: Move this video ahead of background checks without preempting active reads
+      responses:
+        '200':
+          description: Use the normal playback flow once the scene is ready
+          content: { application/json: { schema: { $ref: '#/components/schemas/ProvisionalPlayback' } } }
+        '404':
+          description: The file is no longer available in this library
+          content: { application/json: { schema: { $ref: '#/components/schemas/APIError' } } }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /api/v1/libraries/{libraryId}/scenes:
     parameters:
       - $ref: '#/components/parameters/LibraryID'
@@ -11591,6 +11657,57 @@ components:
     ScanPhase:
       type: string
       enum: [queued, discovering, verifying, reconciling, complete]
+    ScanVerification:
+      type: object
+      description: Live progress for known files in this scan's locations. The inventory can grow during discovery and shrinks to the observed scope once the walk finishes.
+      additionalProperties: false
+      required: [knownFiles, verifiedFiles, remainingBytes, bytesPerSecond, restarted]
+      properties:
+        knownFiles:
+          type: integer
+          format: int64
+          minimum: 0
+        verifiedFiles:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Includes previously verified files still current in this scope.
+        remainingBytes:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Estimated bytes left to read, including partial files.
+        bytesPerSecond:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Rolling verification throughput over up to five minutes. Zero while measuring or when reads stop.
+        estimatedSeconds:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Estimated read time for known work, excluding reconciliation. Omitted without a recent stable rate or when checks fail.
+        restarted:
+          type: boolean
+          description: The current pass restarted after a server interruption. Elapsed time still begins at the original start.
+    ProvisionalTitle:
+      type: object
+      required: [id, title, sizeBytes]
+      properties:
+        id: { type: string, description: Opaque file version reference }
+        title: { type: string }
+        studioName: { type: string }
+        releaseDate: { type: string }
+        releaseYear: { type: integer }
+        performerNames: { type: array, items: { type: string } }
+        resolution: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+    ProvisionalPlayback:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [queued, verifying, inspecting, ready, unavailable, busy] }
+        sceneId: { type: string, description: Only present when ready }
     ScanJob:
       type: object
       additionalProperties: false
@@ -11655,6 +11772,8 @@ components:
           type: integer
           format: int64
           minimum: 0
+        verification:
+          $ref: '#/components/schemas/ScanVerification'
         bytesHashed:
           type: integer
           format: int64

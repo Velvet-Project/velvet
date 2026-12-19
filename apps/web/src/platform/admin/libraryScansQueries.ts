@@ -40,7 +40,10 @@ export interface StartLibraryScanVariables {
 export const startLibraryScanMutation = defineAdminMutation({
   mutationFn: ({ libraryId, sourceId }: StartLibraryScanVariables) =>
     startLibraryScan(libraryId, sourceId),
-  onSuccess: (client, job) => putScan(client, job, 'front'),
+  onSuccess: (client, job) => {
+    putScan(client, job, 'front');
+    void client.invalidateQueries({ queryKey: queryKeys.catalogVisibilityRoot(job.libraryId) });
+  },
   // A rejected start usually means another scan already runs; show it.
   onError: (client, _error, { libraryId }) => {
     void client.invalidateQueries({ queryKey: queryKeys.libraryScans(libraryId) });

@@ -42,6 +42,10 @@ import { startJourney } from '../../platform/performance/journeys';
 import { useBrowseReady } from '../../platform/performance/useJourney';
 import { librariesQueryOptions, browseLibraryId } from '../../platform/velvet/librarySelection';
 
+import { CatalogVisibility } from '../../platform/velvet/catalogVisibility';
+
+const ProvisionalTitles = React.lazy(() => import('./ProvisionalTitles'));
+
 // Search params owned by the filter form; everything else in the URL is kept on submit.
 const FORM_SEARCH_KEYS = [
   'q',
@@ -119,6 +123,8 @@ const withoutListValue = (
 const emptySelection = { scope: '', ids: [] as string[] };
 
 const CanonicalScenes: React.FC = () => {
+  const { scanning = false } = React.useContext(CatalogVisibility);
+  const [waiting, setWaiting] = useState(false);
   const search = useSearch({ strict: false }) as Record<string, unknown>;
   const navigate = useNavigate();
   const { user } = useSessionAuth();
@@ -164,8 +170,20 @@ const CanonicalScenes: React.FC = () => {
   const sources = useQuery(
     librarySourcesQuery(isAdmin && (filtersOpen || sourceId) ? libraryId : null)
   );
-  const scenesQuery = useInfiniteQuery(canonicalScenesQueryOptions(libraryId, request));
+  const browseOptions = canonicalScenesQueryOptions(libraryId, request);
+  const scenesQuery = useInfiniteQuery({
+    ...browseOptions,
+    // Refresh the first page as videos arrive without reloading an entire scroll history.
+    refetchInterval: ({ state }) => (scanning && state.data?.pages.length === 1 ? 30_000 : false),
+  });
   const queryClient = useQueryClient();
+  const previousScan = useRef(false);
+  useEffect(() => {
+    if (previousScan.current && !scanning && scenesQuery.data?.pages.length === 1) {
+      void queryClient.invalidateQueries({ queryKey: browseOptions.queryKey, exact: true });
+    }
+    previousScan.current = scanning;
+  }, [scanning, scenesQuery.data, queryClient, browseOptions.queryKey]);
   const scenes = useMemo(
     () => scenesQuery.data?.pages.flatMap((page) => page.items) ?? [],
     [scenesQuery.data]
@@ -488,6 +506,22 @@ const CanonicalScenes: React.FC = () => {
       next: withoutKeys(search, ['dir']),
     });
   }
+
+  // Unverified files have no reliable category, performer, layout, or watch history yet.
+  const showProvisional =
+    libraryId &&
+    !selecting &&
+    !query &&
+    !activeFilters.length &&
+    !request.sceneOptions.video &&
+    !request.sceneOptions.category &&
+    !request.sceneOptions.excludePerformerId &&
+    !request.sceneOptions.excludeStudioId &&
+    !request.sceneOptions.excludeTagId &&
+    !request.sceneOptions.excludeSceneId &&
+    route.length === 'all' &&
+    !organization &&
+    !fingerprint;
 
   if (librariesQuery.isLoading) {
     return (
@@ -825,6 +859,17 @@ const CanonicalScenes: React.FC = () => {
           {t`Legacy Stash filters cannot be applied here. Choose the canonical performer, studio, or tag again.`}
         </div>
       )}
+      {(scanning || waiting) && showProvisional && (
+        <React.Suspense fallback={null}>
+          <ProvisionalTitles
+            key={libraryId + contentType + (user?.id ?? '')}
+            libraryId={libraryId}
+            kind={isFilm ? 'film' : 'scene'}
+            scanning={scanning}
+            onWaiting={setWaiting}
+          />
+        </React.Suspense>
+      )}
       {scenesQuery.isLoading && renderSceneGridSkeleton(isFilm, portrait)}
       {scenesQuery.isError && (
         <div role="alert" className="py-12 text-center text-sm text-crimson-300">
@@ -841,7 +886,11 @@ const CanonicalScenes: React.FC = () => {
         <div className="mt-8 rounded-lg border border-noir-700 bg-noir-850 p-8 text-center">
           <MagnifyingGlassIcon className="mx-auto h-6 w-6 text-pearl-600" />
           <p className="mt-3 text-sm text-pearl-400">
-            {isFilm ? t`No films match this view.` : t`No canonical scenes match this view.`}
+            {scanning && showProvisional
+              ? t`Verified videos will appear here.`
+              : isFilm
+                ? t`No films match this view.`
+                : t`No canonical scenes match this view.`}
           </p>
         </div>
       )}
