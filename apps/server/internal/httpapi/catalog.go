@@ -286,13 +286,14 @@ type sceneAliasRequest struct {
 }
 
 type sceneCursor struct {
-	Portrait    bool   `json:"portrait,omitempty"`
-	ContentType string `json:"contentType,omitempty"`
-	Sources     string `json:"sources,omitempty"`
-	Sort        string `json:"sort"`
-	Direction   string `json:"direction"`
-	Value       string `json:"value"`
-	ID          string `json:"id"`
+	AvailableOnly bool   `json:"availableOnly,omitempty"`
+	Portrait      bool   `json:"portrait,omitempty"`
+	ContentType   string `json:"contentType,omitempty"`
+	Sources       string `json:"sources,omitempty"`
+	Sort          string `json:"sort"`
+	Direction     string `json:"direction"`
+	Value         string `json:"value"`
+	ID            string `json:"id"`
 	// Category is the content category the page was filtered by; omitted for
 	// all, so earlier cursors stay valid there and only there.
 	Category contentcategory.Category `json:"category,omitempty"`
@@ -424,6 +425,11 @@ func (handler *Handler) listCanonicalScenes(response http.ResponseWriter, reques
 		return
 	}
 	params := storage.ListScenesPageParams{LibraryID: request.PathValue("libraryId"), Limit: limit, PageCountOnly: values.Get("countMode") == "page"}
+	// The headset gateway needs the filter before pagination, including its
+	// batched lookups for favorites and playlists. Other clients keep offline entries.
+	params.AvailableOnly = request.Header.Get("Velvet-Available-Only") == "true"
+	response.Header().Add("Vary", "Velvet-Available-Only")
+	response.Header().Add("Vary", "Velvet-Scene-Fields")
 	if rawIDs := strings.TrimSpace(values.Get("ids")); rawIDs != "" {
 		ids, parseErr := parseSceneIDs(rawIDs)
 		if parseErr != nil || values.Has("orientation") {
@@ -434,9 +440,26 @@ func (handler *Handler) listCanonicalScenes(response http.ResponseWriter, reques
 	} else if !handler.parseSceneBrowseFilters(response, request, values, &params) {
 		return
 	}
+	params.LinksOnly = params.AvailableOnly && params.PageCountOnly && request.Header.Get("Velvet-Scene-Fields") == "id" &&
+		len(params.SceneIDs) == 0 && !params.Before && normalizedSceneSort(params.Sort) == "created_at" && params.ContentType == ""
 	page, err := handler.canonicalScenes.ListScenesPage(request.Context(), params)
 	if err != nil {
 		writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "Scenes could not be listed.")
+		return
+	}
+	if params.LinksOnly {
+		type link struct {
+			ID string `json:"id"`
+		}
+		links := make([]link, 0, len(page.Items))
+		for _, item := range page.Items {
+			links = append(links, link{ID: item.ID})
+		}
+		var next *string
+		if page.HasMore && len(links) > 0 {
+			next = sceneCursorFor(params, page.Items[len(links)-1], "", false)
+		}
+		writeJSON(response, http.StatusOK, map[string]any{"items": links, "nextCursor": next, "total": len(links)})
 		return
 	}
 	items := make([]canonicalSceneListItemResponse, 0, len(page.Items))
@@ -480,7 +503,7 @@ func sceneCursorFor(params storage.ListScenesPageParams, scene storage.Scene, so
 		"updated_at": scene.UpdatedAt.Format(time.RFC3339Nano), "title": sortKey,
 		"duration": strconv.FormatInt(scene.DurationMS, 10), storage.SceneSortReleaseDate: sortKey}[sort]
 	encoded := encodeCursor(sceneCursor{Sort: sort, Direction: normalizedSceneDirection(params.Direction), Value: value,
-		ID: scene.ID, Category: params.Category, Before: before, Portrait: params.Portrait, ContentType: params.ContentType, Sources: strings.Join(params.SourceIDs, ",")})
+		ID: scene.ID, Category: params.Category, Before: before, AvailableOnly: params.AvailableOnly, Portrait: params.Portrait, ContentType: params.ContentType, Sources: strings.Join(params.SourceIDs, ",")})
 	return &encoded
 }
 
@@ -597,7 +620,7 @@ func (handler *Handler) parseSceneBrowseFilters(response http.ResponseWriter, re
 		var cursor sceneCursor
 		if err := decodeCursor(encoded, &cursor); err != nil || cursor.ID == "" || cursor.Value == "" ||
 			cursor.Sort != normalizedSceneSort(params.Sort) || cursor.Direction != normalizedSceneDirection(params.Direction) ||
-			cursor.Portrait != params.Portrait || cursor.Category != params.Category || cursor.ContentType != params.ContentType || cursor.Sources != strings.Join(params.SourceIDs, ",") {
+			cursor.AvailableOnly != params.AvailableOnly || cursor.Portrait != params.Portrait || cursor.Category != params.Category || cursor.ContentType != params.ContentType || cursor.Sources != strings.Join(params.SourceIDs, ",") {
 			writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The pagination parameters are not valid.")
 			return false
 		}

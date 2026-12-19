@@ -634,3 +634,87 @@ func TestSourceClassificationReview(t *testing.T) {
 		t.Fatal(row)
 	}
 }
+
+func TestHeadsetAvailableScenesFilter(t *testing.T) {
+	db, library, scene := createHTTPCatalogFixture(t)
+	routes := httpapi.NewTestHandler(t, httpapi.Dependencies{Scenes: db, LibrarySources: db, Identity: identityResolverStub{principal: alicePrincipal}}).Routes()
+	check := func(only bool, want int) {
+		t.Helper()
+		for _, query := range []string{"?countMode=page", "?ids=" + scene.ID, "?countMode=page&sort=created_at"} {
+			r := httptest.NewRequest(http.MethodGet, "/api/v1/libraries/"+library.ID+"/scenes"+query, nil)
+			if only {
+				if query == "?countMode=page&sort=created_at" {
+					r.Header.Set("Velvet-Scene-Fields", "id")
+				}
+				r.Header.Set("Velvet-Available-Only", "true")
+			}
+			w := httptest.NewRecorder()
+			routes.ServeHTTP(w, r)
+			var page struct {
+				Items []json.RawMessage `json:"items"`
+			}
+			if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &page) != nil || len(page.Items) != want {
+				t.Fatalf("filter=%v %s wanted %d, got %d %s", only, query, want, w.Code, w.Body.String())
+			}
+			if want == 1 && r.Header.Get("Velvet-Scene-Fields") == "id" && string(page.Items[0]) != `{"id":"`+scene.ID+`"}` {
+				t.Fatalf("link projection: %s", page.Items[0])
+			}
+		}
+	}
+	check(true, 1)
+	sources, err := db.ListLibrarySourcesByLibrary(t.Context(), library.ID)
+	if err != nil || len(sources) != 1 {
+		t.Fatalf("sources %v %v", sources, err)
+	}
+	src := sources[0]
+	if _, err = db.UpdateLibrarySource(t.Context(), src.ID, storage.CreateLibrarySourceParams{LibraryID: library.ID, Name: src.Name, Kind: src.Kind, Locator: src.Locator, Enabled: false}); err != nil {
+		t.Fatal(err)
+	}
+	check(true, 0)
+	check(false, 1)
+}
+
+func TestHeadsetLinksAndScanPageTogether(t *testing.T) {
+	db, library, first := createHTTPCatalogFixture(t)
+	files, err := db.ListFileLocations(t.Context(), library.ID)
+	if err != nil || len(files) != 1 {
+		t.Fatalf("initial inventory: %v %v", files, err)
+	}
+	second, err := db.CreateCanonicalSceneGraph(t.Context(), storage.CreateCanonicalSceneGraphParams{
+		LibraryID: library.ID, Title: "Second scene", Editions: []storage.CreateEditionParams{{Name: "Second",
+			Presentations: []storage.CreatePresentationParams{{Kind: "flat", Projection: "rectilinear", StereoLayout: "mono", EyeOrder: "not_applicable", FlatViewMode: "native", Renditions: []storage.CreateRenditionParams{{BlobID: files[0].BlobID, Label: "Second"}}}},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	routes := httpapi.NewTestHandler(t, httpapi.Dependencies{Scenes: db, Identity: identityResolverStub{principal: alicePrincipal}}).Routes()
+	base := "/api/v1/libraries/" + library.ID + "/scenes?limit=1&countMode=page&sort=created_at&direction=desc"
+	for _, links := range []bool{true, false} {
+		cursor := ""
+		for i, want := range []string{second.Scene.ID, first.ID} {
+			req := httptest.NewRequest(http.MethodGet, base+cursor, nil)
+			req.Header.Set("Velvet-Available-Only", "true")
+			if links {
+				req.Header.Set("Velvet-Scene-Fields", "id")
+			}
+			w := httptest.NewRecorder()
+			routes.ServeHTTP(w, req)
+			var page struct {
+				Items      []struct{ ID string }
+				NextCursor string
+			}
+			if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &page) != nil || len(page.Items) != 1 || page.Items[0].ID != want || (page.NextCursor != "") != (i == 0) {
+				t.Fatalf("links %v page %d: %d %s", links, i, w.Code, w.Body.String())
+			}
+			cursor = "&cursor=" + page.NextCursor
+			if i == 0 {
+				w = httptest.NewRecorder()
+				routes.ServeHTTP(w, httptest.NewRequest(http.MethodGet, base+cursor, nil))
+				if w.Code != 400 {
+					t.Fatalf("cursor escaped availability filter: %d", w.Code)
+				}
+			}
+		}
+	}
+}

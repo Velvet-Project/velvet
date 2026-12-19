@@ -474,6 +474,8 @@ type UpdateSceneParams struct {
 // ListScenesPageParams selects one browse page. SceneIDs, when set, selects
 // those scenes and ignores every other browse filter and cursor.
 type ListScenesPageParams struct {
+	LinksOnly     bool // Headset index needs only IDs and the created-at cursor.
+	AvailableOnly bool // Protocol lists require an enabled source, including explicit IDs.
 	PageCountOnly bool
 	Portrait      bool
 	ContentType   string
@@ -938,7 +940,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		params.ContentType = ""
 	}
 	if len(params.SceneIDs) > 0 {
-		params = ListScenesPageParams{LibraryID: params.LibraryID, Limit: params.Limit, SceneIDs: params.SceneIDs, PageCountOnly: params.PageCountOnly}
+		params = ListScenesPageParams{LibraryID: params.LibraryID, Limit: params.Limit, SceneIDs: params.SceneIDs, PageCountOnly: params.PageCountOnly, AvailableOnly: params.AvailableOnly}
 	}
 	params.LibraryID = strings.TrimSpace(params.LibraryID)
 	params.Query = strings.TrimSpace(params.Query)
@@ -1062,6 +1064,8 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	}
 	if len(params.SourceIDs) > 0 {
 		appendCondition(" AND EXISTS (SELECT 1 "+sceneLocationsSQL+" AND loc.source_id = ANY(?::varchar[]))", params.SourceIDs)
+	} else if params.AvailableOnly {
+		appendCondition(" AND EXISTS (SELECT 1 " + sceneLocationsSQL + ")")
 	}
 	var yearCondition string
 	var yearArgs []any
@@ -1206,6 +1210,11 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		}
 		cursorCondition = ` AND (` + sortExpression + ` ` + operator + ` ? OR (` + sortExpression + ` = ? AND scene.id ` + operator + ` ?))`
 		cursorArguments = []any{cursorValue, cursorValue, params.AfterID}
+		// Use a single index range for deep headset catalog walks.
+		if params.AvailableOnly && params.Sort == "created_at" {
+			cursorCondition = " AND (scene.created_at,scene.id) " + operator + " (?,?)"
+			cursorArguments = []any{cursorValue, params.AfterID}
+		}
 	}
 	direction := strings.ToUpper(readDirection)
 	orderBy := ` ORDER BY ` + sortExpression + ` ` + direction + `, scene.id ` + direction
@@ -1247,6 +1256,35 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	}
 	arguments = append(arguments, cursorArguments...)
 	arguments = append(arguments, params.Limit+1)
+	if params.LinksOnly {
+		if !params.AvailableOnly || !params.PageCountOnly || params.Sort != "created_at" || kind != "" || params.Before {
+			return ScenePage{}, ErrInvalidCanonicalGraph
+		}
+		// The initial index has a shorter deadline than the metadata scan.
+		// Use the same filtered keys, without hydrating summaries for every title.
+		links := "SELECT scene.id,scene.created_at FROM " + filtered + cursorCondition + orderBy + " LIMIT ?"
+		rows, err := reader.QueryContext(ctx, database.bind(links), arguments...)
+		if err != nil {
+			return ScenePage{}, fmt.Errorf("list available scene links: %w", err)
+		}
+		defer rows.Close()
+		items := make([]Scene, 0, params.Limit)
+		for rows.Next() {
+			if len(items) == params.Limit {
+				return ScenePage{Items: items, Total: int64(len(items)), HasMore: true}, nil
+			}
+			var item Scene
+			var created string
+			if err := rows.Scan(&item.ID, &created); err != nil {
+				return ScenePage{}, err
+			}
+			if item.CreatedAt, err = parseTime(created); err != nil {
+				return ScenePage{}, err
+			}
+			items = append(items, item)
+		}
+		return ScenePage{Items: items, Total: int64(len(items))}, rows.Err()
+	}
 	var pageOrder []string
 	var pageSortKeys map[string]string
 	if params.Sort == SceneSortReleaseDate || params.ContentType != "" || browseTx != nil {
