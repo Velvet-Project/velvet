@@ -36,11 +36,13 @@ export const DEVICE_APPROVAL_ADDRESS_WINDOW_MS = 15 * 60_000;
 // credentials, which Web does not verify (Velvet Server does).
 // - browse: catalog, account and admin requests;
 // - media: thumbnails, stills and images, which a grid or Home screen asks for by the hundred;
-// - playback: playback sessions, segments, resume, history, client policy and library list.
+// - playback: playback sessions, resume, history, client policy and library list.
+// - fragments: HLS playlists and segment reads must not starve new plans.
 export const API_BUDGET_WINDOW_MS = 60_000;
 export const API_BUDGETS = Object.freeze({
   browse: Object.freeze({ client: 300, address: 600 }),
   media: Object.freeze({ client: 1200, address: 2400 }),
+  fragments: Object.freeze({ client: 300, address: 600 }),
   playback: Object.freeze({ client: 300, address: 600 }),
 });
 
@@ -107,7 +109,7 @@ export const createApiRateLimiter = ({
         { ...budget, ...givenBudgets[name] },
       ])
     ),
-    { browse: browseMax, media: mediaMax, playback: playbackMax }
+    { browse: browseMax, media: mediaMax, playback: playbackMax, fragments: playbackMax }
   );
   const rateLimited = refuse('rate_limited', 'Too many requests. Please wait before trying again.');
   // An address already at its ceiling is refused before its client is looked at: rotated
@@ -149,6 +151,7 @@ export const createApiRateLimiter = ({
   const classes = {
     browse: budget(budgets.browse),
     media: budget(budgets.media),
+    fragments: budget(budgets.fragments),
     playback: budget(budgets.playback),
   };
   const personalizationPin = addressRateLimit({

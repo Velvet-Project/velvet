@@ -506,6 +506,15 @@ describe('authenticated API admission', () => {
       title: 'Playable scene',
     });
   });
+  it('keeps a bounded fragment burst separate from session control', async () => {
+    const request = await gateway({ playbackMax: 2 });
+    const path = '/api/v1/playback-sessions/session-1';
+    await request(path + '/master.m3u8');
+    await request(path + '/resources/segment-1');
+    expect((await request(path + '/resources/segment-2')).status).toBe(429);
+    expect((await request(path)).status).toBe(200);
+  });
+
   it('bounds playback independently and leaves browsing available when playback is exhausted', async () => {
     const request = await gateway({ playbackMax: 2 });
     const playback = '/api/v1/playback-sessions/session-1';

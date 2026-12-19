@@ -82,6 +82,18 @@ describe('usePlaybackWarmIntent player prefetch', () => {
     expect(mocks.warmPlaybackSession).not.toHaveBeenCalled();
   });
 
+  it('shares the detail read from press to click without starting a second session', async () => {
+    mocks.getCanonicalScene.mockResolvedValue(warmableScene);
+    const { result } = renderWarmIntent();
+    await act(async () => {
+      result.current.onPointerDown({ button: 0 } as React.MouseEvent);
+      expect(mocks.getCanonicalScene).toHaveBeenCalledTimes(1);
+      result.current.onClickCapture({ button: 0 } as React.MouseEvent);
+    });
+    expect(mocks.getCanonicalScene).toHaveBeenCalledTimes(1);
+    expect(mocks.warmPlaybackSession).not.toHaveBeenCalled();
+  });
+
   it('restores vertical poster focus without starting another session', async () => {
     mocks.getCanonicalScene.mockResolvedValue(warmableScene);
     const { result } = renderWarmIntent('detail');

@@ -62,23 +62,43 @@ export function usePlaybackWarmIntent(
     }, 250);
   };
   useEffect(() => cancel, [cancel, sceneId, mode]);
+  // Start device probes and detail loading together on press. The player
+  // still owns the session and uses its authoritative resume position.
+  const activate = (event: React.MouseEvent) => {
+    if (
+      !canWarm() ||
+      event.button ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    cancel();
+    prefetchPlaybackPlayer();
+    const detail = fetchDetail();
+    const capabilities = import('../platform/velvet/browserPlayback');
+    void Promise.all([
+      detail,
+      capabilities,
+      import('../platform/velvet/canonicalPlaybackSelection'),
+    ])
+      .then(([scene, browser, selection]) => {
+        const source = selection.selectCanonicalPlayback(
+          selection.canonicalPlaybackOptions(scene),
+          undefined,
+          window.localStorage.getItem('surfaceMode') === 'vr' ? 'immersive' : 'flat'
+        );
+        if (source) return browser.probeDirectPlay(source);
+      })
+      .catch(() => undefined);
+    void capabilities
+      .then((browser) => Promise.all([browser.probeHdrFormats(), browser.probeHevcDecodeLevel()]))
+      .catch(() => undefined);
+  };
   return {
-    // A quick tap can beat the dwell timer. Start the shared detail read while
-    // the route chunk loads, leaving session ownership to the mounted player.
-    onClickCapture: (event: React.MouseEvent) => {
-      if (
-        !canWarm() ||
-        event.button ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      cancel();
-      void fetchDetail().catch(() => undefined);
-      prefetchPlaybackPlayer();
-    },
+    onPointerDown: activate,
+    onClickCapture: activate,
     onMouseEnter: dwell,
     onMouseLeave: cancel,
     onFocus: dwell,

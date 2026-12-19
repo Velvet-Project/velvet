@@ -333,12 +333,12 @@ export const GATEWAY_ROUTES = Object.freeze(
     ...['GET', 'HEAD'].flatMap((method) => [
       route(method, '/api/v1/playback-sessions/{sessionId}/master.m3u8', {
         tier: 'read',
-        admission: 'playback',
+        admission: 'fragments',
         media: 'stream',
       }),
       route(method, '/api/v1/playback-sessions/{sessionId}/resources/{resourceId}', {
         tier: 'read',
-        admission: 'playback',
+        admission: 'fragments',
         media: 'stream',
       }),
       route(method, '/api/v1/scenes/{sceneId}/renditions/{renditionId}/original', {

@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isCanonicalPlaybackReady, revokeCanonicalPlayback } from '../canonicalScenesSdk';
+import {
+  resolveCanonicalPlayback,
+  isCanonicalPlaybackReady,
+  revokeCanonicalPlayback,
+} from '../canonicalScenesSdk';
 import {
   PLAYBACK_BUSY_DEFAULT_RETRY_MS,
   PLAYBACK_BUSY_MAX_RETRY_MS,
@@ -31,6 +35,26 @@ it('allows session revocation to complete after page exit', async () => {
 
 describe('master manifest readiness answers', () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it('honors admission backoff for plans and manifests', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response('{}', {
+            status: 429,
+            headers: { 'Retry-After': '7', 'Content-Type': 'application/json' },
+          })
+      )
+    );
+    await expect(
+      resolveCanonicalPlayback('scene', {} as Parameters<typeof resolveCanonicalPlayback>[1])
+    ).rejects.toMatchObject({ kind: 'server_busy', retryAfterMs: 7000 });
+    await expect(isCanonicalPlaybackReady(master)).rejects.toMatchObject({
+      kind: 'server_busy',
+      retryAfterMs: 7000,
+    });
+  });
 
   it('is ready on 200 and still preparing on 425', async () => {
     vi.stubGlobal(

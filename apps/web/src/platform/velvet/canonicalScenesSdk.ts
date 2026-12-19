@@ -1,3 +1,4 @@
+import { VelvetSdkError } from './velvetSdkError';
 import { isSafariUserAgent } from '../../utils/safariUserAgent';
 import { rememberManifest } from './readyManifest';
 import {
@@ -196,7 +197,12 @@ export const resolveCanonicalPlayback = (
       signal: compatibleSignal(signal),
       throwOnError: true,
     })
-  );
+  ).catch((error: unknown) => {
+    if (error instanceof VelvetSdkError && error.status === 429) {
+      throw new PlaybackServerBusyError(error.retryAfterMs ?? PLAYBACK_BUSY_DEFAULT_RETRY_MS);
+    }
+    throw error;
+  });
 
 export const revokeCanonicalPlayback = (sessionId: string): Promise<void> =>
   callSdk(() =>
@@ -248,6 +254,10 @@ export const isCanonicalPlaybackReady = async (
   }
   if (response.ok) return true;
   if (response.status === 425) return false;
+  if (response.status === 429) {
+    const retry = parseRetryAfter(response.headers.get('Retry-After'));
+    throw new PlaybackServerBusyError(retry?.delayMs ?? PLAYBACK_BUSY_DEFAULT_RETRY_MS);
+  }
   if (response.status === 409) {
     // A session whose GPU stalled must be replaced by a new one, not reported as broken.
     if (await isPlaybackRestartRequired(masterManifestUrl, signal)) {
