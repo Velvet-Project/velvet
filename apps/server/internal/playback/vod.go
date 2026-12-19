@@ -216,14 +216,18 @@ func portraitOutput(plan transcode.Plan) bool {
 
 // High-resolution flat sources also benefit from early index reads and
 // prompt publication on the one-second grid.
+func shortGridOutput(plan transcode.Plan, immersive bool) bool {
+	return immersive || portraitOutput(plan) || plan.ExpectedWidth >= 3840
+}
+
 func fastStartSource(plan transcode.Plan, immersive bool) bool {
-	return immersive || portraitOutput(plan) || max(plan.SourceWidth, plan.ExpectedWidth) >= 3840
+	return shortGridOutput(plan, immersive) || plan.SourceWidth >= 3840
 }
 
 // Keep resume seeks and the encoder on the same grid without allocating
 // a playlist during session planning. Workers retain the standard grid.
 func (service *DeliveryService) transcodeStep(plan transcode.Plan, executor string, immersive bool) int64 {
-	short := executor == "software" || executor == "qsv" || (executor == "vaapi" && (immersive || portraitOutput(plan)))
+	short := executor == "software" || executor == "qsv" || (executor == "vaapi" && shortGridOutput(plan, immersive))
 	if service.config.VOD && service.config.Remote == nil && short &&
 		max(plan.SourceWidth, plan.SourceHeight, plan.ExpectedWidth, plan.ExpectedHeight) >= 1920 &&
 		gridCount(plan.ExpectedDurationMS, 1000) > 0 {

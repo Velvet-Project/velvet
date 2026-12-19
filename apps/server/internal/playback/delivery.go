@@ -1663,8 +1663,8 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 			}
 			arguments = append(arguments, "-force_key_frames", keyframes)
 			rate := transcode.RateControlArgs(plan.ExpectedBitrate, true)
-			if videoEncoder == "h264_qsv" && remote == nil && vod != nil && vod.shortGrid() && plan.ExpectedBitrate >= 20_000_000 {
-				// Limit burst capacity to one segment on high-rate local QSV
+			if (executor == "qsv" || executor == "vaapi") && remote == nil && vod != nil && vod.shortGrid() && plan.ExpectedBitrate >= 20_000_000 {
+				// Limit burst capacity to one segment on high-rate local Intel/VAAPI
 				// streams without reducing the target or changing the grid.
 				rate = transcode.LiveRateControlArgs(plan.ExpectedBitrate, plan.ExpectedBitrate)
 			}

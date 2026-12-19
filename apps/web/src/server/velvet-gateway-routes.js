@@ -576,12 +576,12 @@ export const GATEWAY_ROUTES = Object.freeze(
     route('GET', '/api/v1/scenes/resolve', {
       tier: 'read',
       cacheable: true,
-      admission: 'playback',
+      admission: 'details',
     }),
     route('GET', '/api/v1/scenes/{sceneId}', {
       tier: 'read',
       cacheable: true,
-      admission: 'playback',
+      admission: 'details',
     }),
     route('PATCH', '/api/v1/scenes/{sceneId}', { tier: 'admin' }),
     route('GET', '/api/v1/scenes/{sceneId}/files', { tier: 'admin' }),
@@ -590,7 +590,7 @@ export const GATEWAY_ROUTES = Object.freeze(
       tier: 'read',
       params: { kind: RELATIONSHIP_KIND },
       cacheable: true,
-      admission: 'playback',
+      admission: 'details',
     }),
     route('PUT', '/api/v1/scenes/{sceneId}/relationships/{kind}', {
       tier: 'admin',
@@ -599,7 +599,7 @@ export const GATEWAY_ROUTES = Object.freeze(
     route('GET', '/api/v1/scenes/{sceneId}/markers', {
       tier: 'read',
       cacheable: true,
-      admission: 'playback',
+      admission: 'details',
     }),
     route('POST', '/api/v1/scenes/{sceneId}/markers', { tier: 'admin' }),
     route('POST', '/api/v1/scenes/{sceneId}/markers/bulk', { tier: 'admin' }),

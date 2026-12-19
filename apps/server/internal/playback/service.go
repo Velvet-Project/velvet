@@ -432,7 +432,7 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 	step := int64(segmentMS)
 	immersive := immersiveOutput(selected.presentation, selected.viewMode)
 	if delivery, ok := service.delivery.(*DeliveryService); ok && service.vod && request.DownloadLifetime == 0 &&
-		request.StartPositionMS > 0 && (immersive || portraitOutput(selected.streams)) &&
+		request.StartPositionMS > 0 && shortGridOutput(selected.streams, immersive) &&
 		!vodUnseekable["."+strings.ToLower(selected.rendition.Container)] {
 		step = delivery.transcodeStep(selected.streams, executor.Preferred, immersive)
 	}

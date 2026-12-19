@@ -79,6 +79,7 @@ func TestPortraitStartupGrid(t *testing.T) {
 	}{
 		{"portrait", 1214, 2160, nil, 1000},
 		{"landscape", 2160, 1214, nil, 2000},
+		{"4k", 3840, 2160, nil, 1000},
 		{"small", 720, 1280, nil, 2000},
 		{"unknown", 0, 2160, nil, 2000},
 		{"remote", 1214, 2160, &fakeRemoteRunner{}, 2000},

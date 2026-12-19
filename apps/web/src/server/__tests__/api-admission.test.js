@@ -515,6 +515,16 @@ describe('authenticated API admission', () => {
     expect((await request(path)).status).toBe(200);
   });
 
+  it('bounds scene details without blocking a new plan or resume', async () => {
+    const request = await gateway({ playbackMax: 2 });
+    const path = '/api/v1/scenes/scene-1';
+    expect((await request(path)).status).toBe(200);
+    expect((await request(path + '/relationships/studio')).status).toBe(200);
+    expect((await request(path + '/markers')).status).toBe(429);
+    expect((await request(path + '/playback-plans', { method: 'POST' })).status).toBe(200);
+    expect((await request('/api/v1/libraries/library-1/scenes/scene-1/resume')).status).toBe(200);
+  });
+
   it('bounds playback independently and leaves browsing available when playback is exhausted', async () => {
     const request = await gateway({ playbackMax: 2 });
     const playback = '/api/v1/playback-sessions/session-1';
