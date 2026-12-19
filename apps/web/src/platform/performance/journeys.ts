@@ -1,4 +1,4 @@
-import { playbackTimer } from './playbackTiming';
+import { recordFrameTiming } from './playbackTiming';
 import { appVersion } from '../../config/build';
 // Client journey timing: marks a journey when the user acts and measures it when the result has
 // rendered, using User Timing (performance.mark/measure) so journeys also show up in DevTools.
@@ -121,11 +121,11 @@ export const createJourneyTracker = ({
     },
     observeFirstFrame: (video, delivery) => {
       let frame: number | undefined;
-      let presented: (() => void) | undefined;
+      let decodedAt: number | undefined;
       // loadeddata means a decoded frame is available. The compositor can
       // still take time to present it. Do not infer a duration on fallback.
       const decoded = () => {
-        presented = playbackTimer('decoded-to-frame');
+        decodedAt = perf.now();
       };
       let stopped = false;
       const stop = () => {
@@ -138,7 +138,6 @@ export const createJourneyTracker = ({
       const onFirstFrame = () => {
         if (stopped) return;
         frame = undefined;
-        if (pending.has('play_first_frame')) presented?.();
         // Local User Timing only. The uploaded journey keeps its existing schema.
         if (delivery && pending.has('play_first_frame') && perf.measure) {
           const name = `${PREFIX}play_first_frame:${delivery}`;
@@ -154,7 +153,19 @@ export const createJourneyTracker = ({
         onFirstFrame();
       } else if (typeof video.requestVideoFrameCallback === 'function') {
         video.addEventListener('loadeddata', decoded, { once: true });
-        frame = video.requestVideoFrameCallback(onFirstFrame);
+        frame = video.requestVideoFrameCallback((_, metadata) => {
+          if (stopped) return;
+          const start = pending.get('play_first_frame');
+          if (start !== undefined) {
+            // A busy main thread can deliver a callback long after display.
+            // Keep the original end-to-end sample and split only local timing.
+            const callbackAt = perf.now();
+            const display = metadata.expectedDisplayTime;
+            const displayAt = display >= start && display <= callbackAt ? display : undefined;
+            recordFrameTiming(perf, decodedAt, displayAt, callbackAt);
+          }
+          onFirstFrame();
+        });
       } else {
         video.addEventListener('loadeddata', onFirstFrame);
         video.addEventListener('playing', onFirstFrame);

@@ -3,13 +3,51 @@ import { useEffect, useState } from 'react';
 import { rewriteSeekThumbnailVtt } from '../platform/velvet/canonicalPlaybackSelection';
 import { oneEyeThumbnailVtt, type PackedEye } from '../platform/velvet/stereoEye';
 
+// Giving Vidstack the track also loads and decodes a full sprite sheet. Keep
+// that work behind the opening frame, even when 'playing' arrives early.
+function afterOpeningFrame(video: HTMLVideoElement, load: () => void) {
+  let frame: number | undefined;
+  let fallback: number | undefined;
+  let done = false;
+  const stop = () => {
+    if (done) return;
+    done = true;
+    video.removeEventListener('loadeddata', decoded);
+    video.removeEventListener('playing', decoded);
+    if (frame !== undefined) video.cancelVideoFrameCallback(frame);
+    window.clearTimeout(fallback);
+  };
+  const start = () => {
+    if (done) return;
+    stop();
+    load();
+  };
+  const decoded = () => {
+    if (frame === undefined) start();
+    // A paused or background video may never deliver the callback. Bound
+    // the wait from frame availability, not from the start of a cold encode.
+    else fallback ??= window.setTimeout(start, 1000);
+  };
+  if (typeof video.requestVideoFrameCallback === 'function') {
+    frame = video.requestVideoFrameCallback(() => {
+      frame = undefined;
+      start();
+    });
+  }
+  video.addEventListener('loadeddata', decoded);
+  video.addEventListener('playing', decoded);
+  if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) decoded();
+  return stop;
+}
+
 /**
  * The player's seek thumbnail track. With `eye`, each sprite cue shows only that eye of the
  * stereo-packed cell; the sprites themselves are unchanged.
  */
 export function useSeekThumbnailVtt(
   vttPath: string | undefined,
-  eye?: PackedEye
+  eye?: PackedEye,
+  openingVideo?: HTMLVideoElement
 ): string | undefined {
   const [resolved, setResolved] = useState<{ source: string; value: string } | undefined>();
   const eyeLayout = eye?.stereoLayout;
@@ -33,6 +71,7 @@ export function useSeekThumbnailVtt(
       try {
         const response = await fetch(vttPath, {
           credentials: 'include',
+          priority: 'low',
           signal: controller.signal,
         });
         if (!response.ok) {
@@ -54,14 +93,16 @@ export function useSeekThumbnailVtt(
       }
     };
 
-    void load();
+    const cancelOpening = openingVideo ? afterOpeningFrame(openingVideo, load) : undefined;
+    if (!openingVideo) void load();
 
     return () => {
       cancelled = true;
+      cancelOpening?.();
       controller.abort();
       if (blobUrl) URL.revokeObjectURL(blobUrl);
     };
-  }, [vttPath, eyeLayout, eyeIndex, identity]);
+  }, [vttPath, eyeLayout, eyeIndex, identity, openingVideo]);
 
   return resolved && resolved.source === identity ? resolved.value : undefined;
 }

@@ -172,6 +172,54 @@ describe('journey tracker', () => {
     expect(samples[0]).not.toHaveProperty('delivery');
   });
 
+  it('separates estimated display time from a late callback without shortening the journey', () => {
+    const video = document.createElement('video');
+    let present!: VideoFrameRequestCallback;
+    video.requestVideoFrameCallback = (callback) => {
+      present = callback;
+      return 7;
+    };
+    tracker.start('play_first_frame');
+    tracker.observeFirstFrame(video);
+    fake.advance(100);
+    video.dispatchEvent(new Event('loadeddata'));
+    fake.advance(2100);
+    present(2200, { expectedDisplayTime: 116 } as VideoFrameCallbackMetadata);
+    expect(fake.perf.measure).toHaveBeenCalledWith('velvet:playback:decoded-to-display', {
+      start: 100,
+      end: 116,
+    });
+    expect(fake.perf.measure).toHaveBeenCalledWith('velvet:playback:display-to-callback', {
+      start: 116,
+      end: 2200,
+    });
+    expect(samples.map((sample) => sample.durationMs)).toEqual([2200]);
+  });
+
+  it('omits impossible display intervals when loadeddata arrives out of order', () => {
+    const video = document.createElement('video');
+    let present!: VideoFrameRequestCallback;
+    video.requestVideoFrameCallback = (callback) => {
+      present = callback;
+      return 9;
+    };
+    tracker.start('play_first_frame');
+    tracker.observeFirstFrame(video);
+    fake.advance(120);
+    video.dispatchEvent(new Event('loadeddata'));
+    fake.advance(10);
+    present(130, { expectedDisplayTime: 115 } as VideoFrameCallbackMetadata);
+    expect(fake.perf.measure).not.toHaveBeenCalledWith(
+      'velvet:playback:decoded-to-display',
+      expect.anything()
+    );
+    expect(fake.perf.measure).toHaveBeenCalledWith('velvet:playback:display-to-callback', {
+      start: 115,
+      end: 130,
+    });
+    expect(samples[0].durationMs).toBe(130);
+  });
+
   it('completes play_first_frame immediately when the observed video already has a frame', () => {
     const video = document.createElement('video');
     Object.defineProperty(video, 'readyState', { value: 2 });

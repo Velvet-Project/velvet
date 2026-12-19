@@ -97,10 +97,21 @@ record delivery separately from the packaging mode and only cover sessions that 
 first served segment. Compare these stages with client timings before attributing a delay.
 
 The browser records local `velvet:playback:` measurements for the active lease through
-master readiness, successful playlist, init and segment prefetches, and the time from
-decoded data to the first frame callback where available. They overlap. Inspect them
-individually in DevTools. Only the latest measurement per phase is retained. These marks
-contain no titles, URLs or account identifiers.
+master readiness and successful playlist, init and segment prefetches. These intervals
+can overlap. Inspect them individually in DevTools. Only the latest measurement per phase
+is retained. These marks contain no titles, URLs or account identifiers.
+
+For autoplay, the full web player waits for the first video frame callback before fetching
+the seek thumbnail track. Loading that track also fetches a sprite sheet that can compete
+with the opening segment. Browsers without frame callbacks use decoded data. If a callback
+stalls, the track can load one second after the browser reports frame availability.
+
+`decoded-to-frame` measures the interval from `loadeddata` to the first video frame callback.
+Where the browser supplies an expected display time, `decoded-to-display` and
+`display-to-callback` help distinguish a late frame from a late JavaScript callback.
+The display time is an estimate. A frame can precede `loadeddata`, or the callback can
+precede expected display. Intervals with missing or reversed timestamps are omitted.
+The reported `play_first_frame` journey still ends at the callback on those browsers.
 
 Server startup logs include slot wait, source resolution, decoder wait, launch, first
 observed playlist, validation, snapshot and installation times when those phases run.

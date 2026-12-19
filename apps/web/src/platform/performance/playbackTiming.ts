@@ -1,15 +1,39 @@
 // Local DevTools measurements. Each request owns its timestamp, including
 // overlapping switches. Keep only one entry per phase, without URLs or IDs.
-type Phase = 'lease-to-master' | 'playlist' | 'init' | 'segment' | 'decoded-to-frame';
-export function playbackTimer(phase: Phase) {
+type RequestPhase = 'lease-to-master' | 'playlist' | 'init' | 'segment';
+type FramePhase = 'decoded-to-frame' | 'decoded-to-display' | 'display-to-callback';
+type Timing = Partial<Pick<Performance, 'clearMeasures' | 'measure'>>;
+
+function record(
+  perf: Timing,
+  phase: RequestPhase | FramePhase,
+  options?: PerformanceMeasureOptions
+) {
+  try {
+    const name = 'velvet:playback:' + phase;
+    perf.clearMeasures?.(name);
+    if (options) perf.measure?.(name, options);
+  } catch {
+    // User Timing is optional.
+  }
+}
+
+export function playbackTimer(phase: RequestPhase) {
   const start = performance.now();
-  return () => {
-    try {
-      const name = 'velvet:playback:' + phase;
-      performance.clearMeasures(name);
-      performance.measure(name, { start });
-    } catch {
-      // User Timing is optional.
-    }
-  };
+  return () => record(performance, phase, { start });
+}
+
+export function recordFrameTiming(
+  perf: Timing,
+  decodedAt: number | undefined,
+  displayAt: number | undefined,
+  callbackAt: number
+) {
+  // The compositor can submit a frame before loadeddata runs. Clear any
+  // previous sample rather than attributing a reversed interval to this play.
+  const interval = (start?: number, end?: number) =>
+    start !== undefined && end !== undefined && end >= start ? { start, end } : undefined;
+  record(perf, 'decoded-to-frame', interval(decodedAt, callbackAt));
+  record(perf, 'decoded-to-display', interval(decodedAt, displayAt));
+  record(perf, 'display-to-callback', interval(displayAt, callbackAt));
 }

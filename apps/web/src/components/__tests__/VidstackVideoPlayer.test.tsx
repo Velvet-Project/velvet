@@ -529,6 +529,32 @@ describe('VidstackVideoPlayer', () => {
     expect(video).toBeVisible();
   });
 
+  it('keeps seek sprites out of preparation and autoplay until the first presented frame', async () => {
+    const fetchTrack = vi.fn().mockRejectedValue(new Error('use raw track'));
+    vi.stubGlobal('fetch', fetchTrack);
+    try {
+      const props = { src: '/master.m3u8', autoPlay: true, vttPath: '/seek.vtt' };
+      const { rerender } = render(<VidstackVideoPlayer {...props} load="custom" />);
+      const video = screen.getByTestId('mock-media-provider') as HTMLVideoElement;
+      const callbacks = new Set<VideoFrameRequestCallback>();
+      video.requestVideoFrameCallback = (callback) => callbacks.add(callback).size;
+      video.cancelVideoFrameCallback = vi.fn();
+      expect(fetchTrack).not.toHaveBeenCalled();
+      rerender(<VidstackVideoPlayer {...props} load="eager" />);
+      fireEvent.loadedData(video);
+      fireEvent.playing(video);
+      expect(fetchTrack).not.toHaveBeenCalled();
+      expect(lastDefaultLayoutProps()?.thumbnails).toBeUndefined();
+      await act(async () => {
+        for (const callback of callbacks) callback(100, {} as VideoFrameCallbackMetadata);
+      });
+      expect(fetchTrack).toHaveBeenCalledTimes(1);
+      expect(lastDefaultLayoutProps()?.thumbnails).toBe('/seek.vtt');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('forwards scene preload hints to Vidstack and the media element', async () => {
     render(<VidstackVideoPlayer src="/video.mp4" preload="auto" />);
 

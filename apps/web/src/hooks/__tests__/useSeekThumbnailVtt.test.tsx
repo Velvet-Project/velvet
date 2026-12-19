@@ -17,8 +17,63 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+it('waits through a cold start and bounds the wait for a missing frame callback after decode', () => {
+  vi.useFakeTimers();
+  const video = document.createElement('video');
+  let present!: VideoFrameRequestCallback;
+  video.requestVideoFrameCallback = (callback) => {
+    present = callback;
+    return 0;
+  };
+  video.cancelVideoFrameCallback = vi.fn();
+  const fetchTrack = vi.fn(() => new Promise<Response>(() => {}));
+  vi.stubGlobal('fetch', fetchTrack);
+  renderHook(() => useSeekThumbnailVtt('/seek.vtt', undefined, video));
+  vi.advanceTimersByTime(10_000);
+  expect(fetchTrack).not.toHaveBeenCalled();
+  video.dispatchEvent(new Event('loadeddata'));
+  vi.advanceTimersByTime(750);
+  video.dispatchEvent(new Event('playing'));
+  vi.advanceTimersByTime(250);
+  expect(video.cancelVideoFrameCallback).toHaveBeenCalledWith(0);
+  present(0, {} as VideoFrameCallbackMetadata);
+  expect(fetchTrack).toHaveBeenCalledTimes(1);
+});
+
+it('cancels a retired opening and falls back to decoded data without frame callbacks', () => {
+  vi.useFakeTimers();
+  const first = document.createElement('video');
+  let late!: VideoFrameRequestCallback;
+  first.requestVideoFrameCallback = (callback) => {
+    late = callback;
+    return 3;
+  };
+  first.cancelVideoFrameCallback = vi.fn();
+  const fetchTrack = vi.fn(() => new Promise<Response>(() => {}));
+  vi.stubGlobal('fetch', fetchTrack);
+  const { rerender } = renderHook(
+    ({ path, video }) => useSeekThumbnailVtt(path, undefined, video),
+    {
+      initialProps: { path: '/old.vtt', video: first },
+    }
+  );
+  first.dispatchEvent(new Event('loadeddata'));
+  const replacement = document.createElement('video');
+  rerender({ path: '/new.vtt', video: replacement });
+  expect(first.cancelVideoFrameCallback).toHaveBeenCalledWith(3);
+  late(0, {} as VideoFrameCallbackMetadata);
+  vi.advanceTimersByTime(2000);
+  expect(fetchTrack).not.toHaveBeenCalled();
+  replacement.dispatchEvent(new Event('loadeddata'));
+  expect(fetchTrack).toHaveBeenCalledExactlyOnceWith(
+    '/new.vtt',
+    expect.objectContaining({ priority: 'low' })
+  );
 });
 
 it('retires the previous scene track while the replacement is loading', async () => {

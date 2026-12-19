@@ -536,8 +536,9 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     frame.width > 0 &&
     frame.height > frame.width;
   const seekThumbnails = useSeekThumbnailVtt(
-    vttPath,
-    playerThumbnailEye(playedPresentation, { vrDevice })
+    preparing || (autoPlay && (!effectiveSource || !projectionVideo)) ? undefined : vttPath,
+    playerThumbnailEye(playedPresentation, { vrDevice }),
+    autoPlay && projectionVideo ? projectionVideo : undefined
   );
   // A caller that resolved the plan (the scene page) watches through its own
   // callback; a player resolving by scene (the mini player) uses its own plan.
