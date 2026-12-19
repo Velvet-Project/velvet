@@ -29,6 +29,7 @@ export const headsetRating = (value) =>
 // Owner lists walk at most this many pages; a page past it is empty, never a repeat.
 const OWNER_MAX_PAGE = 50;
 const CORE_READ_CONCURRENCY = 8;
+const SCAN_PAGE_CONCURRENCY = 3;
 
 const SCENE_LISTS = {
   recent: { sort: 'created_at', video: 'vr' },
@@ -414,17 +415,36 @@ export function createHeadsetLibrary({
       const items = [];
       const seen = new Set(['']);
       const ids = new Set();
+      // The link index and metadata scan share a sort order and filter. Use
+      // those page boundaries only as hints. The last response's nextCursor
+      // always decides which page to consume, even during a library change.
+      const boundariesKey = 'boundaries:' + chosenVideo;
+      const hints = cacheable && !linksOnly ? allScenesCache.get(boundariesKey) : null;
+      const read = (cursor) =>
+        catalog.listScenePage({
+          sort: 'created_at',
+          ...(linksOnly ? { linksOnly: true } : {}),
+          ...(chosenVideo ? { video: chosenVideo } : {}),
+          limit: size,
+          cursor,
+        });
       let cursor = '';
+      let ahead = [];
       while (items.length < limit) {
         let result;
         try {
-          result = await catalog.listScenePage({
-            sort: 'created_at',
-            ...(linksOnly ? { linksOnly: true } : {}),
-            ...(chosenVideo ? { video: chosenVideo } : {}),
-            limit: size,
-            cursor,
-          });
+          if (ahead[0]?.cursor !== cursor) {
+            const at = hints?.indexOf(cursor) ?? -1;
+            ahead =
+              at < 0
+                ? []
+                : await Promise.all(
+                    hints
+                      .slice(at, at + SCAN_PAGE_CONCURRENCY)
+                      .map(async (start) => ({ cursor: start, page: await read(start) }))
+                  );
+          }
+          result = ahead.length ? ahead.shift().page : await read(cursor);
         } catch (error) {
           // A failed page ends the walk with the scenes already read.
           complete = false;
@@ -453,7 +473,12 @@ export function createHeadsetLibrary({
         seen.add(cursor);
       }
       if (!complete && requireComplete) throw new Error('Incomplete catalog');
-      if (cacheable && complete) allScenesCache.set(key, items);
+      if (cacheable && complete) {
+        allScenesCache.set(key, items);
+        // The cursor after the last page at the safety cap isn't a page we read.
+        if (linksOnly)
+          allScenesCache.set(boundariesKey, [...seen].slice(0, Math.ceil(limit / size)));
+      }
       return { key: 'all', items: showable(items) };
     },
 

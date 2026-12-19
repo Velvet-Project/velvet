@@ -364,6 +364,53 @@ describe('All Scenes beyond 5000', () => {
     expect(all.items).toHaveLength(6_000);
   });
 
+  it('uses three link boundaries at a time, in order, and drops stale lookahead', async () => {
+    let active = 0;
+    let high = 0;
+    let changed = false;
+    const catalog = {
+      listScenePage: vi.fn(async ({ cursor, linksOnly }) => {
+        const start = Number(cursor);
+        if (!linksOnly) {
+          high = Math.max(high, ++active);
+          await Promise.resolve();
+          active--;
+        }
+        const next = changed && !linksOnly && start === 0 ? 10 : start + 1;
+        return {
+          items: [{ id: String(start), ...(!linksOnly && { title: 'metadata' }) }],
+          nextCursor: next < 7 || next === 10 ? String(next) : null,
+        };
+      }),
+    };
+    const run = async () => {
+      const lib = createHeadsetLibrary({ catalog, allScenesCache: createAllScenesCache() });
+      await lib.allScenes({ linksOnly: true, requireComplete: true });
+      return (await lib.allScenes({ requireComplete: true })).items;
+    };
+    const cards = await run();
+    expect(high).toBe(3);
+    expect(cards.map((x) => x.id)).toEqual(['0', '1', '2', '3', '4', '5', '6']);
+    expect(cards.every((x) => x.title === 'metadata')).toBe(true);
+    changed = true;
+    expect((await run()).map((x) => x.id)).toEqual(['0', '10']);
+  });
+
+  it('never caches partial metadata when a prefetched page fails', async () => {
+    let fail = true;
+    const catalog = {
+      listScenePage: vi.fn(async ({ cursor, linksOnly }) => {
+        if (!linksOnly && cursor === 'next' && fail) throw new Error('interrupted');
+        return { items: [{ id: cursor || 'first' }], nextCursor: cursor ? null : 'next' };
+      }),
+    };
+    const lib = createHeadsetLibrary({ catalog, allScenesCache: createAllScenesCache() });
+    await lib.allScenes({ linksOnly: true, requireComplete: true });
+    await expect(lib.allScenes({ requireComplete: true })).rejects.toThrow('Incomplete catalog');
+    fail = false;
+    expect((await lib.allScenes({ requireComplete: true })).items).toHaveLength(2);
+  });
+
   it('shares one walk per video filter within a minute', async () => {
     let clock = 0;
     const cache = createAllScenesCache({ now: () => clock });
