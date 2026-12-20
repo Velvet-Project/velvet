@@ -70,23 +70,23 @@ func TestCephReadYieldsWithoutHoldingSharedSlot(t *testing.T) {
 func TestHashWindowTracksSeekAndShrinksDuringStreaming(t *testing.T) {
 	const mib = 1 << 20
 	var ranges [][2]int64
-	window := &cephHashWindow{size: 10*mib + 17, advise: func(off, n int64) error {
+	window := &cephHashWindow{size: 48*mib + 17, advise: func(off, n int64) error {
 		ranges = append(ranges, [2]int64{off, n})
 		return nil
 	}}
 	window.fill(false)
 	window.offset = mib
 	window.fill(false)
-	window.offset = 6 * mib
+	window.offset = 24 * mib
 	window.fill(true)
 	if len(ranges) != 2 {
 		t.Fatalf("extended idle lookahead while streaming: %v", ranges)
 	}
-	window.offset = 8 * mib
+	window.offset = 32 * mib
 	window.fill(true)
-	window.offset = 9 * mib
+	window.offset = 40 * mib
 	window.fill(true)
-	window.offset = 10 * mib
+	window.offset = 48 * mib
 	window.fill(true)
 	window.offset = window.size
 	window.fill(true)
@@ -95,7 +95,11 @@ func TestHashWindowTracksSeekAndShrinksDuringStreaming(t *testing.T) {
 		t.Fatal(err)
 	}
 	window.fill(true)
-	want := [][2]int64{{0, 4 * mib}, {4 * mib, 4 * mib}, {8 * mib, mib}, {9 * mib, mib}, {10 * mib, 17}, {mib, mib}}
+	want := [][2]int64{
+		{0, 16 * mib}, {16 * mib, 16 * mib},
+		{32 * mib, 8 * mib}, {40 * mib, 8 * mib}, {48 * mib, 17},
+		{mib, 8 * mib},
+	}
 	if !slices.Equal(ranges, want) {
 		t.Fatalf("ranges: %v", ranges)
 	}

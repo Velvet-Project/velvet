@@ -37,10 +37,11 @@ type cephHashWindow struct {
 // Keep at most two chunks outstanding. Shrinking the window cannot recall
 // kernel requests, so drain the old window before adding any more.
 func (w *cephHashWindow) fill(streaming bool) {
-	const idleChunk = 4 << 20
-	chunk := int64(idleChunk)
+	// Batch the advisory I/O separately from the read rate. Small hints
+	// can pay a full remote round trip per MiB on a cold Ceph mount.
+	chunk := int64(16 << 20)
 	if streaming {
-		chunk = 1 << 20
+		chunk = 8 << 20
 	}
 	if w.advise == nil || w.through >= w.size || w.through-w.offset >= chunk {
 		return
