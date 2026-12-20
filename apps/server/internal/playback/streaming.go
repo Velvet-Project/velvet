@@ -1,6 +1,9 @@
 package playback
 
 import (
+	"context"
+	"log/slog"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -22,6 +25,7 @@ const DefaultStreamingWindow = 90 * time.Second
 // zero value and nil are valid and never report streaming.
 type StreamingMonitor struct {
 	inFlight      atomic.Int64
+	resolving     atomic.Int64
 	startupUntil  atomic.Int64
 	pressureUntil atomic.Int64
 	// last is the Unix nanosecond time the latest media response began or
@@ -85,9 +89,33 @@ func (monitor *StreamingMonitor) touch() {
 }
 
 const (
-	backgroundReadPause = 12 * time.Second
-	backgroundRecovery  = 10 * time.Second
+	backgroundReadPause   = 12 * time.Second
+	backgroundRecovery    = 10 * time.Second
+	slowPlaybackThreshold = 1500 * time.Millisecond
 )
+
+// Protect the lookup itself, including a blocking stat before FFmpeg exists.
+// A cancelled viewer releases the budget even if a filesystem call is stuck.
+// Only genuinely slow lookups leave a recovery period behind.
+func (monitor *StreamingMonitor) beginSourceLookup(ctx context.Context) func() {
+	if monitor == nil || monitor.now == nil || ctx.Err() != nil {
+		return func() {}
+	}
+	monitor.prioritizeStartup()
+	start := monitor.now()
+	monitor.resolving.Add(1)
+	finish := sync.OnceFunc(func() {
+		defer monitor.resolving.Add(-1)
+		if elapsed := monitor.now().Sub(start); ctx.Err() == nil && elapsed >= slowPlaybackThreshold && monitor.slowPlayback() {
+			slog.Info("background processing reduced for playback", "phase", "source", "wait_ms", elapsed.Milliseconds())
+		}
+	})
+	stop := context.AfterFunc(ctx, finish)
+	return func() {
+		stop()
+		finish()
+	}
+}
 
 // Leave room for a cold source seek and the first segment. A burst of
 // retries must not keep the scanner paused indefinitely.
@@ -139,13 +167,14 @@ func (monitor *StreamingMonitor) BackgroundMediaLimit() int {
 	if monitor == nil || monitor.now == nil {
 		return -1
 	}
+	resolving := monitor.resolving.Load() > 0
 	until := monitor.pressureUntil.Load()
-	if until == 0 {
+	if until == 0 && !resolving {
 		return -1
 	}
 	now := monitor.now().UnixNano()
 	switch {
-	case now < until:
+	case resolving || now < until:
 		if monitor.startupUntil.Load()-now > int64(backgroundReadPause-4*time.Second) {
 			return 0
 		}

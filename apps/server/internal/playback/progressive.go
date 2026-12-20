@@ -175,9 +175,6 @@ func (p *packagePublisher) publish(ctx context.Context, final bool) error {
 	if p.vod != nil {
 		return p.publishVOD(ctx, final)
 	}
-	if err := p.sourceUnchanged(); err != nil {
-		return err
-	}
 	body, err := os.ReadFile(filepath.Join(p.raw, "media.m3u8"))
 	if os.IsNotExist(err) && !final {
 		return nil
@@ -204,6 +201,11 @@ func (p *packagePublisher) publish(ctx context.Context, final bool) error {
 	}
 	if !strings.HasPrefix(text, "#EXTM3U") || len(body) > 8<<20 {
 		return outputInvalid(errors.New("invalid progressive playlist"))
+	}
+	// Only stat the source when we have something to publish. The local
+	// playlist can be unchanged for many ticks on a cold remote filesystem.
+	if err := p.sourceUnchanged(); err != nil {
+		return err
 	}
 	if err := os.MkdirAll(p.destination, 0o750); err != nil {
 		return err

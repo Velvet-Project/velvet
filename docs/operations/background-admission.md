@@ -57,9 +57,14 @@ performance improvement is claimed by the synthetic regression tests.
 
 ## When playback falls behind
 
-The server checks local streaming FFmpeg runs every 250 ms. It reduces new background
-work when the opening is still unpublished after 1.5 seconds, or a viewer is waiting
-for a VOD segment and the producer has made no segment progress for 1.5 seconds.
+The server reduces new background work while resolving a local stream's source,
+including a direct copy. Cancellation releases that limit even if a filesystem
+call is still blocked. A lookup taking at least 1.5 seconds carries the limit
+into packaging. A faster lookup leaves the usual Ceph read window in place.
+
+The server also checks local streaming FFmpeg runs every 250 ms. It reduces new
+background work when the opening is still unpublished after 1.5 seconds, or a viewer
+is waiting for a VOD segment and the producer has made no segment progress for 1.5 seconds.
 This works without Linux PSI. A slow opening can also come from decoding or encoding,
 so this signal alone cannot identify a disk problem. Download jobs, remote encoders
 and time waiting for an encoder slot do not trigger this limit.
@@ -83,6 +88,24 @@ continues to completion, so a long single-pass job can still compete for storage
 
 Look for `background processing reduced for playback` in the server log. Its
 `phase` and `wait_ms` fields describe the first slow sample in a pressure period.
+The `source` sample records a completed slow lookup. The limit starts before
+the lookup, even when a fast result produces no log line.
+
+## Diagnosing a slow copy
+
+In the `playback startup` log, compare `source_resolve_ms`, `session_to_launch_ms`
+and `session_to_first_playlist_ms`. The last two times share the same origin.
+On Linux, `source_lookup=no_links` means the kernel resolved a plain path in one
+walk without following links. Other paths use the existing confined resolver.
+
+For a copy from the beginning on Ceph, an available hint worker requests about
+two seconds of data, bounded to 2–32 MiB and the size of the file. The
+`playback Ceph copy opening` log separates open time, advice time and a timed
+read of the first header byte. The header can already be cached while later
+packets are slow. Resume hints use the keyframe index instead. These operations
+overlap FFmpeg and their durations should not be added to startup time.
+Direct copies check for the first local playlist revision every 25 ms until
+publication or the first-output deadline.
 
 ## Metadata lookups are not GPU/CPU work
 

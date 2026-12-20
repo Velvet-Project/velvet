@@ -502,6 +502,20 @@ func (service *DeliveryService) packagingTimeout(session storage.PlaybackSession
 	return service.config.Timeout
 }
 
+// Software routing happens later. If it could go to a worker, let the
+// actual local FFmpeg invocation signal pressure instead.
+func (service *DeliveryService) localViewerStart(session storage.PlaybackSession, plan transcode.Plan) bool {
+	if session.Purpose == storage.PlaybackPurposeDownload {
+		return false
+	}
+	if copiesVideo(plan) {
+		return true
+	}
+	_, _, remote := remotedevice.Split(session.ExecutorDevice)
+	return plan.Video.Action == transcode.ActionTranscode && !remote &&
+		(session.Executor != "software" || service.config.Remote == nil)
+}
+
 func (service *DeliveryService) packageWork(ctx context.Context, work storage.PlaybackSessionWork, flight *packageFlight) error {
 	sessionID := work.Session.ID
 	stageRoot, err := os.MkdirTemp(service.config.RuntimeRoot, stagePrefix)
@@ -588,11 +602,11 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		if slot.bounded {
 			service.warmSources.prioritize(work.Session.OwnerSubjectDigest, work.Session.BlobID)
 		}
-		// Pause background reads before resolving paths on a cold mount.
+		// A queued transcode can overlap its first source read with its wait.
 		if publisher != nil && flight != nil && slot.bounded &&
 			service.config.VOD && plan.Video.Action == transcode.ActionTranscode {
-			service.config.Streaming.prioritizeStartup()
 			if slot.pool != nil && slot.queue != nil && len(slot.pool) == cap(slot.pool) {
+				service.config.Streaming.prioritizeStartup()
 				warmed = service.warmQueuedStart(ctx, work, step)
 			}
 		}
@@ -626,14 +640,24 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 				publisher.vod.close()
 			}
 		}()
+		localStart := publisher != nil && service.localViewerStart(work.Session, plan)
 		for _, location := range work.Locations {
 			publisher.resetUnpublished()
 			if err := clearPlaybackStage(stageRoot); err != nil {
 				return err
 			}
+			var monitor *StreamingMonitor
+			if localStart {
+				monitor = service.config.Streaming
+			}
+			finishLookup := monitor.beginSourceLookup(ctx)
 			beforeSource := time.Now()
-			input, sourceInfo, err := playbackInputInfo(location)
+			input, sourceInfo, err := lookupPlaybackInput(location, service.config.Startup, sessionID)
+			finishLookup()
 			service.config.Startup.detail(sessionID, "source_resolve_ms", time.Since(beforeSource).Milliseconds())
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
 			if err != nil {
 				packageErr = err
 				continue
@@ -641,6 +665,11 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 			if publisher != nil {
 				publisher.input = input
 				publisher.sourceInfo = sourceInfo
+				// Direct and remux sessions usually have no VOD runner. Give
+				// copied video the same active opening hint before probing it.
+				if localStart && copiesVideo(plan) {
+					service.hintCopyStart(ctx, input, sourceInfo, work)
+				}
 				if publisher.vod != nil {
 					publisher.vod.close()
 				}
@@ -1851,6 +1880,15 @@ func securePlaybackInput(location storage.PlaybackLocation) (string, error) {
 }
 
 func playbackInputInfo(location storage.PlaybackLocation) (string, os.FileInfo, error) {
+	return lookupPlaybackInput(location, nil, "")
+}
+
+func lookupPlaybackInput(location storage.PlaybackLocation, tracker *StartupTracker, sessionID string) (string, os.FileInfo, error) {
+	if path, info := sourceroot.RegularFile(location.SourceRoot, location.RelativePath); info != nil {
+		tracker.detail(sessionID, "source_lookup", "no_links")
+		return path, info, nil
+	}
+	tracker.detail(sessionID, "source_lookup", "walk")
 	root, err := sourceroot.Resolve(location.SourceRoot)
 	if err != nil {
 		return "", nil, fmt.Errorf("resolve playback source root: %w", err)

@@ -136,6 +136,13 @@ type ffmpegWatch struct {
 	remote *remoteRun
 }
 
+// A direct copy with copied audio produces an EVENT playlist without a
+// VOD runner. Its first atomic rename is just as useful as a VOD update.
+func (watch ffmpegWatch) probeOpening() bool {
+	return watch.remote == nil && watch.publisher != nil &&
+		(watch.vod != nil || (watch.session.Purpose != storage.PlaybackPurposeDownload && copiesVideo(playbackStreamPlan(watch.session))))
+}
+
 var errQuickSyncNoFrame = errors.New("Quick Sync produced no video frame during startup")
 
 // FFmpeg writes D when a filtered frame reaches the encoder and E when a
@@ -229,7 +236,6 @@ func (watch *stallWatch) protectPlayback(now time.Time, monitor *StreamingMonito
 	if monitor == nil || watch.remote != nil || watch.publisher == nil || watch.session.Purpose == storage.PlaybackPurposeDownload {
 		return
 	}
-	const threshold = 1500 * time.Millisecond
 	since, phase := watch.started, "startup"
 	if watch.publisher.started {
 		if watch.vod == nil || watch.vod.reading.Load() == 0 {
@@ -245,7 +251,7 @@ func (watch *stallWatch) protectPlayback(now time.Time, monitor *StreamingMonito
 		}
 		since, phase = watch.edgeSince, "segment"
 	}
-	if elapsed := now.Sub(since); elapsed >= threshold && monitor.slowPlayback() {
+	if elapsed := now.Sub(since); elapsed >= slowPlaybackThreshold && monitor.slowPlayback() {
 		slog.Info("background processing reduced for playback", "phase", phase, "wait_ms", elapsed.Milliseconds())
 	}
 }
@@ -473,11 +479,13 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 		if !watch.publisher.started {
 			return time.Since(watcher.started) < watcher.firstOutput
 		}
-		return watch.vod.reading.Load() > 0
+		return watch.vod != nil && watch.vod.reading.Load() > 0
 	}
-	if watch.remote == nil && watch.vod != nil && watch.publisher != nil {
-		service.followSource(commandCtx, watch)
-		edge = watch.vod.edge
+	if watch.probeOpening() {
+		if watch.vod != nil {
+			service.followSource(commandCtx, watch)
+			edge = watch.vod.edge
+		}
 		probe = time.NewTimer(interval)
 		defer probe.Stop()
 		if probeNeeded() {

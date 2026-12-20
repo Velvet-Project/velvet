@@ -9,9 +9,49 @@ import (
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/sourceroot"
+	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
 type sourceRange struct{ start, length int64 }
+
+// A copied stream needs approximately two seconds of source bytes before
+// its first playlist. Bound even a malformed bitrate and never advise a
+// zero length (which would mean the entire file).
+func copyPrefixBytes(size, bitrate int64) int64 {
+	return min(max(0, size), max(2<<20, min(32<<20, bitrate/4)))
+}
+
+// Copies with audio pass-through have no VOD grid. At the beginning of
+// the file, issue advice without waiting for the MP4 index. A resume
+// instead needs the real keyframe location, as for a transcode.
+func (service *DeliveryService) hintCopyStart(ctx context.Context, input string, info os.FileInfo, work storage.PlaybackSessionWork) {
+	if runtime.GOOS != "linux" || ctx.Err() != nil || info.Size() <= 0 {
+		return
+	}
+	s := work.Session
+	start := time.Now()
+	go sourceroot.HintCephPlayback(ctx, input, info, false, func(f *os.File) {
+		if s.StartPositionMS > 0 {
+			service.hintPlaybackStart(ctx, f, info, func() int64 { return s.StartPositionMS }, segmentMS, s.ID, work.SourceSHA256, start)
+			return
+		}
+		opened := time.Now()
+		length := copyPrefixBytes(info.Size(), s.Bitrate)
+		err := sourceroot.AdvisePlaybackRange(f, 0, length)
+		advised := time.Now()
+		if ctx.Err() != nil {
+			return
+		}
+		// Advice may return before any pages arrive. Sample the header
+		// FFmpeg also needs on this bounded worker, never on the producer.
+		var b [1]byte
+		_, readErr := f.ReadAt(b[:], 0)
+		readMS := time.Since(advised).Milliseconds()
+		slog.Info("playback Ceph copy opening", "session_id", s.ID, "bytes", length,
+			"open_ms", opened.Sub(start).Milliseconds(), "advise_ms", advised.Sub(opened).Milliseconds(),
+			"advised", err == nil, "header_read_ms", readMS, "header_read", readErr == nil)
+	})
+}
 
 // Add only the bytes outside the opening window. Header and first
 // packets are usually adjacent, but the index may instead be at EOF.
