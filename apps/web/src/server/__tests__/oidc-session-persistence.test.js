@@ -37,10 +37,10 @@ async function harness({
 } = {}) {
   let clock = LOGIN_AT;
   const backend = sessionBackend();
-  const claims = new Set();
-  backend.setIfAbsent = vi.fn(async (key) => {
-    if (claims.has(key)) return false;
-    claims.add(key);
+  const claims = new Map();
+  backend.setIfAbsent = vi.fn(async (key, _value, ttl) => {
+    if (claims.get(key) > clock) return false;
+    claims.set(key, clock + ttl * 1000);
     return true;
   });
   const effects = [];
@@ -111,6 +111,10 @@ async function harness({
     });
     app.use((req, res, next) => (req.session?.user ? next() : res.sendStatus(401)));
     app.get('/api/v1/browse', (_req, res) => res.sendStatus(200));
+    app.get('/api/v1/playback-sessions/:id/resources/:resource', (req, res) => {
+      if (req.session.tokens.expires_at * 1000 <= clock) return res.sendStatus(401);
+      return res.sendStatus(206);
+    });
     app.get('/owner', (req, res) =>
       res.json({ owner: req.session.user.id, note: req.session.note ?? null })
     );
@@ -409,6 +413,59 @@ describe('renewed token permission snapshots', () => {
 });
 
 describe('active browsing renewal', () => {
+  it('keeps parallel media reads authorized across two expiries without idle grants', async () => {
+    let grants = 0;
+    const h = await harness({
+      grant: async () => ({
+        access_token: 'access-' + ++grants + '-renewed',
+        ...(grants === 1 ? { refresh_token: 'rotated' } : {}),
+        expires_in: 300,
+      }),
+    });
+    const { cookie, id } = await h.login();
+    const key = 'sess:' + id;
+    const session = await h.backend.get(key);
+    session.tokens.expires_at = LOGIN_AT / 1000 + 300;
+    await h.backend.set(key, session);
+    const read = async () => {
+      const responses = await Promise.all(
+        [0, 1, 0, 1].map((replica, i) =>
+          h.send('/api/v1/playback-sessions/current/resources/' + i, { cookie, replica })
+        )
+      );
+      expect(responses.map((r) => r.status)).toEqual([206, 206, 206, 206]);
+    };
+    h.advance(4 * MINUTE - 1000);
+    await read();
+    expect(grants).toBe(0);
+    h.advance(1000);
+    for (let cycle = 1; cycle <= 2; cycle++) {
+      await read();
+      await vi.waitFor(async () =>
+        expect((await h.backend.get(key)).tokens.access_token).toBe('access-' + cycle + '-renewed')
+      );
+      h.advance(MINUTE + 1000);
+      await read();
+      expect(grants).toBe(cycle);
+      h.advance(3 * MINUTE - 1000);
+    }
+    expect(h.client.refreshTokenGrant.mock.calls.map((args) => args[1])).toEqual([
+      'refresh-1',
+      'rotated',
+    ]);
+    const saved = await h.backend.get(key);
+    expect(saved.tokens.refresh_token).toBe('rotated');
+    expect(saved.oidcSession.checkedAt).toBe(LOGIN_AT);
+    h.advance(2 * MINUTE);
+    expect(grants).toBe(2);
+    // The idle session missed the early window. Resume on one replica.
+    expect(
+      (await h.send('/api/v1/playback-sessions/current/resources/next', { cookie, replica: 1 }))
+        .status
+    ).toBe(206);
+    expect(h.client.refreshTokenGrant.mock.calls[2][1]).toBe('rotated');
+  });
+
   it('finishes browsing before the profile check and coalesces across replicas', async () => {
     const release = deferred();
     const h = await harness({
