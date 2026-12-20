@@ -194,7 +194,10 @@ func TestStackProxyOverlayAttachesOnlyWebToTheNamedNetwork(t *testing.T) {
 type renderedCompose struct {
 	Services map[string]struct {
 		Environment map[string]*string `json:"environment"`
-		Networks    map[string]struct {
+		DependsOn   map[string]struct {
+			Condition string `json:"condition"`
+		} `json:"depends_on"`
+		Networks map[string]struct {
 			Address string `json:"ipv4_address"`
 		} `json:"networks"`
 		Ports []struct {
@@ -203,6 +206,7 @@ type renderedCompose struct {
 			Published string `json:"published"`
 		} `json:"ports"`
 	} `json:"services"`
+	Volumes  map[string]json.RawMessage `json:"volumes"`
 	Networks map[string]struct {
 		External bool   `json:"external"`
 		Name     string `json:"name"`
@@ -246,6 +250,61 @@ func renderRCCompose(t *testing.T, files []string, extra ...string) (renderedCom
 		t.Fatal(err)
 	}
 	return config, stderr.String(), nil
+}
+
+func TestExternalPostgresOverlay(t *testing.T) {
+	if _, err := exec.LookPath("docker"); err != nil {
+		t.Skip("docker is not installed")
+	}
+	const overlay = "compose.external-postgres.yaml"
+	const dsn = "host=db.example.org port=9432 user=library dbname=catalog sslrootcert=/data/postgres-ca.crt"
+	for _, files := range [][]string{
+		{"compose.yaml", "compose.loopback.yaml"},
+		{"compose.yaml", "compose.rootless.yaml", "compose.proxy.yaml"},
+		{"../../apps/server/compose.yaml"},
+	} {
+		t.Run(strings.Join(files, ":"), func(t *testing.T) {
+			settings := []string{"VELVET_PROXY_NETWORK=example-proxy"}
+			base, stderr, err := renderRCCompose(t, files, settings...)
+			if err != nil {
+				t.Fatalf("render base: %v: %s", err, stderr)
+			}
+			if _, ok := base.Services["postgres"]; !ok || base.Services["velvet-server"].DependsOn["postgres"].Condition != "service_healthy" {
+				t.Fatal("bundled database must be healthy before Server starts by default")
+			}
+			config, stderr, err := renderRCCompose(t, append(files, overlay), append(settings, "VELVET_DATABASE_DSN="+dsn)...)
+			if err != nil {
+				t.Fatalf("render external: %v: %s", err, stderr)
+			}
+			if _, ok := config.Services["postgres"]; ok || config.Volumes["velvet-postgres"] != nil {
+				t.Fatal("external stack retains the bundled database or volume")
+			}
+			server := config.Services["velvet-server"]
+			if _, ok := server.DependsOn["postgres"]; ok {
+				t.Fatal("Server still depends on the local database")
+			}
+			for name, dep := range base.Services["velvet-server"].DependsOn {
+				if name != "postgres" && server.DependsOn[name] != dep {
+					t.Errorf("changed dependency on %s", name)
+				}
+			}
+			for key, expected := range map[string]string{
+				"VELVET_DATABASE_DSN": dsn, "PGSSLMODE": "verify-full", "PGPASSWORD": "contract-test-only",
+			} {
+				if value := server.Environment[key]; value == nil || *value != expected {
+					t.Errorf("Server has wrong %s", key)
+				}
+				for name, service := range config.Services {
+					if name != "velvet-server" && service.Environment[key] != nil {
+						t.Errorf("%s also receives %s", name, key)
+					}
+				}
+			}
+		})
+	}
+	if _, stderr, err := renderRCCompose(t, []string{"compose.yaml", overlay}); err == nil || !strings.Contains(stderr, "VELVET_DATABASE_DSN") {
+		t.Fatal("external stack must require an explicit connection string")
+	}
 }
 
 // Which services reach which networks and host ports, as Compose renders each supported file

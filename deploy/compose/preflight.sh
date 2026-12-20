@@ -3,12 +3,15 @@
 # overlay and, for locally built images (release.env), that the images are exactly the ones built.
 set -eu
 
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 BASE_COMPOSE_FILE="$SCRIPT_DIR/compose.yaml"
 test -f "$SCRIPT_DIR/.env" || { echo "Missing $SCRIPT_DIR/.env: use the OpenSSL block in docs/install.md for a new install or restore your original file" >&2; exit 1; }
 # release.env exists only for images built by build-local-images.sh; published images need none.
 LOCAL_IMAGES=false
 test -f "$SCRIPT_DIR/release.env" && LOCAL_IMAGES=true
+# A subsequent Compose command gives the invoking shell precedence over .env.
+shell_files=${COMPOSE_FILE-}
+shell_dsn=${VELVET_DATABASE_DSN-}
 for file in "$SCRIPT_DIR/.env" "$SCRIPT_DIR/release.env"; do
   test -f "$file" || continue
   # Never execute .env as shell code. Compose loads the original file itself below.
@@ -25,7 +28,7 @@ for file in "$SCRIPT_DIR/.env" "$SCRIPT_DIR/release.env"; do
     esac
     # Keep validation values out of Compose's environment (especially escaped dollars).
     unset "$name"
-    IFS= read -r "$name" <<VALUE
+    IFS= read -r "${name?}" <<VALUE
 $value
 VALUE
   done < "$file"
@@ -35,8 +38,28 @@ done
 LC_ALL=C
 require_value() { eval "value=\${$1:-}"; test -n "$value" || { echo "$1 is required in .env (see docs/install.md)" >&2; exit 1; }; }
 for name in VELVET_MEDIA_PATH VELVET_DATA_PATH VELVET_POSTGRES_PASSWORD VELVET_BOOTSTRAP_DEVICE_TOKEN VELVET_METADATA_CREDENTIAL_KEY VELVET_DEVICE_TOKEN_SECRET; do require_value "$name"; done
+if { test -n "$shell_files" && test "$shell_files" != "${COMPOSE_FILE:-}"; } ||
+   { test -n "$shell_dsn" && test "$shell_dsn" != "${VELVET_DATABASE_DSN:-}"; }; then
+  echo "Unset conflicting COMPOSE_FILE or VELVET_DATABASE_DSN in your shell before using .env." >&2
+  exit 1
+fi
+case ":${COMPOSE_FILE:-}:" in
+  *:compose.external-postgres.yaml:*|*/compose.external-postgres.yaml:*)
+    require_value VELVET_DATABASE_DSN
+    database=external ;;
+  *)
+    test -z "${VELVET_DATABASE_DSN:-}" || {
+      echo "VELVET_DATABASE_DSN requires compose.external-postgres.yaml in COMPOSE_FILE. Refusing to start bundled PostgreSQL." >&2
+      exit 1
+    }
+    database=bundled ;;
+esac
 if [ "$LOCAL_IMAGES" = true ]; then
-  for name in VELVET_SERVER_IMAGE VELVET_WEB_IMAGE VELVET_SERVER_REVISION VELVET_WEB_REVISION VELVET_SERVER_IMAGE_ID VELVET_WEB_IMAGE_ID VELVET_POSTGRES_IMAGE VELVET_POSTGRES_IMAGE_ID VELVET_VALKEY_IMAGE VELVET_VALKEY_IMAGE_ID VELVET_INIT_IMAGE VELVET_INIT_IMAGE_ID; do require_value "$name"; done
+  for name in VELVET_SERVER_IMAGE VELVET_WEB_IMAGE VELVET_SERVER_REVISION VELVET_WEB_REVISION VELVET_SERVER_IMAGE_ID VELVET_WEB_IMAGE_ID VELVET_VALKEY_IMAGE VELVET_VALKEY_IMAGE_ID VELVET_INIT_IMAGE VELVET_INIT_IMAGE_ID; do require_value "$name"; done
+  if [ "$database" = bundled ]; then
+    require_value VELVET_POSTGRES_IMAGE
+    require_value VELVET_POSTGRES_IMAGE_ID
+  fi
 fi
 case ":${COMPOSE_FILE:-}:" in
   *compose.speaches.yaml:*)
@@ -80,8 +103,8 @@ esac
 test -d "$VELVET_MEDIA_PATH" || { echo "VELVET_MEDIA_PATH must be an existing directory" >&2; exit 1; }
 case "$VELVET_MEDIA_PATH:$VELVET_DATA_PATH" in /*:/*) ;; *) echo "Media and data paths must be absolute" >&2; exit 1;; esac
 mkdir -p "$VELVET_DATA_PATH"
-media_path=$(CDPATH= cd -- "$VELVET_MEDIA_PATH" && pwd -P)
-data_path=$(CDPATH= cd -- "$VELVET_DATA_PATH" && pwd -P)
+media_path=$(CDPATH='' cd -- "$VELVET_MEDIA_PATH" && pwd -P)
+data_path=$(CDPATH='' cd -- "$VELVET_DATA_PATH" && pwd -P)
 case "$media_path/" in "$data_path/"*) echo "Media must not be inside Velvet data" >&2; exit 1;; esac
 case "$data_path/" in "$media_path/"*) echo "Velvet data must not be inside media" >&2; exit 1;; esac
 test ${#VELVET_POSTGRES_PASSWORD} -ge 24 || { echo "VELVET_POSTGRES_PASSWORD is too short" >&2; exit 1; }
@@ -143,7 +166,9 @@ if [ "$LOCAL_IMAGES" = true ]; then
       *) echo "$1 repository digest does not match release.env" >&2; exit 1 ;;
     esac
   }
-  verify_repo_digest "$VELVET_POSTGRES_IMAGE" "$VELVET_POSTGRES_IMAGE_ID"
+  if [ "$database" = bundled ]; then
+    verify_repo_digest "$VELVET_POSTGRES_IMAGE" "$VELVET_POSTGRES_IMAGE_ID"
+  fi
   verify_repo_digest "$VELVET_VALKEY_IMAGE" "$VELVET_VALKEY_IMAGE_ID"
   verify_repo_digest "$VELVET_INIT_IMAGE" "$VELVET_INIT_IMAGE_ID"
   IMAGES="exact locally built images"
@@ -151,12 +176,16 @@ else
   IMAGES="published images ${VELVET_VERSION:-v0.3.0-beta.3}"
 fi
 
-# COMPOSE_FILE entries in .env are relative; Compose resolves them against the working directory,
-# not --project-directory, so run from this directory wherever preflight was started.
+# COMPOSE_FILE entries in .env are relative to the working directory. Check the merged
+# service list without printing resolved settings or opening a database connection.
 cd "$SCRIPT_DIR"
 set -- --env-file "$SCRIPT_DIR/.env"
 test "$LOCAL_IMAGES" = false || set -- "$@" --env-file "$SCRIPT_DIR/release.env"
-docker compose --project-directory "$SCRIPT_DIR" "$@" config >/dev/null
+services=$(docker compose --project-directory "$SCRIPT_DIR" "$@" config --services)
+if [ "$database" = external ] && printf '%s\n' "$services" | grep -qx postgres; then
+  echo "The merged stack still includes postgres. Put compose.external-postgres.yaml last in COMPOSE_FILE." >&2
+  exit 1
+fi
 grep -q 'read_only: true' "$BASE_COMPOSE_FILE"
 grep -q 'internal: true' "$BASE_COMPOSE_FILE"
-echo "Preflight passed: $IMAGES, no default host port for Web, read-only media$GPU, and a private backend network."
+echo "Preflight passed: $IMAGES, $database PostgreSQL, no default host port for Web, read-only media$GPU, and a private backend network."

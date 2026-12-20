@@ -144,3 +144,45 @@ test("Speaches preflight refuses missing or floating images before setup", t => 
     assert.match(result.stderr, /Pin VELVET_SPEACHES_IMAGE/);
   }
 });
+
+test("preflight checks the persisted database selection and keeps the connection private", t => {
+  const dir = mkdtempSync(join(tmpdir(), "velvet-database-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const overlay = "compose.external-postgres.yaml";
+  for (const file of ["preflight.sh", "compose.yaml", overlay]) {
+    copyFileSync(join(cwd, file), join(dir, file));
+  }
+  const base = "compose.yaml:compose.override.yaml";
+  const external = base + ":" + overlay;
+  const dsn = "host=db.example.org port=9432 dbname=catalog user=library";
+  const password = "synthetic-secret-$#@:/-123456";
+  const check = (files, connection, shell = {}) => {
+    const settings = {
+      ...fixture, COMPOSE_FILE: files, VELVET_DATABASE_DSN: connection,
+      VELVET_POSTGRES_PASSWORD: password, VELVET_MEDIA_PATH: cwd, VELVET_DATA_PATH: join(dir, "data"),
+      VELVET_ADMIN_USERNAME: "admin", VELVET_ADMIN_PASSWORD: "synthetic-password",
+      VELVET_PUBLIC_URL: "https://example.org", VELVET_WEB_SESSION_SECRET: "a".repeat(64),
+      VELVET_WEB_ENCRYPTION_KEY: "b".repeat(44), VELVET_DEVICE_TOKEN_SECRET: "c".repeat(32),
+      VELVET_METADATA_CREDENTIAL_KEY: "d".repeat(44), VELVET_BOOTSTRAP_DEVICE_TOKEN: "e".repeat(32),
+    };
+    writeFileSync(join(dir, ".env"), Object.entries(settings).map(([k, v]) => k + "='" + v + "'").join("\n"));
+    const result = spawnSync("sh", [join(dir, "preflight.sh")], {
+      cwd, encoding: "utf8", env: { HOME: process.env.HOME, PATH: process.env.PATH, ...shell },
+    });
+    const output = result.stdout + result.stderr;
+    assert.ok(!output.includes(password) && !output.includes(dsn));
+    return result;
+  };
+  writeFileSync(join(dir, "compose.override.yaml"), "services:\n  velvet-web:\n    restart: always\n");
+  for (const [files, connection, message] of [[base, "", "bundled"], [external, dsn, "external"]]) {
+    const result = check(files, connection);
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.stdout.includes(message + " PostgreSQL"));
+  }
+  assert.equal(check(external, "").status, 1);
+  assert.equal(check(base, dsn).status, 1);
+  assert.equal(check(external, dsn, { COMPOSE_FILE: base }).status, 1);
+  assert.equal(check(external, dsn, { VELVET_DATABASE_DSN: "host=other.example.org" }).status, 1);
+  writeFileSync(join(dir, "compose.override.yaml"), "services:\n  postgres:\n    image: example.invalid/postgres\n");
+  assert.match(check("compose.yaml:" + overlay + ":compose.override.yaml", dsn).stderr, /still includes postgres/);
+});

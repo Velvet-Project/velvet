@@ -3,8 +3,8 @@
 This directory is the standard way to install Velvet: Velvet Server, the Web app and gateway,
 PostgreSQL and Valkey, run with Docker Compose. It runs the published images
 `ghcr.io/velvet-project/velvet-server` and `ghcr.io/velvet-project/velvet-web` (amd64 and arm64),
-software-only by default. Velvet reads your media read-only at `/media`; everything it writes
-(database, generated assets, backups) stays under a separate data path. The repository's
+software-only by default. Velvet mounts your media read-only at `/media` and keeps generated
+assets, backups and the bundled database under a separate data path. The repository's
 [install guide](../../docs/install.md) walks through a first install step by step; this file is the
 reference for each file and setting.
 
@@ -14,6 +14,7 @@ reference for each file and setting.
 | `compose.proxy.yaml` | Optional: attach Web to your reverse proxy's Docker network. |
 | `compose.loopback.yaml` | Optional: publish Web on the host's `127.0.0.1` (nginx on the host, or no proxy). |
 | `compose.rootless.yaml` | Run Web and Server as the unprivileged Linux account that owns a rootless Docker daemon. |
+| `compose.external-postgres.yaml` | Connect Server to an existing PostgreSQL database and omit the local database service. |
 | `compose.speaches.yaml` | Optional operator-supplied Speaches CPU service for transcription. |
 | `compose.gpu.yaml` | Optional: map one GPU render node (Intel or AMD) for hardware decoding and encoding. |
 | `compose.remote-transcode.yaml` | Optional: publish Velvet Server's source listener and mount worker keys for remote GPU playback transcoding. |
@@ -25,6 +26,43 @@ reference for each file and setting.
 
 Select overlays with `COMPOSE_FILE` in `.env`, so every `docker compose` command uses them, for
 example `COMPOSE_FILE=compose.yaml:compose.proxy.yaml:compose.gpu.yaml`.
+
+## External PostgreSQL
+
+The default stack includes PostgreSQL. To use a database you manage, create a dedicated database
+and login role first. The role should own the database and Velvet's schema objects so Server
+can apply migrations. Use a hostname reachable from the Server container and allow connections
+from the Docker host. A pooler must forward the [`jit` startup parameter](../../apps/server/docs/deployment.md#using-an-external-postgresql).
+
+Edit the existing values in `.env`. Keep the proxy, GPU and other overlays you already use.
+Append `compose.external-postgres.yaml` last. For example, with the loopback proxy,
+
+```dotenv
+COMPOSE_FILE=compose.yaml:compose.loopback.yaml:compose.external-postgres.yaml
+VELVET_DATABASE_DSN='host=db.example.org port=5432 user=velvet dbname=velvet sslmode=verify-full'
+```
+
+- Set `VELVET_POSTGRES_PASSWORD` to the role's password (at least 24 characters). Keep it
+  out of the connection string. Server receives it separately as `PGPASSWORD`.
+- TLS defaults to `verify-full`. Use a host matching the certificate. For a private CA, put
+  its public certificate at `$VELVET_DATA_PATH/postgres-ca.crt`, readable by Server, and add
+  `sslrootcert=/data/postgres-ca.crt` inside the quoted connection string.
+- Include any `compose.override.yaml` explicitly in `COMPOSE_FILE` before the database overlay.
+  Keep one source for the connection settings in `.env`. Remove any duplicate database entries
+  from the site override. An explicit `docker compose -f compose.yaml` bypasses your overlay list.
+
+Run `./preflight.sh` and `docker compose config --services` before starting. The latter should
+omit `postgres`. Preflight checks the configuration. Server connects, applies migrations and
+checks the database on startup. Run `docker compose up -d --wait` and confirm the expected
+library appears. The same `.env` applies to upgrades, recreations and Server maintenance commands.
+
+**Moving an existing library** requires a separate data transfer. Keep a protected copy of
+the original `.env` and data directory. With the old configuration still selected, stop Web,
+Server and any other writers, complete the final transfer and verify the destination. Then
+stop the old `postgres` service before changing `.env`. Compose can leave an existing
+container running when its definition is removed. Keep the old database offline for rollback.
+Reconcile any writes made after cutover before switching back. Keep backing up the external
+database alongside the local files and keys.
 
 ## Optional Speaches service
 

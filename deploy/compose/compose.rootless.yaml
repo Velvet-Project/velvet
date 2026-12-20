@@ -34,7 +34,8 @@ services:
           }
           chmod 0750 "/data/$$dir"
         done
-        mkdir -p /data/postgres /data/valkey
+        if [ "$${VELVET_BUNDLED_POSTGRES:-true}" = true ]; then mkdir -p /data/postgres; fi
+        mkdir -p /data/valkey
         case "$$(stat -c %u:%g:%a /data/valkey)" in
           999:1000:700) ;;
           0:0:*)

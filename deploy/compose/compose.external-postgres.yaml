@@ -1,0 +1,18 @@
+# Append this file after any overlays that configure the bundled PostgreSQL.
+# Both the full stack and apps/server/compose.yaml pass the password separately via PGPASSWORD.
+services:
+  postgres: !reset null
+  data-init:
+    environment:
+      VELVET_BUNDLED_POSTGRES: "false"
+  velvet-server:
+    depends_on:
+      postgres: !reset null
+    environment:
+      VELVET_DATABASE_DSN: "${VELVET_DATABASE_DSN:?Set VELVET_DATABASE_DSN to your external PostgreSQL connection string}"
+      # pgx uses this default unless the operator specifies sslmode in the DSN.
+      PGSSLMODE: verify-full
+
+# Only the Server-only stack declares a named database volume.
+volumes:
+  velvet-postgres: !reset null

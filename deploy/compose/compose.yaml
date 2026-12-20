@@ -2,7 +2,8 @@
 # the published images (VELVET_VERSION, below) software-only; README.md has the quick start.
 # Optional overlays, selected through COMPOSE_FILE in .env: compose.proxy.yaml or
 # compose.loopback.yaml (how a reverse proxy or the host reaches Web) and compose.gpu.yaml (a
-# GPU render node for hardware decoding and encoding).
+# GPU render node for hardware decoding and encoding). Append compose.external-postgres.yaml
+# to use a separately managed database.
 name: velvet
 
 services:
@@ -67,7 +68,8 @@ services:
       - |
         case "$$PUID:$$PGID" in *[!0-9:]*) exit 1;; esac
         test "$$PUID" -gt 0 && test "$$PGID" -gt 0
-        mkdir -p /data/postgres /data/generated /data/backups /data/exports /data/extensions /data/instance /data/velvet /data/web
+        if [ "$${VELVET_BUNDLED_POSTGRES:-true}" = true ]; then mkdir -p /data/postgres; fi
+        mkdir -p /data/generated /data/backups /data/exports /data/extensions /data/instance /data/velvet /data/web
         chown -R "$$PUID:$$PGID" /data/generated /data/backups /data/exports /data/extensions /data/instance /data/velvet /data/web
         chmod 0750 /data/generated /data/backups /data/exports /data/extensions /data/instance /data/velvet /data/web
         mkdir -p /data/valkey

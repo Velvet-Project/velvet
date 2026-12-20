@@ -67,8 +67,20 @@ the provider ID details read was also checked on PostgreSQL 15.
 
 ### Using an external PostgreSQL
 
-Point `VELVET_DATABASE_DSN` at your own server to use it instead of the Compose service. Velvet
-runs every connection it opens, from the server and from its commands, with PostgreSQL's JIT off:
+For the Web and Server stack, follow the [external PostgreSQL instructions](../../../deploy/compose/README.md#external-postgresql).
+For Server alone in an `apps/server` checkout, set these entries in `.env` and set
+`VELVET_POSTGRES_PASSWORD` to the database role's password.
+
+```dotenv
+COMPOSE_FILE=compose.yaml:../../deploy/compose/compose.external-postgres.yaml
+VELVET_DATABASE_DSN='host=db.example.org port=5432 user=velvet dbname=velvet sslmode=verify-full'
+```
+
+The overlay removes the bundled service and its volume declaration. Existing data stays in
+place. The isolated offline bundle uses its own database. When running the binary directly,
+set `VELVET_DATABASE_DSN` and supply the password through `PGPASSWORD`.
+
+Velvet runs every connection it opens, from the server and from its commands, with PostgreSQL's JIT off:
 it sends `jit=off` as a connection startup parameter, which takes precedence over the server's
 configuration, `ALTER SYSTEM`, `ALTER ROLE`/`ALTER DATABASE` settings and the DSN's own `options`.
 You don't need to change anything on the server, and Velvet's sessions keep JIT off even when

@@ -80,7 +80,7 @@ Open `.env` in a text editor and set the following values.
 | --- | --- |
 | `VELVET_VERSION` | The release to run. For example, set `v0.5.0-beta.1`. Check the [release notes](https://github.com/Velvet-Project/velvet/releases) for a newer release. |
 | `VELVET_MEDIA_PATH` | The folder with your videos, for example `/srv/media`. It must already exist. Velvet sees it as `/media`, read-only. |
-| `VELVET_DATA_PATH` | Where Velvet keeps its own data (database, thumbnails, backups), for example `/srv/velvet/data`. |
+| `VELVET_DATA_PATH` | Where Velvet keeps thumbnails, backups, plugin data and the bundled database, for example `/srv/velvet/data`. Keep this directory even with external PostgreSQL. |
 | `PUID` and `PGID` | The user and group ID Velvet runs as. That user must be able to read your media. `id -u` and `id -g` print yours. |
 | `VELVET_PUBLIC_URL` | The `https://` address people will open, for example `https://velvet.example.com`. No path, no trailing slash. |
 
@@ -149,6 +149,14 @@ With the Docker option, keep only the proxy on that network: anything on it can 
 directly.
 [Reverse proxies and client addresses](../deploy/compose/README.md#client-addresses-behind-a-proxy-or-cdn)
 has ready-made Traefik and nginx settings, and covers CDNs and shared networks.
+
+### Optional external PostgreSQL
+
+Velvet starts its own PostgreSQL by default. To connect to an existing server, append
+`:compose.external-postgres.yaml` to `COMPOSE_FILE` in `.env`. Set `VELVET_DATABASE_DSN` and
+replace the generated `VELVET_POSTGRES_PASSWORD` with the database role's password.
+See [external PostgreSQL](../deploy/compose/README.md#external-postgresql) for TLS, the full
+example and how to switch an existing installation. Changing the connection does not copy data.
 
 ### 6. Start Velvet
 
