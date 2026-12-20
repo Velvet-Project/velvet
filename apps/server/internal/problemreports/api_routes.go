@@ -201,6 +201,7 @@ var APIRoutes = []string{
 	"GET /api/v1/timed-action-choices/{sceneId}",
 	"GET /api/v1/timed-action-links/{token}/{file}",
 	"GET /api/v1/user-data",
+	"GET /api/v1/user-data/consent",
 	"GET /api/v1/user-settings/{document}",
 	"HEAD /api/v1/device-download-files/{token}/{file}",
 	"HEAD /api/v1/libraries/{libraryId}/scenes/{sceneId}/subtitles/{subtitleId}/content",
@@ -364,5 +365,6 @@ var APIRoutes = []string{
 	"PUT /api/v1/saved-searches/{savedSearchId}",
 	"PUT /api/v1/scenes/{sceneId}/relationships/{kind}",
 	"PUT /api/v1/timed-action-choices/{sceneId}/{axis}",
+	"PUT /api/v1/user-data/consent",
 	"PUT /api/v1/user-settings/{document}",
 }

@@ -231,6 +231,7 @@ var APIErrorCodes = []string{
 	"presentation_not_found",
 	"presentation_not_scanner_managed",
 	"presentation_offline",
+	"private_user_data",
 	"problem_report_chunk_size",
 	"problem_report_chunk_too_large",
 	"problem_report_expired",

@@ -42,7 +42,7 @@ func (registry *Registry) prepareWorkspace(ctx context.Context, item Installatio
 	if err != nil {
 		return "", fmt.Errorf("create extension workspace: %w", err)
 	}
-	if item.Manifest.ID == peopleIdentificationExtensionID && !persistsOwnedData {
+	if (item.Manifest.ID == peopleIdentificationExtensionID || item.Manifest.ID == UserDataPluginID && registry.privacy != nil) && !persistsOwnedData {
 		// A read-only route has no authority over this potentially very large
 		// store. Give it an empty disposable workspace, without walking data.
 		return workspace, nil
@@ -113,7 +113,11 @@ func (registry *Registry) writeProtectedRestoreJournal(path, phase string) error
 }
 
 func atomicWriteFile(path string, payload []byte, mode os.FileMode) error {
-	temporary, err := os.CreateTemp(filepath.Dir(path), ".atomic-*")
+	return atomicWriteFileFrom(filepath.Dir(path), path, payload, mode)
+}
+
+func atomicWriteFileFrom(stagingDir, path string, payload []byte, mode os.FileMode) error {
+	temporary, err := os.CreateTemp(stagingDir, ".atomic-*")
 	if err != nil {
 		return err
 	}

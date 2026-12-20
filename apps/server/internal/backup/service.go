@@ -60,12 +60,17 @@ type CatalogStore interface {
 }
 
 type ExtensionStore interface {
+	BackupNeedsEncryption(context.Context) (bool, error)
+	ExportForBackup(context.Context, string, io.Writer, bool) error
 	List(context.Context) ([]extensions.Installation, error)
 	Export(context.Context, string, io.Writer) error
 	ExportBackupPackage(context.Context, string, io.Writer) error
 	RestoreBackupBundle(context.Context, io.Reader, io.Reader, string) error
 	CanResumeBackupBundle(context.Context, string, string) (bool, error)
-	ExportIdentity(context.Context, io.Writer) error
+	ExportBackupIdentity(context.Context, io.Writer, bool) error
+	CheckBackupIdentity([]byte) error
+	PrivateStorageReady() bool
+	SameUserDataBackup(context.Context, string, string, int64) (bool, error)
 	RestoreIdentity(context.Context, io.Reader) error
 }
 
@@ -142,6 +147,17 @@ func (s *Service) Get(ctx context.Context, libraryID, id string) (storage.Instal
 }
 
 func (s *Service) Create(ctx context.Context, libraryID string, request CreateRequest) (result storage.InstallationBackup, returned error) {
+	privateSnapshot := false
+	if s.config.Extensions != nil {
+		present, err := s.config.Extensions.BackupNeedsEncryption(ctx)
+		if err != nil {
+			return result, err
+		}
+		if present && !request.Encrypted {
+			return result, fmt.Errorf("%w: use --encrypt for installations with user data", ErrInvalid)
+		}
+		privateSnapshot = present && request.Encrypted
+	}
 	if request.Encrypted && len(s.config.EncryptionKey) != 32 {
 		return result, fmt.Errorf("%w: encryption is not configured", ErrInvalid)
 	}
@@ -182,7 +198,7 @@ func (s *Service) Create(ctx context.Context, libraryID string, request CreateRe
 	plainName := plain.Name()
 	_ = plain.Close()
 	defer os.Remove(plainName)
-	manifest, err := s.writeArchive(ctx, plainName, libraryID, request)
+	manifest, err := s.writeArchive(ctx, plainName, libraryID, request, privateSnapshot)
 	if err != nil {
 		return result, err
 	}
@@ -238,7 +254,7 @@ func (s *Service) Create(ctx context.Context, libraryID string, request CreateRe
 	return s.store.GetInstallationBackup(ctx, libraryID, result.ID)
 }
 
-func (s *Service) writeArchive(ctx context.Context, target, libraryID string, request CreateRequest) (Manifest, error) {
+func (s *Service) writeArchive(ctx context.Context, target, libraryID string, request CreateRequest, privateSnapshot bool) (Manifest, error) {
 	databaseSnapshot, err := s.store.ExportInstallationDatabase(ctx)
 	if err != nil {
 		return Manifest{}, err
@@ -282,10 +298,10 @@ func (s *Service) writeArchive(ctx context.Context, target, libraryID string, re
 	}
 	if err == nil && s.config.Extensions != nil {
 		var identity bytes.Buffer
-		identityErr := s.config.Extensions.ExportIdentity(ctx, &identity)
+		identityErr := s.config.Extensions.ExportBackupIdentity(ctx, &identity, privateSnapshot)
 		if identityErr == nil {
 			err = writeZipBytes(archive, "extension-identity.bin", "extension-identity", identity.Bytes(), &manifest)
-		} else if !errors.Is(identityErr, extensions.ErrNotFound) {
+		} else if privateSnapshot || !errors.Is(identityErr, extensions.ErrNotFound) {
 			err = identityErr
 		}
 		var installations []extensions.Installation
@@ -296,7 +312,8 @@ func (s *Service) writeArchive(ctx context.Context, target, libraryID string, re
 			sort.Slice(installations, func(i, j int) bool { return installations[i].Manifest.ID < installations[j].Manifest.ID })
 			for _, item := range installations {
 				// Client plugins hold no data and reinstall from the official source.
-				if item.Manifest.SensitiveData || item.Manifest.Distribution == extensions.DistributionClientPlugin {
+				id, _ := pluginid.Canonical(item.Manifest.ID)
+				if (item.Manifest.SensitiveData && id != extensions.UserDataPluginID) || item.Manifest.Distribution == extensions.DistributionClientPlugin {
 					continue
 				}
 				if ctx.Err() != nil {
@@ -309,7 +326,7 @@ func (s *Service) writeArchive(ctx context.Context, target, libraryID string, re
 					break
 				}
 				name := spool.Name()
-				exportErr := s.config.Extensions.Export(ctx, item.Manifest.ID, spool)
+				exportErr := s.config.Extensions.ExportForBackup(ctx, item.Manifest.ID, spool, privateSnapshot)
 				closeErr := spool.Close()
 				if exportErr != nil {
 					err = exportErr
@@ -1081,17 +1098,19 @@ func inspectExtensionTargets(ctx context.Context, root string, store ExtensionSt
 		if entry.Kind != "extension-identity" {
 			continue
 		}
-		var current bytes.Buffer
-		exportErr := store.ExportIdentity(ctx, &current)
-		if errors.Is(exportErr, extensions.ErrNotFound) {
-			break
+		file, err := os.Open(filepath.Join(root, filepath.FromSlash(entry.Name)))
+		if err != nil {
+			return nil, err
 		}
-		if exportErr != nil {
-			return nil, exportErr
+		raw, err := io.ReadAll(io.LimitReader(file, 1024))
+		_ = file.Close()
+		if err != nil {
+			return nil, err
 		}
-		sum := sha256.Sum256(current.Bytes())
-		if !strings.EqualFold(hex.EncodeToString(sum[:]), entry.SHA256) {
+		if err = store.CheckBackupIdentity(raw); errors.Is(err, extensions.ErrConflict) {
 			conflicts = append(conflicts, "extension-identity")
+		} else if err != nil {
+			return nil, err
 		}
 		break
 	}
@@ -1103,6 +1122,24 @@ func inspectExtensionTargets(ctx context.Context, root string, store ExtensionSt
 		// A package backed up under a legacy official ID restores under the
 		// current one (RestoreBackupPackage).
 		target, _ := pluginid.Canonical(id)
+		if target == extensions.UserDataPluginID && !store.PrivateStorageReady() {
+			// A legacy plugin archive can contain plaintext documents and a
+			// raw identity. Check before restoring any media or host files.
+			data, ok := entryByName["extensions/"+id+".zip"]
+			if !ok {
+				return nil, ErrIntegrity
+			}
+			archive, err := zip.OpenReader(filepath.Join(root, filepath.FromSlash(data.Name)))
+			if err != nil {
+				return nil, ErrIntegrity
+			}
+			defer archive.Close()
+			for _, file := range archive.File {
+				if strings.HasPrefix(file.Name, "data/") && !file.FileInfo().IsDir() {
+					return nil, fmt.Errorf("%w: configure VELVET_USER_DATA_KEY before restoring user data", ErrInvalid)
+				}
+			}
+		}
 		current, exists := installed[target]
 		if !exists {
 			continue
@@ -1144,7 +1181,13 @@ func inspectExtensionTargets(ctx context.Context, root string, store ExtensionSt
 			var digest string
 			digest, err = fileDigest(ctx, name)
 			if err == nil && digest != dataEntry.SHA256 {
-				conflicts = append(conflicts, "extension-data:"+id)
+				same := false
+				if target == extensions.UserDataPluginID {
+					same, err = store.SameUserDataBackup(ctx, name, filepath.Join(root, filepath.FromSlash(dataEntry.Name)), current.Manifest.Limits.MaxStorageBytes)
+				}
+				if !same {
+					conflicts = append(conflicts, "extension-data:"+id)
+				}
 			}
 		}
 		_ = os.Remove(name)

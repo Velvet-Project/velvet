@@ -109,6 +109,8 @@ The optional, permissioned out-of-process package boundary is documented in
 | `VELVET_BOOTSTRAP_DEVICE_TOKEN_SCOPES` | empty | Comma-separated `catalog:read`/`catalog:write`; read-only by default |
 | `VELVET_AUTOMATION_DEVICE_TOKEN` | empty | Dedicated 32+ character webhook token with only `scan:trigger` access |
 | `VELVET_WEBHOOK_PATH_MAPPINGS` | empty | Comma-separated absolute sender-to-Velvet `source=destination` prefixes (deprecated alias: `VELVET_WHISPARR_PATH_MAPPINGS`) |
+| `VELVET_USER_DATA_KEY` | empty | Independent 32-byte key in base64 to wrap the personal sync storage seed. See [upgrade and recovery](docs/user-data-privacy.md) |
+| `VELVET_USER_DATA_PREVIOUS_KEY` | empty | Previous key only during an offline rotation |
 | `VELVET_PERSONALIZATION_PIN`    | empty       | Optional deployment-wide personalization PIN (1-64 printable characters) clients ask for before switching personalization back on; a deterrent, not access control. Only a keyed digest stays in memory |
 | `VELVET_PERSONALIZATION_PIN_FILE` | empty     | Absolute path to a file holding the PIN instead (preferred); setting both, or an empty file, fails startup. See `docs/deployment.md` |
 | `VELVET_WEB_GATEWAY_PEERS`      | empty       | IP addresses, CIDR prefixes or DNS names of the Velvet Web gateway as this server sees it; its requests are not charged to the per-address personalization PIN budget (the gateway limits each browser). Forwarded headers are never trusted |

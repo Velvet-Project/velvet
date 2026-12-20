@@ -144,6 +144,11 @@ describe('First-run plugin setup', () => {
       fireEvent.click(screen.getByRole('checkbox', { name: 'Install DeoVR' }));
       const storage = screen.getByRole('checkbox', { name: /^Store user data on this server/ });
       expect(storage).not.toBeChecked();
+      fireEvent.click(storage);
+      const plugin = screen.getByRole('checkbox', { name: 'Install User data' });
+      fireEvent.click(plugin);
+      fireEvent.click(plugin);
+      expect(storage).not.toBeChecked();
       if (serverStorage) fireEvent.click(storage);
       expect(commands).toEqual([]);
       fireEvent.click(screen.getByRole('button', { name: 'Install and enable 2 plugins' }));
@@ -158,6 +163,7 @@ describe('First-run plugin setup', () => {
                 extensionId: 'app.velvetproject.user-data',
                 version: '0.2.0',
                 permissions: serverStorage ? ['user-data:store'] : [],
+                ...(serverStorage ? { acknowledgeStorage: true } : {}),
                 sensitiveData: true,
               },
               {

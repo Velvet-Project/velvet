@@ -715,16 +715,17 @@ backups).
 `/data/velvet` is included only when explicitly requested:
 
 ```bash
-velvet-server backup create 00000000-0000-4000-8000-000000000001
-velvet-server backup create 00000000-0000-4000-8000-000000000001 --include-managed-media
+velvet-server backup create 00000000-0000-4000-8000-000000000001 --encrypt
+velvet-server backup create 00000000-0000-4000-8000-000000000001 --encrypt --include-managed-media
 velvet-server backup list 00000000-0000-4000-8000-000000000001
 ```
 
 Set `VELVET_BACKUP_ENCRYPTION_KEY` to a base64-encoded 32-byte external secret and pass `--encrypt`
 to encrypt an archive. The key is never stored in the archive. Keep it in the deployment secret
 store; losing it makes encrypted backups unrecoverable.
-Because an installation backup can contain private catalog data and the extension pseudonym key,
-encrypted backups are strongly recommended whenever the archive leaves the trusted host.
+Use `--encrypt` whenever an installed User Data plugin has records, even when disabled.
+Recovery of migrated records also requires the matching `VELVET_USER_DATA_KEY`.
+Keep it separately. Read [personal sync and recovery](user-data-privacy.md) before the first upgrade.
 
 Metadata-provider API keys are encrypted with the separate base64-encoded 32-byte
 `VELVET_METADATA_CREDENTIAL_KEY`. Keep that key in the deployment secret store and reuse it after

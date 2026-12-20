@@ -97,6 +97,10 @@ func TestExtensionInvocationAbortPublicContract(t *testing.T) {
 	}
 	for key := range closed.Items[0] {
 		switch key {
+		case "storageReviewed", "privateStorageReady":
+			if value := string(closed.Items[0][key]); value != "true" && value != "false" {
+				t.Fatalf("expected a boolean for %s", key)
+			}
 		case "manifest", "digest", "origin", "state", "grantedPermissions", "appliedMigrations", "installedAt", "updatedAt", "userDataStorage", "invocationRecovery":
 		default:
 			t.Fatalf("unexpected public field: %s", key)

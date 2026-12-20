@@ -39,10 +39,14 @@ token and UserInfo. Per-provider guides: [`docs/oidc-providers.md`](docs/oidc-pr
 
 ## User data and plugins
 
-History, favorites, progress and recommendations stay in the browser unless Velvet Server reports
-the optional `app.velvetproject.user-data` plugin, which then stores them on the server. My Collection
-(favorites and lists) needs no feature flag. Turning recommendations off keeps saved items; Clear
-user data removes them.
+History, favorites, progress and recommendations stay local until an administrator approves
+server storage and the signed-in person enables sync in Settings → Privacy. Choosing to stop sync
+keeps the encrypted server copy. Erasing the server copy is a separate, confirmed action.
+[Personal sync and recovery](../server/docs/user-data-privacy.md) covers upgrades and key handling.
+
+The gateway uses `USER_DATA_ENCRYPTION_KEY` (Compose `VELVET_WEB_ENCRYPTION_KEY`) to encrypt
+Valkey sessions. All gateway replicas need the same key. The first upgrade and a key change each
+require signing in again. Allow the previous session namespace to expire.
 
 Mounted JS plugins load server-side from `VELVET_PLUGINS_DIR` when `VELVET_ENABLE_PLUGINS=true`;
 missing or failed plugins fall back to built-in modules, and the browser sees only the sanitized

@@ -405,6 +405,9 @@ export const PROBLEM_REPORT_QUERY_ROOTS = [
 
 /** User-data queries held by the shared client and retired with the account. */
 export const ACCOUNT_DATA_QUERY_ROOTS = [
+  queryKeys.userDataStatus(),
+  queryKeys.userDataCapability(),
+  queryKeys.userDataActivation(),
   queryKeys.playlists(),
   queryKeys.playlistRoot(),
   queryKeys.playlistContinuationRoot(),

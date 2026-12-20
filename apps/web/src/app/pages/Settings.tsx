@@ -14,6 +14,7 @@ import DevicePairingPanel from '../../components/DevicePairingPanel';
 import PersonalizationPinPrompt from '../../components/PersonalizationPinPrompt';
 import { usePersonalizationToggle } from '../../hooks/usePersonalizationToggle';
 import TimedActionPluginSettings from '../../modules/interactive/TimedActionPluginSettings';
+import SyncConsentSettings from '../../components/settings/SyncConsentSettings';
 import AccountSyncSettings from '../../components/settings/AccountSyncSettings';
 import ModuleAvailabilitySettings from '../../components/settings/ModuleAvailabilitySettings';
 import DiscreetModeSettings from '../../components/settings/DiscreetModeSettings';
@@ -306,6 +307,7 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
 
             {active === 'privacy' && (
               <SettingsSection id="privacy">
+                {isAuthenticated && <SyncConsentSettings />}
                 <SettingsCard>
                   <DiscreetModeSettings />
                   <SettingsSwitchRow

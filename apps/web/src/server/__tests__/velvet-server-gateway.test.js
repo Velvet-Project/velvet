@@ -9,6 +9,38 @@ import {
 import { invalidatesCatalogReads, isCacheableCatalogRead } from '../velvet-api-cache.js';
 
 describe('Velvet Server gateway', () => {
+  it('suppresses legacy server-wide sync during a rolling upgrade', async () => {
+    const response = {
+      status: vi.fn().mockReturnThis(),
+      send: vi.fn().mockReturnThis(),
+      setHeader: vi.fn(),
+      once: vi.fn(),
+      off: vi.fn(),
+    };
+    const gateway = createVelvetServerGateway({
+      origin: 'http://127.0.0.1:8080',
+      fetchImpl: async () =>
+        Response.json({
+          serverName: 'Example',
+          userData: { enabled: true, available: true, syncAvailable: true },
+        }),
+    });
+    await gateway(
+      {
+        method: 'GET',
+        originalUrl: '/api/v1/system/info',
+        headers: {},
+        once: vi.fn(),
+        off: vi.fn(),
+      },
+      response
+    );
+    expect(JSON.parse(response.send.mock.calls[0][0].toString())).toEqual({
+      serverName: 'Example',
+      userData: { enabled: true, available: false },
+    });
+  });
+
   it('admits external target discovery, launch and revoke with only their declared methods', () => {
     for (const [method, path] of [
       ['GET', '/api/v1/playback-targets'],

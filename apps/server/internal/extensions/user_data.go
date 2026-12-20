@@ -81,6 +81,9 @@ func (registry *Registry) userDataStore(ctx context.Context) (Installation, erro
 	for _, item := range items {
 		if item.Manifest.ID == UserDataPluginID && item.State == StateEnabled && containsString(item.Manifest.Resources, UserDataResource) &&
 			permissionsSubset([]Permission{PermissionUserData}, item.GrantedPermissions) {
+			if registry.privacy != nil && (!registry.PrivateStorageReady() || !item.StorageReviewed) {
+				return Installation{}, userdata.ErrUnavailable
+			}
 			return item, nil
 		}
 	}

@@ -92,6 +92,10 @@ vi.mock('../../../components/DevicePairingPanel', () => ({
   default: () => <div data-testid="device-pairing-panel" />,
 }));
 
+vi.mock('../../../components/settings/SyncConsentSettings', () => ({
+  default: () => <div data-testid="sync-consent" />,
+}));
+
 vi.mock('../../../components/settings/ModuleAvailabilitySettings', () => ({
   default: () => <div data-testid="module-availability" />,
 }));

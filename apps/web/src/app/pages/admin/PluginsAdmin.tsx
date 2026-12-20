@@ -56,6 +56,18 @@ import {
   pluginServerStorageSelected,
 } from '../../../platform/admin/pluginPermissions';
 
+const reviewedServerStorage = (installation: ExtensionInstallation) =>
+  pluginServerStorageSelected(installation) && installation.storageReviewed !== false;
+
+const storageStatus = (installation: ExtensionInstallation) => {
+  if (!pluginServerStorageSelected(installation)) return t`Browser storage only`;
+  if (installation.privateStorageReady === false)
+    return t`Server sync unavailable. Ask the host to check the storage key and server logs.`;
+  if (installation.storageReviewed === false)
+    return t`Server sync is off. Review the hosting warning in Data storage.`;
+  return t`Server storage selected`;
+};
+
 // Official versions only; other sources carry no signature state.
 const signatureLabel = ({ status, signer = '' }: PluginSignature): string => {
   switch (status) {
@@ -184,10 +196,10 @@ const PluginsAdmin: React.FC = () => {
         if (installation.state !== 'awaiting_review' && installation.pendingUpdate) {
           // A wider update is reviewed and approved by its own digest.
           const pending = installation.pendingUpdate;
-          setServerStorage(pluginServerStorageSelected(installation));
+          setServerStorage(reviewedServerStorage(installation));
           setReview({ ...installation, manifest: pending.manifest, digest: pending.digest });
         } else if (installation.state === 'awaiting_review') {
-          setServerStorage(pluginServerStorageSelected(installation));
+          setServerStorage(reviewedServerStorage(installation));
           setReview(installation);
         } else {
           setNotice(t`Updated ${installation.manifest.name} to ${installation.manifest.version}.`);
@@ -626,7 +638,7 @@ const PluginsAdmin: React.FC = () => {
                       onClick={() => {
                         const pending = installation.pendingUpdate!;
                         setApproved(false);
-                        setServerStorage(pluginServerStorageSelected(installation));
+                        setServerStorage(reviewedServerStorage(installation));
                         // The update is reviewed and approved by its own digest.
                         setReview({
                           ...installation,
@@ -653,13 +665,22 @@ const PluginsAdmin: React.FC = () => {
                       <button
                         className={actionClass}
                         disabled={mutation.isPending || Boolean(installation.invocationRecovery)}
-                        onClick={() =>
+                        onClick={() => {
+                          if (
+                            pluginServerStorageSelected(installation) &&
+                            installation.storageReviewed === false
+                          ) {
+                            setApproved(false);
+                            setServerStorage(false);
+                            setReview(installation);
+                            return;
+                          }
                           mutation.mutate(() => retryPluginUpdate(installation), {
                             onError: () => {
                               void installed.refetch();
                             },
-                          })
-                        }
+                          });
+                        }}
                       >
                         {t`Retry update`}
                       </button>
@@ -681,7 +702,7 @@ const PluginsAdmin: React.FC = () => {
                       disabled={mutation.isPending}
                       onClick={() => {
                         setReview(installation);
-                        setServerStorage(pluginServerStorageSelected(installation));
+                        setServerStorage(reviewedServerStorage(installation));
                         setApproved(false);
                       }}
                     >
@@ -690,17 +711,13 @@ const PluginsAdmin: React.FC = () => {
                   )}
                 {id === USER_DATA_PLUGIN_ID && installation && !needsReview && !migrating && (
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-xs text-pearl-400">
-                      {pluginServerStorageSelected(installation)
-                        ? t`Server storage selected`
-                        : t`Browser storage only`}
-                    </p>
+                    <p className="text-xs text-pearl-400">{storageStatus(installation)}</p>
                     <button
                       className={actionClass}
                       disabled={mutation.isPending || !enabled}
                       onClick={() => {
                         setApproved(false);
-                        setServerStorage(pluginServerStorageSelected(installation));
+                        setServerStorage(reviewedServerStorage(installation));
                         setReview(installation);
                       }}
                     >
@@ -713,7 +730,7 @@ const PluginsAdmin: React.FC = () => {
                     className={actionClass}
                     onClick={() => {
                       setApproved(false);
-                      setServerStorage(pluginServerStorageSelected(installation));
+                      setServerStorage(reviewedServerStorage(installation));
                       setReview(installation);
                     }}
                   >
@@ -1056,10 +1073,13 @@ const PluginsAdmin: React.FC = () => {
                   type="checkbox"
                   className="mt-1 h-4 w-4 shrink-0 accent-crimson-600"
                   checked={serverStorage}
-                  onChange={(event) => setServerStorage(event.target.checked)}
+                  onChange={(event) => {
+                    setApproved(false);
+                    setServerStorage(event.target.checked);
+                  }}
                 />
                 <span>
-                  {t`Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data.`}
+                  {t`Store user data on this server. I understand that each user must opt in. Synced history, favorites, resume positions, settings and playlists are encrypted. Anyone who controls the running server could still read them. The host must configure VELVET_USER_DATA_KEY. Revoking storage keeps the records and clears all user opt-ins. Users can erase their copy only while server storage is available.`}
                 </span>
               </label>
             )}
@@ -1141,7 +1161,7 @@ const PluginsAdmin: React.FC = () => {
                   onSuccess: (result) => {
                     setUploadOpen(false);
                     setApproved(false);
-                    setServerStorage(pluginServerStorageSelected(result as ExtensionInstallation));
+                    setServerStorage(reviewedServerStorage(result as ExtensionInstallation));
                     setReview(result as ExtensionInstallation);
                   },
                 }

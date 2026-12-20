@@ -307,8 +307,9 @@ func (registry *Registry) mergeClearGenerations(item Installation, workspace str
 }
 
 // archiveFiles reads an owned-data export archive into its counter files (per
-// directory) and the SHA-256 of every other file.
-func archiveFiles(path string) (map[string]map[string][]byte, map[string][sha256.Size]byte, error) {
+// directory) and a digest of every other file. Compare authenticated contents
+// in memory because sealing a legacy document uses a fresh nonce each time.
+func (registry *Registry) archiveFiles(ctx context.Context, path string, limit int64, current bool) (map[string]map[string][]byte, map[string][sha256.Size]byte, error) {
 	archive, err := zip.OpenReader(path)
 	if err != nil {
 		return nil, nil, ErrInvalid
@@ -323,6 +324,13 @@ func archiveFiles(path string) (map[string]map[string][]byte, map[string][sha256
 		if entry.FileInfo().IsDir() {
 			continue
 		}
+		if err := ctx.Err(); err != nil {
+			return nil, nil, err
+		}
+		if limit < 0 || entry.UncompressedSize64 > uint64(limit) {
+			return nil, nil, ErrInvalid
+		}
+		limit -= int64(entry.UncompressedSize64)
 		name := filepath.Clean(filepath.FromSlash(entry.Name))
 		input, err := entry.Open()
 		if err != nil {
@@ -330,12 +338,16 @@ func archiveFiles(path string) (map[string]map[string][]byte, map[string][sha256
 		}
 		payload, readErr := io.ReadAll(io.LimitReader(input, int64(entry.UncompressedSize64)+1))
 		closeErr := input.Close()
-		if readErr != nil || closeErr != nil {
+		if readErr != nil || closeErr != nil || uint64(len(payload)) != entry.UncompressedSize64 {
 			return nil, nil, ErrInvalid
 		}
-		if relative, inData := strings.CutPrefix(name, "data"+string(os.PathSeparator)); inData && restoredClearGenerationsEntry(relative) {
+		relative, inData := strings.CutPrefix(name, "data"+string(os.PathSeparator))
+		if inData && restoredClearGenerationsEntry(relative) {
 			directory, file, nested := strings.Cut(relative, string(os.PathSeparator))
 			if !nested || strings.Contains(file, string(os.PathSeparator)) {
+				return nil, nil, ErrInvalid
+			}
+			if _, repeated := counters[directory][file]; repeated {
 				return nil, nil, ErrInvalid
 			}
 			counters[directory][file] = payload
@@ -344,21 +356,33 @@ func archiveFiles(path string) (map[string]map[string][]byte, map[string][sha256
 		if _, repeated := files[name]; repeated {
 			return nil, nil, ErrInvalid
 		}
+		if inData && registry.privacy != nil {
+			if bytes.HasPrefix(payload, []byte(recordPrefix)) {
+				logical := strings.TrimSuffix(filepath.ToSlash(relative), ".tmp")
+				payload, err = openRecord(registry.privacy.records, logical, payload)
+				if err != nil {
+					return nil, nil, ErrInvalid
+				}
+			} else if current && registry.privacy.persisted {
+				// Only the incoming legacy archive may supply plaintext.
+				return nil, nil, ErrInvalid
+			}
+		}
 		files[name] = sha256.Sum256(payload)
 	}
 	return counters, files, nil
 }
 
-// sameOwnedDataUnderMerge reports whether restoring the archive at wanted over
+// SameUserDataBackup reports whether restoring the archive at wanted over
 // the data exported at current would change nothing: every file outside the
 // counter directories is the same, and merging the archive's counters upward
 // into the current ones leaves the current ones as they are.
-func sameOwnedDataUnderMerge(current, wanted string) (bool, error) {
-	currentCounters, currentFiles, err := archiveFiles(current)
+func (registry *Registry) SameUserDataBackup(ctx context.Context, current, wanted string, limit int64) (bool, error) {
+	currentCounters, currentFiles, err := registry.archiveFiles(ctx, current, limit, true)
 	if err != nil {
 		return false, err
 	}
-	wantedCounters, wantedFiles, err := archiveFiles(wanted)
+	wantedCounters, wantedFiles, err := registry.archiveFiles(ctx, wanted, limit, false)
 	if err != nil {
 		return false, err
 	}

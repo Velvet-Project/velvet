@@ -20,7 +20,7 @@ func TestBurstWorkerReopensMountAndIsolatesActors(t *testing.T) {
 	limits := Limits{MaxStorageBytes: 1 << 20, MaxResponseBytes: 1 << 20, TimeoutSeconds: 30}
 	call := func(actor, dir, op string, ro bool) *os.Process {
 		t.Helper()
-		req := Request{Version: ContractVersion, RequestID: "test-" + op, Actor: &Actor{ID: actor}, Payload: json.RawMessage(`{"operation":"` + op + `"}`)}
+		req := Request{Kind: "resource", Version: ContractVersion, RequestID: "test-" + op, Actor: &Actor{ID: actor}, Payload: json.RawMessage(`{"operation":"` + op + `"}`)}
 		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 		defer cancel()
 		result, err := w.run(ctx, module, dir, sharedTestCompilationCache, limits, req, ro)
@@ -68,5 +68,30 @@ func TestBurstDeadlineStopsWorker(t *testing.T) {
 	_, err := w.run(ctx, module, t.TempDir(), sharedTestCompilationCache, Limits{MaxStorageBytes: 1 << 20, MaxResponseBytes: 1 << 20, TimeoutSeconds: 30}, Request{Version: ContractVersion, RequestID: "spin", Actor: &Actor{ID: "a"}}, true)
 	if !errors.Is(err, context.DeadlineExceeded) || w.cmd != nil {
 		t.Fatalf("expected cancellation and disposal: %v", err)
+	}
+}
+
+func TestBurstSystemTasksAndMigrationsDisposeWorker(t *testing.T) {
+	var w burstWorker
+	t.Cleanup(w.close)
+	dir := t.TempDir()
+	module := filepath.Join(t.TempDir(), "guest.wasm")
+	if err := os.WriteFile(module, buildTestGuest(t, "counter-guest"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	limits := Limits{MaxStorageBytes: 1 << 20, MaxResponseBytes: 1 << 20, TimeoutSeconds: 30}
+	actor := &Actor{ID: "a", Role: "system"}
+	for _, kind := range []string{"task", "task", "migration"} {
+		if kind == "migration" {
+			actor = nil
+		}
+		req := Request{Kind: kind, Version: ContractVersion, RequestID: "one-shot", Actor: actor, Payload: json.RawMessage(`{"operation":"bump"}`)}
+		result, err := w.run(t.Context(), module, dir, sharedTestCompilationCache, limits, req, false)
+		if err != nil || !result.OK {
+			t.Fatal("invoke", kind, err)
+		}
+		if w.cmd != nil || w.idle != nil || w.count != 0 {
+			t.Fatal("retained worker after", kind)
+		}
 	}
 }

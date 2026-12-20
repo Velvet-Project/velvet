@@ -168,6 +168,8 @@ func (handler *Handler) routeTable() []route {
 		{get, "/api/v1/history", handler.listViewingHistory, readCatalog, versioned},
 		{del, "/api/v1/history", handler.clearViewingHistory, readCatalog, versioned},
 		{put, "/api/v1/history/{sceneId}", handler.recordViewingHistory, readCatalog, versioned},
+		{get, "/api/v1/user-data/consent", handler.userDataConsent, readCatalog, versioned},
+		{put, "/api/v1/user-data/consent", handler.userDataConsent, readCatalog, versioned},
 		{get, "/api/v1/user-data", handler.getUserDataStatus, readCatalog, versioned},
 		{del, "/api/v1/user-data", handler.eraseUserData, readCatalog, versioned},
 		{get, "/api/v1/libraries/{libraryId}/scenes/{sceneId}/subtitles", handler.listSceneSubtitles, readCatalog, versioned},

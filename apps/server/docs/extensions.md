@@ -492,6 +492,24 @@ stores none of that personalization data.
 
 ### User data and clear generations
 
+[Personal sync and recovery](user-data-privacy.md) describes the server key, administrator
+acknowledgment, individual consent and storage migration. Core blocks the generic administrator
+export and restore routes for this plugin. The restore rules below apply to operator backup
+recovery.
+
+User Data 0.11.0 declares `privateStorage.contract: account-documents.v1` in the signed manifest.
+The host currently supports this contract only for User Data. A declaration change requires review.
+The plugin owns document contents, migrations, erasure and synchronization. Each declared
+directory contains `<actor>.json`. The optional `sidecars` directory also exposes that actor's
+existing legacy sidecars. Only the `scheduled` directory can supply opted-in records to the
+release task. The clear-generation directories remain reserved for recovery metadata.
+
+The host provides a filtered view of `/data`. Read or replace a whole encrypted document.
+Truncate on write, then sync or close to seal the complete document. Atomic replacement
+uses the sibling `.tmp` name and a rename to its final name. Opening an existing document
+write-only without truncation is for sync only. Append, random writes, links, and other
+renames are unsupported. Stat reports the plaintext length. Upgrade Core before the plugin.
+
 Core reaches the `app.velvetproject.user-data` plugin only through its typed operation catalog
 (`internal/userdata`). Every user operation, reads included, goes out under the newest of `home-rails.v6`,
 `home-rails.v7`, `home-rails.v8`, `home-rails.v9` and `home-rails.v10` the plugin declares, and every account release-following command under
@@ -616,7 +634,7 @@ that succeeds while the upload is read is no different from one made just before
 never left holding a generation alongside different data: afterwards every category of every account is at
 a newer generation than any issued before (below), so every client refetches.
 
-Restoring the plugin's owned data (an administrator restore or a backup bundle) never lowers the
+Restoring the plugin's owned data from an installation backup never lowers the
 counters. Core merges the archive's `/data/clear-generations/<actor>.json` and
 `/data/clear-generations-established/<actor>.json` upward into the installation's current ones: per actor
 the larger value of every category and the larger high-water mark, for the union of actors, so an erased

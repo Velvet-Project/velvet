@@ -4671,6 +4671,51 @@ paths:
         '503': { $ref: '#/components/responses/UserDataCollectionsUnavailable' }
         '428': { $ref: '#/components/responses/ClearGenerationRequired' }
         '409': { $ref: '#/components/responses/UserDataConflict' }
+  /api/v1/user-data/consent:
+    parameters:
+      - $ref: '#/components/parameters/APIVersionHeader'
+    get:
+      operationId: getUserDataConsent
+      summary: Read the signed-in user’s cross-device sync choice
+      responses:
+        '200':
+          description: Private sync choice for the signed-in user.
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/UserDataConsent' } }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '409': { $ref: '#/components/responses/AccountMismatch' }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/UserDataCollectionsUnavailable' }
+    put:
+      operationId: setUserDataConsent
+      summary: Change the signed-in user’s cross-device sync choice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [enabled, expectedAccount]
+              properties:
+                enabled: { type: boolean }
+                expectedAccount: { type: string, pattern: '^[0-9a-f]{64}$' }
+                erase: { type: boolean, description: Also erase the caller's stored records when stopping sync. }
+      responses:
+        '200':
+          description: Private sync choice for the signed-in user.
+          content:
+            application/json: { schema: { $ref: '#/components/schemas/UserDataConsent' } }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '409': { $ref: '#/components/responses/AccountMismatch' }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/UserDataCollectionsUnavailable' }
   /api/v1/user-data:
     parameters:
       - $ref: '#/components/parameters/APIVersionHeader'
@@ -10063,6 +10108,21 @@ components:
           uniqueItems: true
           maxItems: 100
           items: { type: string, pattern: '^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$' }
+        privateStorage:
+          type: object
+          additionalProperties: false
+          required: [contract, directories]
+          description: Per-account document storage requested by the User Data plugin.
+          properties:
+            contract: { type: string, enum: [account-documents.v1] }
+            directories:
+              type: array
+              minItems: 1
+              maxItems: 16
+              uniqueItems: true
+              items: { type: string, pattern: '^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$' }
+            sidecars: { type: string }
+            scheduled: { type: string }
         resourceContracts:
           type: object
           description: >
@@ -10269,6 +10329,9 @@ components:
       additionalProperties: false
       required: [sourceId, extensionId, version, permissions, sensitiveData]
       properties:
+        acknowledgeStorage:
+          type: boolean
+          description: Explicit acceptance of the hosting warning when granting user-data server storage.
         sourceId: { type: string, maxLength: 36 }
         extensionId: { type: string, maxLength: 160 }
         version: { type: string, maxLength: 80 }
@@ -10331,6 +10394,9 @@ components:
       additionalProperties: false
       required: [digest, permissions]
       properties:
+        acknowledgeStorage:
+          type: boolean
+          description: Explicit acceptance of the hosting warning when granting user-data server storage.
         digest: { type: string, pattern: '^[0-9a-f]{64}$' }
         permissions:
           type: array
@@ -10348,6 +10414,12 @@ components:
         digest: { type: string, pattern: '^[0-9a-f]{64}$' }
         origin: { $ref: '#/components/schemas/ExtensionOrigin' }
         state: { type: string, enum: [awaiting_review, migrating, enabled, disabled] }
+        storageReviewed:
+          type: boolean
+          description: Whether an administrator accepted the User Data server storage warning for this grant.
+        privateStorageReady:
+          type: boolean
+          description: Whether Core unlocked User Data storage and completed migration. This grants no account access.
         userDataStorage:
           type: string
           enum: [browser, server]
@@ -10654,11 +10726,21 @@ components:
           $ref: '#/components/schemas/DeploymentInfo'
         legacyPluginRetirement:
           $ref: '#/components/schemas/LegacyPluginRetirementManifest'
+    UserDataConsent:
+      type: object
+      additionalProperties: false
+      required: [enabled, accountPin, capabilities]
+      properties:
+        enabled: { type: boolean }
+        accountPin: { type: string, pattern: '^[0-9a-f]{64}$' }
+        capabilities: { $ref: '#/components/schemas/UserDataCapabilities' }
     UserDataCapabilities:
       type: object
       additionalProperties: false
       required: [available]
       properties:
+        consentRequired: { type: boolean, description: Check the authenticated user's sync choice before using server storage. }
+        syncOffered: { type: boolean, description: Server storage has been approved and a provider is ready. }
         available:
           type: boolean
           description: Whether the user-data provider is usable and the legacy handoff gate permits home-rails operations.

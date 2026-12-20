@@ -29,9 +29,9 @@ import ModalDialogShell from '../../../components/ModalDialogShell';
 import AdminErrorNotice from './AdminErrorNotice';
 
 const actionClass =
-  'min-h-11 rounded-md border border-noir-600 bg-noir-800 px-4 py-2 text-sm text-pearl-100 hover:bg-noir-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:opacity-50';
+  'min-h-11 rounded-md border border-noir-600 bg-noir-800 px-4 py-2 text-sm text-pearl-100 hover:bg-noir-700 disabled:opacity-50';
 const primaryActionClass =
-  'min-h-11 rounded-md bg-crimson-600 px-4 py-2 text-sm font-medium text-white hover:bg-crimson-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:opacity-50';
+  'min-h-11 rounded-md bg-crimson-600 px-4 py-2 text-sm font-medium text-white hover:bg-crimson-500 disabled:opacity-50';
 
 const pluginKey = (plugin: AvailablePlugin) => `${plugin.sourceId}:${plugin.id}`;
 
@@ -104,7 +104,8 @@ const FirstRunPluginSetup: React.FC = () => {
   const later = () => {
     if (!pending) skip.mutate();
   };
-  const toggle = (plugin: AvailablePlugin, checked: boolean) =>
+  const toggle = (plugin: AvailablePlugin, checked: boolean) => {
+    if (plugin.id === USER_DATA_PLUGIN_ID) setServerStorage(false);
     setTicks((current) => {
       const next = { ...current, [pluginKey(plugin)]: checked };
       // One plugin installs from one source: ticking it from one source unticks the others.
@@ -114,6 +115,7 @@ const FirstRunPluginSetup: React.FC = () => {
             next[pluginKey(other)] = false;
       return next;
     });
+  };
   const install = () => {
     const selections: PluginSetupSelection[] = ticked.flatMap((plugin) => {
       const version = latestVersion(plugin);
@@ -129,6 +131,9 @@ const FirstRunPluginSetup: React.FC = () => {
                 serverStorage
               ),
               sensitiveData: plugin.review?.sensitiveData === true,
+              ...(plugin.id === USER_DATA_PLUGIN_ID && serverStorage
+                ? { acknowledgeStorage: true }
+                : {}),
             },
           ]
         : [];
@@ -264,7 +269,7 @@ const FirstRunPluginSetup: React.FC = () => {
                         onChange={(event) => setServerStorage(event.target.checked)}
                       />
                       <span>
-                        {t`Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data.`}
+                        {t`Store user data on this server. I understand that each user must opt in. Synced history, favorites, resume positions, settings and playlists are encrypted. Anyone who controls the running server could still read them. The host must configure VELVET_USER_DATA_KEY.`}
                       </span>
                     </label>
                   )}

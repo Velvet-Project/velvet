@@ -43,6 +43,7 @@ const (
 )
 
 type Installation struct {
+	StorageReviewed bool `json:"storageReviewed,omitempty"`
 	// UserDataStorage remembers the reviewed storage choice across staged upgrades.
 	// It grants no authority; only GrantedPermissions can enable server storage.
 	UserDataStorage string   `json:"userDataStorage,omitempty"`
@@ -72,6 +73,7 @@ type Installation struct {
 }
 
 type Registry struct {
+	privacy            *userPrivacy
 	root, registryPath string
 	identityKey        []byte
 	identityMu         sync.Mutex
@@ -566,6 +568,20 @@ func (registry *Registry) Activate(ctx context.Context, id, digest string, grant
 	}
 	credential := hex.EncodeToString(credentialBytes)
 	credentialDigest := sha256.Sum256([]byte(credential))
+	if id == UserDataPluginID && registry.privacy != nil {
+		if permissionsSubset([]Permission{PermissionUserData}, grants) {
+			if len(registry.privacy.records) == 0 || (!item.StorageReviewed && ctx.Value(storageReview{}) != true) {
+				return Installation{}, "", ErrInvalid
+			}
+			item.StorageReviewed = true
+		} else {
+			// A later grant must not silently re-enable earlier users.
+			if err := os.RemoveAll(filepath.Join(registry.extensionRoot(id), "consent")); err != nil {
+				return Installation{}, "", err
+			}
+			item.StorageReviewed = false
+		}
+	}
 	item.GrantedPermissions = normalizedPermissions(grants)
 	item.UserDataStorage = (Installation{Manifest: item.Manifest, GrantedPermissions: item.GrantedPermissions}).UserDataStorageMode()
 	item.CredentialDigest = hex.EncodeToString(credentialDigest[:])
@@ -578,6 +594,11 @@ func (registry *Registry) Activate(ctx context.Context, id, digest string, grant
 	}
 	if err := registry.ensureOwnedStorage(item); err != nil {
 		return Installation{}, "", err
+	}
+	if id == UserDataPluginID && registry.privacy != nil && len(registry.privacy.records) > 0 {
+		if err := registry.protectUserData(ctx, item.Manifest.Limits.MaxStorageBytes); err != nil {
+			return Installation{}, "", err
+		}
 	}
 	if err := registry.writeRuntimeCredential(item.Manifest.ID, credential); err != nil {
 		return Installation{}, "", err
@@ -775,11 +796,20 @@ func (registry *Registry) Uninstall(ctx context.Context, id string, deleteData b
 		if err := os.RemoveAll(registry.extensionRoot(id)); err != nil {
 			return fmt.Errorf("delete extension-owned data: %w", err)
 		}
+		if id == UserDataPluginID {
+			if err := registry.deleteUserDataSeed(); err != nil {
+				return err
+			}
+		}
 		if err := registry.purgeInvocationEvidence(ctx, id); err != nil {
 			return err
 		}
 	} else {
-		for _, directory := range []string{"package", "runtime"} {
+		directories := []string{"package", "runtime"}
+		if id == UserDataPluginID {
+			directories = append(directories, "consent")
+		}
+		for _, directory := range directories {
 			if err := os.RemoveAll(filepath.Join(registry.extensionRoot(id), directory)); err != nil {
 				return fmt.Errorf("remove uninstalled extension %s: %w", directory, err)
 			}
@@ -826,6 +856,12 @@ func (registry *Registry) List(ctx context.Context) ([]Installation, error) {
 // Export writes a bounded ZIP containing only the extension's owned data and
 // migration ledger. Packages and credentials are deliberately excluded.
 func (registry *Registry) Export(ctx context.Context, id string, destination io.Writer) error {
+	return registry.ExportForBackup(ctx, id, destination, true)
+}
+
+// ExportForBackup rechecks the data under the publication lock. If the first
+// private write raced the identity snapshot, restart with a protected snapshot.
+func (registry *Registry) ExportForBackup(ctx context.Context, id string, destination io.Writer, privateSnapshot bool) error {
 	workspaceLock := registry.workspaceLock(id)
 	if err := lockContext(ctx, workspaceLock); err != nil {
 		return err
@@ -845,6 +881,15 @@ func (registry *Registry) Export(ctx context.Context, id string, destination io.
 	}
 	if err := registry.recoverProtectedRestore(ctx, item); err != nil {
 		return err
+	}
+	if canonical, _ := pluginid.Canonical(id); canonical == UserDataPluginID && !privateSnapshot {
+		present, err := hasDocuments(ctx, filepath.Join(registry.extensionRoot(id), "data"))
+		if err != nil {
+			return err
+		}
+		if present {
+			return errors.New("private records require a fresh encrypted backup")
+		}
 	}
 	archive := zip.NewWriter(destination)
 	var total int64
@@ -946,20 +991,49 @@ type BackupPackage struct {
 // pseudonyms. It is not an extension runtime credential, but it is required to
 // make restored user-owned records addressable by the same users.
 func (registry *Registry) ExportIdentity(ctx context.Context, destination io.Writer) error {
+	private, err := registry.BackupNeedsEncryption(ctx)
+	if err != nil {
+		return err
+	}
+	return registry.ExportBackupIdentity(ctx, destination, private)
+}
+
+// ExportBackupIdentity binds the key snapshot to the same decision as the data
+// export. A pre-upgrade archive has only the original identity key.
+func (registry *Registry) ExportBackupIdentity(ctx context.Context, destination io.Writer, private bool) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	key, err := os.ReadFile(filepath.Join(registry.root, ".identity-key"))
+	raw, err := os.ReadFile(filepath.Join(registry.root, ".identity-key"))
 	if errors.Is(err, os.ErrNotExist) {
 		return ErrNotFound
 	}
 	if err != nil {
 		return err
 	}
-	if len(key) != 32 {
+	if len(raw) != 32 {
 		return ErrInvalid
 	}
-	_, err = destination.Write(key)
+	if private {
+		if _, err := os.Stat(registry.seedPath()); err == nil {
+			if registry.privacy == nil || !registry.privacy.persisted {
+				return errors.New("unlock User Data before backing up encrypted documents")
+			}
+			if len(registry.privacy.seed) != 32 {
+				return ErrInvalid
+			}
+			encoded, err := sealRecord(registry.privacy.wrapping, "backup-identity", append(bytes.Clone(raw), registry.privacy.seed...))
+			if err != nil {
+				return err
+			}
+			raw = encoded
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return err
+		} else if _, err := os.Stat(filepath.Join(registry.extensionRoot(UserDataPluginID), ".sealed-v1")); !errors.Is(err, fs.ErrNotExist) {
+			return errors.New("missing User Data storage seed")
+		}
+	}
+	_, err = destination.Write(raw)
 	return err
 }
 
@@ -969,25 +1043,31 @@ func (registry *Registry) RestoreIdentity(ctx context.Context, source io.Reader)
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	key, err := io.ReadAll(io.LimitReader(source, 33))
-	if err != nil || len(key) != 32 {
-		return ErrInvalid
+	raw, err := io.ReadAll(io.LimitReader(source, wrappedIdentitySize+1))
+	if err != nil {
+		return err
 	}
 	registry.identityMu.Lock()
 	defer registry.identityMu.Unlock()
-	path := filepath.Join(registry.root, ".identity-key")
-	existing, err := os.ReadFile(path)
-	if err == nil {
-		if !hmac.Equal(existing, key) {
-			return ErrConflict
-		}
-		registry.identityKey = append([]byte(nil), key...)
-		return nil
-	}
-	if !errors.Is(err, os.ErrNotExist) {
+	if err := registry.CheckBackupIdentity(raw); err != nil {
 		return err
 	}
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	key, seed, err := registry.decodeIdentity(raw)
+	if err != nil {
+		return err
+	}
+	if seed != nil {
+		// Defer persistence until the corresponding bundle clears conflict
+		// checks. Staging only needs the seed in memory.
+		registry.useSeed(seed)
+	}
+	path := filepath.Join(registry.root, ".identity-key")
+	if _, err = os.Stat(path); err == nil {
+		return nil
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
 		return err
 	}
@@ -1000,19 +1080,10 @@ func (registry *Registry) RestoreIdentity(ctx context.Context, source io.Reader)
 	if err != nil {
 		return err
 	}
-	directory, err := os.Open(registry.root)
-	if err != nil {
+	if err = syncUserDataPath(registry.root); err != nil {
 		return err
 	}
-	if err = directory.Sync(); err == nil {
-		err = directory.Close()
-	} else {
-		_ = directory.Close()
-	}
-	if err != nil {
-		return err
-	}
-	registry.identityKey = append([]byte(nil), key...)
+	registry.identityKey = bytes.Clone(key)
 	return nil
 }
 
@@ -1248,6 +1319,8 @@ func (registry *Registry) RestoreBackupBundle(ctx context.Context, packageSource
 	if err != nil {
 		return err
 	}
+	defer staged.Close()
+	staged.privacy = registry.privacy
 	if err = staged.RestoreBackupPackage(ctx, packageSource); err != nil {
 		return err
 	}
@@ -1286,6 +1359,18 @@ func (registry *Registry) RestoreBackupBundle(ctx context.Context, packageSource
 	}
 	if err = owned.Close(); err != nil {
 		return err
+	}
+	needsSeed := false
+	if item.Manifest.ID == UserDataPluginID && registry.privacy != nil {
+		needsSeed, err = staged.PrivateDataPresent(ctx)
+		if err != nil {
+			return err
+		}
+		if needsSeed {
+			if err = atomicWriteFile(filepath.Join(staged.extensionRoot(UserDataPluginID), ".sealed-v1"), []byte("1"), 0600); err != nil {
+				return err
+			}
+		}
 	}
 	current, err := registry.List(ctx)
 	if err != nil {
@@ -1329,7 +1414,7 @@ func (registry *Registry) RestoreBackupBundle(ctx context.Context, packageSource
 			// the archive's into the current ones changes nothing and every
 			// other file is the same.
 			if item.Manifest.ID == UserDataPluginID {
-				same, compareErr := sameOwnedDataUnderMerge(currentName, ownedName)
+				same, compareErr := registry.SameUserDataBackup(ctx, currentName, ownedName, item.Manifest.Limits.MaxStorageBytes)
 				if compareErr != nil {
 					return compareErr
 				}
@@ -1373,6 +1458,13 @@ func (registry *Registry) RestoreBackupBundle(ctx context.Context, packageSource
 	}
 	if err = os.MkdirAll(filepath.Dir(registry.extensionRoot(item.Manifest.ID)), 0o750); err != nil {
 		return err
+	}
+	// Publish the seed only after every check, and before the first
+	// encrypted record becomes visible in this installation.
+	if needsSeed {
+		if err = registry.saveSeed(); err != nil {
+			return err
+		}
 	}
 	if err = os.Rename(staged.extensionRoot(item.Manifest.ID), registry.extensionRoot(item.Manifest.ID)); err != nil {
 		return err
@@ -1620,6 +1712,17 @@ func (registry *Registry) importOwnedData(ctx context.Context, id string, source
 		}
 	}
 	if id == UserDataPluginID {
+		if registry.privacy != nil {
+			present, err := hasDocuments(ctx, workspace)
+			if err != nil {
+				return err
+			}
+			if present {
+				if err := registry.protectTree(ctx, workspace, item.Manifest.Limits.MaxStorageBytes, true); err != nil {
+					return err
+				}
+			}
+		}
 		if err := registry.mergeClearGenerations(item, workspace); err != nil {
 			return err
 		}

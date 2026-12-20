@@ -636,7 +636,7 @@ func (handler *Handler) systemInfo(response http.ResponseWriter, request *http.R
 			"versionHeader":     "Velvet-API-Version",
 		},
 		"authentication": handler.authenticationCapabilities(),
-		"userData":       handler.userDataCapabilities(request.Context()),
+		"userData":       handler.publicUserDataCapabilities(request.Context()),
 		"pagination": map[string]any{
 			"style": "cursor", "operations": []string{"listLibraries", "listCanonicalScenes", "listCatalogEntities",
 				"listSceneMarkers", "listOperationalJobs", "listCatalogImages", "listCatalogGalleries", "listLibraryFiles", "searchCatalog"},

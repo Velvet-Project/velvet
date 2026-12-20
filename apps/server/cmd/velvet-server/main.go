@@ -134,6 +134,20 @@ func runBackupCommand(arguments []string) error {
 		if err != nil {
 			return err
 		}
+		// Listing backups and backing up an empty namespace do not use the
+		// optional plugin's key. Recovery always checks the archive identity.
+		needsKey := arguments[0] != "list"
+		if arguments[0] == "create" {
+			needsKey, err = registry.BackupNeedsEncryption(ctx)
+			if err != nil {
+				return err
+			}
+		}
+		if needsKey {
+			if err := registry.ConfigureBackupPrivacy(configuration.UserDataKey); err != nil {
+				return fmt.Errorf("%s. Recover the matching key and seed before retrying. To omit the plugin from new backups, uninstall it with retained data and protect the retained namespace separately", extensions.UserDataFailureReason(err))
+			}
+		}
 	}
 	service, err := backup.New(database, backup.Config{Root: configuration.BackupRoot, ManagedMediaRoot: configuration.ManagedMediaRoot, DatabaseDriver: configuration.DatabaseDriver, BuildVersion: buildinfo.Version, EncryptionKey: configuration.BackupEncryptionKey, Extensions: registry})
 	if err != nil {

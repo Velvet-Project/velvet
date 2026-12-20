@@ -33,6 +33,26 @@ const running = (overrides: Partial<ExtensionManifest> = {}, granted = ['events:
   }) as unknown as ExtensionInstallation;
 
 describe('pluginUpdateChanges', () => {
+  it('explains the account storage declaration and its scheduled access', () => {
+    const privateStorage = {
+      contract: 'account-documents.v1' as const,
+      directories: ['collections', 'releases'],
+      scheduled: 'releases',
+    };
+    const next = manifest({ privateStorage });
+    const changes = pluginUpdateChanges(running(), next);
+    expect(changes).toHaveLength(1);
+    expect(changes[0].label).toBe('Private account storage');
+    expect(changes[0].added).toEqual([
+      'Encrypted files for each account in collections, releases',
+      'Scheduled access to opted-in accounts in releases',
+    ]);
+    expect(pluginUpdateChanges(running({ privateStorage }), next)).toEqual([]);
+    expect(pluginUpdateChanges(running({ privateStorage }), manifest())[0].added).toEqual([
+      'Use the legacy account storage layout',
+    ]);
+  });
+
   it('lists nothing when an update widens nothing', () => {
     expect(pluginUpdateChanges(running(), manifest({ version: '0.2.0' }))).toEqual([]);
   });

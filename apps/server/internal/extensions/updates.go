@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"reflect"
 	"slices"
 	"strconv"
 	"time"
@@ -207,6 +208,7 @@ func UpdateAuthorityWideningFrom(next Manifest, current Installation, origin Upd
 		}
 	}
 	check("permissions", permissionsSubset(next.Permissions, current.GrantedPermissions))
+	check("privateStorage", reflect.DeepEqual(previous.PrivateStorage, next.PrivateStorage))
 	check("events", subsetOf(next.Events, previous.Events))
 	check("tasks", subsetOf(next.Tasks, previous.Tasks))
 	check("routes", subsetOf(next.Routes, previous.Routes))
@@ -437,6 +439,11 @@ func (registry *Registry) ApplyUpdate(ctx context.Context, origin Origin, manife
 	ctx, marker, err := registry.beginUpdate(ctx, manifest.ID, func(item Installation) (*UpdateInProgress, error) {
 		if item.State != StateEnabled && item.State != StateDisabled {
 			return nil, ErrConflict
+		}
+		// An automatic update must never replace an otherwise working
+		// installation before discovering it needs the hosting warning.
+		if item.Manifest.ID == UserDataPluginID && registry.privacy != nil && permissionsSubset([]Permission{PermissionUserData}, grants) && (!registry.PrivateStorageReady() || !item.StorageReviewed && ctx.Value(storageReview{}) != true) {
+			return nil, ErrInvalid
 		}
 		if err := installedAsExpected(ctx, item); err != nil {
 			return nil, err

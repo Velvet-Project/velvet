@@ -111,8 +111,9 @@ func decodeExtensionPackageBody(response http.ResponseWriter, request *http.Requ
 
 func (handler *Handler) activateExtension(response http.ResponseWriter, request *http.Request) {
 	var input struct {
-		Digest      string                  `json:"digest"`
-		Permissions []extensions.Permission `json:"permissions"`
+		Digest             string                  `json:"digest"`
+		AcknowledgeStorage bool                    `json:"acknowledgeStorage"`
+		Permissions        []extensions.Permission `json:"permissions"`
 	}
 	if !handler.extensionsAvailable(response, request) {
 		return
@@ -120,7 +121,11 @@ func (handler *Handler) activateExtension(response http.ResponseWriter, request 
 	if decodeJSONBody(response, request, &input) != nil {
 		return
 	}
-	installed, err := handler.extensions.Approve(request.Context(), handler.extensionPathID(request),
+	ctx := request.Context()
+	if input.AcknowledgeStorage {
+		ctx = extensions.WithStorageReview(ctx)
+	}
+	installed, err := handler.extensions.Approve(ctx, handler.extensionPathID(request),
 		input.Digest, input.Permissions)
 	if err != nil {
 		writeExtensionError(response, request, err)
@@ -154,17 +159,19 @@ func (handler *Handler) changeExtensionState(response http.ResponseWriter, reque
 }
 
 type extensionResponse struct {
-	InvocationRecovery *extensions.InvocationRecovery `json:"invocationRecovery,omitempty"`
-	EventQueueGap      *extensions.EventQueueGap      `json:"eventQueueGap,omitempty"`
-	UserDataStorage    string                         `json:"userDataStorage,omitempty"`
-	Manifest           extensions.Manifest            `json:"manifest"`
-	Digest             string                         `json:"digest"`
-	Origin             extensions.Origin              `json:"origin"`
-	State              extensions.State               `json:"state"`
-	GrantedPermissions []extensions.Permission        `json:"grantedPermissions"`
-	AppliedMigrations  []string                       `json:"appliedMigrations"`
-	InstalledAt        time.Time                      `json:"installedAt"`
-	UpdatedAt          time.Time                      `json:"updatedAt"`
+	StorageReviewed     *bool                          `json:"storageReviewed,omitempty"`
+	PrivateStorageReady *bool                          `json:"privateStorageReady,omitempty"`
+	InvocationRecovery  *extensions.InvocationRecovery `json:"invocationRecovery,omitempty"`
+	EventQueueGap       *extensions.EventQueueGap      `json:"eventQueueGap,omitempty"`
+	UserDataStorage     string                         `json:"userDataStorage,omitempty"`
+	Manifest            extensions.Manifest            `json:"manifest"`
+	Digest              string                         `json:"digest"`
+	Origin              extensions.Origin              `json:"origin"`
+	State               extensions.State               `json:"state"`
+	GrantedPermissions  []extensions.Permission        `json:"grantedPermissions"`
+	AppliedMigrations   []string                       `json:"appliedMigrations"`
+	InstalledAt         time.Time                      `json:"installedAt"`
+	UpdatedAt           time.Time                      `json:"updatedAt"`
 	// PendingUpdate is a newer version awaiting review beside the running
 	// one; UpdateFailure is the last update that could not be applied.
 	PendingUpdate *extensions.PendingUpdate `json:"pendingUpdate,omitempty"`
@@ -173,6 +180,13 @@ type extensionResponse struct {
 
 func (handler *Handler) adminExtensionResponse(ctx context.Context, item extensions.Installation) extensionResponse {
 	response := toExtensionResponse(item)
+	if item.Manifest.ID == extensions.UserDataPluginID {
+		response.StorageReviewed = &item.StorageReviewed
+		if store, ok := handler.extensions.(interface{ PrivateStorageReady() bool }); ok {
+			ready := store.PrivateStorageReady()
+			response.PrivateStorageReady = &ready
+		}
+	}
 	response.InvocationRecovery = handler.extensions.InspectInvocationRecovery(ctx, item)
 	return response
 }
@@ -341,6 +355,10 @@ func (handler *Handler) uninstallExtension(response http.ResponseWriter, request
 }
 
 func (handler *Handler) exportExtension(response http.ResponseWriter, request *http.Request) {
+	if legacyAwareID(request.PathValue("extensionId")) == extensions.UserDataPluginID {
+		writeAPIError(response, request, 403, "private_user_data", "Personal records are excluded from administrative exports and imports.")
+		return
+	}
 	if !handler.extensionsAvailable(response, request) {
 		return
 	}
@@ -401,6 +419,10 @@ type extensionOwnedDataImporter interface {
 }
 
 func (handler *Handler) restoreExtension(response http.ResponseWriter, request *http.Request) {
+	if legacyAwareID(request.PathValue("extensionId")) == extensions.UserDataPluginID {
+		writeAPIError(response, request, 403, "private_user_data", "Personal records are excluded from administrative exports and imports.")
+		return
+	}
 	if !handler.extensionsAvailable(response, request) {
 		return
 	}

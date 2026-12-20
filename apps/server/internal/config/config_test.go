@@ -1225,3 +1225,15 @@ func TestPrivateFeedRequiresAbsoluteTokenFile(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestInvalidUserDataKeyOnlyDisablesSync(t *testing.T) {
+	backup := base64.StdEncoding.EncodeToString([]byte(strings.Repeat("b", 32)))
+	t.Setenv("VELVET_BACKUP_ENCRYPTION_KEY", backup)
+	for _, key := range []string{"malformed", backup} {
+		t.Setenv("VELVET_USER_DATA_KEY", key)
+		config, err := Load()
+		if err != nil || len(config.UserDataKey) != 0 || len(config.BackupEncryptionKey) != 32 {
+			t.Fatalf("unexpected key handling: %v", err)
+		}
+	}
+}

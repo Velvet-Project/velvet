@@ -455,6 +455,15 @@ export const createVelvetServerGateway = ({
 
       if (invalidatesCatalogReads(request, upstream.status)) await catalogCache.invalidate();
 
+      // A rolling upgrade can briefly put a new gateway in front of old
+      // Core. Public availability alone must never activate account sync.
+      if (route.path === '/api/v1/system/info' && upstream.status === 200) {
+        const info = JSON.parse(body.toString('utf8'));
+        if (info?.userData && info.userData.consentRequired !== true) {
+          info.userData = { enabled: info.userData.enabled === true, available: false };
+          return response.status(200).send(Buffer.from(JSON.stringify(info)));
+        }
+      }
       return response.status(upstream.status).send(body);
     } catch (error) {
       if (disconnected && (!transfer || response.destroyed)) return;

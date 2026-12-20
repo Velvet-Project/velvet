@@ -2,6 +2,7 @@ package backup_test
 
 import (
 	"archive/zip"
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -274,5 +275,115 @@ func TestFreshDatabaseDiscoversCopiedBackupByStableID(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("non-catalog Core state was not restored: %#v", events)
+	}
+}
+
+func TestPersonalPluginRequiresEncryptedBackup(t *testing.T) {
+	ctx := t.Context()
+	db, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	root := t.TempDir()
+	r, err := extensions.NewRegistry(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	key := bytes.Repeat([]byte{0x41}, 32)
+	// Start with the pre-upgrade registry and an empty plugin.
+	m := extensions.Manifest{ID: extensions.UserDataPluginID, Name: "test-user-data", Version: "1.0.0", ContractRange: extensions.ContractVersion, Executable: "user-data.wasm", SensitiveData: true, Resources: []string{extensions.UserDataResource}, Permissions: []extensions.Permission{extensions.PermissionUserData}, Limits: extensions.Limits{TimeoutSeconds: 10, MaxConcurrentTasks: 1, MaxStorageBytes: 1 << 20, MaxResponseBytes: 1 << 20}}
+	digest := strings.Repeat("a", 64)
+	if _, err = r.Install(ctx, extensions.BundledOrigin(), m, []byte("wasm"), digest); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = r.Approve(extensions.WithStorageReview(ctx), m.ID, digest, m.Permissions); err != nil {
+		t.Fatal(err)
+	}
+	cfg := backup.Config{Root: t.TempDir(), Extensions: r, EncryptionKey: bytes.Repeat([]byte{0x42}, 32)}
+	creator, err := backup.New(db, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	empty, err := creator.Create(ctx, libraryID, backup.CreateRequest{})
+	if err != nil {
+		t.Fatalf("empty plugin unexpectedly requires a key: %v", err)
+	}
+	file := filepath.Join(root, "installed", m.ID, "data", "synthetic.json")
+	if err = os.WriteFile(file, []byte(`{"history":[]}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	legacy, err := creator.Create(ctx, libraryID, backup.CreateRequest{Encrypted: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = r.ConfigureUserDataPrivacy(ctx, key, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err = r.ExportForBackup(ctx, m.ID, &bytes.Buffer{}, false); err == nil {
+		t.Fatal("racing private write was exported")
+	}
+	if _, err = creator.Create(ctx, libraryID, backup.CreateRequest{}); !errors.Is(err, backup.ErrInvalid) {
+		t.Fatal("accepted unencrypted backup", err)
+	}
+	created, err := creator.Create(ctx, libraryID, backup.CreateRequest{Encrypted: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	restored, err := extensions.NewRegistry(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer restored.Close()
+	cfg.Extensions = restored
+	service, err := backup.New(second, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = restored.ConfigureBackupPrivacy(nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = service.PlanRestore(ctx, libraryID, empty.ID, backup.RestoreRequest{}); err != nil {
+		t.Fatal("empty backup needs no sync key", err)
+	}
+	if _, err = service.PlanRestore(ctx, libraryID, legacy.ID, backup.RestoreRequest{}); !errors.Is(err, backup.ErrInvalid) {
+		t.Fatal("legacy records need a destination key", err)
+	}
+	if err = restored.ConfigureBackupPrivacy(cfg.EncryptionKey); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = service.PlanRestore(ctx, libraryID, created.ID, backup.RestoreRequest{}); err == nil {
+		t.Fatal("wrong user data key accepted")
+	}
+	if err = restored.ConfigureBackupPrivacy(key); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := service.PlanRestore(ctx, libraryID, created.ID, backup.RestoreRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = service.ApplyRestore(ctx, libraryID, plan.RestoreID, plan.Confirmation); err != nil {
+		t.Fatal(err)
+	}
+	items, err := restored.List(ctx)
+	if err != nil || len(items) != 1 || items[0].Manifest.ID != m.ID || items[0].State != extensions.StateAwaitingReview || items[0].StorageReviewed {
+		t.Fatal("plugin missing or unexpectedly enabled", err)
+	}
+	// The legacy archive has the same contents as the published bundle,
+	// although the bytes differ. The plan must agree with the apply path.
+	retry, err := service.PlanRestore(ctx, libraryID, legacy.ID, backup.RestoreRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, conflict := range retry.Conflicts {
+		if strings.HasPrefix(conflict, "extension-") {
+			t.Fatal("false legacy restore conflict", conflict)
+		}
 	}
 }

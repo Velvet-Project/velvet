@@ -59,6 +59,9 @@ describe('Plugins administration', () => {
         const path = new URL(request.url).pathname;
         if (path.endsWith('/activate')) {
           const body = await request.json();
+          expect(body.acknowledgeStorage).toBe(
+            body.permissions.includes('user-data:store') ? true : undefined
+          );
           grants.push(body.permissions);
           installation = {
             ...installation,
@@ -393,6 +396,56 @@ describe('Plugins administration', () => {
     expect(rows[1]).toHaveTextContent('Raises it to 1 TiB');
     expect(rows[2]).toHaveTextContent('10 → 50');
   });
+
+  it.each([
+    [false, true, /Review the hosting warning/],
+    [true, false, /check the storage key/],
+  ] as const)(
+    'explains pending storage review (%s) and key availability (%s)',
+    async (storageReviewed, privateStorageReady, message) => {
+      const digest = 'd'.repeat(64);
+      const stopped = {
+        manifest: {
+          id: 'app.velvetproject.user-data',
+          name: 'User data',
+          version: '0.11.0',
+          permissions: ['tasks:run', 'user-data:store'],
+        },
+        digest,
+        state: 'disabled',
+        grantedPermissions: ['tasks:run', 'user-data:store'],
+        userDataStorage: 'server',
+        storageReviewed,
+        privateStorageReady,
+        appliedMigrations: [],
+        updateFailure: {
+          version: '0.11.0',
+          digest,
+          reason: 'interrupted',
+          failedAt: '2026-11-19T00:00:00Z',
+        },
+      };
+      const activate = vi.fn();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (request: Request) => {
+          const path = new URL(request.url).pathname;
+          if (path.endsWith('/activate')) activate();
+          return json({ items: path === '/api/v1/extensions' ? [stopped] : [] });
+        })
+      );
+      mount();
+      expect(await screen.findByText(message)).toBeVisible();
+      if (!storageReviewed) {
+        fireEvent.click(screen.getByRole('button', { name: 'Retry update' }));
+        const dialog = screen.getByRole('dialog', { name: 'Review plugin permissions' });
+        expect(
+          within(dialog).getByRole('checkbox', { name: /^Store user data on this server/ })
+        ).not.toBeChecked();
+        expect(activate).not.toHaveBeenCalled();
+      }
+    }
+  );
 
   // Retry update shows for any failure at the installed version, whatever the
   // state it was left in, and activates that digest again with the update's grants.

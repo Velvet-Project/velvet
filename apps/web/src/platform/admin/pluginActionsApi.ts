@@ -43,6 +43,7 @@ export const reviewPlugin = (installation: ExtensionInstallation, serverStorage 
       path: { extensionId: installation.manifest.id },
       body: {
         digest: installation.digest,
+        ...(serverStorage ? { acknowledgeStorage: true } : {}),
         permissions: reviewedPluginPermissions(
           installation.manifest.id,
           installation.manifest.permissions,

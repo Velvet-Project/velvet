@@ -91,6 +91,14 @@ test "${VELVET_DISABLE_AUTH:-false}" = false || { echo "Production requires sign
 require_value VELVET_PUBLIC_URL
 require_value VELVET_WEB_SESSION_SECRET
 require_value VELVET_WEB_ENCRYPTION_KEY
+if test -z "${VELVET_USER_DATA_KEY:-}"; then
+  echo "User Data sync requires VELVET_USER_DATA_KEY. Existing unencrypted plugin files stay unencrypted until it is set." >&2
+elif test "$VELVET_USER_DATA_KEY" = "$VELVET_WEB_ENCRYPTION_KEY" || test "${VELVET_USER_DATA_PREVIOUS_KEY:-}" = "$VELVET_WEB_ENCRYPTION_KEY"; then
+  echo "Use separate keys for User Data and Web sessions." >&2
+  exit 1
+elif test "$VELVET_USER_DATA_KEY" = "${VELVET_BACKUP_ENCRYPTION_KEY:-}" || test ${#VELVET_USER_DATA_KEY} -ne 44; then
+  echo "Server sync will be disabled. Configure a separate 32-byte User Data key in base64." >&2
+fi
 test ${#VELVET_WEB_SESSION_SECRET} -ge 32 || { echo "VELVET_WEB_SESSION_SECRET must be at least 32 characters" >&2; exit 1; }
 if [ -n "${VELVET_ADMIN_USERNAME:-}${VELVET_ADMIN_PASSWORD:-}" ]; then
   require_value VELVET_ADMIN_USERNAME

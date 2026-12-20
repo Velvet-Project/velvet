@@ -42,6 +42,7 @@ type Request struct {
 	// options carries host-only invocation settings. It is never serialized
 	// to the extension or into a durable invocation journal.
 	options      *invocationOptions
+	documents    *documentScope
 	userDataCall *userdata.Call // Only the internal user-data host waits for admission.
 	// eventTrace is host-only; the journal persists it separately from guest input.
 	eventTrace []string
@@ -191,6 +192,17 @@ func (runner *Runner) Invoke(ctx context.Context, id, credential string, permiss
 		workspaceLock.Unlock()
 		return Response{}, errUserDataRestorePending
 	}
+	if id == UserDataPluginID && runner.registry.privacy != nil {
+		if err := runner.registry.admitPrivateCall(ctx, item, request); err != nil {
+			workspaceLock.Unlock()
+			return Response{}, err
+		}
+	}
+	// Without a storage key, browser-only setup can still run the
+	// idempotent directory migration in a disposable, empty workspace.
+	if id == UserDataPluginID && runner.registry.privacy != nil && len(runner.registry.privacy.records) == 0 {
+		persistsOwnedData = false
+	}
 	directWorkspace := id == peopleIdentificationExtensionID && persistsOwnedData
 	if directWorkspace {
 		if err := runner.recoverDurableInvocation(timeoutContext, item, expectedState); err != nil {
@@ -218,6 +230,12 @@ func (runner *Runner) Invoke(ctx context.Context, id, credential string, permiss
 	if !directWorkspace && !readOnly {
 		defer os.RemoveAll(workspace)
 	}
+	if id == UserDataPluginID && runner.registry.privacy != nil {
+		request.documents, err = runner.registry.documentScope(workspace, item.Manifest, request)
+		if err != nil {
+			return Response{}, err
+		}
+	}
 	var response Response
 	seenBrokerRequests := make(map[string]struct{})
 	var brokerInvocation *HTTPBrokerInvocation
@@ -232,7 +250,7 @@ func (runner *Runner) Invoke(ctx context.Context, id, credential string, permiss
 		durableActive = true
 	}
 	for continuation := 0; ; continuation++ {
-		if id == UserDataPluginID && request.userDataCall != nil && request.Actor != nil && request.Kind == "resource" {
+		if id == UserDataPluginID && (runner.registry.privacy != nil || (request.userDataCall != nil && request.Actor != nil && request.Kind == "resource")) {
 			response, err = runner.registry.userDataWorker.run(timeoutContext, module, workspace, runner.registry.compilationCacheDir(), item.Manifest.Limits, request, readOnly)
 		} else {
 			response, err = runExtensionModule(timeoutContext, module, workspace, runner.registry.compilationCacheDir(), item.Manifest.Limits, request, readOnly)

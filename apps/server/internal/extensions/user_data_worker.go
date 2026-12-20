@@ -19,13 +19,14 @@ const batchWorkspace = "--user-data-burst"
 const burstSize = 16
 
 type burstCall struct {
+	Documents *documentScope
 	Workspace string
 	ReadOnly  bool
 	Maximum   int64
 	Payload   json.RawMessage
 }
 
-func serveUserDataBurst(in io.Reader, out io.Writer, invoke func(string, bool, io.Reader, io.Writer, io.Writer) error) error {
+func serveUserDataBurst(in io.Reader, out io.Writer, invoke func(string, bool, *documentScope, io.Reader, io.Writer, io.Writer) error) error {
 	decoder := json.NewDecoder(in)
 	for range burstSize {
 		var call burstCall
@@ -41,7 +42,7 @@ func serveUserDataBurst(in io.Reader, out io.Writer, invoke func(string, bool, i
 		var result bytes.Buffer
 		stdout := &limitWriter{writer: &result, remaining: call.Maximum}
 		stderr := &limitWriter{writer: io.Discard, remaining: 64 << 10}
-		if err := invoke(call.Workspace, call.ReadOnly, bytes.NewReader(append(call.Payload, '\n')), stdout, stderr); err != nil {
+		if err := invoke(call.Workspace, call.ReadOnly, call.Documents, bytes.NewReader(append(call.Payload, '\n')), stdout, stderr); err != nil {
 			return err
 		}
 		if err := binary.Write(out, binary.BigEndian, uint32(result.Len())); err != nil {
@@ -132,11 +133,18 @@ func (w *burstWorker) run(ctx context.Context, module, workspace, cache string, 
 		w.idle.Stop()
 		w.idle = nil
 	}
-	if w.module != module || w.limits != limits || w.actor != *request.Actor {
+	var actor Actor
+	if request.Actor != nil {
+		actor = *request.Actor
+	}
+	// Only personal resource calls may share a process. System tasks have
+	// different document grants even when they share the same system actor.
+	singleUse := request.Kind != "resource" || request.Actor == nil || actor.Role == "system"
+	if singleUse || w.module != module || w.limits != limits || w.actor != actor {
 		w.stop()
 	}
 	if w.cmd == nil {
-		if err := w.start(module, cache, limits, *request.Actor); err != nil {
+		if err := w.start(module, cache, limits, actor); err != nil {
 			return Response{}, err
 		}
 	}
@@ -147,7 +155,7 @@ func (w *burstWorker) run(ctx context.Context, module, workspace, cache string, 
 		err = ctx.Err()
 	}
 	w.count++
-	if err != nil || w.count >= burstSize {
+	if singleUse || err != nil || w.count >= burstSize {
 		w.stop()
 	} else {
 		// An expired timer may already be waiting for the mutex when reused.
@@ -172,7 +180,7 @@ func (w *burstWorker) exchange(workspace string, request Request, readOnly bool)
 	if err != nil {
 		return Response{}, err
 	}
-	call := burstCall{workspace, readOnly, w.limits.MaxResponseBytes, payload}
+	call := burstCall{request.documents, workspace, readOnly, w.limits.MaxResponseBytes, payload}
 	if err := json.NewEncoder(w.input).Encode(call); err != nil {
 		return Response{}, err
 	}

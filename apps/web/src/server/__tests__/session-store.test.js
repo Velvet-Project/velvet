@@ -182,3 +182,45 @@ describe('loaded session generation fencing', () => {
     expect(JSON.parse(backend.records.get('sess:legacy')).note).toBeUndefined();
   });
 });
+
+describe('encrypted gateway storage', () => {
+  it('keeps the session confidential, fenced, and searchable by back-channel logout', async () => {
+    const { sessionProtection } = await import('../session-protection.js');
+    const backend = upStore();
+    backend.keys = async () => [...backend.records.keys()];
+    const key = Buffer.alloc(32, 7).toString('base64');
+    const options = { store: backend, protection: sessionProtection(key), prefix: 'sess:v2:' };
+    expect(options.protection.prefix).toBe(sessionProtection(key).prefix);
+    expect(options.protection.prefix).not.toBe(
+      sessionProtection(Buffer.alloc(32, 2).toString('base64')).prefix
+    );
+    const writer = new KeyValueSessionStore(options);
+    const reader = new KeyValueSessionStore(options);
+    const data = {
+      user: { id: 'test-subject', profile: { roles: ['user'], address: 'omit-me' } },
+      tokens: { access_token: 'test-access', refresh_token: 'test-refresh' },
+      oidcSid: 'provider-session',
+    };
+    const save = () =>
+      new Promise((resolve, reject) => writer.set('one', data, (e) => (e ? reject(e) : resolve())));
+    const read = (id) =>
+      new Promise((resolve, reject) => reader.get(id, (e, s) => (e ? reject(e) : resolve(s))));
+    await save();
+    const encoded = backend.records.get('sess:v2:one');
+    expect(encoded).not.toMatch(/test-subject|test-access|test-refresh|provider-session|omit-me/);
+    expect((await read('one')).tokens).toEqual(data.tokens);
+    expect((await read('one')).user.profile).toEqual({ roles: ['user'] });
+    backend.records.set('sess:v2:two', encoded);
+    await expect(read('two')).rejects.toThrow();
+    backend.records.delete('sess:v2:two');
+    const record = JSON.parse(encoded);
+    expect(() =>
+      options.protection.open('sess:v2:one', { ...record, _sessionGeneration: 'changed' })
+    ).toThrow();
+    expect(() =>
+      sessionProtection(Buffer.alloc(32, 2).toString('base64')).open('sess:v2:one', record)
+    ).toThrow();
+    expect(await reader.destroyByOidcSid('provider-session')).toBe(1);
+    await expect(save()).rejects.toMatchObject({ code: 'SESSION_FENCED' });
+  });
+});

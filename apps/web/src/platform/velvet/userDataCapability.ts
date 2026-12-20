@@ -1,10 +1,15 @@
 import { queryOptions } from '@tanstack/react-query';
-import { getSystemInfo } from './generated';
+import {
+  getSystemInfo,
+  getUserDataConsent,
+  setUserDataConsent,
+  type UserDataCapabilities,
+} from './generated';
 import { callVelvetSdk, VelvetSdkError } from './sdkTransport';
 import { queryClient } from '../query/client';
 import { queryKeys } from '../query/keys';
 import { accountEpoch, observeOfflineUserData } from '../../modules/user-data/accountState';
-import { accountSubject } from '../query/accountSubject';
+import { accountSubject, accountPin } from '../query/accountSubject';
 import { isUnavailableUserDataResponse } from '../../modules/user-data/userDataAvailability';
 import type { SessionUser } from '../query/sessionAuthQueryOptions';
 
@@ -24,6 +29,26 @@ export const userDataCapabilityQueryOptions = () =>
     },
   });
 
+type PersonalStatus = UserDataCapabilities & { syncPin?: string };
+
+export const changeSyncConsent = (expectedAccount: string, enabled: boolean, erase = false) =>
+  callVelvetSdk(() =>
+    setUserDataConsent({ body: { enabled, expectedAccount, erase }, throwOnError: true })
+  );
+
+// Signed-out and device sessions can use the browser-only plugin. An outage
+// must still propagate so the client does not mistake it for a storage choice.
+async function readSyncChoice(user: SessionUser | null | undefined) {
+  if (user === null || user?.authDisabled || user?.tokenId) return null;
+  try {
+    return await callVelvetSdk(() => getUserDataConsent({ throwOnError: true }));
+  } catch (error) {
+    if (error instanceof VelvetSdkError && (error.status === 401 || error.status === 403))
+      return null;
+    throw error;
+  }
+}
+
 // Core's user-data capabilities (system info `userData`), as every user-data feature reads them.
 export const userDataStatusQueryOptions = (staleTime = 30_000) =>
   queryOptions({
@@ -32,16 +57,30 @@ export const userDataStatusQueryOptions = (staleTime = 30_000) =>
     retry: false,
     queryFn: async ({ client }) => {
       const epoch = accountEpoch();
-      const subject = accountSubject(
-        queryClient.getQueryData<SessionUser | null>(queryKeys.session())
-      );
+      const user = client.getQueryData<SessionUser | null>(queryKeys.session());
+      const subject = accountSubject(user);
       const info = await callVelvetSdk(() => getSystemInfo({ throwOnError: true }));
       // Startup reads this before mounting the header. Seed only a missing name,
       // never an edited or invalidated one, and ignore responses across sign-out.
       if (info && epoch === accountEpoch() && !client.getQueryState(queryKeys.serverName())) {
         client.setQueryData(queryKeys.serverName(), info.serverName?.trim() ?? '');
       }
-      const status = info?.userData ?? null;
+      let status: PersonalStatus | null = info?.userData ?? null;
+      if (status?.consentRequired && status.syncOffered) {
+        // Public discovery cannot authorize a write. Only the caller's private
+        // choice can, and an account switch while loading retires that answer.
+        const choice = await readSyncChoice(user);
+        const pin = accountPin(client.getQueryData<SessionUser | null>(queryKeys.session()));
+        if (epoch !== accountEpoch() || (choice && pin && choice.accountPin !== pin)) return null;
+        status = choice
+          ? {
+              ...choice.capabilities,
+              syncPin: choice.accountPin,
+              consentRequired: true,
+              syncOffered: true,
+            }
+          : { ...status, available: false, syncOffered: false };
+      }
       observeOfflineUserData(status, subject);
       return status;
     },

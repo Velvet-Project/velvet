@@ -125,7 +125,7 @@ func importAccount(ctx context.Context, provider userDataProvider, source clearE
 		}
 		if count > 0 {
 			slog.Info("legacy user data not handed off: the category was cleared, or cannot be shown never cleared",
-				"account", storage.SubjectDigest(actor), "category", category, "rows", count, "reason", reason)
+				"category", category, "rows", count, "reason", reason)
 		}
 	}
 	checkEvidence := func() error {

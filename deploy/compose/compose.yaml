@@ -121,7 +121,10 @@ services:
       VELVET_DEVICE_CREDENTIAL_KEY: "${VELVET_DEVICE_CREDENTIAL_KEY:-}"
       # The Web gateway's protocol adapters (media player credentials, DeoVR) call Core with it.
       VELVET_PROTOCOL_SERVICE_TOKEN: "${VELVET_PROTOCOL_SERVICE_TOKEN:-}"
-      # Encrypts backups made with `backup create --encrypt`; keep a copy outside the data directory.
+      # Keep the user-data wrapping key independent of the Web and backup keys.
+      VELVET_USER_DATA_KEY: "${VELVET_USER_DATA_KEY:-}"
+      VELVET_USER_DATA_PREVIOUS_KEY: "${VELVET_USER_DATA_PREVIOUS_KEY:-}"
+      # Encrypts backups made with `backup create --encrypt`. Keep a copy outside the data directory.
       VELVET_BACKUP_ENCRYPTION_KEY: "${VELVET_BACKUP_ENCRYPTION_KEY:-}"
       VELVET_FFPROBE_PATH: /opt/velvet-media/bin/ffprobe
       VELVET_FFMPEG_PATH: /opt/velvet-media/bin/ffmpeg

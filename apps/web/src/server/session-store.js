@@ -21,6 +21,7 @@ class KeyValueSessionStore extends Store {
     this.prefix = options.prefix || 'sess:';
     this.ttl = options.ttl || 86400; // 24 hours default
     this.store = options.store;
+    this.protection = options.protection;
     this.invalidSessions = new WeakSet();
 
     if (!this.store) {
@@ -38,7 +39,8 @@ class KeyValueSessionStore extends Store {
       typeof this.store.getStrict === 'function' ? this.store.getStrict(key) : this.store.get(key);
 
     read
-      .then((session) => {
+      .then((stored) => {
+        const session = stored && this.protection ? this.protection.open(key, stored) : stored;
         // null distinguishes a loaded legacy record from a genuinely new ID (undefined).
         callback(
           null,
@@ -81,10 +83,11 @@ class KeyValueSessionStore extends Store {
           if (expected === undefined) return false;
           return this.store[method](key, expected, ttl);
         }
+        const record = { ...session, _sessionGeneration: generation };
         return this.store[method](
           key,
           expected,
-          { ...session, _sessionGeneration: generation },
+          this.protection ? this.protection.seal(key, record) : record,
           ttl
         );
       })
@@ -182,7 +185,8 @@ class KeyValueSessionStore extends Store {
       typeof this.store.getStrict === 'function' ? this.store.getStrict(key) : this.store.get(key);
     let destroyed = 0;
     for (const key of keys) {
-      const session = await read(key);
+      const stored = await read(key);
+      const session = stored && this.protection ? this.protection.open(key, stored) : stored;
       if (session && typeof session === 'object' && matches(session)) {
         if ((await this.store.del(key)) === false) throw unavailable('destroy');
         destroyed++;

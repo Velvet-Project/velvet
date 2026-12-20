@@ -498,6 +498,9 @@ import type {
   GetTimedActionDeviceLinkData,
   GetTimedActionDeviceLinkErrors,
   GetTimedActionDeviceLinkResponses,
+  GetUserDataConsentData,
+  GetUserDataConsentErrors,
+  GetUserDataConsentResponses,
   GetUserDataStatusData,
   GetUserDataStatusErrors,
   GetUserDataStatusResponses,
@@ -990,6 +993,9 @@ import type {
   SetupMetadataProviderData,
   SetupMetadataProviderErrors,
   SetupMetadataProviderResponses,
+  SetUserDataConsentData,
+  SetUserDataConsentErrors,
+  SetUserDataConsentResponses,
   SkipPluginSetupData,
   SkipPluginSetupErrors,
   SkipPluginSetupResponses,
@@ -4290,6 +4296,42 @@ export const recordViewingHistory = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/history/{sceneId}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * Read the signed-in user’s cross-device sync choice
+ */
+export const getUserDataConsent = <ThrowOnError extends boolean = false>(
+  options?: Options<GetUserDataConsentData, ThrowOnError>
+): RequestResult<GetUserDataConsentResponses, GetUserDataConsentErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetUserDataConsentResponses,
+    GetUserDataConsentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/user-data/consent',
+    ...options,
+  });
+
+/**
+ * Change the signed-in user’s cross-device sync choice
+ */
+export const setUserDataConsent = <ThrowOnError extends boolean = false>(
+  options: Options<SetUserDataConsentData, ThrowOnError>
+): RequestResult<SetUserDataConsentResponses, SetUserDataConsentErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    SetUserDataConsentResponses,
+    SetUserDataConsentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/user-data/consent',
     ...options,
     headers: {
       'Content-Type': 'application/json',

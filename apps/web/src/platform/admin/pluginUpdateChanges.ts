@@ -49,6 +49,17 @@ const raisedCeiling = ([label, before, after, format]: Ceiling): PluginUpdateCha
       }
     : null;
 
+const accountStorage = (manifest: ExtensionManifest): string[] => {
+  const layout = manifest.privateStorage;
+  if (!layout) return [];
+  const directories = layout.directories.join(', ');
+  return [
+    t`Encrypted files for each account in ${directories}`,
+    ...(layout.sidecars ? [t`Related files in ${layout.sidecars}`] : []),
+    ...(layout.scheduled ? [t`Scheduled access to opted-in accounts in ${layout.scheduled}`] : []),
+  ];
+};
+
 const contracts = (manifest: ExtensionManifest): string[] =>
   Object.entries(manifest.resourceContracts ?? {}).flatMap(([resource, names]) =>
     names.map((name) => `${resource}: ${name}`)
@@ -78,6 +89,13 @@ export const pluginUpdateChanges = (
     [t`Routes`, current.routes ?? [], next.routes ?? []],
     [t`Resources`, current.resources ?? [], next.resources ?? []],
     [t`Resource contracts`, contracts(current), contracts(next)],
+    [
+      t`Private account storage`,
+      accountStorage(current),
+      current.privateStorage && !next.privateStorage
+        ? [t`Use the legacy account storage layout`]
+        : accountStorage(next),
+    ],
     [t`Identity URLs`, current.identityUrls ?? [], next.identityUrls ?? []],
     [
       t`Outbound hosts`,

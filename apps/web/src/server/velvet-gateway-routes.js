@@ -462,6 +462,8 @@ export const GATEWAY_ROUTES = Object.freeze(
       admission: 'playback',
       invalidates: false,
     }),
+    route('GET', '/api/v1/user-data/consent', { tier: 'read', noStore: true }),
+    route('PUT', '/api/v1/user-data/consent', { tier: 'read', noStore: true, invalidates: false }),
     route('GET', '/api/v1/user-data', { tier: 'read', noStore: true }),
     route('DELETE', '/api/v1/user-data', { tier: 'read', invalidates: false }),
 

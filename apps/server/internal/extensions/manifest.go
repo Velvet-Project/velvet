@@ -64,10 +64,11 @@ type Limits struct {
 // declared resource, the versioned host contracts the extension serves; a
 // resource without an entry serves only its first contract version.
 type Manifest struct {
-	ID            string `json:"id"`
-	Name          string `json:"name"`
-	Version       string `json:"version"`
-	ContractRange string `json:"contractRange"`
+	PrivateStorage *PrivateStorage `json:"privateStorage,omitempty"`
+	ID             string          `json:"id"`
+	Name           string          `json:"name"`
+	Version        string          `json:"version"`
+	ContractRange  string          `json:"contractRange"`
 	// Distribution is empty for a server (WASM) extension or "client-plugin".
 	Distribution      string              `json:"distribution,omitempty"`
 	Executable        string              `json:"executable"`
@@ -230,6 +231,9 @@ const (
 var clientPluginLimits = Limits{TimeoutSeconds: 1, MaxConcurrentTasks: 1, MaxResponseBytes: 1024}
 
 func ValidateManifest(manifest Manifest) error {
+	if !validPrivateStorage(manifest) {
+		return errors.New("unsupported private storage declaration")
+	}
 	switch manifest.Distribution {
 	case "":
 	case DistributionClientPlugin:

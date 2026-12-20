@@ -44,11 +44,12 @@ type Status struct {
 // were shown: the permissions they agreed to grant and whether they agreed
 // to sensitive-data handling.
 type Selection struct {
-	SourceID      string
-	ExtensionID   string
-	Version       string
-	Permissions   []extensions.Permission
-	SensitiveData bool
+	SourceID           string
+	ExtensionID        string
+	Version            string
+	Permissions        []extensions.Permission
+	SensitiveData      bool
+	AcknowledgeStorage bool
 }
 
 type Outcome string
@@ -211,6 +212,9 @@ func (setup *Setup) install(ctx context.Context, selection Selection) (Outcome, 
 	grants := slices.Clone(staged.Manifest.Permissions)
 	if staged.Manifest.ID == extensions.UserDataPluginID && !slices.Contains(selection.Permissions, extensions.PermissionUserData) {
 		grants = slices.DeleteFunc(grants, func(permission extensions.Permission) bool { return permission == extensions.PermissionUserData })
+	}
+	if selection.AcknowledgeStorage {
+		ctx = extensions.WithStorageReview(ctx)
 	}
 	enabled, err := setup.plugins.Approve(ctx, staged.Manifest.ID, staged.Digest, grants)
 	if err != nil {

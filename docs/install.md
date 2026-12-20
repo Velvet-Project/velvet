@@ -214,12 +214,26 @@ after testing it, and **Administration → Processing** shows what it found.
 and Jellyfin or Emby players. Both are off in the standard install; read
 [media player sign-in](../apps/web/docs/device-tokens.md) before turning them on.
 
+## Personal sync
+
+The User Data plugin supports browser-only use. To offer cross-device sync, provision the
+separate Core key with `scripts/generate-secrets.sh`. An administrator must select server storage
+and accept the hosting warning in **Administration → Plugins → User Data → Data storage**.
+Each person can then choose **Settings → Privacy → Sync across devices → Enable sync**.
+Signing in with the same account on another browser is enough. Each person can stop sync
+everywhere and can separately erase their plugin data. Existing backups and local copies may remain.
+
+The server encrypts synced records. A person who controls the running host can still read them.
+See [personal sync and recovery](../apps/server/docs/user-data-privacy.md) before upgrading or rotating keys.
+
 ## Later updates
 
 These steps are for an installation you already use. First-time setup and Stash imports do not
 use the Velvet restore workflow.
 
-1. Back up (next section) and read the new release's notes.
+1. Back up (next section) and read the new release's notes. Before the first encrypted sync upgrade,
+   also take a protected offline snapshot of the extension root and database. Older servers cannot
+   open the migrated storage. Keep the matching keys separately.
 2. Run `git pull` in the `velvet` folder, then set `VELVET_VERSION` in `deploy/compose/.env` to the
    new release.
 3. Run `scripts/generate-secrets.sh` again; it only adds secrets a new release needs.
@@ -232,7 +246,9 @@ Create your first Velvet backup after setting up or importing your library. It p
 Velvet information you have built; it is not a prerequisite for getting started or an import
 format for Stash.
 
-A backup holds the database, the catalog, and the installed plugins with their data. It does not
+A backup holds the database, the catalog, and eligible installed plugins with their data.
+Core requires `--encrypt` when an installed User Data plugin holds files, even when disabled.
+Save the matching `VELVET_USER_DATA_KEY` separately for recovery. The backup does not
 hold your media, Velvet-managed originals (add `--include-managed-media`), the thumbnails and
 previews (Velvet makes them again), problem reports, or sensitive plugin data such as People
 Identification's, which has its own protected export. From `deploy/compose`:
@@ -242,8 +258,7 @@ docker compose run --rm velvet-server backup create 00000000-0000-4000-8000-0000
 ```
 
 The long ID is the Main Library's, which every installation has. The backup lands in
-`backups/` inside your data folder, encrypted with `VELVET_BACKUP_ENCRYPTION_KEY`. Copy it, and a
-copy of `.env`, off the server.
+`backups/` inside your data folder, encrypted with `VELVET_BACKUP_ENCRYPTION_KEY`. Keep a copy off the server and secure the recovery keys separately.
 
 Restoring takes two steps, `backup plan` and then `backup apply`, and goes into a **new or emptied
 installation**, not over a running one. The plan checks the backup and changes nothing; apply

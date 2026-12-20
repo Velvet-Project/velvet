@@ -22,8 +22,9 @@ var (
 )
 
 type rootedFS struct {
-	root  *os.Root
-	quota *storageQuota
+	documents *documentScope
+	root      *os.Root
+	quota     *storageQuota
 }
 
 // storageQuota charges a workspace's growth against the bytes the invocation
@@ -110,6 +111,20 @@ func (f *rootedFS) OpenFile(name string, flag wazerosys.Oflag, perm fs.FileMode)
 	if !rootedName(name) {
 		return nil, wazerosys.EINVAL
 	}
+	if !f.documents.visible(name) {
+		return nil, wazerosys.ENOENT
+	}
+	if d := f.documents; d != nil {
+		if d.Directories[name] != nil {
+			if flag&(wazerosys.O_CREAT|wazerosys.O_TRUNC|wazerosys.O_WRONLY|wazerosys.O_RDWR) != 0 {
+				return nil, wazerosys.ENOTSUP
+			}
+		} else if key, _ := d.access(name); len(key) > 0 && (flag&(wazerosys.O_APPEND|wazerosys.O_RDWR) != 0 ||
+			flag&(wazerosys.O_CREAT|wazerosys.O_TRUNC) != 0 && (flag&wazerosys.O_WRONLY == 0 || flag&wazerosys.O_TRUNC == 0)) {
+			return nil, wazerosys.ENOTSUP
+		}
+		flag |= wazerosys.O_NOFOLLOW
+	}
 	hostFlags, errno := rootedOpenFlags(flag)
 	if errno != 0 {
 		return nil, errno
@@ -136,22 +151,41 @@ func (f *rootedFS) OpenFile(name string, flag wazerosys.Oflag, perm fs.FileMode)
 		_ = file.Close()
 		return nil, wazerosys.ENOTDIR
 	}
-	return &rootedFile{file: file, appendMode: flag&wazerosys.O_APPEND != 0, quota: f.quota}, 0
+	opened := &rootedFile{file: file, appendMode: flag&wazerosys.O_APPEND != 0, quota: f.quota}
+	if d := f.documents; d != nil {
+		if info.IsDir() != (d.Directories[name] != nil) {
+			file.Close()
+			return nil, wazerosys.ENOTSUP
+		}
+		opened.visible = d.Directories[name]
+		if key, _ := d.access(name); len(key) > 0 {
+			return f.document(opened, name, flag)
+		}
+	}
+	return opened, 0
 }
 
 func (f *rootedFS) Lstat(name string) (sys.Stat_t, wazerosys.Errno) {
 	if !rootedName(name) {
 		return sys.Stat_t{}, wazerosys.EINVAL
 	}
+	if !f.documents.visible(name) {
+		return sys.Stat_t{}, wazerosys.ENOENT
+	}
 	info, err := f.root.Lstat(name)
-	return rootedStat(info, err)
+	st, errno := rootedStat(info, err)
+	return f.documents.stat(name, st, errno)
 }
 func (f *rootedFS) Stat(name string) (sys.Stat_t, wazerosys.Errno) {
 	if !rootedName(name) {
 		return sys.Stat_t{}, wazerosys.EINVAL
 	}
+	if !f.documents.visible(name) {
+		return sys.Stat_t{}, wazerosys.ENOENT
+	}
 	info, err := f.root.Stat(name)
-	return rootedStat(info, err)
+	st, errno := rootedStat(info, err)
+	return f.documents.stat(name, st, errno)
 }
 func rootedStat(info fs.FileInfo, err error) (sys.Stat_t, wazerosys.Errno) {
 	if err != nil {
@@ -163,9 +197,15 @@ func (f *rootedFS) Mkdir(name string, perm fs.FileMode) wazerosys.Errno {
 	if !rootedName(name) {
 		return wazerosys.EINVAL
 	}
+	if f.documents != nil && f.documents.Directories[name] == nil {
+		return wazerosys.ENOTSUP
+	}
 	return wazerosys.UnwrapOSError(f.root.Mkdir(name, perm.Perm()))
 }
 func (f *rootedFS) Chmod(name string, perm fs.FileMode) wazerosys.Errno {
+	if f.documents != nil {
+		return wazerosys.ENOTSUP
+	}
 	file, errno := f.OpenFile(name, wazerosys.O_RDONLY, 0)
 	if errno != 0 {
 		return errno
@@ -174,6 +214,9 @@ func (f *rootedFS) Chmod(name string, perm fs.FileMode) wazerosys.Errno {
 	return wazerosys.UnwrapOSError(file.(*rootedFile).file.Chmod(perm.Perm()))
 }
 func (f *rootedFS) Rename(from, to string) wazerosys.Errno {
+	if d := f.documents; d != nil && (from != to+".tmp" || !d.visible(from) || !d.visible(to) || d.Directories[to] != nil) {
+		return wazerosys.ENOTSUP
+	}
 	if !rootedName(from) || !rootedName(to) {
 		return wazerosys.EINVAL
 	}
@@ -193,6 +236,9 @@ func (f *rootedFS) remove(name string, directory bool) wazerosys.Errno {
 	if !rootedName(name) {
 		return wazerosys.EINVAL
 	}
+	if d := f.documents; d != nil && (directory || !d.visible(name) || d.Directories[name] != nil) {
+		return wazerosys.ENOENT
+	}
 	removed := f.regularSize(name)
 	errno := wazerosys.UnwrapOSError(rootedRemove(f.root, name, directory))
 	if errno == 0 {
@@ -201,6 +247,9 @@ func (f *rootedFS) remove(name string, directory bool) wazerosys.Errno {
 	return errno
 }
 func (f *rootedFS) Link(from, to string) wazerosys.Errno {
+	if f.documents != nil {
+		return wazerosys.ENOTSUP
+	}
 	if !rootedName(from) || !rootedName(to) {
 		return wazerosys.EINVAL
 	}
@@ -216,6 +265,9 @@ func (f *rootedFS) Link(from, to string) wazerosys.Errno {
 	return errno
 }
 func (f *rootedFS) Symlink(target, name string) wazerosys.Errno {
+	if f.documents != nil {
+		return wazerosys.ENOTSUP
+	}
 	// Relative targets may contain ..; Root denies an escaping dereference.
 	if !rootedName(name) || target == "" || strings.HasPrefix(target, "/") || strings.ContainsAny(target, "\\\x00:") {
 		return wazerosys.EINVAL
@@ -223,6 +275,9 @@ func (f *rootedFS) Symlink(target, name string) wazerosys.Errno {
 	return wazerosys.UnwrapOSError(f.root.Symlink(target, name))
 }
 func (f *rootedFS) Readlink(name string) (string, wazerosys.Errno) {
+	if f.documents != nil {
+		return "", wazerosys.ENOTSUP
+	}
 	if !rootedName(name) {
 		return "", wazerosys.EINVAL
 	}
@@ -235,6 +290,7 @@ func (f *rootedFS) Readlink(name string) (string, wazerosys.Errno) {
 func (f *rootedFS) Utimens(string, int64, int64) wazerosys.Errno { return wazerosys.ENOSYS }
 
 type rootedFile struct {
+	visible    map[string]bool
 	file       *os.File
 	appendMode bool
 	quota      *storageQuota
@@ -320,6 +376,21 @@ func (f *rootedFile) Readdir(n int) ([]wazerosys.Dirent, wazerosys.Errno) {
 	// ReadDir obtains names/types from the open directory, without resolving
 	// child names through os.File.Name (which may have been renamed).
 	entries, err := f.file.ReadDir(n)
+	if f.visible != nil {
+		for {
+			filtered := entries[:0]
+			for _, entry := range entries {
+				if f.visible[entry.Name()] {
+					filtered = append(filtered, entry)
+				}
+			}
+			if len(filtered) > 0 || err != nil || n <= 0 || len(entries) == 0 {
+				entries = filtered
+				break
+			}
+			entries, err = f.file.ReadDir(n)
+		}
+	}
 	dirents := make([]wazerosys.Dirent, len(entries))
 	for i, entry := range entries {
 		dirents[i] = wazerosys.Dirent{Name: entry.Name(), Type: entry.Type()}

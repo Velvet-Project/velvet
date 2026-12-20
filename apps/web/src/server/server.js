@@ -10,6 +10,7 @@ import { createApiRateLimiter } from './api-admission.js';
 import { configureHttp3Advertisement } from './http3.js';
 // Dynamic import for openid-client compatibility
 import redisClient from './redis.js';
+import { sessionProtection } from './session-protection.js';
 import KeyValueSessionStore from './session-store.js';
 import { configureServerStorage, serverStorage } from './storage-boundary.js';
 import { createCoreDeviceCredentials } from './core-device-credentials.js';
@@ -412,9 +413,11 @@ if (!AUTH_DISABLED) {
   }
   // Browser sessions always use the fenced adapter. Never fall back to Express MemoryStore,
   // whose unconditional response-end save can resurrect a session after logout.
+  const protection = sessionProtection(USER_DATA_ENCRYPTION_KEY);
   const sessionStore = new KeyValueSessionStore({
     store: keyValueStore,
-    prefix: 'sess:',
+    prefix: protection.prefix,
+    protection,
     ttl: 24 * 60 * 60, // 24 hours
   });
 

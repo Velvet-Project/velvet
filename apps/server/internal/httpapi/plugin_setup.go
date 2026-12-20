@@ -65,11 +65,12 @@ func (handler *Handler) confirmPluginSetup(response http.ResponseWriter, request
 	}
 	var input struct {
 		Selections []struct {
-			SourceID      string                  `json:"sourceId"`
-			ExtensionID   string                  `json:"extensionId"`
-			Version       string                  `json:"version"`
-			Permissions   []extensions.Permission `json:"permissions"`
-			SensitiveData bool                    `json:"sensitiveData"`
+			SourceID           string                  `json:"sourceId"`
+			ExtensionID        string                  `json:"extensionId"`
+			Version            string                  `json:"version"`
+			Permissions        []extensions.Permission `json:"permissions"`
+			SensitiveData      bool                    `json:"sensitiveData"`
+			AcknowledgeStorage bool                    `json:"acknowledgeStorage"`
 		} `json:"selections"`
 	}
 	if decodeJSONBody(response, request, &input) != nil {
@@ -82,7 +83,7 @@ func (handler *Handler) confirmPluginSetup(response http.ResponseWriter, request
 	selections := make([]pluginsetup.Selection, 0, len(input.Selections))
 	for _, item := range input.Selections {
 		selections = append(selections, pluginsetup.Selection{SourceID: item.SourceID, ExtensionID: item.ExtensionID,
-			Version: item.Version, Permissions: item.Permissions, SensitiveData: item.SensitiveData})
+			Version: item.Version, Permissions: item.Permissions, SensitiveData: item.SensitiveData, AcknowledgeStorage: item.AcknowledgeStorage})
 	}
 	results, err := handler.pluginSetup.Confirm(request.Context(), selections)
 	if err != nil {

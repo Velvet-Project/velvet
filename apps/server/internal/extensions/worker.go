@@ -75,7 +75,7 @@ func runWorker(ctx context.Context, modulePath, workspace, compilationCache stri
 		return fmt.Errorf("compile extension module: %w", err)
 	}
 	defer compiled.Close(ctx)
-	invoke := func(workspace string, readOnly bool, stdin io.Reader, stdout, stderr io.Writer) error {
+	invoke := func(workspace string, readOnly bool, documents *documentScope, stdin io.Reader, stdout, stderr io.Writer) error {
 		storageBytes := limits.StorageBytes
 		if readOnly {
 			// The host already validated the tree under lock. No writes can grow it.
@@ -86,6 +86,7 @@ func runWorker(ctx context.Context, modulePath, workspace, compilationCache stri
 			return fmt.Errorf("open confined extension workspace: %w", err)
 		}
 		defer filesystem.Close()
+		filesystem.documents = documents
 		var mount wazerosys.FS = filesystem
 		if readOnly {
 			mount = readOnlyFS{filesystem}
@@ -104,10 +105,13 @@ func runWorker(ctx context.Context, modulePath, workspace, compilationCache stri
 		if err != nil {
 			return fmt.Errorf("execute extension module: %w", err)
 		}
+		if documents != nil && documents.failed {
+			return errors.New("private storage write failed")
+		}
 		return nil
 	}
 	if workspace == batchWorkspace {
 		return serveUserDataBurst(stdin, stdout, invoke)
 	}
-	return invoke(workspace, limits.ReadOnly, stdin, stdout, stderr)
+	return invoke(workspace, limits.ReadOnly, nil, stdin, stdout, stderr)
 }

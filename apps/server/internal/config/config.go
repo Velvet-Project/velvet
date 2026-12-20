@@ -238,6 +238,8 @@ type Config struct {
 	BackupRoot            string
 	ManagedMediaRoot      string
 	BackupEncryptionKey   []byte
+	UserDataKey           []byte
+	PreviousUserDataKey   []byte
 	MetadataCredentialKey []byte
 	BootstrapDeviceToken  string
 	BootstrapDeviceScopes []string
@@ -519,9 +521,16 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 
+	userDataKey, keyErr := secretKeyFromEnv("VELVET_USER_DATA_KEY")
+	previousUserDataKey, previousErr := secretKeyFromEnv("VELVET_USER_DATA_PREVIOUS_KEY")
 	backupKey, err := secretKeyFromEnv("VELVET_BACKUP_ENCRYPTION_KEY")
 	if err != nil {
 		return Config{}, err
+	}
+	if keyErr != nil || previousErr != nil || (len(previousUserDataKey) > 0 && len(userDataKey) == 0) ||
+		(len(backupKey) != 0 && (slices.Equal(backupKey, userDataKey) || slices.Equal(backupKey, previousUserDataKey))) {
+		slog.Warn("User Data sync disabled. Configure valid, independent storage and backup keys.")
+		userDataKey, previousUserDataKey = nil, nil
 	}
 	metadataCredentialKey, err := secretKeyFromEnv("VELVET_METADATA_CREDENTIAL_KEY")
 	if err != nil {
@@ -618,6 +627,8 @@ func Load() (Config, error) {
 		BackupRoot:                     stringFromEnv("VELVET_BACKUP_DIR", defaultBackupRoot),
 		ManagedMediaRoot:               managedMediaRoot,
 		BackupEncryptionKey:            backupKey,
+		UserDataKey:                    userDataKey,
+		PreviousUserDataKey:            previousUserDataKey,
 		MetadataCredentialKey:          metadataCredentialKey,
 		BootstrapDeviceToken:           stringFromEnv("VELVET_BOOTSTRAP_DEVICE_TOKEN", ""),
 		Administrator:                  administrator,
@@ -900,7 +911,7 @@ func (config Config) validateDemoIsolation() error {
 		pathWithinAnyRoot(config.DemoCorpusManifest, []string{root}) {
 		return fmt.Errorf("demo corpus and rights manifest must be outside the mutable demo data root")
 	}
-	if config.MetadataImageImports || len(config.BackupEncryptionKey) != 0 || len(config.MetadataCredentialKey) != 0 || config.BootstrapDeviceToken != "" ||
+	if config.MetadataImageImports || len(config.UserDataKey) != 0 || len(config.BackupEncryptionKey) != 0 || len(config.MetadataCredentialKey) != 0 || config.BootstrapDeviceToken != "" ||
 		len(config.BootstrapDeviceScopes) != 0 || config.ProtocolServiceToken != "" || config.AutomationDeviceToken != "" ||
 		len(config.WebhookPathMappings) != 0 || config.FaceInferenceSocket != "" || len(config.DeviceCredentialKey) != 0 ||
 		config.RemoteTranscode.Enabled() {

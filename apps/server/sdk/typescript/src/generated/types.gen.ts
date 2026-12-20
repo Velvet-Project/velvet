@@ -271,6 +271,15 @@ export type ExtensionManifest = {
     routes: Array<string>;
     resources: Array<string>;
     /**
+     * Per-account document storage requested by the User Data plugin.
+     */
+    privateStorage?: {
+        contract: 'account-documents.v1';
+        directories: Array<string>;
+        sidecars?: string;
+        scheduled?: string;
+    };
+    /**
      * Versioned host contracts the extension serves, keyed by a declared resource. Each contract is `<resource>.v<N>`. A resource without an entry serves only its first contract version.
      *
      */
@@ -424,6 +433,10 @@ export type ConfirmPluginSetupRequest = {
 };
 
 export type PluginSetupSelection = {
+    /**
+     * Explicit acceptance of the hosting warning when granting user-data server storage.
+     */
+    acknowledgeStorage?: boolean;
     sourceId: string;
     extensionId: string;
     version: string;
@@ -468,6 +481,10 @@ export type InstallPluginFromSourceRequest = {
 };
 
 export type ActivateExtensionRequest = {
+    /**
+     * Explicit acceptance of the hosting warning when granting user-data server storage.
+     */
+    acknowledgeStorage?: boolean;
     digest: string;
     permissions: Array<ExtensionPermission>;
 };
@@ -479,6 +496,14 @@ export type ExtensionInstallation = {
     digest: string;
     origin: ExtensionOrigin;
     state: 'awaiting_review' | 'migrating' | 'enabled' | 'disabled';
+    /**
+     * Whether an administrator accepted the User Data server storage warning for this grant.
+     */
+    storageReviewed?: boolean;
+    /**
+     * Whether Core unlocked User Data storage and completed migration. This grants no account access.
+     */
+    privateStorageReady?: boolean;
     /**
      * Saved administrator storage choice for app.velvetproject.user-data, including during package review. Defaults to browser for a fresh installation. It grants no authority; server storage also requires the enabled plugin and user-data:store permission. Omitted for other plugins.
      */
@@ -694,7 +719,21 @@ export type SystemInfo = {
     legacyPluginRetirement: LegacyPluginRetirementManifest;
 };
 
+export type UserDataConsent = {
+    enabled: boolean;
+    accountPin: string;
+    capabilities: UserDataCapabilities;
+};
+
 export type UserDataCapabilities = {
+    /**
+     * Check the authenticated user's sync choice before using server storage.
+     */
+    consentRequired?: boolean;
+    /**
+     * Server storage has been approved and a provider is ready.
+     */
+    syncOffered?: boolean;
     /**
      * Whether the user-data provider is usable and the legacy handoff gate permits home-rails operations.
      */
@@ -16844,6 +16883,127 @@ export type RecordViewingHistoryResponses = {
 };
 
 export type RecordViewingHistoryResponse = RecordViewingHistoryResponses[keyof RecordViewingHistoryResponses];
+
+export type GetUserDataConsentData = {
+    body?: never;
+    headers?: {
+        /**
+         * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+         */
+        'Velvet-API-Version'?: 'v1';
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/user-data/consent';
+};
+
+export type GetUserDataConsentErrors = {
+    /**
+     * The request is invalid.
+     */
+    400: ApiError;
+    /**
+     * A valid OIDC access token or Velvet device token is required.
+     */
+    401: ApiError;
+    /**
+     * The authenticated identity lacks the required user/admin role or device command scope.
+     */
+    403: ApiError;
+    /**
+     * account_mismatch: the request's expectedAccount names another account than the authenticated principal (the shared session changed account). Nothing was read or written; the client treats it as an account change.
+     *
+     */
+    409: ApiError;
+    /**
+     * The requested API version is not supported.
+     */
+    426: ApiError;
+    /**
+     * The operation failed without exposing internal details.
+     */
+    500: ApiError;
+    /**
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
+     *
+     */
+    503: ApiError;
+};
+
+export type GetUserDataConsentError = GetUserDataConsentErrors[keyof GetUserDataConsentErrors];
+
+export type GetUserDataConsentResponses = {
+    /**
+     * Private sync choice for the signed-in user.
+     */
+    200: UserDataConsent;
+};
+
+export type GetUserDataConsentResponse = GetUserDataConsentResponses[keyof GetUserDataConsentResponses];
+
+export type SetUserDataConsentData = {
+    body: {
+        enabled: boolean;
+        expectedAccount: string;
+        /**
+         * Also erase the caller's stored records when stopping sync.
+         */
+        erase?: boolean;
+    };
+    headers?: {
+        /**
+         * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+         */
+        'Velvet-API-Version'?: 'v1';
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/user-data/consent';
+};
+
+export type SetUserDataConsentErrors = {
+    /**
+     * The request is invalid.
+     */
+    400: ApiError;
+    /**
+     * A valid OIDC access token or Velvet device token is required.
+     */
+    401: ApiError;
+    /**
+     * The authenticated identity lacks the required user/admin role or device command scope.
+     */
+    403: ApiError;
+    /**
+     * account_mismatch: the request's expectedAccount names another account than the authenticated principal (the shared session changed account). Nothing was read or written; the client treats it as an account change.
+     *
+     */
+    409: ApiError;
+    /**
+     * The requested API version is not supported.
+     */
+    426: ApiError;
+    /**
+     * The operation failed without exposing internal details.
+     */
+    500: ApiError;
+    /**
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
+     *
+     */
+    503: ApiError;
+};
+
+export type SetUserDataConsentError = SetUserDataConsentErrors[keyof SetUserDataConsentErrors];
+
+export type SetUserDataConsentResponses = {
+    /**
+     * Private sync choice for the signed-in user.
+     */
+    200: UserDataConsent;
+};
+
+export type SetUserDataConsentResponse = SetUserDataConsentResponses[keyof SetUserDataConsentResponses];
 
 export type EraseUserDataData = {
     body?: never;
