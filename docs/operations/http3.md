@@ -132,3 +132,33 @@ Unset the cookie after testing.
   the client negotiated HTTP/2 and playback continued. Repeat with the
   advertisement removed. Keep the forced-protocol probe separate from this
   fallback test. Transport timings alone cannot establish headset performance.
+
+## Optional tuning for a distant private proxy
+
+HTTP/3 ends at the public listener. A reverse proxy that reaches Web through a
+high-latency TCP tunnel can still spend several round trips increasing its
+send window on the first video segment. Check the TCP round-trip time from
+Web to its proxy and compare the first segment's transfer time with later
+segments of similar size. Leave local networks and low-capacity links alone.
+
+On a Linux Docker host with a dedicated Web network namespace, an operator
+can test a 48-packet initial congestion window for one directly attached
+IPv4 proxy peer. Use a trusted, fixed peer address with an active TCP
+connection to Web on port 3000. Run the helper as root on the Docker host.
+The Web container needs no extra capabilities.
+
+```sh
+scripts/perf/web-proxy-window.sh status "$WEB_CONTAINER" "$PROXY_IPV4"
+scripts/perf/web-proxy-window.sh apply "$WEB_CONTAINER" "$PROXY_IPV4"
+# Roll back the trial
+scripts/perf/web-proxy-window.sh remove "$WEB_CONTAINER" "$PROXY_IPV4"
+```
+
+The helper adds a single host route inside Web using the same interface and
+source address. It refuses a conflicting host route. It leaves the shared
+gateway, host routes, UDP, authentication and media quality unchanged.
+Compare matched signed-in starts, segment retries and TCP retransmissions.
+A larger initial burst can increase loss on a constrained path. Remove the
+route if loss or stalls increase, or before reassigning the peer address.
+The setting lasts only for that network namespace. Recheck the peer and
+reapply after replacing Web if benchmarks justify it.
