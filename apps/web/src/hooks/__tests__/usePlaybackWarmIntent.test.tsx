@@ -247,6 +247,51 @@ describe('usePlaybackWarmIntent player prefetch', () => {
     expect(mocks.prefetchPlaybackPlayer).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['grid settlement', true],
+    ['wheel', false],
+    ['covered card', false],
+    ['offscreen card', false],
+  ] as const)('handles focused VR warmup on %s', async (cause, shouldWarm) => {
+    const scene = structuredClone(warmableScene);
+    const presentation = scene.editions[0].presentations[0];
+    presentation.kind = 'vr180';
+    presentation.projection = 'equirectangular_180';
+    mocks.getCanonicalScene.mockResolvedValue(scene);
+    const link = document.body.appendChild(document.createElement('button'));
+    const image = link.appendChild(document.createElement('img'));
+    link.focus();
+    link.getBoundingClientRect = () =>
+      new DOMRect(10, cause === 'offscreen card' ? -400 : 10, 200, 120);
+    const previous = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
+    Object.defineProperty(document, 'elementFromPoint', {
+      configurable: true,
+      value: () => (cause === 'covered card' ? document.body : image),
+    });
+    const { result, unmount } = renderWarmIntent();
+    try {
+      act(() => {
+        result.current.onFocus({ currentTarget: link } as unknown as React.FocusEvent);
+        if (cause === 'wheel') document.dispatchEvent(new Event('wheel'));
+        document.dispatchEvent(new Event('scroll'));
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(260);
+      });
+      if (shouldWarm) {
+        await vi.waitFor(() => expect(mocks.warmPlaybackSession).toHaveBeenCalledOnce());
+      } else {
+        expect(mocks.getCanonicalScene).not.toHaveBeenCalled();
+        expect(mocks.warmPlaybackSession).not.toHaveBeenCalled();
+      }
+    } finally {
+      unmount();
+      link.remove();
+      if (previous) Object.defineProperty(document, 'elementFromPoint', previous);
+      else Reflect.deleteProperty(document, 'elementFromPoint');
+    }
+  });
+
   it('does not prefetch when the pointer leaves before the dwell completes', async () => {
     const { result } = renderWarmIntent();
 

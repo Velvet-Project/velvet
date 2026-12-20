@@ -34,8 +34,14 @@ export function usePlaybackWarmIntent(
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const intent = useRef(0);
   const pending = useRef<AbortController | null>(null);
+  const focused = useRef<Element | null>(null);
+  const scrollListener = useRef<(() => void) | null>(null);
   const cancel = useCallback(function cancel() {
-    document.removeEventListener('scroll', cancel, true);
+    if (scrollListener.current)
+      document.removeEventListener('scroll', scrollListener.current, true);
+    scrollListener.current = null;
+    focused.current = null;
+    document.removeEventListener('wheel', cancel, true);
     intent.current += 1;
     pending.current?.abort();
     pending.current = null;
@@ -49,13 +55,38 @@ export function usePlaybackWarmIntent(
       retry: false,
     });
   const dwell = () => {
-    if (timer.current || !canWarm()) return;
-    document.addEventListener('scroll', cancel, true);
+    if (scrollListener.current || !canWarm()) return;
+    // Virtual grids can adjust scroll after focus settles. Preserve that intent
+    // only while the same link still owns focus and its center is unobscured.
+    // A wheel gesture, touch move, blur or offscreen card still cancels.
+    const onScroll = () => {
+      const link = focused.current;
+      if (link && document.activeElement === link) {
+        const rect = link.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        if (
+          x >= 0 &&
+          x < innerWidth &&
+          y >= 0 &&
+          y < innerHeight &&
+          link.contains(document.elementFromPoint(x, y))
+        )
+          return;
+      }
+      cancel();
+    };
+    scrollListener.current = onScroll;
+    document.addEventListener('scroll', onScroll, true);
+    document.addEventListener('wheel', cancel, { capture: true, passive: true });
     const version = ++intent.current;
     const account = captureAccount();
     timer.current = setTimeout(async () => {
       timer.current = undefined;
-      if (!canWarm()) return;
+      if (!canWarm()) {
+        cancel();
+        return;
+      }
       // Same pre-intent signal as HLS warming: fetch the player code alongside the
       // playback session so play-to-first-frame does not wait on the lazy chunk.
       prefetchPlaybackPlayer();
@@ -85,6 +116,8 @@ export function usePlaybackWarmIntent(
         }
       } catch {
         // Speculation is best-effort; opening the scene uses normal error handling.
+      } finally {
+        if (scrollListener.current === onScroll) cancel();
       }
     }, 250);
   };
@@ -135,7 +168,9 @@ export function usePlaybackWarmIntent(
     onMouseEnter: dwell,
     onMouseLeave: cancel,
     onFocus: (event: React.FocusEvent) => {
-      if (!restoringFocus.has(event.currentTarget)) dwell();
+      if (restoringFocus.has(event.currentTarget)) return;
+      focused.current = event.currentTarget;
+      dwell();
     },
     onBlur: cancel,
     onTouchStart: dwell,
