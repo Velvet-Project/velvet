@@ -139,6 +139,10 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
           if ('requestVideoFrameCallback' in video) {
             videoFrameRequest = video.requestVideoFrameCallback(() => {
               videoFrameRequest = null;
+              if (fallbackAnimationFrame !== null) {
+                window.cancelAnimationFrame(fallbackAnimationFrame);
+                fallbackAnimationFrame = null;
+              }
               renderScene();
               scheduleVideoRender();
             });
@@ -310,7 +314,22 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
           reportError(new Error('The browser lost the WebGL context used by VR view.'));
         };
 
-        const handleLoadedData = () => renderScene();
+        const handleLoadedData = () => {
+          if (video.paused || video.ended) {
+            renderScene();
+            return;
+          }
+          // loadeddata and the first video callback often describe the same
+          // frame. Let the callback upload it once, with a next-paint fallback
+          // for browsers that deliver the callback late or skip it entirely.
+          scheduleVideoRender();
+          if (videoFrameRequest !== null && fallbackAnimationFrame === null) {
+            fallbackAnimationFrame = window.requestAnimationFrame(() => {
+              fallbackAnimationFrame = null;
+              renderScene();
+            });
+          }
+        };
         const handleVideoPlay = () => scheduleVideoRender();
         const handleVideoPause = () => {
           cancelVideoRender();

@@ -470,7 +470,12 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   useEffect(() => {
     const video = projectionVideo;
     if (!video) return;
-    const update = () => setDecodedFrame({ width: video.videoWidth, height: video.videoHeight });
+    const update = () => {
+      const { videoWidth: width, videoHeight: height } = video;
+      setDecodedFrame((current) =>
+        current.width === width && current.height === height ? current : { width, height }
+      );
+    };
     update();
     video.addEventListener('resize', update);
     video.addEventListener('loadedmetadata', update);

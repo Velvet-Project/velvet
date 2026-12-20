@@ -160,6 +160,43 @@ it('prepares WebGL before metadata and allocates again only when dimensions chan
   expect(isVRTextureLimitError(onError.mock.calls[0][0])).toBe(true);
 });
 
+it('coalesces loadeddata and the first playing frame into one upload', () => {
+  const { video, callbacks, frame } = mount();
+  vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(99);
+  const cancel = vi.spyOn(window, 'cancelAnimationFrame');
+  draw.mockClear();
+  update.mockClear();
+  fireEvent.loadedData(video);
+  fireEvent.loadedData(video);
+  expect(draw).not.toHaveBeenCalled();
+  expect(window.requestAnimationFrame).toHaveBeenCalledOnce();
+  frame();
+  expect(cancel).toHaveBeenCalledWith(99);
+  expect(draw).toHaveBeenCalledOnce();
+  expect(update).toHaveBeenCalledOnce();
+  expect(callbacks.size).toBe(1);
+});
+
+it('paints on the next animation frame if the video callback is delayed', () => {
+  const { video, callbacks } = mount();
+  const raf = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(99);
+  draw.mockClear();
+  fireEvent.loadedData(video);
+  raf.mock.calls[0][0](1);
+  expect(draw).toHaveBeenCalledOnce();
+  expect(callbacks.size).toBe(1);
+});
+
+it('cancels both pending opening callbacks when paused', () => {
+  const { video, callbacks } = mount();
+  vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(99);
+  const cancel = vi.spyOn(window, 'cancelAnimationFrame');
+  fireEvent.loadedData(video);
+  fireEvent.pause(video);
+  expect(cancel).toHaveBeenCalledWith(99);
+  expect(callbacks.size).toBe(0);
+});
+
 it('retains one render loop across repeated play notifications', () => {
   const { video, callbacks, frame } = mount();
   for (let i = 0; i < 8; i++) fireEvent.play(video);

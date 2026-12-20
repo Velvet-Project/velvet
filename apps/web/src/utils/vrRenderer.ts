@@ -3,31 +3,36 @@ import { VRTextureLimitError, type ProjectionScope, type VRViewAngles } from './
 // A single full-screen triangle. Each pixel traces one ray onto the video sphere.
 // Translation assumes constant depth. Neither eye contains a per-pixel depth map.
 const vertex = `#version 300 es
-out vec2 screen;
-void main() {
-  screen = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.);
-  gl_Position = vec4(screen, 0., 1.);
-}`;
-
-const fragment = `#version 300 es
-precision highp float;
-in vec2 screen;
-out vec4 color;
-uniform sampler2D frame;
 uniform vec2 extent;
-uniform vec3 angles, origin;
-uniform bool panorama;
-const float PI = 3.14159265359;
+uniform vec3 angles;
+out vec3 direction;
 mat2 rotate(float a) {
   return mat2(cos(a), sin(a), -sin(a), cos(a));
 }
 void main() {
-  vec3 ray = vec3(rotate(angles.z) * (screen * extent), 1.);
-  ray.zy = rotate(angles.y) * ray.zy;
-  ray.zx = rotate(-angles.x) * ray.zx;
-  ray = normalize(ray);
-  float b = dot(origin, ray);
-  vec3 hit = origin + ray * (sqrt(1. - dot(origin, origin) + b*b) - b);
+  vec2 screen = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.);
+  gl_Position = vec4(screen, 0., 1.);
+  // Rotation is linear. Interpolate the unnormalized direction across
+  // the triangle instead of rotating every pixel of a high-DPI canvas.
+  direction = vec3(rotate(angles.z) * (screen * extent), 1.);
+  direction.zy = rotate(angles.y) * direction.zy;
+  direction.zx = rotate(-angles.x) * direction.zx;
+}`;
+
+const fragment = `#version 300 es
+precision highp float;
+in vec3 direction;
+out vec4 color;
+uniform sampler2D frame;
+uniform vec3 origin;
+uniform bool panorama;
+const float PI = 3.14159265359;
+void main() {
+  vec3 hit = normalize(direction);
+  if (any(notEqual(origin, vec3(0.)))) {
+    float b = dot(origin, hit);
+    hit = origin + hit * (sqrt(1. - dot(origin, origin) + b*b) - b);
+  }
   // Preserve the original sphere's forward meridian at 1/4 of the full frame.
   float u = .25 + atan(hit.x, hit.z) / (2. * PI);
   float edge = .5 / float(textureSize(frame, 0).x);
