@@ -103,6 +103,12 @@ func TestCopiedPlanStartsAtTheKeyframeBeforeTheRequestedPosition(t *testing.T) {
 		{name: "resume at 30:01.5", container: "mov,mp4,m4a,3gp,3g2,mj2", durationMS: 3_600_000,
 			startMS: 1_801_500, keyframeMS: 1_795_250, wantStart: 1_795_250, wantAsk: 1_801_500, wantSupported: true},
 		{name: "no start", container: "mp4", durationMS: 3_600_000, wantSupported: true},
+		{name: "short resume uses the opening media", container: "mp4", durationMS: 3_600_000,
+			startMS: 1_999, wantSupported: true},
+		{name: "first boundary still seeks", container: "mp4", durationMS: 3_600_000,
+			startMS: 2_000, keyframeMS: 2_000, wantAsk: 2_000, wantStart: 2_000, wantSupported: true},
+		{name: "short resume retains container restriction", container: "mpegts", durationMS: 3_600_000,
+			startMS: 1_000, wantReason: ReasonOffsetCopyUnseekable},
 		{name: "in the first GOP", container: "mp4", durationMS: 3_600_000, startMS: 3_000, wantAsk: 3_000,
 			wantSupported: true},
 		{name: "at the very end keeps the last two segments", container: "mp4", durationMS: 3_600_000,
@@ -137,7 +143,7 @@ func TestCopiedPlanStartsAtTheKeyframeBeforeTheRequestedPosition(t *testing.T) {
 					t.Fatalf("located %v", catalog.located)
 				}
 			}
-			if len(delivery.asked) > 1 || asked != test.wantAsk {
+			if len(delivery.asked) > 1 || asked != test.wantAsk || (test.wantAsk == 0 && len(catalog.located) != 0) {
 				t.Fatalf("keyframe lookups %v; want one at %d", delivery.asked, test.wantAsk)
 			}
 			if test.wantReason != "" && !slices.Contains(plan.ReasonCodes, test.wantReason) {

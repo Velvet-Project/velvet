@@ -84,6 +84,12 @@ func (service *Service) copyStartPosition(ctx context.Context, libraryID string,
 	if !copyStartSeekable(selected.rendition.Container) {
 		return 0, ReasonOffsetCopyUnseekable
 	}
+	// A near-start resume can seek within the opening media on the client.
+	// Probing the same file synchronously before FFmpeg opens it can cost
+	// the full probe timeout just to find the keyframe at zero.
+	if requestMS < segmentMS {
+		return 0, ""
+	}
 	locator, ok := service.catalog.(sourceLocator)
 	finder, found := service.delivery.(keyframeFinder)
 	if !ok || !found {
