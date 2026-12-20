@@ -50,6 +50,23 @@ func HintCephPlayback(ctx context.Context, path string, expected os.FileInfo, ba
 		return
 	}
 	defer func() { <-slot }()
+	withCephFile(ctx, path, expected, hint)
+}
+
+// Long-running streams never occupy either startup slot. Bound the number
+// of private descriptors, including any stuck in an uninterruptible syscall.
+var streamHints = make(chan struct{}, 2)
+
+func FollowCephPlayback(ctx context.Context, path string, expected os.FileInfo, follow func(*os.File)) {
+	select {
+	case streamHints <- struct{}{}:
+		defer func() { <-streamHints }()
+		withCephFile(ctx, path, expected, follow)
+	default:
+	}
+}
+
+func withCephFile(ctx context.Context, path string, expected os.FileInfo, hint func(*os.File)) {
 	if ctx.Err() != nil {
 		return
 	}

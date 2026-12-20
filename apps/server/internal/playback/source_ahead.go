@@ -1,0 +1,176 @@
+package playback
+
+import (
+	"context"
+	"log/slog"
+	"os"
+	"runtime"
+	"sort"
+	"time"
+
+	"github.com/Velvet-Project/velvet-server/internal/sourceroot"
+)
+
+type sourceRange struct{ start, length int64 }
+
+// Add only the bytes outside the opening window. Header and first
+// packets are usually adjacent, but the index may instead be at EOF.
+func (e *resumeIndex) probeRanges(start, length int64, warmHeader bool) []sourceRange {
+	size := e.info.Size()
+	var ranges []sourceRange
+	add := func(from, to int64) {
+		if from < 0 || to > size || to <= from {
+			return
+		}
+		if n := len(ranges); n > 0 && ranges[n-1].start+ranges[n-1].length >= from {
+			last := &ranges[n-1]
+			end := max(last.start+last.length, to)
+			last.start = min(last.start, from)
+			last.length = end - last.start
+			return
+		}
+		ranges = append(ranges, sourceRange{from, to - from})
+	}
+	if warmHeader {
+		add(0, min(size, 64<<10))
+	}
+	first := e.offsets[0]
+	if warmHeader && e.moovStart <= first {
+		add(e.moovStart, e.moovStart+e.moovLen)
+	}
+	if first > 0 && first < size {
+		add(max(0, first-(64<<10)), first+min(size-first, 1<<20))
+	}
+	if warmHeader && e.moovStart > first {
+		add(e.moovStart, e.moovStart+e.moovLen)
+	}
+	var out []sourceRange
+	for _, r := range ranges {
+		end := r.start + r.length
+		if r.start < start {
+			out = append(out, sourceRange{r.start, min(end, start) - r.start})
+		}
+		if end > start+length {
+			from := max(r.start, start+length)
+			out = append(out, sourceRange{from, end - from})
+		}
+	}
+	return out
+}
+
+// Follow encoder progress, never the player's speculative requests. No
+// source work runs on the producer, and slow advice coalesces to the latest
+// position. A new FFmpeg run (including seeks) gets a new window.
+func (service *DeliveryService) followSource(ctx context.Context, watch ffmpegWatch) {
+	vod, p := watch.vod, watch.publisher
+	if runtime.GOOS != "linux" || vod.parts != nil || p.sourceInfo == nil || vod.sourceDigest == "" {
+		return
+	}
+	path, info := p.input, p.sourceInfo
+	go func() {
+		// Start the runway during FFmpeg setup on an index hit. On a
+		// miss, give the startup read until the first segment, without
+		// starting a second index read or opening an unindexed source.
+		cache := &service.resumeIndexes
+		lookup := func() *resumeIndex {
+			cache.mu.Lock()
+			defer cache.mu.Unlock()
+			return cache.lookupLocked(info, vod.sourceDigest)
+		}
+		index := lookup()
+		if index == nil {
+			if _, ok := vod.nextReadPosition(ctx, watch.outputRoot, watch.base); !ok {
+				return
+			}
+			if index = lookup(); index == nil {
+				return
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-index.ready:
+		}
+		if index.aborted || !index.valid() {
+			return
+		}
+		sourceroot.FollowCephPlayback(ctx, path, info, func(f *os.File) {
+			last := watch.base - 1
+			var through int64
+			// Skip overlapping pages when the startup worker already
+			// submitted the range containing this run's first keyframe.
+			first := index.offset(vod.starts[watch.base])
+			if first == 0 {
+				first = index.offsets[0]
+			}
+			index.advisedMu.Lock()
+			if time.Since(index.advisedAt) < 30*time.Second && first >= index.advisedStart && first < index.advisedEnd {
+				through = index.advisedEnd
+			}
+			index.advisedMu.Unlock()
+			for {
+				next, ok := vod.nextReadPosition(ctx, watch.outputRoot, last)
+				if !ok {
+					return
+				}
+				last = next
+				r := index.aheadRange(vod.starts[next], through)
+				if r.length == 0 {
+					continue
+				}
+				if ctx.Err() != nil {
+					return
+				}
+				began := time.Now()
+				err := sourceroot.AdvisePlaybackRange(f, r.start, r.length)
+				if d := time.Since(began); d >= time.Second || next == watch.base {
+					slog.Info("playback Ceph stream read ahead", "session_id", watch.session.ID, "segment", next, "bytes", r.length, "advise_ms", d.Milliseconds(), "advised", err == nil)
+				}
+				if err != nil {
+					return
+				}
+				through = r.start + r.length
+			}
+		})
+	}()
+}
+
+func (vod *vodRunner) nextReadPosition(ctx context.Context, dir string, last int) (int, bool) {
+	for ctx.Err() == nil {
+		vod.mu.Lock()
+		next, changed := vod.run.next, vod.changed
+		stop := vod.closed || vod.run.dir != dir || vod.want != -1 || next >= vod.end
+		vod.mu.Unlock()
+		if stop {
+			return 0, false
+		}
+		if next > last {
+			return next, true
+		}
+		select {
+		case <-ctx.Done():
+			return 0, false
+		case <-changed:
+		}
+	}
+	return 0, false
+}
+
+// Validated keyframes bound advice by both media time and bytes. Avoid
+// small repeated syscalls and never pass length zero (through EOF).
+func (e *resumeIndex) aheadRange(ms, through int64) sourceRange {
+	const maxWindow = 32 << 20
+	i := sort.Search(len(e.times), func(i int) bool { return e.times[i] > ms })
+	left := e.offsets[max(0, i-1)]
+	j := sort.Search(len(e.times), func(i int) bool { return e.times[i] >= ms && e.times[i]-ms >= 8000 })
+	right := e.info.Size()
+	if j < len(e.offsets) {
+		right = e.offsets[j]
+	}
+	end := left + min(right-left, maxWindow)
+	from := max(left, through)
+	if end <= from || (through > 0 && end-from < 2<<20 && end < e.info.Size()) {
+		return sourceRange{}
+	}
+	return sourceRange{from, end - from}
+}

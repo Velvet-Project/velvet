@@ -282,8 +282,9 @@ func vodSegmentIndex(name string) (int, bool) {
 // vodRunner drives one package's on-demand encode. The producer goroutine
 // collects and runs; HTTP requests read and ask under mu.
 type vodRunner struct {
-	stage  string
-	layout []int64
+	stage        string
+	sourceDigest string
+	layout       []int64
 	// starts are the segments' start times (ms); keyframes and parts are a
 	// copy's (vodPlan), nil for a transcode.
 	starts    []int64
@@ -307,7 +308,10 @@ type vodRunner struct {
 	want    int
 	changed chan struct{}
 	// seek wakes the producer, including while queued. want is authoritative.
-	seek    chan struct{}
+	seek chan struct{}
+	// Wake the local playlist probe only for real, outstanding HTTP reads.
+	edge    chan struct{}
+	reading atomic.Int32
 	closed  bool
 	viewers map[string]*vodViewer
 	demand  map[string]vodDemand
@@ -365,7 +369,7 @@ func newVODRunner(stage string, session storage.PlaybackSession, plan vodPlan, p
 	return &vodRunner{stage: stage, layout: layout, starts: plan.starts, keyframes: plan.keyframes, parts: plan.parts,
 		index: plan.index,
 		first: first, produced: make([]bool, len(layout)),
-		actual: make([]float64, len(layout)), end: len(layout), want: -1, changed: make(chan struct{}), seek: make(chan struct{}, 1),
+		actual: make([]float64, len(layout)), end: len(layout), want: -1, changed: make(chan struct{}), seek: make(chan struct{}, 1), edge: make(chan struct{}, 1),
 		viewers: map[string]*vodViewer{}, demand: map[string]vodDemand{}, positions: positions, now: time.Now}
 }
 
@@ -1103,12 +1107,29 @@ func (service *DeliveryService) AwaitSegment(ctx context.Context, sessionID, res
 	}
 	// A viewer waiting here waits at the encoder's edge (stall watch).
 	service.config.Demand.SegmentRequested(sessionID, index+1)
+	var waiting bool
 	timer := time.NewTimer(vodSegmentWait)
 	defer timer.Stop()
 	for {
 		ready, changed, err := vod.request(sessionID, index, time.Now())
 		if err != nil || ready {
 			return err
+		}
+		if !waiting {
+			waiting = true
+			began := time.Now()
+			if vod.reading.Add(1) == 1 {
+				select {
+				case vod.edge <- struct{}{}:
+				default:
+				}
+			}
+			defer func() {
+				vod.reading.Add(-1)
+				if elapsed := time.Since(began); elapsed >= time.Second {
+					slog.Info("playback segment waited for publication", "session_id", sessionID, "segment", index, "wait_ms", elapsed.Milliseconds(), "cancelled", ctx.Err() != nil)
+				}
+			}()
 		}
 		select {
 		case <-changed:

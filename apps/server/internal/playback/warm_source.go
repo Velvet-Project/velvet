@@ -19,6 +19,7 @@ import (
 type sourceIntent struct {
 	owner, blob string
 	position    atomic.Int64
+	sampled     bool // protected by sourceWarmups.mu
 	cancel      context.CancelFunc
 	run         func(context.Context, *sourceIntent)
 }
@@ -39,8 +40,14 @@ func (w *sourceWarmups) schedule(ctx context.Context, next *sourceIntent) {
 	}
 	if w.current != nil {
 		if w.current.blob == next.blob && w.current.owner == next.owner && w.pending == nil {
-			if pos := next.position.Load(); pos > 0 {
-				w.current.position.Store(pos)
+			if pos := next.position.Load(); pos > 0 && pos != w.current.position.Load() {
+				// Once the read has selected a byte range, changing its
+				// position would only mark the new range warm in the cooldown.
+				if w.current.sampled {
+					w.pending = next
+				} else {
+					w.current.position.Store(pos)
+				}
 			}
 			return
 		}
@@ -60,6 +67,13 @@ func (w *sourceWarmups) schedule(ctx context.Context, next *sourceIntent) {
 		return
 	}
 	w.startLocked(ctx, next)
+}
+
+func (w *sourceWarmups) sample(item *sourceIntent) int64 {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	item.sampled = true
+	return item.position.Load()
 }
 
 func (w *sourceWarmups) startLocked(ctx context.Context, item *sourceIntent) {
@@ -126,7 +140,7 @@ func (service *Service) WarmPlaybackSource(graph storage.CanonicalSceneGraph, ow
 		}
 		hinted := time.Now()
 		sourceroot.HintCephPlayback(ctx, path, info, true, func(f *os.File) {
-			delivery.hintPlaybackStart(ctx, f, info, intent.position.Load, segmentMS, "", digest, hinted)
+			delivery.hintPlaybackStart(ctx, f, info, func() int64 { return delivery.warmSources.sample(intent) }, segmentMS, "", digest, hinted)
 		})
 	}
 	delivery.warmSources.schedule(delivery.ctx, item)

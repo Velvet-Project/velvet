@@ -5,7 +5,6 @@ import (
 	"encoding/binary"
 	"io"
 	"log/slog"
-
 	"os"
 	"slices"
 	"sort"
@@ -121,6 +120,11 @@ lookup:
 	if ctx.Err() == nil && c.restore(e) {
 		close(e.ready)
 		return e, "disk", wait
+	}
+	// On a miss even the first box header can require a cold remote
+	// read. Start the probe prefix before walking boxes on the random FD.
+	if f, ok := file.(*os.File); ok && ctx.Err() == nil && info.Size() > 0 {
+		_ = sourceroot.AdvisePlaybackRange(f, 0, min(info.Size(), 512<<10))
 	}
 	reader := resumeReader{ctx: ctx, file: file}
 	moov, _ := findMoovAt(&reader, 8<<20, 16, func(off, size int64) {
@@ -288,17 +292,15 @@ func (e *resumeIndex) advise(ctx context.Context, file *os.File, start, length i
 	}
 	e.advisedMu.Unlock()
 	var header sync.WaitGroup
-	if warmHeader && e.moovLen > 0 && e.moovStart >= 0 && e.moovStart <= e.info.Size()-e.moovLen {
+	if len(e.offsets) > 0 {
 		header.Go(func() {
-			if ctx.Err() == nil && start > 0 && e.moovStart > 64<<10 {
-				_ = sourceroot.AdvisePlaybackRange(file, 0, 64<<10)
-			}
-			if ctx.Err() == nil && (e.moovStart < start || e.moovStart+e.moovLen > start+length) {
-				from := e.moovStart
-				if from <= 64<<10 {
-					from = 0
+			// FFmpeg probes the first packets even on a distant resume.
+			// Read those alongside the actual seek, including tail-moov files.
+			for _, r := range e.probeRanges(start, length, warmHeader) {
+				if ctx.Err() != nil {
+					return
 				}
-				_ = sourceroot.AdvisePlaybackRange(file, from, e.moovStart+e.moovLen-from)
+				_ = sourceroot.AdvisePlaybackRange(file, r.start, r.length)
 			}
 		})
 	}

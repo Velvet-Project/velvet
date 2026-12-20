@@ -434,10 +434,23 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	var probe *time.Timer
 	var previousPlaylist os.FileInfo
 	const interval = 25 * time.Millisecond
-	if fastStart {
+	var edge <-chan struct{}
+	probeNeeded := func() bool {
+		if !watch.publisher.started {
+			return time.Since(watcher.started) < watcher.firstOutput
+		}
+		return watch.vod.reading.Load() > 0
+	}
+	if watch.remote == nil && watch.vod != nil && watch.publisher != nil {
+		service.followSource(commandCtx, watch)
+		edge = watch.vod.edge
 		probe = time.NewTimer(interval)
 		defer probe.Stop()
-		ready = probe.C
+		if probeNeeded() {
+			ready = probe.C
+		} else {
+			probe.Stop()
+		}
 	}
 	for {
 		select {
@@ -467,9 +480,16 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 				_ = stop(errVODRestart)
 				return errVODRestart
 			}
+		case <-edge:
+			// Coalesce readers. A cancelled request or a buffered player
+			// does not keep the high-frequency stat loop running.
+			if ready == nil && probeNeeded() {
+				probe.Reset(interval)
+				ready = probe.C
+			}
 		case <-ready:
 			ready = nil
-			if watch.publisher.started {
+			if !probeNeeded() {
 				continue
 			}
 			// A high-bitrate opening can require another segment before
@@ -482,7 +502,7 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 					return err
 				}
 			}
-			if !watch.publisher.started && time.Since(watcher.started) < watcher.firstOutput {
+			if probeNeeded() {
 				probe.Reset(interval)
 				ready = probe.C
 			}

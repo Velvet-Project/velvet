@@ -658,6 +658,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 							}
 						}
 						publisher.vod = newVODRunner(stageRoot, work.Session, plan, service.config.Demand)
+						publisher.vod.sourceDigest = work.SourceSHA256
 						publisher.vod.waiters = slot.waiters
 						publisher.vod.slot = slot
 						publisher.vod.queuedStarts = slot.starts
