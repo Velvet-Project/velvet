@@ -10,7 +10,7 @@ previous Velvet installation or backup. See the [0.4.0 upgrade checklist](releas
 
 ## Requirements
 
-- **A Linux server** (amd64 or arm64) with Python 3.8+, Docker Engine and the Docker Compose plugin
+- **A Linux server** (amd64 or arm64) with OpenSSL, Docker Engine and the Docker Compose plugin
   (`docker compose version` should work).
 - **Your media** in a folder on that server. Velvet only reads it; it never changes or deletes
   your files.
@@ -30,25 +30,51 @@ All commands run on your server.
 
 ```sh
 git clone https://github.com/Velvet-Project/velvet.git
-cd velvet
+cd velvet/deploy/compose
 ```
 
 Everything for the install lives in [`deploy/compose`](../deploy/compose/README.md).
 
 ### 2. Create your settings file
 
-For a **new** install, copy the template once. If you already have a library, keep your original
-`.env` and follow [Upgrades](#upgrades).
+Run this block once in `deploy/compose` for a **new installation**. OpenSSL generates an
+independent value for each secret and writes them to a private `.env` file. It will not
+overwrite an existing file. For an existing installation, [keep your original keys](#later-updates).
 
 ```sh
-(umask 077 && cp -n deploy/compose/.env.example deploy/compose/.env)
-```
+(
+  set -e
+  tmp=$(mktemp .env.XXXXXX)
+  trap 'rm -f "$tmp"' EXIT
+  cat > "$tmp" <<EOF
+VELVET_VERSION=v0.5.0-beta.1
+VELVET_PUBLIC_URL=https://velvet.example.com
+VELVET_MEDIA_PATH=/srv/media
+VELVET_DATA_PATH=/srv/velvet/data
+PUID=1000
+PGID=1000
+VELVET_ADMIN_USERNAME=admin
+VELVET_ADMIN_PASSWORD=''
 
-Leave the internal passwords and keys blank. First start generates them on the host.
+VELVET_POSTGRES_PASSWORD=$(openssl rand -hex 32)
+VELVET_BOOTSTRAP_DEVICE_TOKEN=$(openssl rand -hex 32)
+VELVET_DEVICE_TOKEN_SECRET=$(openssl rand -hex 32)
+VELVET_PROTOCOL_SERVICE_TOKEN=$(openssl rand -hex 32)
+VELVET_WEB_SESSION_SECRET=$(openssl rand -hex 64)
+VELVET_WEB_ENCRYPTION_KEY=$(openssl rand -base64 32)
+VELVET_METADATA_CREDENTIAL_KEY=$(openssl rand -base64 32)
+VELVET_DEVICE_CREDENTIAL_KEY=$(openssl rand -base64 32)
+VELVET_BACKUP_ENCRYPTION_KEY=$(openssl rand -base64 32)
+VELVET_USER_DATA_KEY=$(openssl rand -base64 32)
+EOF
+  if grep -q '^VELVET_[^=]*=$' "$tmp"; then echo "OpenSSL failed" >&2; exit 1; fi
+  ln "$tmp" .env
+)
+```
 
 ### 3. Set the basics in `.env`
 
-Open `deploy/compose/.env` in a text editor and set:
+Open `.env` in a text editor and set the following values.
 
 | Setting | What to put there |
 | --- | --- |
@@ -59,13 +85,13 @@ Open `deploy/compose/.env` in a text editor and set:
 | `VELVET_PUBLIC_URL` | The `https://` address people will open, for example `https://velvet.example.com`. No path, no trailing slash. |
 
 Use absolute paths (starting with `/`), and keep the media and data folders apart: neither may be
-inside the other. Every other setting is explained in the file's comments.
+inside the other. See [the full settings template](../deploy/compose/.env.example) for optional settings.
 
 ### 4. Set up sign-in
 
-Keep `VELVET_ADMIN_USERNAME=admin` or choose your username. Leave `VELVET_ADMIN_PASSWORD`
-empty. At first start, enter and confirm your password at the hidden prompt (12–1024 printable
-bytes). For unattended setup, supply the password in your private `.env` before starting.
+In `.env`, enter your administrator password between the single quotes in
+`VELVET_ADMIN_PASSWORD=''`. Use 12–1024 printable bytes. Keep the quotes so Compose treats
+characters like `$` and `#` literally. You can change `VELVET_ADMIN_USERNAME` from `admin`.
 For OIDC only, leave **both** administrator fields empty and configure the three OIDC settings below.
 
 This account has full access to the server. There is no local registration or password reset service.
@@ -127,13 +153,11 @@ has ready-made Traefik and nginx settings, and covers CDNs and shared networks.
 ### 6. Start Velvet
 
 ```sh
-cd deploy/compose
-python3 start.py
+./preflight.sh && docker compose up -d --wait
 ```
 
-The launcher saves your password and independent keys in `.env` (owner-only mode 600), runs
-preflight and starts Compose. It waits for the services to become healthy. Once configured,
-`docker compose up -d --wait` also works. A failed image pull or restart keeps the same keys.
+Preflight checks the settings. Compose fetches missing images and waits for healthy services.
+Keep the same `.env` on restarts and upgrades.
 
 **Store a separate protected copy of `.env`.** It contains the administrator password in
 plain text and the keys to encrypted backups, provider credentials and personal sync data.
@@ -216,7 +240,7 @@ and Jellyfin or Emby players. Both are off in the standard install; read
 
 ## Personal sync
 
-The User Data plugin supports browser-only use. First start prepares a separate Core key for
+The User Data plugin supports browser-only use. The OpenSSL block creates a separate Core key for
 optional cross-device sync. An administrator must select server storage
 and accept the hosting warning in **Administration → Plugins → User Data → Data storage**.
 Each person can then choose **Settings → Privacy → Sync across devices → Enable sync**.

@@ -18,7 +18,7 @@ services:
     environment:
       POSTGRES_DB: velvet
       POSTGRES_USER: velvet
-      POSTGRES_PASSWORD: "${VELVET_POSTGRES_PASSWORD:?Set VELVET_POSTGRES_PASSWORD (run python3 start.py for a new install)}"
+      POSTGRES_PASSWORD: "${VELVET_POSTGRES_PASSWORD:?Set VELVET_POSTGRES_PASSWORD in .env (see docs/install.md)}"
     volumes:
       - type: bind
         source: "${VELVET_DATA_PATH:-./data}/postgres"
@@ -94,8 +94,8 @@ services:
       VELVET_DATABASE_DRIVER: postgres
       VELVET_DATABASE_DSN: "host=postgres port=5432 user=velvet dbname=velvet sslmode=disable"
       VELVET_REDIS_URL: redis://valkey:6379
-      PGPASSWORD: "${VELVET_POSTGRES_PASSWORD:?Set VELVET_POSTGRES_PASSWORD (run python3 start.py for a new install)}"
-      VELVET_BOOTSTRAP_DEVICE_TOKEN: "${VELVET_BOOTSTRAP_DEVICE_TOKEN:?Set VELVET_BOOTSTRAP_DEVICE_TOKEN (run python3 start.py for a new install)}"
+      PGPASSWORD: "${VELVET_POSTGRES_PASSWORD:?Set VELVET_POSTGRES_PASSWORD in .env (see docs/install.md)}"
+      VELVET_BOOTSTRAP_DEVICE_TOKEN: "${VELVET_BOOTSTRAP_DEVICE_TOKEN:?Set VELVET_BOOTSTRAP_DEVICE_TOKEN in .env (see docs/install.md)}"
       VELVET_BOOTSTRAP_DEVICE_TOKEN_SCOPES: server:admin
       VELVET_ADMIN_USERNAME: "${VELVET_ADMIN_USERNAME:-}"
       VELVET_ADMIN_PASSWORD: "${VELVET_ADMIN_PASSWORD:-}"
@@ -116,7 +116,7 @@ services:
       # The Web gateway as Core sees it: its requests are not charged to Core's per-address PIN
       # budget, because Web budgets each browser address itself.
       VELVET_WEB_GATEWAY_PEERS: "${VELVET_WEB_GATEWAY_PEERS:-velvet-web}"
-      VELVET_METADATA_CREDENTIAL_KEY: "${VELVET_METADATA_CREDENTIAL_KEY:?Set VELVET_METADATA_CREDENTIAL_KEY (run python3 start.py for a new install)}"
+      VELVET_METADATA_CREDENTIAL_KEY: "${VELVET_METADATA_CREDENTIAL_KEY:?Set VELVET_METADATA_CREDENTIAL_KEY in .env (see docs/install.md)}"
       # Media player credentials (Settings → Devices) and device pairing: empty turns them off (503).
       VELVET_DEVICE_CREDENTIAL_KEY: "${VELVET_DEVICE_CREDENTIAL_KEY:-}"
       # The Web gateway's protocol adapters (media player credentials, DeoVR) call Core with it.
@@ -222,11 +222,11 @@ services:
       SESSION_SECRET: "${VELVET_WEB_SESSION_SECRET:-}"
       USER_DATA_ENCRYPTION_KEY: "${VELVET_WEB_ENCRYPTION_KEY:-}"
       VELVET_SERVER_URL: http://velvet-server:8080
-      VELVET_SERVER_GATEWAY_TOKEN: ${VELVET_BOOTSTRAP_DEVICE_TOKEN:?Set VELVET_BOOTSTRAP_DEVICE_TOKEN (run python3 start.py for a new install)}
+      VELVET_SERVER_GATEWAY_TOKEN: ${VELVET_BOOTSTRAP_DEVICE_TOKEN:?Set VELVET_BOOTSTRAP_DEVICE_TOKEN in .env (see docs/install.md)}
       VELVET_PROTOCOL_SERVICE_TOKEN: "${VELVET_PROTOCOL_SERVICE_TOKEN:-}"
       REDIS_URL: redis://valkey:6379
       # Keys the DeoVR adapter's short-lived media URLs. Player credentials live in Velvet Server.
-      VELVET_DEVICE_TOKEN_SECRET: "${VELVET_DEVICE_TOKEN_SECRET:?Set VELVET_DEVICE_TOKEN_SECRET (run python3 start.py for a new install)}"
+      VELVET_DEVICE_TOKEN_SECRET: "${VELVET_DEVICE_TOKEN_SECRET:?Set VELVET_DEVICE_TOKEN_SECRET in .env (see docs/install.md)}"
       VELVET_API_CACHE_TTL_SECONDS: "${VELVET_API_CACHE_TTL_SECONDS:-15}"
       USER_DATA_PLUGIN_ENABLED: "false"
       VELVET_ENABLE_PLUGINS: "false"

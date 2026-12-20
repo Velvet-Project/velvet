@@ -793,6 +793,101 @@ func TestStackComposeDefaultsToPublishedImagesSoftwareOnly(t *testing.T) {
 	}
 }
 
+func checkStackEnv(t *testing.T, stack string) map[string]string {
+	t.Helper()
+	payload, err := os.ReadFile(filepath.Join(stack, ".env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := map[string]string{}
+	for _, line := range strings.Split(string(payload), "\n") {
+		if name, value, ok := strings.Cut(line, "="); ok && !strings.HasPrefix(name, "#") {
+			values[name] = value
+		}
+	}
+	info, err := os.Stat(filepath.Join(stack, ".env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Errorf(".env mode = %v, want 0600", info.Mode().Perm())
+	}
+	keys := []string{"VELVET_METADATA_CREDENTIAL_KEY", "VELVET_DEVICE_CREDENTIAL_KEY", "VELVET_BACKUP_ENCRYPTION_KEY", "VELVET_WEB_ENCRYPTION_KEY", "VELVET_USER_DATA_KEY"}
+	for _, name := range keys {
+		decoded, err := base64.StdEncoding.DecodeString(values[name])
+		if err != nil || len(decoded) != 32 {
+			t.Errorf("%s must be a base64-encoded 32-byte key", name)
+		}
+	}
+	tokens := []string{"VELVET_POSTGRES_PASSWORD", "VELVET_BOOTSTRAP_DEVICE_TOKEN", "VELVET_DEVICE_TOKEN_SECRET", "VELVET_PROTOCOL_SERVICE_TOKEN", "VELVET_WEB_SESSION_SECRET"}
+	for _, name := range tokens {
+		if len(values[name]) < 32 {
+			t.Errorf("%s must contain at least 32 characters", name)
+		}
+	}
+	seen := map[string]string{}
+	for _, name := range append(keys, tokens...) {
+		if other, ok := seen[values[name]]; ok {
+			t.Errorf("%s and %s share a value; every secret must be independent", name, other)
+		}
+		seen[values[name]] = name
+	}
+
+	return values
+}
+
+// Exercise the actual copyable install instructions in a disposable directory.
+func TestInstallOpenSSLBlock(t *testing.T) {
+	if _, err := exec.LookPath("openssl"); err != nil {
+		t.Skip("openssl is not installed")
+	}
+	doc, err := os.ReadFile("../../../../docs/install.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, section, _ := strings.Cut(string(doc), "### 2. Create your settings file")
+	_, section, _ = strings.Cut(section, "```sh\n")
+	block, _, ok := strings.Cut(section, "\n```")
+	if !ok || !strings.Contains(block, "openssl rand") {
+		t.Fatal("missing OpenSSL setup block")
+	}
+
+	stack := t.TempDir()
+	run := func(path string) error {
+		cmd := exec.Command("sh", "-c", block)
+		cmd.Dir = stack
+		cmd.Env = []string{"PATH=" + path}
+		return cmd.Run()
+	}
+	if err := run(os.Getenv("PATH")); err != nil {
+		t.Fatal(err)
+	}
+	first := checkStackEnv(t, stack)
+	if first["VELVET_ADMIN_PASSWORD"] != "''" {
+		t.Fatal("leave the administrator password for the operator")
+	}
+	if err := run(os.Getenv("PATH")); err == nil {
+		t.Fatal("setup accepted an existing .env")
+	}
+	second := checkStackEnv(t, stack)
+	for name, value := range first {
+		if second[name] != value {
+			t.Errorf("rerunning setup changed %s", name)
+		}
+	}
+
+	stack = t.TempDir()
+	if err := os.WriteFile(filepath.Join(stack, "openssl"), []byte("#!/bin/sh\nexit 1\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(stack + ":" + os.Getenv("PATH")); err == nil {
+		t.Fatal("setup succeeded with a failing OpenSSL")
+	}
+	if matches, err := filepath.Glob(filepath.Join(stack, ".env*")); err != nil || len(matches) != 0 {
+		t.Fatal("failed setup left a partial settings file")
+	}
+}
+
 // scripts/generate-secrets.sh creates .env from the example, fills every empty secret with a
 // value the server accepts, keeps the file private, and never replaces a value already set.
 func TestGenerateSecretsFillsOnlyEmptySecrets(t *testing.T) {
@@ -811,48 +906,8 @@ func TestGenerateSecretsFillsOnlyEmptySecrets(t *testing.T) {
 			t.Fatalf("generate secrets: %v\n%s", err, payload)
 		}
 	}
-	read := func() map[string]string {
-		t.Helper()
-		payload, err := os.ReadFile(filepath.Join(stack, ".env"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		values := map[string]string{}
-		for _, line := range strings.Split(string(payload), "\n") {
-			if name, value, ok := strings.Cut(line, "="); ok && !strings.HasPrefix(name, "#") {
-				values[name] = value
-			}
-		}
-		return values
-	}
 	run()
-	info, err := os.Stat(filepath.Join(stack, ".env"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if info.Mode().Perm() != 0o600 {
-		t.Errorf(".env mode = %v, want 0600", info.Mode().Perm())
-	}
-	first := read()
-	keys := []string{"VELVET_METADATA_CREDENTIAL_KEY", "VELVET_DEVICE_CREDENTIAL_KEY", "VELVET_BACKUP_ENCRYPTION_KEY", "VELVET_WEB_ENCRYPTION_KEY"}
-	for _, name := range keys {
-		decoded, err := base64.StdEncoding.DecodeString(first[name])
-		if err != nil || len(decoded) != 32 {
-			t.Errorf("%s = %q, want a base64-encoded 32-byte key", name, first[name])
-		}
-	}
-	for _, name := range []string{"VELVET_POSTGRES_PASSWORD", "VELVET_BOOTSTRAP_DEVICE_TOKEN", "VELVET_DEVICE_TOKEN_SECRET", "VELVET_PROTOCOL_SERVICE_TOKEN", "VELVET_WEB_SESSION_SECRET"} {
-		if len(first[name]) < 32 {
-			t.Errorf("%s = %q, want at least 32 characters", name, first[name])
-		}
-	}
-	seen := map[string]string{}
-	for _, name := range append(keys, "VELVET_POSTGRES_PASSWORD", "VELVET_BOOTSTRAP_DEVICE_TOKEN", "VELVET_DEVICE_TOKEN_SECRET", "VELVET_PROTOCOL_SERVICE_TOKEN", "VELVET_WEB_SESSION_SECRET") {
-		if other, ok := seen[first[name]]; ok {
-			t.Errorf("%s and %s share a value; every secret must be independent", name, other)
-		}
-		seen[first[name]] = name
-	}
+	first := checkStackEnv(t, stack)
 
 	// An owner's own value survives, and an emptied secret is filled again; nothing else moves.
 	payload, err := os.ReadFile(filepath.Join(stack, ".env"))
@@ -865,7 +920,7 @@ func TestGenerateSecretsFillsOnlyEmptySecrets(t *testing.T) {
 		t.Fatal(err)
 	}
 	run()
-	second := read()
+	second := checkStackEnv(t, stack)
 	if second["VELVET_POSTGRES_PASSWORD"] != "owner-chosen-password-0123456789" {
 		t.Errorf("an owner's password was replaced with %q", second["VELVET_POSTGRES_PASSWORD"])
 	}
@@ -874,7 +929,7 @@ func TestGenerateSecretsFillsOnlyEmptySecrets(t *testing.T) {
 	}
 	for name, value := range first {
 		if name != "VELVET_POSTGRES_PASSWORD" && name != "VELVET_DEVICE_CREDENTIAL_KEY" && second[name] != value {
-			t.Errorf("%s changed from %q to %q on a second run", name, value, second[name])
+			t.Errorf("%s changed on a second run", name)
 		}
 	}
 }

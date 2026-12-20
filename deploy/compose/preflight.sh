@@ -5,8 +5,7 @@ set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 BASE_COMPOSE_FILE="$SCRIPT_DIR/compose.yaml"
-SECRETS_HELPER="python3 start.py"
-test -f "$SCRIPT_DIR/.env" || { echo "Missing $SCRIPT_DIR/.env: copy .env.example for a new install or restore your original file" >&2; exit 1; }
+test -f "$SCRIPT_DIR/.env" || { echo "Missing $SCRIPT_DIR/.env: use the OpenSSL block in docs/install.md for a new install or restore your original file" >&2; exit 1; }
 # release.env exists only for images built by build-local-images.sh; published images need none.
 LOCAL_IMAGES=false
 test -f "$SCRIPT_DIR/release.env" && LOCAL_IMAGES=true
@@ -34,7 +33,7 @@ done
 
 # Core checks byte lengths, including for non-ASCII administrator passwords.
 LC_ALL=C
-require_value() { eval "value=\${$1:-}"; test -n "$value" || { echo "$1 is required (on first install, run $SECRETS_HELPER)" >&2; exit 1; }; }
+require_value() { eval "value=\${$1:-}"; test -n "$value" || { echo "$1 is required in .env (see docs/install.md)" >&2; exit 1; }; }
 for name in VELVET_MEDIA_PATH VELVET_DATA_PATH VELVET_POSTGRES_PASSWORD VELVET_BOOTSTRAP_DEVICE_TOKEN VELVET_METADATA_CREDENTIAL_KEY VELVET_DEVICE_TOKEN_SECRET; do require_value "$name"; done
 if [ "$LOCAL_IMAGES" = true ]; then
   for name in VELVET_SERVER_IMAGE VELVET_WEB_IMAGE VELVET_SERVER_REVISION VELVET_WEB_REVISION VELVET_SERVER_IMAGE_ID VELVET_WEB_IMAGE_ID VELVET_POSTGRES_IMAGE VELVET_POSTGRES_IMAGE_ID VELVET_VALKEY_IMAGE VELVET_VALKEY_IMAGE_ID VELVET_INIT_IMAGE VELVET_INIT_IMAGE_ID; do require_value "$name"; done
@@ -88,7 +87,7 @@ case "$data_path/" in "$media_path/"*) echo "Velvet data must not be inside medi
 test ${#VELVET_POSTGRES_PASSWORD} -ge 24 || { echo "VELVET_POSTGRES_PASSWORD is too short" >&2; exit 1; }
 test ${#VELVET_BOOTSTRAP_DEVICE_TOKEN} -ge 32 || { echo "VELVET_BOOTSTRAP_DEVICE_TOKEN is too short" >&2; exit 1; }
 test ${#VELVET_DEVICE_TOKEN_SECRET} -ge 32 || { echo "VELVET_DEVICE_TOKEN_SECRET must be at least 32 characters" >&2; exit 1; }
-case "$VELVET_POSTGRES_PASSWORD$VELVET_BOOTSTRAP_DEVICE_TOKEN$VELVET_DEVICE_TOKEN_SECRET$VELVET_METADATA_CREDENTIAL_KEY" in *replace-with-*) echo "Replace the example secrets: run $SECRETS_HELPER" >&2; exit 1;; esac
+case "$VELVET_POSTGRES_PASSWORD$VELVET_BOOTSTRAP_DEVICE_TOKEN$VELVET_DEVICE_TOKEN_SECRET$VELVET_METADATA_CREDENTIAL_KEY" in *replace-with-*) echo "Replace example secrets using the OpenSSL block in docs/install.md" >&2; exit 1;; esac
 test "$VELVET_POSTGRES_PASSWORD" != replace-with-a-long-random-secret || { echo "Replace the example PostgreSQL password" >&2; exit 1; }
 test "$VELVET_BOOTSTRAP_DEVICE_TOKEN" != replace-with-an-independent-32-byte-random-token || { echo "Replace the example bootstrap token" >&2; exit 1; }
 test "$VELVET_DEVICE_TOKEN_SECRET" != replace-with-an-independent-32-byte-random-secret || { echo "Replace the example device-token secret" >&2; exit 1; }
@@ -97,7 +96,7 @@ test "$VELVET_METADATA_CREDENTIAL_KEY" != replace-with-a-base64-encoded-32-byte-
 # Optional keys, checked only when set: a malformed one stops Velvet Server at startup.
 for name in VELVET_DEVICE_CREDENTIAL_KEY VELVET_BACKUP_ENCRYPTION_KEY; do
   eval "value=\${$name:-}"
-  test -z "$value" || test ${#value} -eq 44 || { echo "$name must be a base64-encoded 32-byte key (44 characters); run $SECRETS_HELPER" >&2; exit 1; }
+  test -z "$value" || test ${#value} -eq 44 || { echo "$name must be a base64-encoded 32-byte key (44 characters)" >&2; exit 1; }
 done
 protocol_token=${VELVET_PROTOCOL_SERVICE_TOKEN:-}
 test -z "$protocol_token" || test ${#protocol_token} -ge 32 || { echo "VELVET_PROTOCOL_SERVICE_TOKEN must be at least 32 characters" >&2; exit 1; }
