@@ -20,6 +20,24 @@ func IsCephFile(file *os.File) bool {
 	return unix.Fstatfs(int(file.Fd()), &stat) == nil && stat.Type == unix.CEPH_SUPER_MAGIC
 }
 
+// ScanReadAhead replaces automatic sequential read-ahead on a scanner's
+// private Ceph descriptor. A mount can otherwise queue tens of MiB per
+// reader even after the scanner yields. Fall back to the kernel policy if
+// explicit advice is unavailable. This does not change other open files.
+func ScanReadAhead(file *os.File) func(int64, int64) error {
+	fd := int(file.Fd())
+	if unix.Fadvise(fd, 0, 0, unix.FADV_RANDOM) != nil {
+		return nil
+	}
+	return func(start, length int64) error {
+		err := unix.Fadvise(fd, start, length, unix.FADV_WILLNEED)
+		if err != nil {
+			_ = unix.Fadvise(fd, 0, 0, unix.FADV_NORMAL)
+		}
+		return err
+	}
+}
+
 // Limit blocked filesystem calls. A speculative open must leave at least
 // one slot for the active player, even if the mount stops responding.
 var activeHint = make(chan struct{}, 1)

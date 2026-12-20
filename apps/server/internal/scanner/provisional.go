@@ -185,6 +185,14 @@ func (p *titlePriority) flushImmediately(key string) bool {
 	return p.active[key]
 }
 
+// Keep the current file moving when a provisional Play needs it or the
+// next free verification slot. The startup pause still applies.
+func (p *titlePriority) waitingForHash(key string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.active[key] || len(p.pending) > 0
+}
+
 func (p *titlePriority) finish(key string, failed bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()

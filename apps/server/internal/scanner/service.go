@@ -716,6 +716,7 @@ func (service *Service) Close() error {
 type scanTask struct {
 	readBytes           *atomic.Int64
 	readGate            *scanReadGate
+	viewerWaiting       func() bool
 	source              storage.LibrarySource
 	fullPath            string
 	relativePath        string
@@ -1459,6 +1460,10 @@ func (service *Service) startHashWorkers(ctx context.Context, scanID, libraryID 
 					ordinary = nil
 				}
 				task.readBytes = reads
+				if priority != nil {
+					key := locationKey(task.source.ID, task.relativePath)
+					task.viewerWaiting = func() bool { return priority.waitingForHash(key) }
+				}
 				file, err := service.hashFile(ctx, scanID, libraryID, task)
 				release()
 				if file != nil {
@@ -1828,7 +1833,9 @@ func hashTaskWithOptions(ctx context.Context, scanID, libraryID string, task sca
 			case <-ctx.Done():
 				return nil, ctx.Err()
 			}
-			reader.ceph = true
+			reader.ceph = &cephHashWindow{
+				size: info.Size(), advise: sourceroot.ScanReadAhead(file), viewerWaiting: task.viewerWaiting,
+			}
 		}
 		cheap, err = fingerprint.ComputeCheap(ctx, reader, task.info.Size(), compatibilityMD5)
 		if err != nil {

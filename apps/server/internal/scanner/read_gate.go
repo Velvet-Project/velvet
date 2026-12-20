@@ -14,33 +14,131 @@ type scanReadGate struct {
 	cephFiles        chan struct{}
 	startupRemaining func() time.Duration
 	slot             chan struct{}
+
+	// Shared by all Ceph scans and protected by slot. Serializing the
+	// reads alone still lets two fast readers saturate the mount.
+	burstLeft int
+	nextBurst time.Time
 }
 
 type gatedHashReader struct {
 	io.ReadSeeker
 	ctx  context.Context
 	gate *scanReadGate
-	ceph bool
+	ceph *cephHashWindow
+}
+
+type cephHashWindow struct {
+	size, offset, through int64
+	advise                func(int64, int64) error
+	viewerWaiting         func() bool
+}
+
+// Keep at most two chunks outstanding. Shrinking the window cannot recall
+// kernel requests, so drain the old window before adding any more.
+func (w *cephHashWindow) fill(streaming bool) {
+	const idleChunk = 4 << 20
+	chunk := int64(idleChunk)
+	if streaming {
+		chunk = 1 << 20
+	}
+	if w.advise == nil || w.through >= w.size || w.through-w.offset >= chunk {
+		return
+	}
+	n := min(chunk, w.size-w.through)
+	if w.advise(w.through, n) != nil {
+		w.advise = nil
+		return
+	}
+	w.through += n
+}
+
+func (r gatedHashReader) Seek(offset int64, whence int) (int64, error) {
+	pos, err := r.ReadSeeker.Seek(offset, whence)
+	if err == nil && r.ceph != nil && r.ceph.offset != pos {
+		r.ceph.offset, r.ceph.through = pos, pos
+	}
+	return pos, err
+}
+
+func waitForRead(ctx context.Context, delay time.Duration) error {
+	if delay > 0 {
+		timer := time.NewTimer(delay)
+		defer timer.Stop()
+		select {
+		case <-ctx.Done():
+		case <-timer.C:
+		}
+	}
+	return ctx.Err()
 }
 
 func (r gatedHashReader) Read(buf []byte) (int, error) {
 	g := r.gate
-	if r.ceph && g.startupRemaining != nil {
-		if delay := g.startupRemaining(); delay > 0 {
-			select {
-			case <-r.ctx.Done():
-				return 0, r.ctx.Err()
-			case <-time.After(delay):
+	if g == nil || len(buf) == 0 {
+		return r.ReadSeeker.Read(buf)
+	}
+	var paused bool
+	for {
+		if r.ceph != nil && !paused && g.startupRemaining != nil {
+			if delay := g.startupRemaining(); delay > 0 {
+				if err := waitForRead(r.ctx, delay); err != nil {
+					return 0, err
+				}
+				paused = true
 			}
 		}
-	}
-	if g != nil && g.streaming != nil && g.streaming() {
+		if g.streaming == nil || !g.streaming() {
+			return r.read(buf, false)
+		}
 		select {
 		case <-r.ctx.Done():
 			return 0, r.ctx.Err()
 		case g.slot <- struct{}{}:
-			defer func() { <-g.slot }()
 		}
+		if r.ceph == nil {
+			defer func() { <-g.slot }()
+			return r.ReadSeeker.Read(buf)
+		}
+		// Reserve one MiB every 31.25 ms (32 MiB/s total). Slow reads
+		// consume their own interval. Idle time earns no extra bursts.
+		const burst = 1 << 20
+		meter := r.ceph.viewerWaiting == nil || !r.ceph.viewerWaiting()
+		if meter && g.burstLeft == 0 {
+			if err := waitForRead(r.ctx, time.Until(g.nextBurst)); err != nil {
+				<-g.slot
+				return 0, err
+			}
+			g.nextBurst = time.Now().Add(time.Second / 32)
+			g.burstLeft = burst
+		}
+		// A start can arrive while this reader is queued behind another
+		// read. Release the shared slot before waiting for the player.
+		if !paused && g.startupRemaining != nil && g.startupRemaining() > 0 {
+			<-g.slot
+			continue
+		}
+		if meter {
+			buf = buf[:min(len(buf), g.burstLeft)]
+		}
+		n, err := r.read(buf, true)
+		if meter {
+			g.burstLeft -= n
+		}
+		<-g.slot
+		return n, err
 	}
-	return r.ReadSeeker.Read(buf)
+}
+
+func (r gatedHashReader) read(buf []byte, streaming bool) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	if r.ceph == nil {
+		return r.ReadSeeker.Read(buf)
+	}
+	r.ceph.fill(streaming)
+	n, err := r.ReadSeeker.Read(buf)
+	r.ceph.offset += int64(n)
+	return n, err
 }
