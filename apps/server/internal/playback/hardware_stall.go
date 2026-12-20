@@ -474,9 +474,9 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	var probe *time.Timer
 	var previousPlaylist os.FileInfo
 	// Distinguish FFmpeg opening/probing from waiting for enough
-	// keyframes to finish the first copied segment. Only stat local
+	// packets to finish the first segment. Only stat local
 	// staging files, and stop once the muxer has opened its init file.
-	observeInit := watch.vod == nil && service.config.Startup != nil
+	observeInit := service.config.Startup != nil && watch.publisher != nil && !watch.publisher.started
 	const interval = 25 * time.Millisecond
 	var edge <-chan struct{}
 	probeNeeded := func() bool {

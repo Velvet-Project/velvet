@@ -251,6 +251,6 @@ func (c *resumeIndexCache) contains(info os.FileInfo) bool {
 }
 
 func (c *resumeIndexCache) read(ctx context.Context, file io.ReaderAt, info os.FileInfo) (*resumeIndex, bool) {
-	e, kind, _ := c.load(ctx, file, info, "")
+	e, kind, _ := c.load(ctx, file, info, "", 1<<20)
 	return e, kind == "hit" || kind == "joined"
 }

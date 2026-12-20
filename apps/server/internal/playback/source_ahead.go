@@ -23,6 +23,32 @@ func copyPrefixBytes(size, bitrate int64) int64 {
 	return min(max(0, size), max(2<<20, min(32<<20, bitrate/4)))
 }
 
+// A cold index can take as long to read as FFmpeg's probe. Submit the
+// opening packets with the index, before we know the exact keyframe offsets.
+// A distant seek only needs the probe here. Its media is advised separately.
+func coldPrefix(size, bitrate, positionMS int64) int64 {
+	if positionMS > 0 {
+		return max(0, min(size, 1<<20))
+	}
+	return min(12<<20, copyPrefixBytes(size, bitrate))
+}
+
+// Submit bounded requests even for the larger indexed windows. Never let
+// a zero length reach fadvise, where it would mean the rest of the file.
+func adviseChunks(ctx context.Context, start, length int64, advise func(int64, int64) error) bool {
+	if start < 0 || length <= 0 {
+		return false
+	}
+	for length > 0 {
+		n := min(length, 2<<20)
+		if ctx.Err() != nil || advise(start, n) != nil {
+			return false
+		}
+		start, length = start+n, length-n
+	}
+	return true
+}
+
 // Start the first packets and a possible trailing MP4 index before
 // blocking on a box header. Large single WILLNEED calls may be capped
 // by the filesystem. Keep each request small and the total bounded by
@@ -41,10 +67,8 @@ func adviseOpening(ctx context.Context, path string, size, prefix int64, advise 
 			tail = 0
 		}
 	}
-	for pos := int64(chunk); pos < prefix; pos += chunk {
-		if ctx.Err() != nil || advise(pos, min(chunk, prefix-pos)) != nil {
-			return tail, false
-		}
+	if prefix > chunk && !adviseChunks(ctx, chunk, prefix-chunk, advise) {
+		return tail, false
 	}
 	return tail, ctx.Err() == nil
 }
@@ -60,7 +84,8 @@ func (service *DeliveryService) hintCopyStart(ctx context.Context, input string,
 	start := time.Now()
 	go sourceroot.HintCephPlayback(ctx, input, info, false, func(f *os.File) {
 		if s.StartPositionMS > 0 {
-			service.hintPlaybackStart(ctx, f, info, func() int64 { return s.StartPositionMS }, segmentMS, s.ID, work.SourceSHA256, start)
+			prefix := coldPrefix(info.Size(), s.Bitrate, s.StartPositionMS)
+			service.hintPlaybackStart(ctx, f, info, func() int64 { return s.StartPositionMS }, segmentMS, prefix, s.ID, work.SourceSHA256, start)
 			return
 		}
 		opened := time.Now()

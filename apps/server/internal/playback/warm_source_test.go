@@ -12,7 +12,7 @@ func TestWarmPlaybackLocation(t *testing.T) {
 	graph := startOffsetGraph("hevc", 380300)
 	check := func(wantBlob, wantLocation string) {
 		t.Helper()
-		if blob, location, _ := warmPlaybackLocation(graph, false); blob != wantBlob || location != wantLocation {
+		if blob, location, _, _ := warmPlaybackLocation(graph, false); blob != wantBlob || location != wantLocation {
 			t.Fatalf("selected %q/%q, want %q/%q", blob, location, wantBlob, wantLocation)
 		}
 	}
@@ -30,7 +30,7 @@ func TestWarmPlaybackLocation(t *testing.T) {
 	rendition.Width, rendition.Height = 1920, 1080
 	check("blob-1", "location-1")
 	rendition.Width, rendition.Height = 1280, 720
-	if blob, _, _ := warmPlaybackLocation(graph, true); blob != "blob-1" {
+	if blob, _, _, _ := warmPlaybackLocation(graph, true); blob != "blob-1" {
 		t.Fatal("authorized resume should warm the 720p source")
 	}
 	presentation.Presentation.Kind = "vr"

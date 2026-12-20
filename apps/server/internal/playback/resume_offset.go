@@ -77,7 +77,7 @@ func readIndexRange(ctx context.Context, file io.ReaderAt, p []byte, off int64) 
 }
 
 // Coalesce detail and active reads. No filesystem work under the lock.
-func (c *resumeIndexCache) load(ctx context.Context, file io.ReaderAt, info os.FileInfo, digest string) (*resumeIndex, string, time.Duration) {
+func (c *resumeIndexCache) load(ctx context.Context, file io.ReaderAt, info os.FileInfo, digest string, prefix int64) (*resumeIndex, string, time.Duration) {
 	retry := true
 	var wait time.Duration
 lookup:
@@ -124,7 +124,7 @@ lookup:
 	// On a miss even the first box header can require a cold remote
 	// read. Start the probe prefix before walking boxes on the random FD.
 	if f, ok := file.(*os.File); ok && ctx.Err() == nil && info.Size() > 0 {
-		adviseOpening(ctx, f.Name(), info.Size(), 1<<20, func(start, count int64) error {
+		adviseOpening(ctx, f.Name(), info.Size(), prefix, func(start, count int64) error {
 			return sourceroot.AdvisePlaybackRange(f, start, count)
 		})
 	}
@@ -259,9 +259,10 @@ func mp4SampleOffsets(ctx context.Context, stbl []byte, samples []uint32) []int6
 
 // All advice uses a private descriptor. A durable hit can warm the MP4
 // header and the *actual* opening media together, even for a tail moov.
-func (service *DeliveryService) hintPlaybackStart(ctx context.Context, file *os.File, info os.FileInfo, position func() int64, stepMS int64, sessionID, digest string, hinted time.Time) bool {
+func (service *DeliveryService) hintPlaybackStart(ctx context.Context, file *os.File, info os.FileInfo,
+	position func() int64, stepMS, prefix int64, sessionID, digest string, hinted time.Time) bool {
 	beforeIndex := time.Now()
-	index, kind, wait := service.resumeIndexes.load(ctx, file, info, digest)
+	index, kind, wait := service.resumeIndexes.load(ctx, file, info, digest, prefix)
 	beforeAdvice := time.Now()
 	if ctx.Err() != nil || index == nil {
 		return false
@@ -271,7 +272,9 @@ func (service *DeliveryService) hintPlaybackStart(ctx context.Context, file *os.
 	if offset == 0 && len(index.offsets) > 0 {
 		offset = index.offsets[0]
 	}
-	start, length := index.openingRange(info.Size(), startMS, offset, stepMS)
+	// FFmpeg needs packets beyond the nominal boundary for interleaving,
+	// decoder reorder and the next keyframe. Keep the 12 MiB cap.
+	start, length := index.openingRange(info.Size(), startMS, offset, stepMS+500)
 	if length == 0 {
 		return false
 	}
@@ -279,7 +282,7 @@ func (service *DeliveryService) hintPlaybackStart(ctx context.Context, file *os.
 	slog.Info("playback Ceph read ahead", "session_id", sessionID, "open_ms", beforeIndex.Sub(hinted).Milliseconds(),
 		"resume_index", kind, "join_wait_ms", wait.Milliseconds(), "resume_index_ms", beforeAdvice.Sub(beforeIndex).Milliseconds(),
 		"advise_ms", time.Since(beforeAdvice).Milliseconds(), "advised", advised, "deduplicated", duplicate,
-		"located", offset > 0 && offset < info.Size(), "bytes", length, "grid_ms", stepMS)
+		"prefix_bytes", prefix, "located", offset > 0 && offset < info.Size(), "bytes", length, "grid_ms", stepMS)
 	if kind == "read" {
 		service.resumeIndexes.persist(ctx, index)
 	}
@@ -293,6 +296,7 @@ func (e *resumeIndex) advise(ctx context.Context, file *os.File, start, length i
 		return true, true
 	}
 	e.advisedMu.Unlock()
+	advise := func(off, n int64) error { return sourceroot.AdvisePlaybackRange(file, off, n) }
 	var header sync.WaitGroup
 	if len(e.offsets) > 0 {
 		header.Go(func() {
@@ -302,12 +306,14 @@ func (e *resumeIndex) advise(ctx context.Context, file *os.File, start, length i
 				if ctx.Err() != nil {
 					return
 				}
-				_ = sourceroot.AdvisePlaybackRange(file, r.start, r.length)
+				if !adviseChunks(ctx, r.start, r.length, advise) {
+					return
+				}
 			}
 		})
 	}
 	defer header.Wait()
-	if ctx.Err() != nil || sourceroot.AdvisePlaybackRange(file, start, length) != nil {
+	if !adviseChunks(ctx, start, length, advise) {
 		return false, false
 	}
 	e.advisedMu.Lock()

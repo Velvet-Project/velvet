@@ -34,7 +34,7 @@ func TestDurableResumeIndex(t *testing.T) {
 	}
 	load := func(info os.FileInfo, digest string) string {
 		other := &resumeIndexCache{root: dir}
-		got, kind, _ := other.load(t.Context(), bytes.NewReader(nil), info, digest)
+		got, kind, _ := other.load(t.Context(), bytes.NewReader(nil), info, digest, 1<<20)
 		if kind == "disk" && (got.offset(2500) != 1024 || got.moovStart != 1536 || got.moovLen != 512) {
 			t.Fatal("wrong restored data")
 		}
@@ -108,7 +108,7 @@ func TestIndexJoinIsNotAHit(t *testing.T) {
 		cache := &resumeIndexCache{entries: []*resumeIndex{e}}
 		var kind string
 		var elapsed time.Duration
-		go func() { _, kind, elapsed = cache.load(t.Context(), nil, info, "") }()
+		go func() { _, kind, elapsed = cache.load(t.Context(), nil, info, "", 1<<20) }()
 		synctest.Wait()
 		time.Sleep(250 * time.Millisecond)
 		close(e.ready)
@@ -116,7 +116,7 @@ func TestIndexJoinIsNotAHit(t *testing.T) {
 		if kind != "joined" || elapsed != 250*time.Millisecond {
 			t.Fatalf("%s %v", kind, elapsed)
 		}
-		if _, kind, elapsed = cache.load(t.Context(), nil, info, ""); kind != "hit" || elapsed != 0 {
+		if _, kind, elapsed = cache.load(t.Context(), nil, info, "", 1<<20); kind != "hit" || elapsed != 0 {
 			t.Fatalf("%s %v", kind, elapsed)
 		}
 	})

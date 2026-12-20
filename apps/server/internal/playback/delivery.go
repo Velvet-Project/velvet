@@ -682,7 +682,8 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 							hinted, info := time.Now(), publisher.sourceInfo
 							if !queuedHintMatches(warmed, info) {
 								go sourceroot.HintCephPlayback(ctx, input, info, false, func(f *os.File) {
-									service.hintPlaybackStart(ctx, f, info, func() int64 { return startMS }, step, sessionID, work.SourceSHA256, hinted)
+									prefix := coldPrefix(info.Size(), work.Session.Bitrate, startMS)
+									service.hintPlaybackStart(ctx, f, info, func() int64 { return startMS }, step, prefix, sessionID, work.SourceSHA256, hinted)
 								})
 							}
 						}

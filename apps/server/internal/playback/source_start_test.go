@@ -263,3 +263,32 @@ func TestPlaybackSourceConfinedLookup(t *testing.T) {
 		}
 	}
 }
+
+func TestColdPrefixAndIndexedAdvice(t *testing.T) {
+	const mb = 1 << 20
+	for _, tc := range []struct{ size, rate, pos, want int64 }{
+		{40 * mb, 32 * mb, 0, 8 * mb},
+		{-1, 32 * mb, 5000, 0},
+		{40 * mb, math.MaxInt64, 0, 12 * mb},
+		{40 * mb, 32 * mb, 50000, mb},
+		{1024, 32 * mb, 0, 1024},
+		{1024, 32 * mb, 50000, 1024},
+	} {
+		if got := coldPrefix(tc.size, tc.rate, tc.pos); got != tc.want {
+			t.Fatalf("%v: got %d", tc, got)
+		}
+	}
+	var chunks []sourceRange
+	record := func(start, n int64) error { chunks = append(chunks, sourceRange{start, n}); return nil }
+	if !adviseChunks(t.Context(), 7*mb, 4*mb+1, record) || !slices.Equal(chunks, []sourceRange{{7 * mb, 2 * mb}, {9 * mb, 2 * mb}, {11 * mb, 1}}) {
+		t.Fatalf("indexed chunks: %v", chunks)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	if adviseChunks(ctx, 0, 12*mb, func(start, n int64) error { cancel(); return record(start, n) }) || len(chunks) != 4 {
+		t.Fatal("advice continued after cancellation")
+	}
+	if adviseChunks(t.Context(), 0, 0, record) || len(chunks) != 4 {
+		t.Fatal("zero length advice")
+	}
+}

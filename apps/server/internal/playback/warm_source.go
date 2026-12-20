@@ -122,7 +122,7 @@ func (service *Service) WarmPlaybackSource(graph storage.CanonicalSceneGraph, ow
 	if !ok || !found || !delivery.config.VOD {
 		return
 	}
-	blob, location, digest := warmPlaybackLocation(graph, position > 0)
+	blob, location, digest, bitrate := warmPlaybackLocation(graph, position > 0)
 	if blob == "" {
 		return
 	}
@@ -140,14 +140,15 @@ func (service *Service) WarmPlaybackSource(graph storage.CanonicalSceneGraph, ow
 		}
 		hinted := time.Now()
 		sourceroot.HintCephPlayback(ctx, path, info, true, func(f *os.File) {
-			delivery.hintPlaybackStart(ctx, f, info, func() int64 { return delivery.warmSources.sample(intent) }, segmentMS, "", digest, hinted)
+			prefix := coldPrefix(info.Size(), bitrate, intent.position.Load())
+			delivery.hintPlaybackStart(ctx, f, info, func() int64 { return delivery.warmSources.sample(intent) }, segmentMS, prefix, "", digest, hinted)
 		})
 	}
 	delivery.warmSources.schedule(delivery.ctx, item)
 }
 
 // Skip ambiguous sources until the player selects its rendition.
-func warmPlaybackLocation(graph storage.CanonicalSceneGraph, resuming bool) (blob, location, digest string) {
+func warmPlaybackLocation(graph storage.CanonicalSceneGraph, resuming bool) (blob, location, digest string, bitrate int64) {
 	for _, edition := range graph.Editions {
 		for _, presentation := range edition.Presentations {
 			p := presentation.Presentation
@@ -162,16 +163,16 @@ func warmPlaybackLocation(graph storage.CanonicalSceneGraph, resuming bool) (blo
 				for _, l := range r.Availability.AvailableLocations {
 					if l.Available && l.SourceEnabled && l.SourceKind == storage.LibrarySourceKindFilesystem {
 						if blob != "" && blob != r.Rendition.BlobID {
-							return "", "", ""
+							return "", "", "", 0
 						}
-						blob, location, digest = r.Rendition.BlobID, l.ID, r.Availability.SHA256
+						blob, location, digest, bitrate = r.Rendition.BlobID, l.ID, r.Availability.SHA256, r.Rendition.Bitrate
 						break
 					}
 				}
 			}
 		}
 	}
-	return blob, location, digest
+	return blob, location, digest, bitrate
 }
 
 // Overlap a queued viewer's first source open and resume hint with the
@@ -192,7 +193,8 @@ func (s *DeliveryService) warmQueuedStart(ctx context.Context, work storage.Play
 		}
 		hinted := time.Now()
 		sourceroot.HintCephPlayback(ctx, path, info, false, func(f *os.File) {
-			if s.hintPlaybackStart(ctx, f, info, func() int64 { return work.Session.StartPositionMS }, stepMS, work.Session.ID, work.SourceSHA256, hinted) {
+			prefix := coldPrefix(info.Size(), work.Session.Bitrate, work.Session.StartPositionMS)
+			if s.hintPlaybackStart(ctx, f, info, func() int64 { return work.Session.StartPositionMS }, stepMS, prefix, work.Session.ID, work.SourceSHA256, hinted) {
 				done <- info
 			}
 		})
