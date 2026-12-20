@@ -16,6 +16,7 @@ import {
 } from '../platform/velvet/browserPlayback';
 import {
   canonicalPlaybackOptions,
+  selectClipPlayback,
   selectCanonicalPlayback,
   type PlaybackSurfacePreference,
 } from '../platform/velvet/canonicalPlaybackSelection';
@@ -27,7 +28,7 @@ import {
 } from '../platform/velvet/playbackSessions';
 import { resolvePlaybackProbeSource } from '../platform/velvet/playbackProbeSource';
 import { reportDiagnosticError, reportPlaybackState } from '../modules/diagnostics/diagnosticsSink';
-import { accountEpoch } from '../modules/user-data/accountState';
+import { accountEpoch, type AccountToken } from '../modules/user-data/accountState';
 import {
   isPlaybackServerBusyError,
   playbackFailureKind,
@@ -188,17 +189,44 @@ export async function warmScenePlayback(
   await warmPlaybackSource(sceneId, selected, stillWanted, start);
 }
 
+// The clip viewer pins its version, even when there is only one. Use
+// its exact request, but leave the fresh detail/resume checks on open.
+export async function warmClipPlayback(
+  sceneId: string,
+  scene: CanonicalScene,
+  clip: { libraryId: string; renditionId?: string },
+  account: AccountToken,
+  signal: AbortSignal,
+  stillWanted: () => boolean
+) {
+  if (scene.id !== sceneId || scene.library.id !== clip.libraryId || scene.contentType !== 'scene')
+    return;
+  const selected = selectClipPlayback(scene, clip.renditionId);
+  if (!selected) return;
+  const { readSceneResume, startPositionSeconds } =
+    await import('../modules/playback/scenePlayback');
+  if (!stillWanted()) return;
+  const resume = await readSceneResume({ libraryId: clip.libraryId, sceneId, signal, account });
+  if (resume.kind === 'unknown' || !stillWanted()) return;
+  const start = startPositionSeconds({
+    savedSeconds: resume.kind === 'saved' ? resume.seconds : null,
+    durationSeconds: selected.rendition.durationMs / 1000,
+  });
+  await warmPlaybackSource(sceneId, selected, stillWanted, start, selected.rendition.id);
+}
+
 export async function warmPlaybackSource(
   sceneId: string,
   source: PlaybackProbeSource & { edition: { id: string }; presentation: { id: string } },
   stillWanted: () => boolean,
-  start?: number
+  start?: number,
+  renditionId?: string
 ): Promise<void> {
   // The stream the player will ask for, so it reuses this session.
   const request = await prepareBrowserPlaybackRequest(
     source.edition.id,
     source.presentation.id,
-    undefined,
+    renditionId,
     { source, audioStreamIndex: chosenAudioStream(sceneId), startPositionMs: toMs(start) }
   );
   if (stillWanted()) warmPlaybackSession(sceneId, request);

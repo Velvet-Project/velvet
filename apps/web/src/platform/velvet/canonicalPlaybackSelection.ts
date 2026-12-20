@@ -20,6 +20,13 @@ export function canonicalPlaybackOptions(scene?: CanonicalScene) {
   );
 }
 
+export function selectClipPlayback(scene?: CanonicalScene, renditionId?: string) {
+  return canonicalPlaybackOptions(scene).find(
+    (option) =>
+      (renditionId === undefined || renditionId === option.rendition.id) && isPlayableClip(option)
+  );
+}
+
 export function isPlayableClip({
   presentation,
   rendition,

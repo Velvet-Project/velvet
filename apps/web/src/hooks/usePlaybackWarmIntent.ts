@@ -1,3 +1,4 @@
+import { captureAccount, accountCurrent } from '../modules/user-data/accountState';
 import type { PlaybackProgress } from './playbackProgressStore';
 import { useCallback, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -12,17 +13,32 @@ const canWarm = () => {
 // The session code ships with the player; cards load it only once a dwell starts warming.
 const loadPlaybackSource = () => import('./useCanonicalPlaybackSource');
 
+// Both dialog.close() and the fallback focus() can synchronously fire focus on the poster.
+const restoringFocus = new WeakSet<Element>();
+export function restoreClipFocus(dialog: HTMLDialogElement, opener: Element | null) {
+  if (opener) restoringFocus.add(opener);
+  try {
+    dialog.close?.();
+    if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+  } finally {
+    if (opener) restoringFocus.delete(opener);
+  }
+}
+
 export function usePlaybackWarmIntent(
   sceneId: string,
   resume?: PlaybackProgress,
-  mode: 'detail' | 'session' = 'session'
+  clip?: { libraryId: string; renditionId?: string }
 ) {
   const queryClient = useQueryClient();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const intent = useRef(0);
+  const pending = useRef<AbortController | null>(null);
   const cancel = useCallback(function cancel() {
     document.removeEventListener('scroll', cancel, true);
     intent.current += 1;
+    pending.current?.abort();
+    pending.current = null;
     clearTimeout(timer.current);
     timer.current = undefined;
   }, []);
@@ -36,6 +52,7 @@ export function usePlaybackWarmIntent(
     if (timer.current || !canWarm()) return;
     document.addEventListener('scroll', cancel, true);
     const version = ++intent.current;
+    const account = captureAccount();
     timer.current = setTimeout(async () => {
       timer.current = undefined;
       if (!canWarm()) return;
@@ -44,24 +61,34 @@ export function usePlaybackWarmIntent(
       prefetchPlaybackPlayer();
       // Fetched alongside the scene, so the probe is ready when the scene is.
       try {
-        // The vertical viewer owns resume and playback. Returning focus to
-        // its poster must not start a second session from the beginning.
-        if (mode === 'detail') {
-          await fetchDetail();
-          return;
-        }
-        const [{ warmScenePlayback }, scene] = await Promise.all([
+        const [{ warmScenePlayback, warmClipPlayback }, scene] = await Promise.all([
           loadPlaybackSource(),
           fetchDetail(),
         ]);
-        const stillWanted = () => version === intent.current && canWarm();
-        if (stillWanted()) await warmScenePlayback(sceneId, scene, stillWanted, resume);
+        const stillWanted = () =>
+          version === intent.current &&
+          canWarm() &&
+          !account.signal.aborted &&
+          accountCurrent(account);
+        if (!stillWanted()) return;
+        if (clip) {
+          if (!account.settled) return;
+          const controller = new AbortController();
+          pending.current = controller;
+          try {
+            await warmClipPlayback(sceneId, scene, clip, account, controller.signal, stillWanted);
+          } finally {
+            if (pending.current === controller) pending.current = null;
+          }
+        } else {
+          await warmScenePlayback(sceneId, scene, stillWanted, resume);
+        }
       } catch {
         // Speculation is best-effort; opening the scene uses normal error handling.
       }
     }, 250);
   };
-  useEffect(() => cancel, [cancel, sceneId, mode]);
+  useEffect(() => cancel, [cancel, sceneId, clip?.libraryId, clip?.renditionId]);
   // Start device probes and detail loading together on press. The player
   // still owns the session and uses its authoritative resume position.
   const activate = (event: React.MouseEvent) => {
@@ -84,11 +111,13 @@ export function usePlaybackWarmIntent(
       import('../platform/velvet/canonicalPlaybackSelection'),
     ])
       .then(([scene, browser, selection]) => {
-        const source = selection.selectCanonicalPlayback(
-          selection.canonicalPlaybackOptions(scene),
-          undefined,
-          window.localStorage.getItem('surfaceMode') === 'vr' ? 'immersive' : 'flat'
-        );
+        const source = clip
+          ? selection.selectClipPlayback(scene, clip.renditionId)
+          : selection.selectCanonicalPlayback(
+              selection.canonicalPlaybackOptions(scene),
+              undefined,
+              window.localStorage.getItem('surfaceMode') === 'vr' ? 'immersive' : 'flat'
+            );
         if (source) return browser.probeDirectPlay(source);
       })
       .catch(() => undefined);
@@ -105,7 +134,9 @@ export function usePlaybackWarmIntent(
     onClickCapture: activate,
     onMouseEnter: dwell,
     onMouseLeave: cancel,
-    onFocus: dwell,
+    onFocus: (event: React.FocusEvent) => {
+      if (!restoringFocus.has(event.currentTarget)) dwell();
+    },
     onBlur: cancel,
     onTouchStart: dwell,
     onTouchEnd: cancel,

@@ -6,10 +6,8 @@ import CanonicalPlaybackPlayer from '../../components/CanonicalPlaybackPlayer';
 import { useSharedMediaQuery } from '../../hooks/useSharedMediaQuery';
 import { useScenePlayback } from '../../modules/playback/useScenePlayback';
 import { canonicalSceneQueryOptions } from '../../platform/velvet/canonicalSceneQueries';
-import {
-  canonicalPlaybackOptions,
-  isPlayableClip,
-} from '../../platform/velvet/canonicalPlaybackSelection';
+import { selectClipPlayback } from '../../platform/velvet/canonicalPlaybackSelection';
+import { restoreClipFocus } from '../../hooks/usePlaybackWarmIntent';
 import type { CanonicalSceneListItem } from '../../platform/velvet/canonicalScenesSdk';
 import { usePersistentMiniPlayer } from '../context/PersistentMiniPlayerProvider';
 
@@ -36,11 +34,7 @@ function Clip({ item, autoPlay }: { item: ClipItem; autoPlay: boolean }) {
     refetchOnMount: 'always',
   });
   const scene = detail.data;
-  const selected = canonicalPlaybackOptions(scene).find(
-    (option) =>
-      (!item.cardRendition || item.cardRendition.id === option.rendition.id) &&
-      isPlayableClip(option)
-  );
+  const selected = selectClipPlayback(scene, item.cardRendition?.id);
   const resume = useScenePlayback({
     // Read resume in parallel with the access check. Never mount on cached detail alone.
     sceneId: item.id,
@@ -120,9 +114,7 @@ export default function ClipViewer({
     document.addEventListener('visibilitychange', update);
     return () => {
       document.removeEventListener('visibilitychange', update);
-      element.close?.();
-      if (opener instanceof HTMLElement && opener.isConnected)
-        opener.focus({ preventScroll: true });
+      restoreClipFocus(element, opener);
     };
   }, [clearSession]);
   const [playingId, setPlayingId] = useState<string>();
@@ -241,7 +233,12 @@ export default function ClipViewer({
         >
           {previousFailed && index === 0 ? t`Retry previous` : t`Previous`}
         </button>
-        <button ref={closeButton} type="button" className="min-h-11 px-3" onClick={onClose}>{t`Close`}</button>
+        <button
+          ref={closeButton}
+          type="button"
+          className="min-h-11 px-3"
+          onClick={onClose}
+        >{t`Close`}</button>
         <button
           type="button"
           className="min-h-11 px-3 disabled:opacity-50"

@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   prefetchPlaybackPlayer: vi.fn(),
   getCanonicalScene: vi.fn(),
   warmPlaybackSession: vi.fn(),
+  readSceneResume: vi.fn(),
 }));
 
 vi.mock('../../components/playerChunks', () => ({
@@ -19,7 +20,16 @@ vi.mock('../../platform/velvet/playbackSessions', () => ({
   warmPlaybackSession: mocks.warmPlaybackSession,
 }));
 
-import { usePlaybackWarmIntent } from '../usePlaybackWarmIntent';
+vi.mock('../../modules/playback/scenePlayback', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../modules/playback/scenePlayback')>()),
+  readSceneResume: mocks.readSceneResume,
+}));
+vi.mock('../../modules/user-data/accountState', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../modules/user-data/accountState')>();
+  return { ...actual, captureAccount: () => ({ ...actual.captureAccount(), settled: true }) };
+});
+
+import { restoreClipFocus, usePlaybackWarmIntent } from '../usePlaybackWarmIntent';
 
 const warmableScene = {
   editions: [
@@ -45,7 +55,31 @@ const warmableScene = {
   ],
 };
 
-const renderWarmIntent = (mode?: 'detail') => {
+const clip = { libraryId: 'library', renditionId: 'pinned' };
+const clipScene = {
+  id: 'scene-1',
+  contentType: 'scene',
+  library: { id: 'library' },
+  editions: [
+    {
+      id: 'edition',
+      presentations: [
+        {
+          ...warmableScene.editions[0].presentations[0],
+          stereoLayout: 'mono',
+          renditions: ['other', 'pinned'].map((id) => ({
+            ...warmableScene.editions[0].presentations[0].renditions[0],
+            id,
+            width: 1080,
+            height: 1920,
+            durationMs: 120000,
+          })),
+        },
+      ],
+    },
+  ],
+};
+const renderWarmIntent = (mode?: typeof clip) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -59,6 +93,9 @@ describe('usePlaybackWarmIntent player prefetch', () => {
     mocks.prefetchPlaybackPlayer.mockClear();
     mocks.getCanonicalScene.mockReset().mockRejectedValue(new Error('offline'));
     mocks.warmPlaybackSession.mockClear();
+    mocks.readSceneResume
+      .mockReset()
+      .mockResolvedValue({ kind: 'saved', seconds: 32, store: 'core' });
   });
 
   afterEach(() => {
@@ -111,13 +148,87 @@ describe('usePlaybackWarmIntent player prefetch', () => {
   });
 
   it('restores vertical poster focus without starting another session', async () => {
-    mocks.getCanonicalScene.mockResolvedValue(warmableScene);
-    const { result } = renderWarmIntent('detail');
-    act(() => result.current.onFocus());
+    mocks.getCanonicalScene.mockResolvedValue(clipScene);
+    const { result } = renderWarmIntent(clip);
+    const opener = document.createElement('button');
+    const dialog = document.createElement('dialog');
+    dialog.close = () => result.current.onFocus({ currentTarget: opener } as React.FocusEvent);
+    act(() => restoreClipFocus(dialog, opener));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(300);
     });
+    expect(mocks.getCanonicalScene).not.toHaveBeenCalled();
+    expect(mocks.warmPlaybackSession).not.toHaveBeenCalled();
+  });
+
+  it('warms the pinned clip at the saved position on a deliberate dwell', async () => {
+    mocks.getCanonicalScene.mockResolvedValue(clipScene);
+    const { result } = renderWarmIntent(clip);
+    act(() => result.current.onMouseEnter());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
+    await vi.waitFor(() =>
+      expect(mocks.warmPlaybackSession).toHaveBeenCalledWith(
+        'scene-1',
+        expect.objectContaining({
+          renditionId: 'pinned',
+          startPositionMs: 32000,
+          editionId: 'edition',
+          presentationId: 'presentation',
+        })
+      )
+    );
+  });
+
+  it('does not substitute another clip when the pinned rendition disappeared', async () => {
+    mocks.getCanonicalScene.mockResolvedValue(clipScene);
+    const { result } = renderWarmIntent({ ...clip, renditionId: 'gone' });
+    act(() => result.current.onMouseEnter());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+      await import('../useCanonicalPlaybackSource');
+    });
     expect(mocks.getCanonicalScene).toHaveBeenCalledOnce();
+    expect(mocks.readSceneResume).not.toHaveBeenCalled();
+    expect(mocks.warmPlaybackSession).not.toHaveBeenCalled();
+  });
+
+  it('does not create a clip session for another account after a delayed resume read', async () => {
+    const saved = Promise.withResolvers<unknown>();
+    mocks.readSceneResume.mockReturnValue(saved.promise);
+    mocks.getCanonicalScene.mockResolvedValue(clipScene);
+    const { result } = renderWarmIntent(clip);
+    act(() => result.current.onMouseEnter());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
+    await vi.waitFor(() => expect(mocks.readSceneResume).toHaveBeenCalledOnce());
+    const { observeOfflineAccount } = await import('../../modules/user-data/accountState');
+    try {
+      observeOfflineAccount('another-viewer');
+      saved.resolve({ kind: 'none', store: 'core' });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(mocks.warmPlaybackSession).not.toHaveBeenCalled();
+    } finally {
+      observeOfflineAccount(null);
+    }
+  });
+
+  it('cancels a clip resume read when the viewer moves on', async () => {
+    const saved = Promise.withResolvers<unknown>();
+    mocks.readSceneResume.mockReturnValue(saved.promise);
+    mocks.getCanonicalScene.mockResolvedValue(clipScene);
+    const { result } = renderWarmIntent(clip);
+    act(() => result.current.onMouseEnter());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
+    await vi.waitFor(() => expect(mocks.readSceneResume).toHaveBeenCalledOnce());
+    act(() => result.current.onMouseLeave());
+    expect(mocks.readSceneResume.mock.calls[0][0].signal.aborted).toBe(true);
+    saved.resolve({ kind: 'none', store: 'core' });
+    await vi.advanceTimersByTimeAsync(0);
     expect(mocks.warmPlaybackSession).not.toHaveBeenCalled();
   });
 
@@ -139,7 +250,7 @@ describe('usePlaybackWarmIntent player prefetch', () => {
   it('does not prefetch when the pointer leaves before the dwell completes', async () => {
     const { result } = renderWarmIntent();
 
-    act(() => result.current.onFocus());
+    act(() => result.current.onFocus({ currentTarget: document.body } as React.FocusEvent));
     act(() => result.current.onBlur());
     await act(async () => {
       await vi.advanceTimersByTimeAsync(500);

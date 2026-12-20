@@ -268,7 +268,9 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   const warmIntent = usePlaybackWarmIntent(
     scene.id,
     scene.isVr && showProgress ? resume : undefined,
-    onPlayVertical ? 'detail' : 'session'
+    onPlayVertical
+      ? { libraryId: scene.libraryId, renditionId: scene.cardRendition?.id }
+      : undefined
   );
   const remainingSeconds = showProgress ? resume.durationSeconds - resume.positionSeconds : 0;
   const progressPercentage = showProgress
