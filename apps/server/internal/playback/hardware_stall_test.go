@@ -380,3 +380,35 @@ func TestEncoderMilestonesAcrossWrites(t *testing.T) {
 		t.Fatal("expected first input and packet markers across writes")
 	}
 }
+
+// The metadata lookup is usually fast even when the first media read
+// stalls. Cover both launch and failure without starting an actual FFmpeg.
+func TestColdSourceAdmissionDuringFFmpegOpen(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		watch ffmpegWatch
+		limit int
+	}{
+		{"viewer", ffmpegWatch{publisher: &packagePublisher{}}, 0},
+		{"refill", ffmpegWatch{publisher: &packagePublisher{started: true}}, -1},
+		{"download", ffmpegWatch{publisher: &packagePublisher{}, session: storage.PlaybackSession{Purpose: storage.PlaybackPurposeDownload}}, -1},
+		{"offline", ffmpegWatch{}, -1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := NewStreamingMonitor(time.Minute)
+			s := &DeliveryService{config: DeliveryConfig{Streaming: m, FFmpegPath: "ffmpeg"}}
+			called := false
+			s.startCommand = func(*exec.Cmd) (*hardwarestall.Command, error) {
+				called = true
+				if got := m.BackgroundMediaLimit(); got != tc.limit {
+					t.Errorf("background limit during launch = %d, want %d", got, tc.limit)
+				}
+				return nil, fmt.Errorf("simulated launch failure")
+			}
+			err := s.superviseFFmpeg(t.Context(), nil, tc.watch)
+			if !called || err == nil || m.BackgroundMediaLimit() != -1 || m.resolving.Load() != 0 {
+				t.Fatalf("launch failure left a reservation: %v", err)
+			}
+		})
+	}
+}

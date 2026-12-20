@@ -347,8 +347,14 @@ func countHLSSegments(path string) int {
 // checks a hardware run for a stall. A stalled or canceled run is killed
 // and waited for at most twice hardwarestall.KillGrace.
 func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments []string, watch ffmpegWatch) error {
+	var openingDone func()
 	if watch.remote == nil && watch.publisher != nil && watch.session.Purpose != storage.PlaybackPurposeDownload {
-		service.config.Streaming.prioritizeStartup()
+		if watch.publisher.started {
+			service.config.Streaming.prioritizeStartup()
+		} else {
+			openingDone = service.config.Streaming.beginSourceRead(ctx, false)
+			defer openingDone()
+		}
 	}
 	endRun := service.config.HardwareStall.BeginHardwareRun(watch.device)
 	defer endRun()
@@ -499,6 +505,10 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 		}
 	}
 	for {
+		if openingDone != nil && watch.publisher.started {
+			openingDone()
+			openingDone = nil
+		}
 		select {
 		case <-process.Exited():
 			if stall := decodeFailed(time.Now()); stall != nil && ctx.Err() == nil {

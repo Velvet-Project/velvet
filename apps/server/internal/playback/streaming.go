@@ -98,6 +98,13 @@ const (
 // A cancelled viewer releases the budget even if a filesystem call is stuck.
 // Only genuinely slow lookups leave a recovery period behind.
 func (monitor *StreamingMonitor) beginSourceLookup(ctx context.Context) func() {
+	return monitor.beginSourceRead(ctx, true)
+}
+
+// A cached stat can finish long before FFmpeg receives a single byte.
+// Keep new background work out of that gap, under the same bounded
+// startup budget. The FFmpeg watchdog handles stalls after launch.
+func (monitor *StreamingMonitor) beginSourceRead(ctx context.Context, lookup bool) func() {
 	if monitor == nil || monitor.now == nil || ctx.Err() != nil {
 		return func() {}
 	}
@@ -106,7 +113,7 @@ func (monitor *StreamingMonitor) beginSourceLookup(ctx context.Context) func() {
 	monitor.resolving.Add(1)
 	finish := sync.OnceFunc(func() {
 		defer monitor.resolving.Add(-1)
-		if elapsed := monitor.now().Sub(start); ctx.Err() == nil && elapsed >= slowPlaybackThreshold && monitor.slowPlayback() {
+		if elapsed := monitor.now().Sub(start); lookup && ctx.Err() == nil && elapsed >= slowPlaybackThreshold && monitor.slowPlayback() {
 			slog.Info("background processing reduced for playback", "phase", "source", "wait_ms", elapsed.Milliseconds())
 		}
 	})
