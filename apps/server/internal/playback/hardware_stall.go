@@ -214,6 +214,40 @@ type stallWatch struct {
 	// last grew.
 	segments   int
 	progressAt time.Time
+
+	// Consecutive samples of a waiting VOD reader with no produced segment.
+	edgeSince time.Time
+	edgeNext  int
+}
+
+// protectPlayback runs on the normal supervision tick, for software as
+// well as hardware. A slow opening or a pending local read is a reason to
+// ease background load, not evidence of a hardware fault. Client buffering,
+// queued encodes and remote workers do not count. A stream of short reads
+// must not look like one stuck request.
+func (watch *stallWatch) protectPlayback(now time.Time, monitor *StreamingMonitor) {
+	if monitor == nil || watch.remote != nil || watch.publisher == nil || watch.session.Purpose == storage.PlaybackPurposeDownload {
+		return
+	}
+	const threshold = 1500 * time.Millisecond
+	since, phase := watch.started, "startup"
+	if watch.publisher.started {
+		if watch.vod == nil || watch.vod.reading.Load() == 0 {
+			watch.edgeSince = time.Time{}
+			return
+		}
+		watch.vod.mu.Lock()
+		next := watch.vod.run.next
+		watch.vod.mu.Unlock()
+		if watch.edgeSince.IsZero() || watch.edgeNext != next {
+			watch.edgeSince, watch.edgeNext = now, next
+			return
+		}
+		since, phase = watch.edgeSince, "segment"
+	}
+	if elapsed := now.Sub(since); elapsed >= threshold && monitor.slowPlayback() {
+		slog.Info("background processing reduced for playback", "phase", phase, "wait_ms", elapsed.Milliseconds())
+	}
 }
 
 // viewerWaiting reports whether a viewer waits at the run's live edge now,
@@ -524,6 +558,7 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 				return stall
 			}
 			now := time.Now()
+			watcher.protectPlayback(now, service.config.Streaming)
 			if stall := watcher.check(now); stall != nil {
 				stall.device = watch.device
 				if err := stop(stall); errors.Is(err, hardwarestall.ErrAbandoned) {

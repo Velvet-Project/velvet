@@ -10,6 +10,15 @@ import (
 )
 
 func TestBackgroundFingerprintProgressesDuringScanWhenResourcesRecover(t *testing.T) {
+	checkFingerprintRecovery(t, false)
+}
+
+func TestBackgroundFingerprintWaitsForPlaybackBeforeClaim(t *testing.T) {
+	checkFingerprintRecovery(t, true)
+}
+
+func checkFingerprintRecovery(t *testing.T, playback bool) {
+	t.Helper()
 	fixture := newBackfillFixture(t)
 	blob, rendition := fixture.addVideo(t, "scan.mp4", 'a', 60000)
 	service, err := New(fixture.database)
@@ -20,12 +29,21 @@ func TestBackgroundFingerprintProgressesDuringScanWhenResourcesRecover(t *testin
 	service.SetScanActivity(func() bool { return true })
 	var pressure atomic.Bool
 	pressure.Store(true)
-	service.SetBackgroundAdmission(func(context.Context) string {
-		if pressure.Load() {
-			return "Background work deferred: io stall time 40.0% (limit 20.0%)."
-		}
-		return ""
-	}, time.Millisecond)
+	if playback {
+		service.processingControl.SetPlaybackLimit(func() int {
+			if pressure.Load() {
+				return 0
+			}
+			return -1
+		})
+	} else {
+		service.SetBackgroundAdmission(func(context.Context) string {
+			if pressure.Load() {
+				return "Background work deferred: io stall time 40.0% (limit 20.0%)."
+			}
+			return ""
+		}, time.Millisecond)
+	}
 	service.SetGeneratedAssetRunner(parkedAssetRunner{})
 	asset, job, _, err := fixture.database.RequestSeekAsset(context.Background(), fixture.library.ID, blob, "scan-work",
 		storage.SeekAssetParameters{Kind: storage.SeekAssetFingerprint, RenditionID: rendition, IntervalMS: 10000})
@@ -38,6 +56,9 @@ func TestBackgroundFingerprintProgressesDuringScanWhenResourcesRecover(t *testin
 	deadline := time.Now().Add(time.Second)
 	for service.DeferralReason(job.ID) == "" && time.Now().Before(deadline) {
 		time.Sleep(time.Millisecond)
+	}
+	if reason := service.DeferralReason(job.ID); playback && reason != "Waiting for playback to catch up." {
+		t.Fatalf("unexpected playback deferral: %q", reason)
 	}
 	queued, err := fixture.database.GetJob(context.Background(), fixture.library.ID, job.ID)
 	if err != nil || queued.Status != storage.JobQueued || queued.Attempt != 0 {

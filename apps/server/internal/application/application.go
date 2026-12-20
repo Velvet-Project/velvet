@@ -350,6 +350,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		return nil, err
 	}
 	control := processing.New(database)
+	control.SetPlaybackLimit(streaming.BackgroundMediaLimit)
 	scanService.SetProcessingController(control)
 	jobService.SetProcessingController(control)
 	jobService.SetFingerprintWorkers(configuration.FingerprintWorkers, configuration.SoftwareFingerprintWorkers)

@@ -24,7 +24,11 @@ func (params GenerateThumbnailParams) previewSegments() []int64 {
 func (generator ffmpegGenerator) generatePreviewParts(ctx context.Context, input, output string,
 	params GenerateThumbnailParams, operation string,
 	arguments func(ffmpegGenerator, string, string, GenerateThumbnailParams) []string) error {
+	gate := newBackgroundReadGate(ctx, input)
 	encode := func(path string, piece GenerateThumbnailParams) error {
+		if err := gate.wait(ctx); err != nil {
+			return err
+		}
 		result, err := generator.runWatchedDecode(ctx, "preview decode", operation, true, func(runCtx context.Context) *exec.Cmd {
 			return assetFFmpeg(runCtx, generator.path, arguments(generator, input, path, piece)...)
 		})

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
@@ -404,4 +405,46 @@ func TestHeavyGPUOutageClockSurvivesRestartUntilRecovery(t *testing.T) {
 	if mode := thirdService.HeavyBackgroundMode(ctx); mode != HeavyBackgroundHeld {
 		t.Fatalf("fresh outage did not hold heavy work: %q", mode)
 	}
+}
+
+func TestBackgroundReadGateYieldsAtMostOnceAndHonorsDeadline(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+		defer cancel()
+		var pause time.Duration
+		gate := &backgroundReadGate{remaining: func() time.Duration { return pause }}
+		start := time.Now()
+		if err := gate.wait(ctx); err != nil || !time.Now().Equal(start) {
+			t.Fatal("idle pass was delayed")
+		}
+		pause = 12 * time.Second
+		for range 3 {
+			if err := gate.wait(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if elapsed := time.Since(start); elapsed != 3*time.Second {
+			t.Fatalf("yielded %s across one pass, want 3s", elapsed)
+		}
+		// Foreground and staged local inputs never join the Ceph read gate.
+		if newBackgroundReadGate(ctx, "unused").remaining != nil {
+			t.Fatal("foreground work gated")
+		}
+		cancel()
+		if !errors.Is(gate.wait(ctx), context.Canceled) {
+			t.Fatal("cancellation after pause was ignored")
+		}
+	})
+}
+
+func TestBackgroundReadGateCancelsWhileWaiting(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		start := time.Now()
+		gate := &backgroundReadGate{remaining: func() time.Duration { return 12 * time.Second }}
+		time.AfterFunc(time.Second, cancel)
+		if err := gate.wait(ctx); !errors.Is(err, context.Canceled) || time.Since(start) != time.Second {
+			t.Fatalf("cancellation during wait: %v, elapsed %s", err, time.Since(start))
+		}
+	})
 }

@@ -137,6 +137,9 @@ func (generator ffmpegGenerator) generateSeekVideo(ctx context.Context, input, o
 	if err != nil {
 		return err
 	}
+	if err := newBackgroundReadGate(ctx, input).wait(ctx); err != nil {
+		return err
+	}
 	return generator.runSeekVideo(ctx, seekVideoArgs(generator, input, output, params))
 }
 

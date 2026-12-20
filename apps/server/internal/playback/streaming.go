@@ -21,8 +21,9 @@ const DefaultStreamingWindow = 90 * time.Second
 // reports are optional, so neither says whether bytes are flowing now. The
 // zero value and nil are valid and never report streaming.
 type StreamingMonitor struct {
-	inFlight     atomic.Int64
-	startupUntil atomic.Int64
+	inFlight      atomic.Int64
+	startupUntil  atomic.Int64
+	pressureUntil atomic.Int64
 	// last is the Unix nanosecond time the latest media response began or
 	// ended.
 	last   atomic.Int64
@@ -83,6 +84,11 @@ func (monitor *StreamingMonitor) touch() {
 	}
 }
 
+const (
+	backgroundReadPause = 12 * time.Second
+	backgroundRecovery  = 10 * time.Second
+)
+
 // Leave room for a cold source seek and the first segment. A burst of
 // retries must not keep the scanner paused indefinitely.
 func (monitor *StreamingMonitor) prioritizeStartup() {
@@ -92,7 +98,7 @@ func (monitor *StreamingMonitor) prioritizeStartup() {
 	now := monitor.now()
 	previous := monitor.startupUntil.Load()
 	if previous == 0 || now.UnixNano() >= previous+int64(18*time.Second) {
-		monitor.startupUntil.CompareAndSwap(previous, now.Add(12*time.Second).UnixNano())
+		monitor.startupUntil.CompareAndSwap(previous, now.Add(backgroundReadPause).UnixNano())
 	}
 }
 
@@ -102,4 +108,51 @@ func (monitor *StreamingMonitor) StartupRemaining() time.Duration {
 		return 0
 	}
 	return max(0, time.Duration(monitor.startupUntil.Load()-monitor.now().UnixNano()))
+}
+
+// slowPlayback shares the bounded read pause with startup. Repeated stalls
+// can keep concurrency low, but cannot continually postpone the next job.
+// Report only the first transition so concurrent viewers don't flood logs.
+func (monitor *StreamingMonitor) slowPlayback() bool {
+	if monitor == nil || monitor.now == nil {
+		return false
+	}
+	monitor.prioritizeStartup()
+	now := monitor.now()
+	until := now.Add(backgroundRecovery).UnixNano()
+	for {
+		old := monitor.pressureUntil.Load()
+		if old >= until {
+			return false
+		}
+		if monitor.pressureUntil.CompareAndSwap(old, until) {
+			return old == 0 || old <= now.UnixNano()
+		}
+	}
+}
+
+// BackgroundMediaLimit bounds simultaneous background generators during
+// a slow local delivery. A negative value leaves the operator's policy alone.
+// The zero-grant interval is part of the existing bounded startup window,
+// never a sliding pause. Even continuous pressure allows work to drain.
+func (monitor *StreamingMonitor) BackgroundMediaLimit() int {
+	if monitor == nil || monitor.now == nil {
+		return -1
+	}
+	until := monitor.pressureUntil.Load()
+	if until == 0 {
+		return -1
+	}
+	now := monitor.now().UnixNano()
+	switch {
+	case now < until:
+		if monitor.startupUntil.Load()-now > int64(backgroundReadPause-4*time.Second) {
+			return 0
+		}
+		return 1
+	case now < until+int64(backgroundRecovery):
+		return 2
+	default:
+		return -1
+	}
 }

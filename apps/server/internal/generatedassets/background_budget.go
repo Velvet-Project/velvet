@@ -69,6 +69,32 @@ func NewBackgroundBudget(percent func(context.Context) (int, bool)) *BackgroundB
 	return &BackgroundBudget{percent: percent, cores: cores, devices: make(map[string]int), wake: make(chan struct{})}
 }
 
+// A job already admitted can be about to open another set of decoders.
+// Yield at a batch boundary, before starting any hardware stall watchdog.
+// Charge at most one pause per pass and keep most of the deadline for work.
+type backgroundReadGate struct {
+	remaining func() time.Duration
+}
+
+func newBackgroundReadGate(ctx context.Context, input string) *backgroundReadGate {
+	return &backgroundReadGate{remaining: cephStartupDelay(ctx, input)}
+}
+
+func (gate *backgroundReadGate) wait(ctx context.Context) error {
+	if gate.remaining == nil || ctx.Err() != nil {
+		return ctx.Err()
+	}
+	pause := gate.remaining()
+	if pause <= 0 {
+		return nil
+	}
+	gate.remaining = nil
+	if deadline, ok := ctx.Deadline(); ok {
+		pause = min(pause, time.Until(deadline)/10)
+	}
+	return waitForPlayback(ctx, func() time.Duration { return pause })
+}
+
 func (budget *BackgroundBudget) notifyLocked() {
 	close(budget.wake)
 	budget.wake = make(chan struct{})

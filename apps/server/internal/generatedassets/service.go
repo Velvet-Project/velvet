@@ -2572,6 +2572,9 @@ type spritePass struct {
 // redoes the sprite, as after a tile of the loop), or the job's end.
 func (generator ffmpegGenerator) spriteSinglePass(ctx context.Context, input, directory string,
 	params GenerateThumbnailParams) (spritePass, error) {
+	if err := newBackgroundReadGate(ctx, input).wait(ctx); err != nil {
+		return spritePass{}, err
+	}
 	tiles := params.Columns * params.Rows
 	passCtx, cancelPass := context.WithCancelCause(ctx)
 	defer cancelPass(nil)
@@ -2676,9 +2679,10 @@ func firstLine(text string) string {
 // grabSpriteFrames writes a sprite's tiles into directory one FFmpeg run per
 // tile: the fallback of a single pass that failed or ended short.
 func (generator ffmpegGenerator) grabSpriteFrames(ctx context.Context, input, directory string, params GenerateThumbnailParams) error {
+	gate := newBackgroundReadGate(ctx, input)
 	frameCount := params.Columns * params.Rows
 	for index := int64(0); index < frameCount; index++ {
-		if err := ctx.Err(); err != nil {
+		if err := gate.wait(ctx); err != nil {
 			return err
 		}
 		framePath := filepath.Join(directory, fmt.Sprintf("frame-%04d.jpg", index))

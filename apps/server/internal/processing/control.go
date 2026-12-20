@@ -98,7 +98,8 @@ type Store interface {
 	GetProcessingPolicy(context.Context) (storage.ProcessingPolicy, error)
 }
 type Controller struct {
-	store Store
+	store         Store
+	playbackLimit func() int
 	// refresh serializes policy reads so the store is read outside mutex.
 	refresh sync.Mutex
 	mutex   sync.Mutex
@@ -127,6 +128,33 @@ type Controller struct {
 
 func New(store Store) *Controller {
 	return &Controller{store: store, turn: Hashing, changed: make(chan struct{}), refreshTimer: realTimer}
+}
+
+// SetPlaybackLimit installs a nonblocking sample of the local playback
+// monitor. Negative means normal operation. No operator settings are changed.
+func (control *Controller) SetPlaybackLimit(limit func() int) {
+	control.mutex.Lock()
+	defer control.mutex.Unlock()
+	control.playbackLimit = limit
+	control.broadcast()
+}
+
+// During pressure leave one independent slot for file verification. A
+// fingerprint reserve would monopolize the single media slot, so arbitrate
+// media work by the usual turn order. Preserve low mode's single shared slot.
+// Apply the same budget to every fits check, including competing waiters.
+func (b budget) forPlayback(limit int) budget {
+	if limit < 0 || b.total == 0 {
+		return b
+	}
+	if limit == 0 {
+		b.total = 0
+		return b
+	}
+	b.total = min(b.total, 1+limit)
+	b.shares[Hashing] = share{cap: 1, reserve: min(1, b.share(Hashing).reserve)}
+	b.shares[Fingerprinting].reserve = 0
+	return b
 }
 
 func realTimer(interval time.Duration) (<-chan time.Time, func()) {
@@ -259,6 +287,13 @@ func (control *Controller) try(ctx context.Context, work Work) (func(), string) 
 		return func() {}, ""
 	}
 	budget := budgetFor(policy.Mode)
+	if control.playbackLimit != nil {
+		limit := control.playbackLimit()
+		budget = budget.forPlayback(limit)
+		if limit >= 0 && !control.hasCapacity(budget, work) {
+			return nil, "Waiting for playback to catch up."
+		}
+	}
 	if !control.fits(budget, work) {
 		return nil, "Waiting for a processing slot."
 	}

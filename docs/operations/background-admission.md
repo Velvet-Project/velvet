@@ -55,6 +55,35 @@ PSI, memory.current/stat/max, queue age and interactive/playback latency before/
 under comparable load. Do not interpret Go heap or page cache alone as a leak. No production
 performance improvement is claimed by the synthetic regression tests.
 
+## When playback falls behind
+
+The server checks local streaming FFmpeg runs every 250 ms. It reduces new background
+work when the opening is still unpublished after 1.5 seconds, or a viewer is waiting
+for a VOD segment and the producer has made no segment progress for 1.5 seconds.
+This works without Linux PSI. A slow opening can also come from decoding or encoding,
+so this signal alone cannot identify a disk problem. Download jobs, remote encoders
+and time waiting for an encoder slot do not trigger this limit.
+
+- New processing permits can pause for the rest of the first four seconds of the
+  protected read window. This window can start only once every 30 seconds.
+- Under sustained pressure, standard and high modes allow one background media
+  job and one file verification at a time. After ten seconds without another
+  slow sample the media limit rises to two. After another ten seconds the saved
+  policy applies in full. Low mode stays at one shared slot when work resumes.
+- Activity shows **Waiting for playback to catch up.** A queued job keeps its
+  attempt count. The limit leaves discovery, metadata lookups and interactive
+  lanes alone. Administrator pauses and existing resource checks still apply.
+
+A slow segment can also request the same pause that protects a cold source read.
+On Ceph, hash chunks and fingerprint samples can yield for up to 12 seconds in
+each 30-second window. Background previews, sprites and seek videos check before
+opening decoders and between batches where possible. Each such pass waits at most
+once, for at most a tenth of the remaining job deadline. A running FFmpeg process
+continues to completion, so a long single-pass job can still compete for storage.
+
+Look for `background processing reduced for playback` in the server log. Its
+`phase` and `wait_ms` fields describe the first slow sample in a pressure period.
+
 ## Metadata lookups are not GPU/CPU work
 
 See [metadata throughput and rate limits](metadata-throughput.md) for provider budgets and hold diagnostics.
