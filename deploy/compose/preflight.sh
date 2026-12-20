@@ -3,6 +3,13 @@
 # overlay and, for locally built images (release.env), that the images are exactly the ones built.
 set -eu
 
+check_tls=false
+case "$#:${1-}" in
+  0:) ;;
+  1:--check-postgres-tls) check_tls=true ;;
+  *) echo "Usage: ./preflight.sh [--check-postgres-tls]" >&2; exit 1 ;;
+esac
+
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 BASE_COMPOSE_FILE="$SCRIPT_DIR/compose.yaml"
 test -f "$SCRIPT_DIR/.env" || { echo "Missing $SCRIPT_DIR/.env: use the OpenSSL block in docs/install.md for a new install or restore your original file" >&2; exit 1; }
@@ -98,7 +105,7 @@ case ":${COMPOSE_FILE:-}:" in
     export VELVET_RENDER_DEVICE VELVET_RENDER_GID
     GPU=", render device $VELVET_RENDER_DEVICE"
     ;;
-  *) GPU=", software-only (no GPU overlay)" ;;
+  *) GPU=", no GPU overlay" ;;
 esac
 test -d "$VELVET_MEDIA_PATH" || { echo "VELVET_MEDIA_PATH must be an existing directory" >&2; exit 1; }
 case "$VELVET_MEDIA_PATH:$VELVET_DATA_PATH" in /*:/*) ;; *) echo "Media and data paths must be absolute" >&2; exit 1;; esac
@@ -177,7 +184,7 @@ else
 fi
 
 # COMPOSE_FILE entries in .env are relative to the working directory. Check the merged
-# service list without printing resolved settings or opening a database connection.
+# service list without printing resolved settings. Only the opt-in TLS check contacts a host.
 cd "$SCRIPT_DIR"
 set -- --env-file "$SCRIPT_DIR/.env"
 test "$LOCAL_IMAGES" = false || set -- "$@" --env-file "$SCRIPT_DIR/release.env"
@@ -185,6 +192,66 @@ services=$(docker compose --project-directory "$SCRIPT_DIR" "$@" config --servic
 if [ "$database" = external ] && printf '%s\n' "$services" | grep -qx postgres; then
   echo "The merged stack still includes postgres. Put compose.external-postgres.yaml last in COMPOSE_FILE." >&2
   exit 1
+fi
+if [ "$check_tls" = true ]; then
+  test "$database" = external || { echo "The TLS check requires external PostgreSQL." >&2; exit 1; }
+  command -v python3 >/dev/null || { echo "The optional TLS check requires Python 3." >&2; exit 1; }
+  # Read the effective service settings privately. Never put a DSN in argv or send a login.
+  python3 -I - "$@" <<'PY'
+import json, re, signal, socket, ssl, struct, subprocess, sys
+from pathlib import Path
+
+config = subprocess.check_output(["docker", "compose", *sys.argv[1:], "config", "--format", "json"])
+server = json.loads(config)["services"]["velvet-server"]
+env = server["environment"]
+params = {}
+for field in env["VELVET_DATABASE_DSN"].split():
+    key, _, value = field.partition("=")
+    if (key not in {"host", "port", "user", "dbname", "sslmode", "sslrootcert", "connect_timeout"}
+            or key in params or not re.fullmatch(r"[A-Za-z0-9_.:/-]+", value)):
+        sys.exit("The TLS check supports the single-host key=value format in the external PostgreSQL guide.")
+    params[key] = value
+if params.get("sslmode", env.get("PGSSLMODE")) != "verify-full":
+    sys.exit("TLS check requires sslmode=verify-full. The current settings skip full server verification.")
+host = params.get("host", "")
+port = params.get("port", "5432")
+if not host or "/" in host or not re.fullmatch(r"[0-9]{1,5}", port) or not 1 <= int(port) <= 65535:
+    sys.exit("Set a single PostgreSQL hostname or IP address and a valid port.")
+ca = None
+if "sslrootcert" in params:
+    if params["sslrootcert"] != "/data/postgres-ca.crt":
+        sys.exit("For the TLS check use sslrootcert=/data/postgres-ca.crt.")
+    data = next((v["source"] for v in server["volumes"] if v["target"] == "/data" and v["type"] == "bind"), None)
+    if not data:
+        sys.exit("The TLS check needs a /data bind mount to read the PostgreSQL CA file.")
+    ca = Path(data) / "postgres-ca.crt"
+    if ca.is_symlink() or not ca.is_file():
+        sys.exit("Place the public CA certificate at VELVET_DATA_PATH/postgres-ca.crt.")
+try:
+    context = ssl.create_default_context(cafile=ca)
+    context.hostname_checks_common_name = False  # Match Go's requirement for a subject alternative name.
+except (OSError, ssl.SSLError):
+    sys.exit("Cannot load the PostgreSQL CA certificate. Check its format and permissions.")
+
+def timed_out(*_):
+    sys.exit("PostgreSQL TLS check timed out.")
+
+signal.signal(signal.SIGALRM, timed_out)
+signal.alarm(10)
+try:
+    with socket.create_connection((host, int(port)), timeout=5) as conn:
+        conn.sendall(struct.pack("!II", 8, 80877103))  # PostgreSQL SSLRequest
+        if conn.recv(1) != b"S":
+            sys.exit("PostgreSQL declined TLS. Enable it on the database listener before switching Velvet.")
+        with context.wrap_socket(conn, server_hostname=host) as tls:
+            print("PostgreSQL server certificate and host verified from this machine using", tls.version())
+except ssl.SSLCertVerificationError:
+    sys.exit("PostgreSQL certificate verification failed. Check the CA, expiry and host name or IP.")
+except OSError:
+    sys.exit("PostgreSQL TLS handshake failed. Check the database address, network and TLS settings.")
+PY
+elif [ "$database" = external ] && printf '%s\n' "$VELVET_DATABASE_DSN" | grep -Eiq '(^|[?&[:space:]])sslmode=(disable|allow|prefer|require|verify-ca)($|[&[:space:]])'; then
+  echo "Warning: external PostgreSQL lacks full server verification. Use sslmode=verify-full when the listener supports it." >&2
 fi
 grep -q 'read_only: true' "$BASE_COMPOSE_FILE"
 grep -q 'internal: true' "$BASE_COMPOSE_FILE"

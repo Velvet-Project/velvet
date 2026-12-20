@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { createSecureContext, TLSSocket } from "node:tls";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 const cwd = fileURLToPath(new URL(".", import.meta.url));
 const fixture = {
@@ -145,7 +148,7 @@ test("Speaches preflight refuses missing or floating images before setup", t => 
   }
 });
 
-test("preflight checks the persisted database selection and keeps the connection private", t => {
+test("preflight checks the persisted database selection and keeps the connection private", async t => {
   const dir = mkdtempSync(join(tmpdir(), "velvet-database-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const overlay = "compose.external-postgres.yaml";
@@ -156,7 +159,7 @@ test("preflight checks the persisted database selection and keeps the connection
   const external = base + ":" + overlay;
   const dsn = "host=db.example.org port=9432 dbname=catalog user=library";
   const password = "synthetic-secret-$#@:/-123456";
-  const check = (files, connection, shell = {}) => {
+  const configure = (files, connection) => {
     const settings = {
       ...fixture, COMPOSE_FILE: files, VELVET_DATABASE_DSN: connection,
       VELVET_POSTGRES_PASSWORD: password, VELVET_MEDIA_PATH: cwd, VELVET_DATA_PATH: join(dir, "data"),
@@ -166,7 +169,10 @@ test("preflight checks the persisted database selection and keeps the connection
       VELVET_METADATA_CREDENTIAL_KEY: "d".repeat(44), VELVET_BOOTSTRAP_DEVICE_TOKEN: "e".repeat(32),
     };
     writeFileSync(join(dir, ".env"), Object.entries(settings).map(([k, v]) => k + "='" + v + "'").join("\n"));
-    const result = spawnSync("sh", [join(dir, "preflight.sh")], {
+  };
+  const check = (files, connection, shell = {}, args = []) => {
+    configure(files, connection);
+    const result = spawnSync("sh", [join(dir, "preflight.sh"), ...args], {
       cwd, encoding: "utf8", env: { HOME: process.env.HOME, PATH: process.env.PATH, ...shell },
     });
     const output = result.stdout + result.stderr;
@@ -183,6 +189,57 @@ test("preflight checks the persisted database selection and keeps the connection
   assert.equal(check(base, dsn).status, 1);
   assert.equal(check(external, dsn, { COMPOSE_FILE: base }).status, 1);
   assert.equal(check(external, dsn, { VELVET_DATABASE_DSN: "host=other.example.org" }).status, 1);
+  const tls = ["--check-postgres-tls"];
+  assert.match(check(base, "", {}, tls).stderr, /requires external PostgreSQL/);
+  for (const mode of ["disable", "prefer", "require", "verify-ca"]) {
+    const connection = dsn + " sslmode=" + mode;
+    const normal = check(external, connection);
+    assert.equal(normal.status, 0);
+    assert.match(normal.stderr, /lacks full server verification/);
+    const strict = check(external, connection, {}, tls);
+    assert.equal(strict.status, 1);
+    assert.match(strict.stderr, /requires sslmode=verify-full/);
+  }
+  const caField = " sslrootcert=/data/postgres-ca.crt";
+  assert.match(check(external, dsn + caField, {}, tls).stderr, /public CA certificate/);
+  assert.match(check(external, dsn + " host=other.example.org", {}, tls).stderr, /single-host/);
+  assert.match(check(external, dsn + " port=443", {}, tls).stderr, /single-host/);
+  await t.test("TLS checks require a trusted matching certificate and stop before login", async t => {
+    const ca = join(dir, "data", "postgres-ca.crt");
+    const key = join(dir, "test.key");
+    execFileSync("openssl", ["req", "-new", "-x509", "-nodes", "-newkey", "rsa:2048", "-days", "1",
+      "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost", "-keyout", key, "-out", ca],
+    { stdio: "ignore" });
+    const secureContext = createSecureContext({ key: readFileSync(key), cert: readFileSync(ca) });
+    let accept = false;
+    let logins = 0;
+    const listener = createServer(socket => {
+      socket.once("readable", () => {
+        assert.equal(socket.read(8).toString("hex"), "0000000804d2162f");
+        if (!accept) return socket.end("N");
+        socket.write("S");
+        const peer = new TLSSocket(socket, { isServer: true, secureContext });
+        peer.on("error", () => {}); // Expected when the certificate is rejected.
+        peer.on("data", () => logins++);
+      });
+    });
+    await new Promise(resolve => listener.listen(0, "127.0.0.1", resolve));
+    t.after(() => listener.close());
+    const probe = (host, suffix = caField) => {
+      configure(external, "host=" + host + " port=" + listener.address().port + " user=velvet dbname=velvet" + suffix);
+      return promisify(execFile)("sh", [join(dir, "preflight.sh"), ...tls], {
+        cwd, env: { HOME: process.env.HOME, PATH: process.env.PATH }, timeout: 15000,
+      });
+    };
+    await assert.rejects(probe("localhost"), /declined TLS/);
+    accept = true;
+    await assert.rejects(probe("127.0.0.1"), /certificate verification failed/);
+    await assert.rejects(probe("localhost", ""), /certificate verification failed/);
+    const { stdout, stderr } = await probe("localhost", caField + " sslmode=verify-full");
+    assert.match(stdout, /certificate and host verified/);
+    assert.ok(!(stdout + stderr).includes(password));
+    assert.equal(logins, 0);
+  });
   writeFileSync(join(dir, "compose.override.yaml"), "services:\n  postgres:\n    image: example.invalid/postgres\n");
   assert.match(check("compose.yaml:" + overlay + ":compose.override.yaml", dsn).stderr, /still includes postgres/);
 });

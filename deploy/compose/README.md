@@ -51,10 +51,25 @@ VELVET_DATABASE_DSN='host=db.example.org port=5432 user=velvet dbname=velvet ssl
   Keep one source for the connection settings in `.env`. Remove any duplicate database entries
   from the site override. An explicit `docker compose -f compose.yaml` bypasses your overlay list.
 
-Run `./preflight.sh` and `docker compose config --services` before starting. The latter should
-omit `postgres`. Preflight checks the configuration. Server connects, applies migrations and
-checks the database on startup. Run `docker compose up -d --wait` and confirm the expected
-library appears. The same `.env` applies to upgrades, recreations and Server maintenance commands.
+Run `./preflight.sh` to check the configuration offline. For an external database, you can
+also verify TLS **before restarting Server** with `./preflight.sh --check-postgres-tls`.
+This optional check uses Python 3 on the Docker host and the single-host format above. It
+checks the certificate chain and the DNS name or IP in the certificate's subject alternative
+names. It sends no database login or SQL. If the check fails, leave the running stack in
+place and correct the listener, host or CA. Keep private keys on the database side.
+
+Run `docker compose config --services` and confirm it omits `postgres`. Server uses the
+container's network and trust store, which can differ from the host's. At startup it connects
+and applies migrations. Run `docker compose up -d --wait` and confirm the expected library
+appears. To check the live connections, run this query as a database administrator, substituting
+your database and role names. Every Velvet connection should show `ssl = true`.
+
+```sql
+SELECT s.ssl, s.version, count(*)
+FROM pg_stat_activity AS a JOIN pg_stat_ssl AS s USING (pid)
+WHERE a.datname = 'velvet' AND a.usename = 'velvet' AND a.backend_type = 'client backend'
+GROUP BY s.ssl, s.version;
+```
 
 **Moving an existing library** requires a separate data transfer. Keep a protected copy of
 the original `.env` and data directory. With the old configuration still selected, stop Web,
