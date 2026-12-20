@@ -1,4 +1,6 @@
 /deploy/compose/.env
+/deploy/compose/.env.*
+!/deploy/compose/.env.example
 /deploy/compose/release.env
 # An operator's own Compose override (auto-loaded): their networks and settings, never tracked.
 /deploy/compose/compose.override.yaml

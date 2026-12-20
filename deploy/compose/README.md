@@ -18,7 +18,8 @@ reference for each file and setting.
 | `compose.gpu.yaml` | Optional: map one GPU render node (Intel or AMD) for hardware decoding and encoding. |
 | `compose.remote-transcode.yaml` | Optional: publish Velvet Server's source listener and mount worker keys for remote GPU playback transcoding. |
 | `compose.worker.yaml` | Standalone Compose file for a remote GPU transcode worker host (`velvet-server transcode-worker`). |
-| `.env.example` | Every setting, commented. `scripts/generate-secrets.sh` turns it into your `.env`. |
+| `.env.example` | Copy this settings template to `.env` once for a fresh install. |
+| `start.py` | Prompts for one administrator password, saves independent keys, checks settings and starts Compose. Requires Python 3.8+. |
 | `preflight.sh` | Checks `.env` (secrets, paths, sign-in, the GPU overlay) before you start the stack. |
 | `build-local-images.sh` | For developers: builds both images from this checkout and pins them in `release.env`. |
 | `run-smoke.sh` | For developers: a disposable clean-install rehearsal with synthetic media. |
@@ -439,8 +440,12 @@ longer read; Web names it at startup if it is still set.
 
 ## Install
 
-First install and upgrades: follow the [install guide](../../docs/install.md). From this
-directory:
+For a new install, follow the [install guide](../../docs/install.md) to set the paths,
+public URL and proxy in `.env`. From this directory run `python3 start.py`. Enter one
+administrator password at the prompt. First start generates the remaining keys on this
+host before Compose reads settings. Copy the private `.env` to separate protected storage.
+
+For [upgrades](../../docs/install.md#upgrades), keep your existing `.env` and run
 
 ```sh
 ./preflight.sh && docker compose pull && docker compose up -d --wait
@@ -449,8 +454,8 @@ directory:
 For setup without a proxy, select `compose.loopback.yaml` and open `http://127.0.0.1:13000` on the
 host or through an SSH tunnel.
 
-Sign in with the single administrator username/password in `.env`. The secrets helper generates
-them; OIDC is optional for additional users. Production cannot disable sign-in. For recovery,
+Sign in with the single administrator username/password in `.env`. OIDC is optional for
+additional users. Production cannot disable sign-in. For recovery,
 change `VELVET_ADMIN_USERNAME` / `VELVET_ADMIN_PASSWORD` and recreate Core and Web:
 `docker compose up -d --force-recreate velvet-server velvet-web`. A restart alone does not reload
 Compose environment variables. See the [sign-in setup](../../docs/install.md#4-set-up-sign-in).
@@ -459,7 +464,7 @@ Valkey persists browser sessions to `$VELVET_DATA_PATH/valkey`, but administrato
 on Core restart, explicit sign-out, or after 12 hours. OIDC sessions retain their provider rules.
 Media player credentials and
 device pairing (Settings → Devices) need `VELVET_DEVICE_CREDENTIAL_KEY` and
-`VELVET_PROTOCOL_SERVICE_TOKEN`, which the secrets helper sets; without them pairing answers 503.
+`VELVET_PROTOCOL_SERVICE_TOKEN`, which first start generates. Without them pairing answers 503.
 Jellyfin and DeoVR adapters stay disabled in this stack; see `apps/web/docs/device-tokens.md`
 before enabling them.
 

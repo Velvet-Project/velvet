@@ -273,7 +273,7 @@ jobs:
         working-directory: /
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates libatomic1 git docker-cli docker-compose busybox-static
+          apt-get install -y --no-install-recommends ca-certificates libatomic1 git docker-cli docker-compose busybox-static python3
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -309,6 +309,7 @@ jobs:
             playback) $IN_IMAGE ./internal/playback ;;
             rest)
               $IN_IMAGE $(go list ./... | grep -v -E '/internal/(deployment|storage|playback)$')
+              python3 -B ../../deploy/compose/start_test.py
               go test ./internal/deployment
               ;;
             *) echo "unknown shard $SHARD" >&2; exit 1 ;;

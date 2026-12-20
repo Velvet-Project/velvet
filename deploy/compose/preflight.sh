@@ -5,19 +5,36 @@ set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 BASE_COMPOSE_FILE="$SCRIPT_DIR/compose.yaml"
-SECRETS_HELPER="scripts/generate-secrets.sh"
-test -f "$SCRIPT_DIR/.env" || { echo "Missing $SCRIPT_DIR/.env: create it with $SECRETS_HELPER" >&2; exit 1; }
+SECRETS_HELPER="python3 start.py"
+test -f "$SCRIPT_DIR/.env" || { echo "Missing $SCRIPT_DIR/.env: copy .env.example for a new install or restore your original file" >&2; exit 1; }
 # release.env exists only for images built by build-local-images.sh; published images need none.
 LOCAL_IMAGES=false
 test -f "$SCRIPT_DIR/release.env" && LOCAL_IMAGES=true
 for file in "$SCRIPT_DIR/.env" "$SCRIPT_DIR/release.env"; do
   test -f "$file" || continue
-  set -a
-  . "$file"
-  set +a
+  # Never execute .env as shell code. Compose loads the original file itself below.
+  while IFS= read -r entry || test -n "$entry"; do
+    case "$entry" in *=*) ;; *) continue;; esac
+    entry=${entry#export }
+    name=${entry%%=*}
+    case "$name" in *[!a-zA-Z0-9_]*) continue;; VELVET_*|COMPOSE_FILE) ;; *) continue;; esac
+    value=${entry#*=}
+    case "$value" in
+      \"*\") value=${value#\"}; value=${value%\"} ;;
+      \'*\') value=${value#\'}; value=${value%\'} ;;
+      *) value=${value%% #*} ;;
+    esac
+    # Keep validation values out of Compose's environment (especially escaped dollars).
+    unset "$name"
+    IFS= read -r "$name" <<VALUE
+$value
+VALUE
+  done < "$file"
 done
 
-require_value() { eval "value=\${$1:-}"; test -n "$value" || { echo "$1 is required (secrets: run $SECRETS_HELPER)" >&2; exit 1; }; }
+# Core checks byte lengths, including for non-ASCII administrator passwords.
+LC_ALL=C
+require_value() { eval "value=\${$1:-}"; test -n "$value" || { echo "$1 is required (on first install, run $SECRETS_HELPER)" >&2; exit 1; }; }
 for name in VELVET_MEDIA_PATH VELVET_DATA_PATH VELVET_POSTGRES_PASSWORD VELVET_BOOTSTRAP_DEVICE_TOKEN VELVET_METADATA_CREDENTIAL_KEY VELVET_DEVICE_TOKEN_SECRET; do require_value "$name"; done
 if [ "$LOCAL_IMAGES" = true ]; then
   for name in VELVET_SERVER_IMAGE VELVET_WEB_IMAGE VELVET_SERVER_REVISION VELVET_WEB_REVISION VELVET_SERVER_IMAGE_ID VELVET_WEB_IMAGE_ID VELVET_POSTGRES_IMAGE VELVET_POSTGRES_IMAGE_ID VELVET_VALKEY_IMAGE VELVET_VALKEY_IMAGE_ID VELVET_INIT_IMAGE VELVET_INIT_IMAGE_ID; do require_value "$name"; done
@@ -85,7 +102,7 @@ done
 protocol_token=${VELVET_PROTOCOL_SERVICE_TOKEN:-}
 test -z "$protocol_token" || test ${#protocol_token} -ge 32 || { echo "VELVET_PROTOCOL_SERVICE_TOKEN must be at least 32 characters" >&2; exit 1; }
 test -n "${VELVET_DEVICE_CREDENTIAL_KEY:-}" && test -n "$protocol_token" ||
-  echo "Note: media player credentials and device pairing stay off until VELVET_DEVICE_CREDENTIAL_KEY and VELVET_PROTOCOL_SERVICE_TOKEN are set ($SECRETS_HELPER)." >&2
+  echo "Note: media player credentials and device pairing stay off until VELVET_DEVICE_CREDENTIAL_KEY and VELVET_PROTOCOL_SERVICE_TOKEN are set." >&2
 # Production cannot disable sign-in, even with the retired insecure override.
 test "${VELVET_DISABLE_AUTH:-false}" = false || { echo "Production requires sign-in; VELVET_DISABLE_AUTH is only for explicit developer mode." >&2; exit 1; }
 require_value VELVET_PUBLIC_URL

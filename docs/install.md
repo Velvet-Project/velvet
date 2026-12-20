@@ -10,7 +10,7 @@ previous Velvet installation or backup. See the [0.4.0 upgrade checklist](releas
 
 ## Requirements
 
-- **A Linux server** (amd64 or arm64) with Docker Engine and the Docker Compose plugin
+- **A Linux server** (amd64 or arm64) with Python 3.8+, Docker Engine and the Docker Compose plugin
   (`docker compose version` should work).
 - **Your media** in a folder on that server. Velvet only reads it; it never changes or deletes
   your files.
@@ -35,21 +35,16 @@ cd velvet
 
 Everything for the install lives in [`deploy/compose`](../deploy/compose/README.md).
 
-### 2. Generate the secrets
+### 2. Create your settings file
+
+For a **new** install, copy the template once. If you already have a library, keep your original
+`.env` and follow [Upgrades](#upgrades).
 
 ```sh
-scripts/generate-secrets.sh
+(umask 077 && cp -n deploy/compose/.env.example deploy/compose/.env)
 ```
 
-This creates `deploy/compose/.env`, the settings file, from `deploy/compose/.env.example`, and
-fills every secret (passwords and encryption keys) with its own random value. You should see
-`Created .../deploy/compose/.env from .env.example`, a `Generated VELVET_...` line for each secret,
-and a reminder to back the file up.
-
-**Keep `.env` safe.** Only its owner can read it (mode 600). Store a copy somewhere other than the
-server: without `VELVET_BACKUP_ENCRYPTION_KEY` an encrypted backup cannot be restored, and without
-`VELVET_METADATA_CREDENTIAL_KEY` the provider API keys you save cannot be read. The script never
-overwrites a value that is already set, so it is safe to run again.
+Leave the internal passwords and keys blank. First start generates them on the host.
 
 ### 3. Set the basics in `.env`
 
@@ -57,7 +52,7 @@ Open `deploy/compose/.env` in a text editor and set:
 
 | Setting | What to put there |
 | --- | --- |
-| `VELVET_VERSION` | The release to run. The example selects `v0.3.0-beta.3`; check the [release notes](https://github.com/Velvet-Project/velvet/releases) for a newer release. |
+| `VELVET_VERSION` | The release to run. For example, set `v0.5.0-beta.1`. Check the [release notes](https://github.com/Velvet-Project/velvet/releases) for a newer release. |
 | `VELVET_MEDIA_PATH` | The folder with your videos, for example `/srv/media`. It must already exist. Velvet sees it as `/media`, read-only. |
 | `VELVET_DATA_PATH` | Where Velvet keeps its own data (database, thumbnails, backups), for example `/srv/velvet/data`. |
 | `PUID` and `PGID` | The user and group ID Velvet runs as. That user must be able to read your media. `id -u` and `id -g` print yours. |
@@ -68,10 +63,12 @@ inside the other. Every other setting is explained in the file's comments.
 
 ### 4. Set up sign-in
 
-The secrets helper creates `VELVET_ADMIN_USERNAME=admin` and a random `VELVET_ADMIN_PASSWORD`
-in `.env`. Use those credentials to sign in, or change them to your preferred values. The password
-must be at least 12 bytes. This is one server-owned administrator, with full access; there is no
-registration, local account list or password-reset service.
+Keep `VELVET_ADMIN_USERNAME=admin` or choose your username. Leave `VELVET_ADMIN_PASSWORD`
+empty. At first start, enter and confirm your password at the hidden prompt (12–1024 printable
+bytes). For unattended setup, supply the password in your private `.env` before starting.
+For OIDC only, leave **both** administrator fields empty and configure the three OIDC settings below.
+
+This account has full access to the server. There is no local registration or password reset service.
 
 To recover access, edit those values in `.env`, then run from `deploy/compose`:
 
@@ -127,18 +124,21 @@ directly.
 [Reverse proxies and client addresses](../deploy/compose/README.md#client-addresses-behind-a-proxy-or-cdn)
 has ready-made Traefik and nginx settings, and covers CDNs and shared networks.
 
-### 6. Check, download and start
+### 6. Start Velvet
 
 ```sh
 cd deploy/compose
-./preflight.sh
-docker compose pull
-docker compose up -d --wait
+python3 start.py
 ```
 
-`./preflight.sh` ends with `Preflight passed: published images <your selected version>, ...`; otherwise it
-names the setting to fix. `docker compose up -d --wait` returns once every container is healthy;
-the first start also sets up the database.
+The launcher saves your password and independent keys in `.env` (owner-only mode 600), runs
+preflight and starts Compose. It waits for the services to become healthy. Once configured,
+`docker compose up -d --wait` also works. A failed image pull or restart keeps the same keys.
+
+**Store a separate protected copy of `.env`.** It contains the administrator password in
+plain text and the keys to encrypted backups, provider credentials and personal sync data.
+Never post it in support requests. If credentials are missing on an existing installation,
+restore the original file. Generating replacement keys cannot recover encrypted data.
 
 `docker compose ps` shows the containers; `docker compose logs velvet-server velvet-web` shows
 their logs. Run every `docker compose` command from `deploy/compose`.
@@ -216,8 +216,8 @@ and Jellyfin or Emby players. Both are off in the standard install; read
 
 ## Personal sync
 
-The User Data plugin supports browser-only use. To offer cross-device sync, provision the
-separate Core key with `scripts/generate-secrets.sh`. An administrator must select server storage
+The User Data plugin supports browser-only use. First start prepares a separate Core key for
+optional cross-device sync. An administrator must select server storage
 and accept the hosting warning in **Administration → Plugins → User Data → Data storage**.
 Each person can then choose **Settings → Privacy → Sync across devices → Enable sync**.
 Signing in with the same account on another browser is enough. Each person can stop sync
@@ -236,7 +236,9 @@ use the Velvet restore workflow.
    open the migrated storage. Keep the matching keys separately.
 2. Run `git pull` in the `velvet` folder, then set `VELVET_VERSION` in `deploy/compose/.env` to the
    new release.
-3. Run `scripts/generate-secrets.sh` again; it only adds secrets a new release needs.
+3. Preserve all existing keys. If the release requires a new key, check the release notes first.
+   `scripts/generate-secrets.sh` explicitly fills **all** empty secret settings, including optional
+   ones. Only use it after confirming none of your existing keys are missing.
 4. From `deploy/compose`: `./preflight.sh`, then `docker compose pull`, then
    `docker compose up -d --wait`. Velvet updates its database on start.
 
