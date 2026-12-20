@@ -2,14 +2,19 @@ package playback
 
 import (
 	"context"
+	"encoding/json"
 	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/storage"
+	"github.com/Velvet-Project/velvet-server/internal/transcode"
 )
 
 func TestSourceLookupPressure(t *testing.T) {
@@ -70,6 +75,116 @@ func TestDirectCopyStartup(t *testing.T) {
 		watch.remote = &remoteRun{}
 		if watch.probeOpening() {
 			t.Fatal("polled a worker output")
+		}
+	}
+}
+
+func TestCopyOpeningAdvice(t *testing.T) {
+	const mb = 1 << 20
+	for _, tc := range []struct {
+		path         string
+		size, prefix int64
+		want         []sourceRange
+	}{
+		{"a.MP4", 10 * mb, 5 * mb, []sourceRange{{0, 2 * mb}, {9 * mb, mb}, {2 * mb, 2 * mb}, {4 * mb, mb}}},
+		{"a.mov", 2*mb + 1, 2 * mb, []sourceRange{{0, 2 * mb}, {2 * mb, 1}}},
+		{"a.m4v", 10, 2 * mb, []sourceRange{{0, 10}}},
+		{"a.webm", 10 * mb, mb, []sourceRange{{0, mb}}},
+	} {
+		var got []sourceRange
+		_, ok := adviseOpening(t.Context(), tc.path, tc.size, tc.prefix, func(off, n int64) error {
+			got = append(got, sourceRange{off, n})
+			return nil
+		})
+		if !ok || !slices.Equal(got, tc.want) {
+			t.Errorf("%s advice %v, want %v", tc.path, got, tc.want)
+		}
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	calls := 0
+	_, ok := adviseOpening(ctx, "a.mp4", 100*mb, 32*mb, func(int64, int64) error { calls++; cancel(); return nil })
+	if ok || calls != 1 {
+		t.Fatalf("cancelled advice continued: %d", calls)
+	}
+}
+
+func TestShortEventCopy(t *testing.T) {
+	s := storage.PlaybackSession{Intent: "direct", RenditionWidth: 1080, RenditionHeight: 1920}
+	p := playbackStreamPlan(s)
+	if !shortEventCopy(s, p) {
+		t.Fatal("portrait copy should use the earlier keyframe")
+	}
+	s.RenditionHeight = 720
+	p.ExpectedDurationMS = 600001
+	if shortEventCopy(s, p) {
+		t.Fatal("long flat copy should stay on the normal grid")
+	}
+	p.ExpectedDurationMS = 600000
+	if !shortEventCopy(s, p) {
+		t.Fatal("short copy missed")
+	}
+	s.Purpose = storage.PlaybackPurposeDownload
+	if shortEventCopy(s, p) {
+		t.Fatal("download grid changed")
+	}
+	s.Purpose = ""
+	s.Intent = string(IntentTranscode)
+	s.RenditionHeight = 1920
+	if shortEventCopy(s, playbackStreamPlan(s)) {
+		t.Fatal("transcode grid changed")
+	}
+}
+
+// Exercise the production muxer arguments. A sparse source must still
+// wait for a random access point, never split the bitstream mid-GOP.
+func TestShortEventCopyKeyframes(t *testing.T) {
+	ffmpeg, err := exec.LookPath("ffmpeg")
+	if err != nil {
+		t.Skip("ffmpeg unavailable")
+	}
+	ffprobe, err := exec.LookPath("ffprobe")
+	if err != nil {
+		t.Skip("ffprobe unavailable")
+	}
+	svc, err := NewDeliveryService(&progressiveRepository{}, DeliveryConfig{
+		FFmpegPath: ffmpeg, FFprobePath: ffprobe, RuntimeRoot: t.TempDir(), PersistentRoot: t.TempDir(), Timeout: time.Minute,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer svc.Close()
+	encoded, err := json.Marshal(transcode.Plan{
+		Video: transcode.Stream{Action: transcode.ActionCopy, SourceCodec: "h264", OutputCodec: "h264"},
+		Audio: transcode.Stream{Action: transcode.ActionOmit}, Subtitle: transcode.Stream{Action: transcode.ActionOmit},
+		ExpectedDurationMS: 6000, ExpectedWidth: 90, ExpectedHeight: 160,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ gop, first string }{{"24", "1.000000"}, {"72", "3.000000"}} {
+		input := filepath.Join(t.TempDir(), "short.mp4")
+		if output, err := exec.CommandContext(t.Context(), ffmpeg, "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=90x160:rate=24:duration=6", "-c:v", "libx264", "-g", tc.gop, "-sc_threshold", "0", input).CombinedOutput(); err != nil {
+			t.Fatalf("fixture: %v %s", err, output)
+		}
+		work := storage.PlaybackSessionWork{Session: storage.PlaybackSession{ID: "short-" + tc.gop, Intent: "direct", StreamPlanJSON: string(encoded)}}
+		dir := t.TempDir()
+		publisher := newPackagePublisher(svc, work, dir)
+		publisher.input = input
+		publisher.sourceInfo, err = os.Stat(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := svc.invokeFFmpegExecutor(t.Context(), input, dir, work.Session, "software", decodeOnCPU, publisher); err != nil {
+			t.Fatal(err)
+		}
+		body, err := os.ReadFile(filepath.Join(dir, "media.m3u8"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, segments, found := strings.Cut(string(body), "#EXTINF:")
+		if !found || !strings.HasPrefix(segments, tc.first+",") || !strings.Contains(string(body), "#EXT-X-INDEPENDENT-SEGMENTS") {
+			t.Fatalf("keyframe interval %s: %s", tc.gop, body)
 		}
 	}
 }

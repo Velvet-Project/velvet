@@ -1616,6 +1616,8 @@ func (service *DeliveryService) invokeFFmpegExecutorWithRemote(ctx context.Conte
 		segmentTime := "2"
 		if vod != nil && vod.shortGrid() {
 			segmentTime = "1"
+		} else if vod == nil && remote == nil && len(publishers) > 0 && publishers[0] != nil && shortEventCopy(session, plan) {
+			segmentTime = "1"
 		}
 		if plan.Video.Action == transcode.ActionCopy {
 			arguments = append(arguments, transcode.VideoCopyArgs(plan)...)
@@ -1859,6 +1861,15 @@ func playbackStreamPlan(session storage.PlaybackSession) transcode.Plan {
 		Video:    transcode.Stream{Action: action, OutputCodec: "h264"},
 		Audio:    transcode.Stream{Action: action, OutputCodec: "aac"},
 		Subtitle: transcode.Stream{Action: transcode.ActionTranscode, OutputCodec: "webvtt"}}
+}
+
+// EVENT copies only split on real keyframes. Use the first available
+// boundary from one second for clips. Keep longer flat packages on the
+// normal cadence to bound playlist growth and request volume.
+func shortEventCopy(session storage.PlaybackSession, plan transcode.Plan) bool {
+	return session.Purpose != storage.PlaybackPurposeDownload && copiesVideo(plan) &&
+		(portraitOutput(plan) || (session.RenditionWidth > 0 && session.RenditionHeight > session.RenditionWidth) ||
+			(plan.ExpectedDurationMS > 0 && plan.ExpectedDurationMS <= 600_000))
 }
 
 // derived2DView is session's derived 2D conversion at plan's size.

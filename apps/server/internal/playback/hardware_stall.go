@@ -473,6 +473,10 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	var ready <-chan time.Time
 	var probe *time.Timer
 	var previousPlaylist os.FileInfo
+	// Distinguish FFmpeg opening/probing from waiting for enough
+	// keyframes to finish the first copied segment. Only stat local
+	// staging files, and stop once the muxer has opened its init file.
+	observeInit := watch.vod == nil && service.config.Startup != nil
 	const interval = 25 * time.Millisecond
 	var edge <-chan struct{}
 	probeNeeded := func() bool {
@@ -533,6 +537,12 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 			ready = nil
 			if !probeNeeded() {
 				continue
+			}
+			if observeInit {
+				if _, err := os.Stat(filepath.Join(watch.outputRoot, "init.mp4")); err == nil {
+					service.config.Startup.detail(watch.session.ID, "session_to_init_open_ms", nil)
+					observeInit = false
+				}
 			}
 			// A high-bitrate opening can require another segment before
 			// publication. Retry only on a new atomic playlist revision.

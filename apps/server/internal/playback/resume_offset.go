@@ -124,7 +124,9 @@ lookup:
 	// On a miss even the first box header can require a cold remote
 	// read. Start the probe prefix before walking boxes on the random FD.
 	if f, ok := file.(*os.File); ok && ctx.Err() == nil && info.Size() > 0 {
-		_ = sourceroot.AdvisePlaybackRange(f, 0, min(info.Size(), 512<<10))
+		adviseOpening(ctx, f.Name(), info.Size(), 1<<20, func(start, count int64) error {
+			return sourceroot.AdvisePlaybackRange(f, start, count)
+		})
 	}
 	reader := resumeReader{ctx: ctx, file: file}
 	moov, _ := findMoovAt(&reader, 8<<20, 16, func(off, size int64) {

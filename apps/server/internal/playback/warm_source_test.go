@@ -16,7 +16,7 @@ func TestWarmPlaybackLocation(t *testing.T) {
 			t.Fatalf("selected %q/%q, want %q/%q", blob, location, wantBlob, wantLocation)
 		}
 	}
-	check("", "")
+	check("blob-1", "location-1")
 	presentation := &graph.Editions[0].Presentations[0]
 	rendition := &presentation.Renditions[0].Rendition
 	rendition.Width, rendition.Height = 1214, 2160
@@ -25,10 +25,13 @@ func TestWarmPlaybackLocation(t *testing.T) {
 	check("", "")
 	rendition.Width, rendition.Height = 3840, 2160
 	check("blob-1", "location-1")
-	rendition.Width, rendition.Height = 1920, 1080
+	rendition.Width, rendition.Height = 1280, 720
 	check("", "")
+	rendition.Width, rendition.Height = 1920, 1080
+	check("blob-1", "location-1")
+	rendition.Width, rendition.Height = 1280, 720
 	if blob, _, _ := warmPlaybackLocation(graph, true); blob != "blob-1" {
-		t.Fatal("authorized resume should warm the 1080p source")
+		t.Fatal("authorized resume should warm the 720p source")
 	}
 	presentation.Presentation.Kind = "vr"
 	check("blob-1", "location-1")

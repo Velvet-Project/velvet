@@ -153,7 +153,7 @@ func warmPlaybackLocation(graph storage.CanonicalSceneGraph, resuming bool) (blo
 			p := presentation.Presentation
 			immersive := transcode.ImmersivePresentation(p.Kind, p.Projection, p.StereoLayout)
 			for _, r := range presentation.Renditions {
-				if !resuming && !immersive && r.Rendition.Width < 3840 && (r.Rendition.Width <= 0 || r.Rendition.Height <= r.Rendition.Width) {
+				if !resuming && !immersive && r.Rendition.Width < 1920 && (r.Rendition.Width <= 0 || r.Rendition.Height <= r.Rendition.Width) {
 					continue
 				}
 				if r.Rendition.BlobID == "" {

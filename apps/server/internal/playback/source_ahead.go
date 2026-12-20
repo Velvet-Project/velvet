@@ -4,8 +4,10 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"runtime"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/sourceroot"
@@ -19,6 +21,32 @@ type sourceRange struct{ start, length int64 }
 // zero length (which would mean the entire file).
 func copyPrefixBytes(size, bitrate int64) int64 {
 	return min(max(0, size), max(2<<20, min(32<<20, bitrate/4)))
+}
+
+// Start the first packets and a possible trailing MP4 index before
+// blocking on a box header. Large single WILLNEED calls may be capped
+// by the filesystem. Keep each request small and the total bounded by
+// the caller's prefix plus at most one MiB for the index.
+func adviseOpening(ctx context.Context, path string, size, prefix int64, advise func(int64, int64) error) (int64, bool) {
+	const chunk = 2 << 20
+	prefix = min(prefix, size, 32<<20)
+	if prefix <= 0 || ctx.Err() != nil || advise(0, min(chunk, prefix)) != nil {
+		return 0, false
+	}
+	var tail int64
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".mp4", ".m4v", ".mov":
+		tail = min(size-prefix, 1<<20)
+		if tail > 0 && ctx.Err() == nil && advise(size-tail, tail) != nil {
+			tail = 0
+		}
+	}
+	for pos := int64(chunk); pos < prefix; pos += chunk {
+		if ctx.Err() != nil || advise(pos, min(chunk, prefix-pos)) != nil {
+			return tail, false
+		}
+	}
+	return tail, ctx.Err() == nil
 }
 
 // Copies with audio pass-through have no VOD grid. At the beginning of
@@ -37,7 +65,9 @@ func (service *DeliveryService) hintCopyStart(ctx context.Context, input string,
 		}
 		opened := time.Now()
 		length := copyPrefixBytes(info.Size(), s.Bitrate)
-		err := sourceroot.AdvisePlaybackRange(f, 0, length)
+		tail, ok := adviseOpening(ctx, input, info.Size(), length, func(start, count int64) error {
+			return sourceroot.AdvisePlaybackRange(f, start, count)
+		})
 		advised := time.Now()
 		if ctx.Err() != nil {
 			return
@@ -49,7 +79,7 @@ func (service *DeliveryService) hintCopyStart(ctx context.Context, input string,
 		readMS := time.Since(advised).Milliseconds()
 		slog.Info("playback Ceph copy opening", "session_id", s.ID, "bytes", length,
 			"open_ms", opened.Sub(start).Milliseconds(), "advise_ms", advised.Sub(opened).Milliseconds(),
-			"advised", err == nil, "header_read_ms", readMS, "header_read", readErr == nil)
+			"advised", ok, "tail_bytes", tail, "header_read_ms", readMS, "header_read", readErr == nil)
 	})
 }
 

@@ -202,6 +202,9 @@ func (p *packagePublisher) publish(ctx context.Context, final bool) error {
 	if !strings.HasPrefix(text, "#EXTM3U") || len(body) > 8<<20 {
 		return outputInvalid(errors.New("invalid progressive playlist"))
 	}
+	if !p.started && p.service != nil {
+		p.service.config.Startup.detail(p.session.ID, "session_to_first_playlist_ms", nil)
+	}
 	// Only stat the source when we have something to publish. The local
 	// playlist can be unchanged for many ticks on a cold remote filesystem.
 	if err := p.sourceUnchanged(); err != nil {
