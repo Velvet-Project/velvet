@@ -88,7 +88,10 @@ describe('VidstackVideoPlayer VR frame probe', () => {
       configurable: true,
       value: vi.fn().mockResolvedValue(undefined),
     });
-    Object.defineProperty(HTMLMediaElement.prototype, 'load', { configurable: true, value: vi.fn() });
+    Object.defineProperty(HTMLMediaElement.prototype, 'load', {
+      configurable: true,
+      value: vi.fn(),
+    });
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
       () => ({ drawImage: vi.fn(), getImageData }) as unknown as CanvasRenderingContext2D
     );
@@ -105,6 +108,23 @@ describe('VidstackVideoPlayer VR frame probe', () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it('does not read pixels from a known packed 180 projection', () => {
+    render(<VidstackVideoPlayer src="/video.mp4" vrProjection="vr180-sbs-left" />);
+    const video = readyVideo();
+    fireEvent.loadedData(video);
+    fireEvent.timeUpdate(video);
+    expect(getImageData).not.toHaveBeenCalled();
+  });
+
+  it('gives the first decoded frame a paint before sampling a 360 projection', async () => {
+    render(<VidstackVideoPlayer src="/video.mp4" vrProjection="equirectangular-360" />);
+    const video = readyVideo();
+    fireEvent.loadedData(video);
+    fireEvent.timeUpdate(video);
+    expect(getImageData).not.toHaveBeenCalled();
+    await waitFor(() => expect(getImageData).toHaveBeenCalledTimes(1));
   });
 
   it('keeps sampling through a dark intro, then applies the packed geometry with one canvas', async () => {
@@ -158,7 +178,7 @@ describe('VidstackVideoPlayer VR frame probe', () => {
     expect(clearTimeoutSpy).toHaveBeenCalled();
   });
 
-  it('starts a fresh probe when the source changes', () => {
+  it('starts a fresh probe when the source changes', async () => {
     const { rerender } = render(
       <VidstackVideoPlayer src="/video.mp4" vrProjection="equirectangular-360" />
     );
@@ -170,7 +190,7 @@ describe('VidstackVideoPlayer VR frame probe', () => {
     rerender(<VidstackVideoPlayer src="/other.mp4" vrProjection="equirectangular-360" />);
     fireEvent(readyVideo(), new Event('timeupdate'));
 
-    expect(getImageData.mock.calls.length).toBeGreaterThan(20);
+    await waitFor(() => expect(getImageData.mock.calls.length).toBeGreaterThan(20));
     expect(leftEyeCropped()).toBe(true);
   });
 });

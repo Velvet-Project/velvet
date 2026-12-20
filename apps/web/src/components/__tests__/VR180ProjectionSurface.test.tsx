@@ -12,6 +12,7 @@ const remote = vi.hoisted(() => ({ pauseControls: vi.fn(), resumeControls: vi.fn
 vi.mock('@vidstack/react', () => ({ useMediaRemote: () => remote }));
 const uniform = vi.fn();
 const upload = vi.fn();
+const update = vi.fn();
 beforeEach(() => {
   const gl = {
     MAX_TEXTURE_SIZE: 3379,
@@ -25,6 +26,7 @@ beforeEach(() => {
     getUniformLocation: (_: unknown, name: string) => name,
     uniform3f: uniform,
     texImage2D: upload,
+    texSubImage2D: update,
     drawArrays: draw,
     shaderSource: vi.fn(),
     compileShader: vi.fn(),
@@ -127,6 +129,36 @@ function mount(paused = false) {
   };
   return { video, callbacks, frame };
 }
+
+it('prepares WebGL before metadata and allocates again only when dimensions change', () => {
+  const video = document.createElement('video');
+  const onError = vi.fn();
+  render(
+    <VR180ProjectionSurface
+      video={video}
+      scope={projectionScopeForMode('vr180-sbs-left')}
+      onError={onError}
+    />
+  );
+  expect(HTMLCanvasElement.prototype.getContext).toHaveBeenCalledWith('webgl2', expect.anything());
+  expect(upload).not.toHaveBeenCalled();
+  Object.defineProperties(video, {
+    readyState: { value: 4 },
+    videoWidth: { configurable: true, value: 4096 },
+    videoHeight: { value: 2048 },
+  });
+  fireEvent.loadedData(video);
+  fireEvent.pause(video);
+  expect(upload).toHaveBeenCalledTimes(1);
+  expect(update).toHaveBeenCalledTimes(1);
+  Object.defineProperty(video, 'videoWidth', { value: 8192 });
+  fireEvent.loadedData(video);
+  expect(upload).toHaveBeenCalledTimes(2);
+  Object.defineProperty(video, 'videoWidth', { value: 20000 });
+  fireEvent.loadedData(video);
+  expect(upload).toHaveBeenCalledTimes(2);
+  expect(isVRTextureLimitError(onError.mock.calls[0][0])).toBe(true);
+});
 
 it('retains one render loop across repeated play notifications', () => {
   const { video, callbacks, frame } = mount();

@@ -69,7 +69,7 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
       try {
         renderer = createVRRenderer(canvas, video, scope);
         const renderScene = (newFrame = true) => {
-          if (disposed || !renderer || document.hidden) return;
+          if (disposed || hasReportedError || !renderer || document.hidden) return;
           try {
             renderer.draw(newFrame);
           } catch (error) {
@@ -109,7 +109,7 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
           const parent = canvas.parentElement;
           const width = Math.max(1, parent?.clientWidth || canvas.clientWidth || 1);
           const height = Math.max(1, parent?.clientHeight || canvas.clientHeight || 1);
-          renderer.resize(width, height);
+          if (!renderer.resize(width, height)) return;
           aspect = width / height;
           updateCamera();
         };
@@ -128,6 +128,7 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
         const scheduleVideoRender = (once = false) => {
           if (
             disposed ||
+            hasReportedError ||
             document.hidden ||
             (!once && (video.paused || video.ended)) ||
             videoFrameRequest !== null ||
@@ -378,20 +379,12 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
       }
     };
 
-    let cleanupInteractions: (() => void) | undefined;
-    const handleMetadata = () => {
-      cleanupInteractions = initialize();
-    };
-
-    if (video.readyState >= 1 && video.videoWidth > 0 && video.videoHeight > 0) {
-      handleMetadata();
-    } else {
-      video.addEventListener('loadedmetadata', handleMetadata, { once: true });
-    }
+    // Compile the projection while the manifest and first frame are in flight.
+    // The renderer allocates video storage only once dimensions are known.
+    const cleanupInteractions = initialize();
 
     return () => {
       disposed = true;
-      video.removeEventListener('loadedmetadata', handleMetadata);
       cleanupInteractions?.();
       resizeObserver?.disconnect();
       if (fallbackAnimationFrame !== null) window.cancelAnimationFrame(fallbackAnimationFrame);

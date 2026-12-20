@@ -766,7 +766,9 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
 
   useEffect(() => {
     setMeasuredScope(null);
-    if (!vrProjection || !projectionVideo) return;
+    // Only a nominal 360 panorama can be reclassified. Sampling an
+    // already packed 180 frame just forces a synchronous GPU readback.
+    if (vrProjection !== 'equirectangular-360' || !projectionVideo) return;
     const namedMode: VRProjectionMode = vrProjection;
     const video = projectionVideo;
     let cancelled = false;
@@ -775,16 +777,19 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     // inconclusive content keep the named geometry instead of sampling forever.
     let canvas: HTMLCanvasElement | null = null;
     let samples = 0;
+    let afterPaint: number | undefined;
     const deadline = window.setTimeout(() => stop(), VR_FRAME_PROBE_MAX_MS);
     const stop = () => {
       decided = true;
       window.clearTimeout(deadline);
       canvas = null;
-      video.removeEventListener('loadeddata', inspectFrame);
+      if (afterPaint !== undefined) window.cancelAnimationFrame(afterPaint);
+      video.removeEventListener('loadeddata', deferProbe);
       video.removeEventListener('timeupdate', inspectFrame);
     };
     const inspectFrame = () => {
-      if (cancelled || decided || !videoHasSampleableFrame(video)) return;
+      if (cancelled || decided || afterPaint !== undefined || !videoHasSampleableFrame(video))
+        return;
       canvas ??= document.createElement('canvas');
       samples += 1;
       const measurement = readPackedSideBySideEyes(video, canvas);
@@ -798,8 +803,18 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       }
       if (measurement.medianAbsoluteDifference > 28) stop();
     };
-    inspectFrame();
-    video.addEventListener('loadeddata', inspectFrame);
+    // Let the decoded frame paint before asking a 2D canvas for its pixels.
+    const deferProbe = () => {
+      if (afterPaint !== undefined || !videoHasSampleableFrame(video)) return;
+      afterPaint = window.requestAnimationFrame(() => {
+        afterPaint = window.requestAnimationFrame(() => {
+          afterPaint = undefined;
+          inspectFrame();
+        });
+      });
+    };
+    deferProbe();
+    video.addEventListener('loadeddata', deferProbe);
     video.addEventListener('timeupdate', inspectFrame);
     return () => {
       cancelled = true;

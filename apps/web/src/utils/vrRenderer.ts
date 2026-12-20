@@ -51,9 +51,11 @@ export function createVRRenderer(
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
   if (!gl) throw new Error('WebGL 2 unavailable');
   const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-  if (video.videoWidth > limit || video.videoHeight > limit)
-    throw new VRTextureLimitError(`Video exceeds the ${limit}px texture limit`);
-
+  const checkSize = () => {
+    if (video.videoWidth > limit || video.videoHeight > limit)
+      throw new VRTextureLimitError(`Video exceeds the ${limit}px texture limit`);
+  };
+  checkSize();
   const program = gl.createProgram();
   if (!program) throw new Error('Cannot create VR program');
   const texture = gl.createTexture();
@@ -95,14 +97,21 @@ export function createVRRenderer(
   const angles = gl.getUniformLocation(program, 'angles');
   const origin = gl.getUniformLocation(program, 'origin');
   const extent = gl.getUniformLocation(program, 'extent');
-  let uploaded = false;
+  let textureWidth = 0;
+  let textureHeight = 0;
+  let viewportWidth = 0;
+  let viewportHeight = 0;
   return {
     dispose,
     resize(width: number, height: number) {
       const scale = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(width * scale);
-      canvas.height = Math.round(height * scale);
-      gl.viewport(0, 0, canvas.width, canvas.height);
+      const w = Math.round(width * scale);
+      const h = Math.round(height * scale);
+      if (w === viewportWidth && h === viewportHeight) return false;
+      canvas.width = viewportWidth = w;
+      canvas.height = viewportHeight = h;
+      gl.viewport(0, 0, w, h);
+      return true;
     },
     setView(pose: VRPose, fov: number, aspect: number) {
       const rad = Math.PI / 180;
@@ -112,12 +121,17 @@ export function createVRRenderer(
       gl.uniform3f(origin, pose.x, pose.y, pose.z);
     },
     draw(newFrame: boolean) {
-      if (video.readyState < 2) return;
-      if (newFrame || !uploaded) {
+      if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+      if (textureWidth !== video.videoWidth || textureHeight !== video.videoHeight) {
+        // This also handles an adaptive stream changing resolution in place.
+        checkSize();
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
-        if (!uploaded && gl.getError() !== gl.NO_ERROR)
+        if (gl.getError() !== gl.NO_ERROR)
           throw new VRTextureLimitError('The VR viewer could not upload the video frame.');
-        uploaded = true;
+        textureWidth = video.videoWidth;
+        textureHeight = video.videoHeight;
+      } else if (newFrame) {
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, video);
       }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
