@@ -55,7 +55,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates git
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Decide which areas this run checks
@@ -89,7 +89,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates git docker-cli
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: apps/server/go.mod
@@ -113,7 +113,7 @@ jobs:
         shell: bash
         working-directory: apps/web
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
@@ -142,7 +142,7 @@ jobs:
         # trixie-slim's sh is dash; a container job without a shell runs `sh -e`.
         shell: bash
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Every job that had to run passed
         env:
           VELVET_CI_NEEDS: ${{ toJSON(needs) }}
