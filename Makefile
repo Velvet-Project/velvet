@@ -7,9 +7,9 @@ monorepo-check:
 workflow-lint:
 	sh scripts/workflow-lint.sh
 
-# Which CI jobs each kind of change runs, and that every doubt runs everything (docs/ci.md).
+# Path filter and contribution checks. The latter use only synthetic records.
 ci-filter-check:
-	node --test scripts/ci/
+	node --test scripts/ci/ scripts/cla/
 
 # The deps-report formatter, that its Renovate run stays local, lookup-only and token-free, the
 # release gate's wiring, and that the third-party image list matches what the releases reference.

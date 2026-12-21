@@ -635,12 +635,12 @@ jobs:
           # The pull request's own commits: GitHub's merge commit has its own committer.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Verify combined histories and release layout
+        env:
+          VELVET_CI_PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}
         run: node scripts/verify-monorepo.mjs
-      - name: Test the path filter
-        # Which jobs each kind of change runs, and that every doubt runs everything
-        # (scripts/ci/changed-areas.mjs). Every push, as this job; under a second.
+      - name: Test the path filter and contribution checks with synthetic data
         if: ${{ !cancelled() }}
-        run: node --test scripts/ci/
+        run: node --test scripts/ci/ scripts/cla/
       - name: Test the dependency report
         # The deps-report formatter, and that its Renovate run stays local, lookup-only and
         # token-free (scripts/deps/). Under a second.

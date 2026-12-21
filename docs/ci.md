@@ -3,6 +3,49 @@
 GitHub Actions minutes are limited. CI still covers the Server, the Web and the front end
 fully; it only stops re-checking what a push did not change.
 
+## Outside contributions
+
+The [contribution guide](../CONTRIBUTING.md) explains eligibility and signing.
+GitHub Actions tests this process with synthetic records. The live **Velvet /
+Contributions** status comes separately from the organization's GitHub App.
+It evaluates every open PR with the same head commit together. It never edits
+or closes a PR. A missing or stale result needs maintainer review.
+
+PR builds check the proposed files and audit author and committer identities
+on the base history. Pushes and local checks audit all of `HEAD`. Contributors
+use their own identity. Run the relevant `make server-check` or `make web-check`
+on contributor branches. When landing a reviewed patch, preserve attribution,
+record the contributor's approved GitHub noreply identity in
+[`scripts/ci/contributors.mjs`](../scripts/ci/contributors.mjs) if needed and
+use the project committer. Verify the resulting history with `make monorepo-check`
+before pushing. Review any additional authors, third-party material, changes of
+employer and exceptions manually, even with a passing check.
+
+### Running the contribution check
+
+Use Node 26 in a trusted checkout on an organization-controlled host. Never run
+PR code there. Keep the App key, installation token and signature database out
+of Actions, source control, logs and artifacts. Provision an owner-only directory
+outside the checkout (0700) as `CLA_DATA_DIR`, with restricted backups. Supply a
+fresh installation token for `velvet-project-ci` as `VELVET_CLA_APP_TOKEN`. Scope
+it to this repository with read access to contents, metadata, issues and PRs
+and read/write access to commit statuses.
+
+- `node scripts/cla/run.mjs --check` compares the live agreement to the reviewed
+  text and reads PRs and existing signatures. It never enrolls or posts.
+- `node scripts/cla/run.mjs --publish` also records new signatures and posts
+  changed statuses. Run one instance at a time on a private timer and check
+  the latest PR head before merging. Investigate failed runs before proceeding.
+- For a pending organization signature, confirm the organization's agreement
+  privately. Run `node scripts/cla/run.mjs --approve-organization ACCOUNT_ID REFERENCE`
+  with the numeric GitHub ID and an opaque internal evidence reference. Run
+  the check again. Never put employer evidence on the PR.
+
+Before enabling the check, test an invited unsigned PR, the signed transition
+and a new head with another author. Require the status from the expected App
+after verification. For a private security fix, verify the grant privately
+without linking or discussing the patch in a public PR.
+
 ## How to push
 
 - **Batch landings.** Push a landing of several finished items at once, not each commit as it is
