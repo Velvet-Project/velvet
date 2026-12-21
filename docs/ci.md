@@ -11,6 +11,11 @@ Contributions** status comes separately from the organization's GitHub App.
 It evaluates every open PR with the same head commit together. It never edits
 or closes a PR. A missing or stale result needs maintainer review.
 
+The project's Renovate bot receives a separate automation result for a single
+project-authored dependency update on its own branch in this repository. The
+checker verifies both the bot and the project's GitHub account IDs. Extra
+authors and mixed commits need manual review. The bot never signs a CLA.
+
 PR builds check the proposed files and audit author and committer identities
 on the base history. Pushes and local checks audit all of `HEAD`. Contributors
 use their own identity. Run the relevant `make server-check` or `make web-check`

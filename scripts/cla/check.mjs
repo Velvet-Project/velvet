@@ -33,7 +33,7 @@ async function readAll(api, pr, field) {
   const query = `query($number:Int!, $after:String) {
     repository(owner:"Velvet-Project", name:"velvet") {
       pullRequest(number:$number) {
-        state headRefOid author { ... on User { databaseId } }
+        state headRefOid author { ... on User { databaseId } ... on Bot { databaseId } }
         ${field}(first:50, after:$after) {
           totalCount pageInfo { hasNextPage endCursor } nodes { ${fields[field]} }
         }
@@ -80,6 +80,23 @@ function acceptance(comment, pr, commits) {
 }
 
 async function review(api, store, pr, publish) {
+  // renovate.json uses the project Git author. Restrict automation to the
+  // installed bot's own branches and a single project-authored update.
+  if (pr.user?.type === 'Bot' && pr.user.id === 29139614 && pr.user.login === 'renovate[bot]' &&
+      pr.head.repo?.id === 1476115315 && pr.head.ref?.startsWith('renovate/')) {
+    const rows = await readAll(api, pr, 'commits');
+    const commit = rows[0]?.commit;
+    if (rows.length !== 1 || commit.oid !== pr.head.sha || commit.authors.totalCount !== 1 ||
+        commit.authors.nodes.length !== 1 || commit.authors.nodes[0].email !== 'velvet-project@users.noreply.github.com')
+      throw new Error('Mixed or unexpected automation authors');
+    // GraphQL leaves the project noreply actor unlinked. Verify both
+    // account IDs through GitHub's commit endpoint as well.
+    const head = await api(`${project}/commits/${pr.head.sha}`);
+    if (head.sha !== pr.head.sha || head.parents.length !== 1 ||
+        head.author?.id !== 314874404 || head.committer?.id !== 314874404)
+      throw new Error('Unexpected automation commit');
+    return { invited: true, ids: [], automation: true };
+  }
   if (!await assess(pr, api)) return { invited: false, ids: [] };
   const ids = new Set([pr.user.id]);
   const commits = new Map();
@@ -103,13 +120,14 @@ async function review(api, store, pr, publish) {
 
 const descriptions = {
   success: `Contributor eligibility and CLA v${version} confirmed.`,
+  automation: 'Project Renovate update. No external contributor signature required.',
   invitation: 'Maintainer invitation required. See the contribution guide.',
   signature: `CLA v${version} required. See the contribution guide.`,
   error: 'Verification incomplete. Maintainer review required.',
 };
 
 async function post(api, sha, outcome) {
-  const state = ['success', 'error'].includes(outcome) ? outcome : 'failure';
+  const state = outcome === 'automation' ? 'success' : ['success', 'error'].includes(outcome) ? outcome : 'failure';
   const payload = { state, context, description: descriptions[outcome], target_url: details };
   const recent = await api(`${project}/commits/${sha}/statuses?per_page=100`);
   const last = recent.find(s => s.context === context);
@@ -139,7 +157,7 @@ export async function reconcile({ api, store, publish = false }) {
     }
     if (pulls.length < 100) break;
   }
-  const results = { success: 0, invitation: 0, signature: 0, error: 0, posted: 0 };
+  const results = { success: 0, automation: 0, invitation: 0, signature: 0, error: 0, posted: 0 };
   const reviews = new Map();
   for (const [sha, pulls] of groups) {
     const checks = [];
@@ -157,6 +175,7 @@ export async function reconcile({ api, store, publish = false }) {
     let outcome = 'success';
     if (checks.includes(null)) outcome = 'error';
     else if (checks.some(check => !check.invited)) outcome = 'invitation';
+    else if (checks.every(check => check.automation)) outcome = 'automation';
     else if (checks.some(check => [...check.ids].some(id => store.lookup(id) !== 'signed'))) outcome = 'signature';
     if (publish && await post(api, sha, outcome)) results.posted++;
     results[outcome]++;

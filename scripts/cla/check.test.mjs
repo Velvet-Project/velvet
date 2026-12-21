@@ -41,10 +41,11 @@ function fixture(t) {
     if (path.endsWith('/pulls?state=open&per_page=100&page=1')) return f.pulls;
     if (path.endsWith('/permission')) return { user, role_name: 'read' };
     if (path.startsWith('/search/')) return { items: [], incomplete_results: false };
+    if (path.endsWith('/commits/' + sha)) return f.restCommit;
     if (path === '/graphql') {
       const commits = page([{ commit: { oid: sha, authors: page(f.authors) } }]);
       if (f.truncated) commits.nodes[0].commit.authors.totalCount++;
-      const pullRequest = { state: 'OPEN', headRefOid: f.head, author: { databaseId: user.id }, commits,
+      const pullRequest = { state: 'OPEN', headRefOid: f.head, author: { databaseId: f.pulls[0].user.id }, commits,
         comments: page(f.comments) };
       return { data: { repository: { pullRequest } } };
     }
@@ -64,6 +65,45 @@ test('a dry run cannot enroll anyone or publish a status', async t => {
   assert.equal((await f.run(false)).signature, 1);
   assert.equal(f.store.lookup(user.id), 'missing');
   assert.deepEqual(f.statuses, []);
+});
+
+function renovate(t) {
+  const f = fixture(t);
+  f.pulls[0].user = { id: 29139614, login: 'renovate[bot]', type: 'Bot' };
+  f.pulls[0].head = { sha, repo: { id: 1476115315 }, ref: 'renovate/image-digests' };
+  f.pulls[0].labels = [];
+  f.authors = [{ user: null, email: 'velvet-project@users.noreply.github.com' }];
+  f.restCommit = { sha, author: { id: 314874404 }, committer: { id: 314874404 }, parents: [{}] };
+  return f;
+}
+
+test('project Renovate updates get an automation status without a signature', async t => {
+  const f = renovate(t);
+  assert.equal((await f.run()).automation, 1);
+  assert.equal(f.statuses[0].state, 'success');
+  assert.match(f.statuses[0].description, /Renovate/);
+  assert.equal(f.store.lookup(user.id), 'missing');
+  assert.equal(f.store.lookup(29139614), 'missing');
+});
+
+test('a lookalike, fork, mixed authorship or outside commit cannot inherit the bot result', async t => {
+  for (const change of [
+    f => f.pulls[0].user.id++,
+    f => f.pulls[0].user.type = 'User',
+    f => f.pulls[0].head.repo.id++,
+    f => f.pulls[0].head.ref = 'other',
+    f => f.authors.push(actor(coauthor)),
+    f => f.restCommit.author.id++,
+    f => f.restCommit.committer.id++,
+    f => f.restCommit.parents.push({}),
+    f => f.restCommit.sha = 'd'.repeat(40),
+    f => f.pulls.push({ ...f.pulls[0], number: 11, user }),
+  ]) {
+    const f = renovate(t);
+    change(f);
+    await f.run();
+    assert.notEqual(f.statuses[0].state, 'success');
+  }
 });
 
 test('one comment per contributor, with private details kept out of the status', async t => {
