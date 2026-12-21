@@ -51,7 +51,9 @@ relicense them. In particular:
 
 ## Contributions
 
-Contributions are accepted under the [Contributor License Agreement](CLA.md), which lets the
-project offer Velvet under other licenses alongside the AGPL. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Contributors submit their work under the terms for each path above and keep their copyright.
+The [Contributor License Agreement](CLA.md) also lets Velvet Project LLC distribute
+covered contributions under other terms, including commercial ones. Third-party materials
+keep their own licenses. See [how to sign on GitHub](CONTRIBUTING.md#licensing-of-contributions).
 
 This policy describes the project's licensing intent; it is not legal advice.

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { github, reconcile } from './check.mjs';
-import { openRecords, signature } from './records.mjs';
+import { agreement, openRecords, signature } from './records.mjs';
 
 const sha = 'b'.repeat(40);
 const user = { id: 32, login: 'example', type: 'User' };
@@ -16,6 +16,15 @@ const comment = (author, capacity = 'individual') => ({
   body: signature(capacity, sha), createdAt: '2026-12-10T00:00:00Z', lastEditedAt: null, isMinimized: false,
 });
 const page = nodes => ({ nodes, totalCount: nodes.length, pageInfo: { hasNextPage: false } });
+
+test('the published signing examples match the reviewed revision and both accepted statements', () => {
+  const guide = readFileSync(new URL('../../CONTRIBUTING.md', import.meta.url), 'utf8');
+  assert.ok(guide.includes(agreement));
+  const example = guide.match(/^   (I sign .+COMMIT_ID\.)$/m)?.[1].replace('COMMIT_ID', sha);
+  assert.equal(example, signature('individual', sha));
+  const [, from, to] = guide.match(/replace `([^`]+)` with `([^`]+)`/) ?? [];
+  assert.equal(example.replace(from, to), signature('organization', sha));
+});
 
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), 'velvet-cla-'));

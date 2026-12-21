@@ -57,7 +57,7 @@ Once your library is set up, you can [back it up](docs/install.md#backups-and-re
   paths, addresses and credentials.
 - **Security problems:** report them privately, never in a public issue. See
   [SECURITY.md](SECURITY.md).
-- **Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md). Pull requests are not open yet.
+- **Contributing:** [Who can open a pull request and how to sign on GitHub](CONTRIBUTING.md).
 
 ## License
 
