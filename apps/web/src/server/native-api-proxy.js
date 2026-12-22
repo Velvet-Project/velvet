@@ -94,6 +94,7 @@ export const DEFAULT_NATIVE_API_MAX_BODY_BYTES = 96 * 1024 * 1024;
 // Native transport covers long import/restore commands too, matching Web's longest allowance.
 export const createNativeApiProxy = ({
   origin: originValue,
+  mediaLan = false,
   timeoutMs = 30 * 60_000,
   admission = null,
   maxBodyBytes = DEFAULT_NATIVE_API_MAX_BODY_BYTES,
@@ -101,6 +102,37 @@ export const createNativeApiProxy = ({
 }) => {
   const origin = getVelvetServerOrigin(originValue);
   return (request, response, next) => {
+    // Only the optional probe needs the Server instance. Ordinary Web health
+    // checks stay independent. Never forward client credentials or a supplied URL.
+    if (
+      mediaLan &&
+      origin &&
+      request.method === 'GET' &&
+      request.originalUrl === '/healthz' &&
+      request.headers['velvet-lan-probe'] === '1'
+    ) {
+      const probe = async () => {
+        try {
+          const result = await fetch(new URL('/healthz', origin), {
+            headers: { 'Velvet-LAN-Probe': '1' },
+            redirect: 'error',
+            signal: AbortSignal.timeout(900),
+          });
+          const instance = result.headers.get('Velvet-LAN-Instance');
+          await result.body?.cancel();
+          if (result.status === 200 && /^[A-Z2-7]{26}$/.test(instance ?? '')) {
+            response.set('Velvet-LAN-Instance', instance);
+          }
+        } catch {
+          // No confirmation means normal routing.
+        }
+        response.set('Cache-Control', 'no-store');
+        next();
+      };
+      if (admission)
+        return admission(request, response, (error) => (error ? next(error) : probe()));
+      return probe();
+    }
     const capability = CAPABILITY_PATHS.find(({ prefix }) =>
       request.originalUrl.startsWith(prefix)
     );

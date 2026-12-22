@@ -458,6 +458,7 @@ const nativeCatalogCache = createVelvetApiCache({
 app.use(
   createNativeApiProxy({
     origin: VELVET_SERVER_URL,
+    mediaLan: Boolean(process.env.VELVET_MEDIA_LAN_IPV4),
     admission: apiRateLimiter,
     invalidateCatalog: () => nativeCatalogCache.invalidate(),
   })

@@ -27,6 +27,29 @@ afterEach(async () => {
 });
 
 describe('native API on the Velvet origin', () => {
+  it('only relays the instance proof for opted-in probes and strips credentials', async () => {
+    const calls = [];
+    const origin = await listen((req, res) => {
+      calls.push(req);
+      res.setHeader('Velvet-LAN-Instance', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+      res.end('ok');
+    });
+    const app = express();
+    app.use(createNativeApiProxy({ origin, mediaLan: true }));
+    app.get('/healthz', (_, res) => res.send('READY'));
+    const address = await listen(app);
+    const health = await fetch(address + '/healthz');
+    expect(await health.text()).toBe('READY');
+    expect(calls).toHaveLength(0);
+    const proof = await fetch(address + '/healthz', {
+      headers: { 'Velvet-LAN-Probe': '1', Authorization: 'Bearer fixture', Cookie: 'fixture=1' },
+    });
+    expect(proof.headers.get('Velvet-LAN-Instance')).toBe('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe('/healthz');
+    expect(calls[0].headers.authorization).toBeUndefined();
+    expect(calls[0].headers.cookie).toBeUndefined();
+  });
   it('rejects malformed capability paths before Web logging or login, even with a version header', async () => {
     let fellThrough = false;
     const app = express();

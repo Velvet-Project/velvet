@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -134,6 +135,7 @@ type Config struct {
 	PerformanceRetentionDays int
 	PProf                    bool
 	HTTPAddress              string
+	MediaLANIPv4             string
 	// HTTP3Address is the UDP listen address for HTTP/3 (VELVET_HTTP3_ADDR).
 	// Empty leaves HTTP/3 off. It requires a TLS certificate and key; TCP
 	// HTTP stays up either way.
@@ -563,6 +565,7 @@ func Load() (Config, error) {
 	defaultConfiguredFaceModelRoot := filepath.Join(managedMediaRoot, "extension-models", "people-identification")
 	config := Config{
 		HTTPAddress:        stringFromEnv("VELVET_HTTP_ADDR", defaultHTTPAddress),
+		MediaLANIPv4:       strings.TrimSpace(stringFromEnv("VELVET_MEDIA_LAN_IPV4", "")),
 		HTTP3Address:       strings.TrimSpace(stringFromEnv("VELVET_HTTP3_ADDR", "")),
 		HTTP3CertFile:      strings.TrimSpace(stringFromEnv("VELVET_HTTP3_CERT_FILE", "")),
 		HTTP3KeyFile:       strings.TrimSpace(stringFromEnv("VELVET_HTTP3_KEY_FILE", "")),
@@ -708,6 +711,12 @@ func (config Config) Validate() error {
 	}
 	if strings.TrimSpace(config.HTTPAddress) == "" {
 		return fmt.Errorf("VELVET_HTTP_ADDR must not be empty")
+	}
+	if config.MediaLANIPv4 != "" {
+		ip, err := netip.ParseAddr(config.MediaLANIPv4)
+		if err != nil || !ip.Is4() || !ip.IsPrivate() || deploymentMode == "demo" || config.DisableAuth {
+			return fmt.Errorf("VELVET_MEDIA_LAN_IPV4 requires a private IPv4 address on an authenticated production deployment")
+		}
 	}
 	if err := validateHTTP3(config.HTTP3Address, config.HTTP3CertFile, config.HTTP3KeyFile); err != nil {
 		return err

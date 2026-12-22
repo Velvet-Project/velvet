@@ -47,7 +47,8 @@ import (
 const apiVersion = "v1"
 
 type Handler struct {
-	slowRequests slowRequestDiagnostic
+	mediaLANIPv4, mediaInstance string
+	slowRequests                slowRequestDiagnostic
 	// previewBacklog keeps the processing monitor's last counted preview
 	// generation backlog.
 	previewBacklog       previewBacklogCache
@@ -527,7 +528,12 @@ func (handler *Handler) unknownOperation(response http.ResponseWriter, request *
 	writeAPIError(response, request, http.StatusNotFound, "unknown_operation", "The requested operation does not exist.")
 }
 
-func (handler *Handler) health(response http.ResponseWriter, _ *http.Request) {
+func (handler *Handler) health(response http.ResponseWriter, request *http.Request) {
+	// Public, non-authorizing identifier for this process. Never publish the LAN address here.
+	if handler.mediaLANIPv4 != "" && request.Header.Get("Velvet-LAN-Probe") == "1" {
+		response.Header().Set("Cache-Control", "no-store")
+		response.Header().Set("Velvet-LAN-Instance", handler.mediaInstance)
+	}
 	writeJSON(response, http.StatusOK, map[string]string{"status": "ok"})
 }
 

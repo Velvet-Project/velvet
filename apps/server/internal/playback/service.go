@@ -198,7 +198,9 @@ type Request struct {
 	// DeviceKey names the account device (a digest, never a raw identifier)
 	// whose direct-play failures are read and remembered. Empty remembers
 	// nothing.
-	DeviceKey        string
+	DeviceKey string
+	// Only bitrate memory uses this advisory route. Codec and HDR failures stay device-scoped.
+	NetworkRoute     string
 	DirectPlayFailed *DirectPlayFailure
 	// Network is a buffering report or a step-up request about the current session.
 	Network *NetworkShift

@@ -42,6 +42,31 @@ additions bring that contract up to the beta.
   Follow the playlist when absent. Never reuse resource IDs across sessions or
   accounts. Native readiness probes use HEAD and do not receive the hints.
 
+### Optional native route headers
+
+Use the existing authenticated playback plan operation. The JSON schema stays the same.
+
+- `Velvet-Playback-Route` can be `wifi`, `wired`, `cellular`, `lan` or `gateway`.
+  Use `lan` only for a verified local path. This scopes the temporary bandwidth cap for
+  an account and installation. A missing or unknown value keeps the original key.
+  The route grants no authority and changes no device limits, codec decisions or policy.
+- A client supporting local playback sends `Velvet-LAN-Version: 1` on a plan.
+  A successful non-preview response can include `Velvet-Playback-LAN: v1 <ipv4> <instance>`.
+  The address must be a canonical RFC 1918 literal. The instance is an ephemeral 26-character
+  uppercase Base32 process identifier. Keep both out of diagnostics and persistent storage.
+- Connect to that address while retaining the original HTTPS scheme, hostname, port,
+  SNI and certificate validation. Send `GET /healthz` with `Velvet-LAN-Probe: 1`, no
+  credentials, cookies or redirects. Require status 200 and a matching `Velvet-LAN-Instance`.
+  The identifier confirms routing only. It is public and has no authorization value.
+- Keep discovery outside the critical path. Reuse confirmations for new starts for at most
+  60 seconds on the same network. Suppress repeat probes for 30 seconds. Use the ordinary
+  path if the proof is missing. Do not rewrite URLs, trust an advertised host or forward
+  login credentials to an alternate origin.
+- On a local connection failure or a 421 before delivery, try the same authorized media
+  GET or HEAD once over the ordinary route with the original Range. Preserve the session
+  and timeline. Never retry authorization denials as route failures or splice together
+  partial responses. After a partial transfer, retire the route for the next player read.
+
 The server handles cover-art exclusion, source reads and encoder scheduling.
 Browser loading, card layouts and VR controls are client behavior outside the SDK.
 

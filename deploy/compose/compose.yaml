@@ -93,6 +93,7 @@ services:
     user: "${PUID:-1000}:${PGID:-1000}"
     environment:
       VELVET_HTTP_ADDR: ":8080"
+      VELVET_MEDIA_LAN_IPV4: "${VELVET_MEDIA_LAN_IPV4:-}"
       VELVET_DATABASE_DRIVER: postgres
       VELVET_DATABASE_DSN: "host=postgres port=5432 user=velvet dbname=velvet sslmode=disable"
       VELVET_REDIS_URL: redis://valkey:6379
@@ -224,6 +225,7 @@ services:
       SESSION_SECRET: "${VELVET_WEB_SESSION_SECRET:-}"
       USER_DATA_ENCRYPTION_KEY: "${VELVET_WEB_ENCRYPTION_KEY:-}"
       VELVET_SERVER_URL: http://velvet-server:8080
+      VELVET_MEDIA_LAN_IPV4: "${VELVET_MEDIA_LAN_IPV4:-}"
       VELVET_SERVER_GATEWAY_TOKEN: ${VELVET_BOOTSTRAP_DEVICE_TOKEN:?Set VELVET_BOOTSTRAP_DEVICE_TOKEN in .env (see docs/install.md)}
       VELVET_PROTOCOL_SERVICE_TOKEN: "${VELVET_PROTOCOL_SERVICE_TOKEN:-}"
       REDIS_URL: redis://valkey:6379

@@ -327,3 +327,35 @@ func TestNetworkDownshiftFitsTheDerived2DOutputAfterTheCrop(t *testing.T) {
 			plan.Streams.ExpectedWidth, plan.Streams.ExpectedHeight, plan.Streams.BitrateBudget, plan.ReasonCodes)
 	}
 }
+
+func TestPlaybackNetworkCapIsScopedToRoute(t *testing.T) {
+	svc := &Service{networkCaps: &networkCatalog{}}
+	ctx := context.Background()
+	r := Request{DeviceKey: deviceA, OwnerSubjectDigest: testOwner}
+	for i, route := range []string{"", "cellular", "wifi", "lan", "wired", "gateway"} {
+		r.NetworkRoute = route
+		if got := svc.storedNetworkCap(ctx, r); got != 0 {
+			t.Fatalf("carried %d onto %q", got, route)
+		}
+		svc.rememberNetworkCap(ctx, r, networkPlan{bitrate: int64(i+1) * 1_000_000, downshift: true})
+	}
+	for i, route := range []string{"", "cellular", "wifi", "lan", "wired", "gateway"} {
+		r.NetworkRoute = route
+		if got := svc.storedNetworkCap(ctx, r); got != int64(i+1)*1_000_000 {
+			t.Fatalf("lost cap for %q: %d", route, got)
+		}
+	}
+	r.NetworkRoute = "unrecognized"
+	if r.networkCapKey() != deviceA {
+		t.Fatal("unbounded route")
+	}
+	r.NetworkRoute = "lan"
+	r.OwnerSubjectDigest = strings.Repeat("b", 64)
+	if svc.storedNetworkCap(ctx, r) != 0 {
+		t.Fatal("shared across owners")
+	}
+	r.DeviceKey = ""
+	if r.networkCapKey() != "" {
+		t.Fatal("invented an installation")
+	}
+}

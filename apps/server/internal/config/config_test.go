@@ -1237,3 +1237,21 @@ func TestInvalidUserDataKeyOnlyDisablesSync(t *testing.T) {
 		}
 	}
 }
+
+func TestPrivateMediaAddressIsOptionalAndRestricted(t *testing.T) {
+	for _, address := range []string{"127.0.0.1", "public.example", "10.0.0.1:443", "172.32.0.1", "169.254.169.254", "::1", "192.168.001.1"} {
+		t.Setenv("VELVET_MEDIA_LAN_IPV4", address)
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "VELVET_MEDIA_LAN_IPV4") {
+			t.Fatalf("accepted invalid address %q or returned wrong error: %v", address, err)
+		}
+	}
+	t.Setenv("VELVET_MEDIA_LAN_IPV4", "192.168.10.10")
+	cfg, err := Load()
+	if err != nil || cfg.MediaLANIPv4 != "192.168.10.10" {
+		t.Fatalf("valid private endpoint refused: %v", err)
+	}
+	cfg.DisableAuth = true
+	if cfg.Validate() == nil {
+		t.Fatal("advertisement must require authentication")
+	}
+}

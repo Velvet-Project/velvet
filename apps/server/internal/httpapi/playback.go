@@ -274,6 +274,7 @@ func (handler *Handler) resolvePlaybackPlan(response http.ResponseWriter, reques
 			}{result, plan.Streams.ExpectedWidth, plan.Streams.ExpectedHeight})
 			return
 		}
+		handler.advertiseMediaLAN(response, request)
 		handler.queueSceneOpenLookups(request, request.PathValue("sceneId"))
 		writeJSON(response, http.StatusOK, result)
 	}
@@ -351,7 +352,8 @@ func (handler *Handler) resolvePlaybackInput(response http.ResponseWriter, reque
 	// Client limits and policy limits stay apart: a zero client limit is
 	// unknown and means try direct, while the policy limit always applies.
 	plan, err := planner.Resolve(request.Context(), request.PathValue("sceneId"), playback.Request{
-		DeviceKey: deviceKey, DirectPlayFailed: directPlayFailed, Network: network,
+		NetworkRoute: request.Header.Get("Velvet-Playback-Route"),
+		DeviceKey:    deviceKey, DirectPlayFailed: directPlayFailed, Network: network,
 		EditionID:          canonicalPlaybackSelectorUUID(input.EditionID),
 		PresentationID:     canonicalPlaybackSelectorUUID(input.PresentationID),
 		RenditionID:        canonicalPlaybackSelectorUUID(input.RenditionID),
@@ -1248,4 +1250,13 @@ func truncateRunes(value string, limit int) string {
 		limit--
 	}
 	return value[:limit]
+}
+
+// Only advertise after a successful authorized plan, and only to opted-in native transports.
+// Clients retain the original HTTPS authority, including its port and certificate checks.
+func (handler *Handler) advertiseMediaLAN(w http.ResponseWriter, r *http.Request) {
+	if handler.mediaLANIPv4 != "" && r.Header.Get("Velvet-LAN-Version") == "1" {
+		w.Header().Set("Velvet-Playback-LAN", "v1 "+handler.mediaLANIPv4+" "+handler.mediaInstance)
+		w.Header().Set("Cache-Control", "private, no-store")
+	}
 }

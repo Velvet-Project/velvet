@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"net/http"
@@ -35,9 +36,10 @@ import (
 // Optional features may be left nil; the feature then answers through one
 // stable "unavailable" path instead of failing at request time.
 type Dependencies struct {
-	BuildInfo  buildinfo.Info
-	Readiness  []ReadinessCheck
-	Deployment DeploymentInfo
+	MediaLANIPv4 string
+	BuildInfo    buildinfo.Info
+	Readiness    []ReadinessCheck
+	Deployment   DeploymentInfo
 
 	Identity       IdentityResolver
 	Authentication AuthenticationCapabilities
@@ -234,6 +236,8 @@ func New(deps Dependencies) (*Handler, error) {
 		return nil, fmt.Errorf("%w: WebGatewayPeers: %w", ErrInvalidDependencies, err)
 	}
 	handler := &Handler{
+		mediaLANIPv4:         deps.MediaLANIPv4,
+		mediaInstance:        rand.Text(),
 		recommendations:      deps.Recommendations,
 		offlineAuthorization: deps.OfflineAuthorization,
 		offlineGrants:        deps.OfflineGrants,

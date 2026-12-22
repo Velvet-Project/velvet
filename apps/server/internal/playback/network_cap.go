@@ -2,6 +2,8 @@ package playback
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/storage"
@@ -128,13 +130,26 @@ func (network networkPlan) apply(request Request) Request {
 	return request
 }
 
+// A fixed vocabulary keeps the number of buckets bounded and never persists an address,
+// SSID or client-supplied identifier. Older clients keep the original key.
+func (r Request) networkCapKey() string {
+	switch r.NetworkRoute {
+	case "lan", "wifi", "cellular", "wired", "gateway":
+		if r.DeviceKey != "" {
+			sum := sha256.Sum256([]byte("velvet-network-v1\x00" + r.DeviceKey + "\x00" + r.NetworkRoute))
+			return hex.EncodeToString(sum[:])
+		}
+	}
+	return r.DeviceKey
+}
+
 // storedNetworkCap reads the account device's live cap for streaming playback.
 func (service *Service) storedNetworkCap(ctx context.Context, request Request) int64 {
 	if service.networkCaps == nil || request.DeviceKey == "" || len(request.OwnerSubjectDigest) != 64 ||
 		request.DownloadLifetime > 0 {
 		return 0
 	}
-	record, found, err := service.networkCaps.ActivePlaybackNetworkCap(ctx, request.DeviceKey, time.Now())
+	record, found, err := service.networkCaps.ActivePlaybackNetworkCap(ctx, request.networkCapKey(), time.Now())
 	if err != nil || !found || record.OwnerDigest != request.OwnerSubjectDigest {
 		return 0
 	}
@@ -153,10 +168,10 @@ func (service *Service) rememberNetworkCap(ctx context.Context, request Request,
 	switch {
 	case network.downshift:
 		_ = service.networkCaps.RecordPlaybackNetworkDownshift(rememberCtx, request.OwnerSubjectDigest,
-			request.DeviceKey, network.bitrate, now)
+			request.networkCapKey(), network.bitrate, now)
 	case network.bitrate <= 0:
-		_ = service.networkCaps.ClearPlaybackNetworkCap(rememberCtx, request.DeviceKey)
+		_ = service.networkCaps.ClearPlaybackNetworkCap(rememberCtx, request.networkCapKey())
 	default:
-		_ = service.networkCaps.UpdatePlaybackNetworkCap(rememberCtx, request.DeviceKey, network.bitrate, now)
+		_ = service.networkCaps.UpdatePlaybackNetworkCap(rememberCtx, request.networkCapKey(), network.bitrate, now)
 	}
 }

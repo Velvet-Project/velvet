@@ -162,3 +162,36 @@ A larger initial burst can increase loss on a constrained path. Remove the
 route if loss or stalls increase, or before reassigning the peer address.
 The setting lasts only for that network namespace. Recheck the peer and
 reapply after replacing Web if benchmarks justify it.
+
+## Optional native LAN playback
+
+Leave `VELVET_MEDIA_LAN_IPV4` empty for ordinary routing. A single authenticated installation
+can advertise one private IPv4 address to compatible native clients. The address will be
+visible to authorized viewers. Use an address on a network you control. Do not advertise
+a worker, a plaintext port or an unprotected origin behind an access gateway.
+
+1. Configure a private HTTPS listener for the **same hostname and port** as the saved
+   Velvet server URL. Serve the same certificate identity, request checks, access rules
+   and media API there. Keep the usual proxy trust and client IP protections. Route the
+   probe and authorized playback to the same Velvet Server process. A load balancer
+   that sends them to different replicas will prevent confirmation.
+2. Set `VELVET_MEDIA_LAN_IPV4` to the listener's RFC 1918 IPv4 literal in the Compose
+   environment and apply the Server and Web configuration. Set it on both services in
+   independent deployments if Web fronts the LAN route. Do not supply a scheme or port.
+3. Start playback with **Always use server URL** off. Allow local network access on
+   Apple devices. A compatible client makes an asynchronous, credential-free check on
+   Wi-Fi or Ethernet. It starts through the saved URL immediately when no proof is
+   ready. A later start may use the verified route. Opening a route never creates a
+   second playback plan. The browser continues to use the Web origin.
+4. Check playback details. A local connection can negotiate HTTP/2 or HTTP/1.1.
+   HTTP/3 at the gateway says nothing about the native LAN leg. The LAN implementation
+   uses TCP and leaves the normal gateway's transport negotiation alone.
+5. Test a seek, a caption request, a network change and an unavailable LAN listener
+   with a fixture account. Check that position and the selected tracks survive.
+   Compare the first visible frame and sustained stalls separately. Test an expired
+   credential and verify that ordinary authentication still applies.
+
+To opt out on one device, enable **Always use server URL**. To stop new announcements
+everywhere, clear the variable and reapply both services. A playing session may continue
+using a working route. Keep the listener up until active sessions finish. The setting
+has no effect on local or remote encoder scheduling.

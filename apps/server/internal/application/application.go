@@ -696,6 +696,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		}
 	}
 	deps := httpapi.Dependencies{
+		MediaLANIPv4:         configuration.MediaLANIPv4,
 		OfflineAuthorization: offlineSigner,
 		OfflineGrants:        database,
 		DeviceDownloads:      database,
