@@ -32,6 +32,7 @@ import '@vidstack/react/player/styles/default/layouts/video.css';
 import './playerDirection.css';
 import { configService } from '../config/runtime';
 import ABLoopMenu from './ABLoopMenu';
+import PlaybackConnection from './PlaybackConnection';
 import type { LoopRange, LoopRequest } from '../modules/clips/clipRange';
 import {
   coreResumeProtectionFor,
@@ -510,6 +511,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     currentPosition: () => videoElementRef.current?.currentTime,
   });
   const effectiveSource = sceneId ? canonicalPlayback.source || '' : src;
+  const mediaSession = playbackSessionIdFromSource(effectiveSource);
   const mediaSource = useMemo(() => inferVidstackSource(effectiveSource), [effectiveSource]);
   const isHlsSource =
     typeof mediaSource === 'object' &&
@@ -1754,6 +1756,9 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
                     colorFix={colorFix}
                     notPlayingWell={offerStalled}
                   />
+                ) : null}
+                {mediaSession ? (
+                  <PlaybackConnection key={mediaSession} session={mediaSession} />
                 ) : null}
               </>
             ),

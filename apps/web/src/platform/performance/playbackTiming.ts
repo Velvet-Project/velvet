@@ -37,3 +37,23 @@ export function recordFrameTiming(
   record(perf, 'decoded-to-display', interval(decodedAt, displayAt));
   record(perf, 'display-to-callback', interval(displayAt, callbackAt));
 }
+
+// Read only completed network transfers for this session. A cached body, the
+// page's protocol and the encoder's location cannot tell us how media arrived.
+export function mediaProtocol(entry: PerformanceResourceTiming, origin: string, session: string) {
+  if (!entry.transferSize || !entry.nextHopProtocol) return;
+  const url = new URL(entry.name, origin);
+  if (
+    url.origin !== origin ||
+    !url.pathname.startsWith('/api/v1/playback-sessions/' + session + '/resources/')
+  )
+    return;
+  switch (entry.nextHopProtocol) {
+    case 'h3':
+      return 'HTTP/3';
+    case 'h2':
+      return 'HTTP/2';
+    case 'http/1.1':
+      return 'HTTP/1.1';
+  }
+}
