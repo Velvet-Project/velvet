@@ -748,7 +748,13 @@ database and catalog dry runs, and reports database, extension, and managed-medi
 writing anything. Apply accepts only the exact confirmation emitted by that plan, creates a new
 pre-restore recovery backup, refuses to overwrite existing different state, and resumes safely when
 already-restored bytes match. Restored extensions are installed disabled and awaiting fresh review;
-credentials and permission grants are never restored:
+credentials and permission grants are never restored.
+
+A fresh database contains default rows created by migrations. Restore can advance untouched
+maintenance cursors and replace the original built-in plugin index URL with its current
+official URL. A changed cursor or a customized plugin source still requires review. If a
+plan lists conflicts, keep the existing installation intact and try a clean, isolated
+database with the same schema before applying the plan.
 
 ```bash
 velvet-server backup plan <library-id> <backup-id>

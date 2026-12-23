@@ -271,6 +271,11 @@ func (database *Database) PlanInstallationDatabase(ctx context.Context, snapshot
 				plan.UpdateRows++
 			}
 		}
+		advanced, err := database.advanceInstallationSeeds(ctx, nil, wanted, current)
+		if err != nil {
+			return plan, err
+		}
+		plan.UpdateRows += advanced
 		missing, conflict := compareInstallationRows(wanted, current)
 		plan.InsertRows += len(missing)
 		if conflict && catalogSequenceCanAdvance(wanted, current) {
@@ -314,6 +319,9 @@ func (database *Database) ApplyInstallationDatabase(ctx context.Context, snapsho
 			if err = database.applyProblemReportSettings(ctx, tx, wanted.Columns, wantedReports, currentReports); err != nil {
 				return plan, err
 			}
+		}
+		if _, err = database.advanceInstallationSeeds(ctx, tx, wanted, current); err != nil {
+			return plan, err
 		}
 		missing, conflict := compareInstallationRows(wanted, current)
 		if conflict && catalogSequenceCanAdvance(wanted, current) {
