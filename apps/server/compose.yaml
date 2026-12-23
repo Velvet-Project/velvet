@@ -131,6 +131,9 @@ services:
       VELVET_WEB_GATEWAY_PEERS: "${VELVET_WEB_GATEWAY_PEERS:-}"
       TMPDIR: /run/velvet
     volumes:
+      - type: tmpfs
+        target: /run/velvet
+        tmpfs: { size: 256m, mode: 01777 }
       - type: bind
         source: ./data
         target: /data
@@ -146,8 +149,6 @@ services:
       postgres:
         condition: service_healthy
     read_only: true
-    tmpfs:
-      - /run/velvet:size=256m,mode=1777
     security_opt:
       - no-new-privileges:true
     cap_drop:

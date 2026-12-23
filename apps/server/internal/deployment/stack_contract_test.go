@@ -90,6 +90,16 @@ func TestStackComposeIsPinnedPrivateAndReadOnly(t *testing.T) {
 		t.Error("Valkey must not evict TTL-less device-token records")
 	}
 	webBlock := composeServiceBlock(t, compose, "velvet-web", "")
+	// Runtimes that omit short-form tmpfs leave the read-only root without scratch space.
+	for name, mount := range map[string]struct{ block, target, size string }{
+		"Server": {serverBlock, "/run/velvet", "256m"},
+		"Web":    {webBlock, "/tmp", "64m"},
+	} {
+		want := "type: tmpfs\n        target: " + mount.target + "\n        tmpfs: { size: " + mount.size + ", mode: 01777 }"
+		if !strings.Contains(mount.block, want) || !strings.Contains(mount.block, "\n    read_only: true\n") {
+			t.Errorf("%s needs a bounded scratch mount and a read-only root", name)
+		}
+	}
 	// With VELVET_WEB_BEHIND_PROXY every direct peer is trusted as the proxy, so the default
 	// compose publishes no host port for Web: the proxy reaches it over its Docker network.
 	// The loopback publish is opt-in (compose.loopback.yaml).

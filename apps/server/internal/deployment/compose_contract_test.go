@@ -26,8 +26,8 @@ func TestComposeKeepsMediaDataDatabaseAndRuntimeBoundariesSeparate(t *testing.T)
 		"create_host_path: false",
 		"TMPDIR: /run/velvet",
 		"VELVET_PLAYBACK_RUNTIME_DIR: /data/generated/.playback-runtime",
-		"/run/velvet:size=256m,mode=1777",
-		"\n    read_only: true\n    tmpfs:",
+		"type: tmpfs\n        target: /run/velvet\n        tmpfs: { size: 256m, mode: 01777 }",
+		"\n    read_only: true\n",
 	}
 	for _, fragment := range serverRequirements {
 		if !strings.Contains(server, fragment) {

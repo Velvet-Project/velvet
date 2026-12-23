@@ -47,6 +47,9 @@ services:
       # Bind to the LAN address Velvet Server uses, e.g. VELVET_TRANSCODE_WORKER_PUBLISH=192.0.2.10:8090.
       - "${VELVET_TRANSCODE_WORKER_PUBLISH:-127.0.0.1:8090}:8090"
     volumes:
+      - type: tmpfs
+        target: /tmp
+        tmpfs: { size: 128m, mode: 01777 }
       - type: bind
         source: "${VELVET_TRANSCODE_WORKER_SCRATCH_PATH:?Set VELVET_TRANSCODE_WORKER_SCRATCH_PATH to a dedicated scratch directory}"
         target: /var/lib/velvet-worker
@@ -57,7 +60,6 @@ services:
         bind:
           create_host_path: false
     read_only: true
-    tmpfs: ["/tmp:size=128m,mode=1777"]
     security_opt: ["no-new-privileges:true"]
     cap_drop: ["ALL"]
     healthcheck:
