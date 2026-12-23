@@ -16,7 +16,7 @@ previous Velvet installation or backup. See the [0.4.0 upgrade checklist](releas
   your files.
 - Optional: **an OIDC provider for additional users**. The server administrator signs in with
   credentials in `.env`; a single-user installation needs no identity provider.
-- **A reverse proxy with HTTPS**, such as Traefik, Caddy or nginx. A reverse proxy is the program
+- For access from another device, **a reverse proxy with HTTPS**, such as Traefik, Caddy or nginx. A reverse proxy is the program
   that receives web traffic for your domain, adds HTTPS and passes requests on to Velvet. You need
   a domain name pointing at it, for example `velvet.example.com`.
   [HTTP/3 at the proxy](operations/http3.md) is optional. Keep HTTP/2 available.
@@ -48,7 +48,8 @@ overwrite an existing file. For an existing installation, [keep your original ke
   trap 'rm -f "$tmp"' EXIT
   cat > "$tmp" <<EOF
 VELVET_VERSION=v0.5.0-beta.1
-VELVET_PUBLIC_URL=https://velvet.example.com
+COMPOSE_FILE=compose.yaml:compose.loopback.yaml
+VELVET_PUBLIC_URL=http://127.0.0.1:13000
 VELVET_MEDIA_PATH=/srv/media
 VELVET_DATA_PATH=/srv/velvet/data
 PUID=1000
@@ -82,7 +83,7 @@ Open `.env` in a text editor and set the following values.
 | `VELVET_MEDIA_PATH` | The folder with your videos, for example `/srv/media`. It must already exist. Velvet sees it as `/media`, read-only. |
 | `VELVET_DATA_PATH` | Where Velvet keeps thumbnails, backups, plugin data and the bundled database, for example `/srv/velvet/data`. Keep this directory even with external PostgreSQL. |
 | `PUID` and `PGID` | The user and group ID Velvet runs as. That user must be able to read your media. `id -u` and `id -g` print yours. |
-| `VELVET_PUBLIC_URL` | The `https://` address people will open, for example `https://velvet.example.com`. No path, no trailing slash. |
+| `VELVET_PUBLIC_URL` | Keep `http://127.0.0.1:13000` for local use. For remote access enter the public HTTPS address, for example `https://velvet.example.com`, without a path or trailing slash. |
 
 Use absolute paths (starting with `/`), and keep the media and data folders apart: neither may be
 inside the other. See [the full settings template](../deploy/compose/.env.example) for optional settings.
@@ -131,17 +132,21 @@ Unauthenticated access is available only in explicit development: Core requires
 `NODE_ENV=development` and `VITE_DISABLE_AUTH=true`. Production Compose fixes development mode
 off and refuses bypass requests. Service tokens alone do not satisfy the production sign-in setup.
 
-### 5. Connect your reverse proxy
+### 5. Choose how to reach Web
 
-The web app opens no port on its own. Choose how your reverse proxy reaches it, and set that in
-`.env`:
+**On this machine**, keep the loopback settings from step 2 and leave
+`VELVET_WEB_BEHIND_PROXY` blank. After startup, open `http://127.0.0.1:13000` in a browser
+on the server or forward that port over SSH. This keeps Web off the public network.
 
-| Your proxy runs... | Add to `.env` | Point the proxy at |
+**For other devices**, change `VELVET_PUBLIC_URL` to your HTTPS address and update
+the existing `COMPOSE_FILE` line in `.env`. Choose one proxy setup below.
+
+| Your proxy runs... | Settings in `.env` | Point the proxy at |
 | --- | --- | --- |
 | in Docker (for example a Traefik or Caddy container) | `COMPOSE_FILE=compose.yaml:compose.proxy.yaml` and `VELVET_PROXY_NETWORK=<the proxy's Docker network>` | `velvet-web:3000` |
 | directly on the server (for example nginx) | `COMPOSE_FILE=compose.yaml:compose.loopback.yaml` | `http://127.0.0.1:13000` |
 
-In both cases also set `VELVET_WEB_BEHIND_PROXY=true`, so Velvet trusts the client addresses and
+For either proxy setup also set `VELVET_WEB_BEHIND_PROXY=true`, so Velvet trusts the client addresses and
 HTTPS information your proxy passes on. The proxy handles HTTPS; between the proxy and Velvet the
 traffic is plain HTTP. `docker network ls` lists the network names.
 
@@ -152,11 +157,23 @@ has ready-made Traefik and nginx settings, and covers CDNs and shared networks.
 
 ### Optional external PostgreSQL
 
-Velvet starts its own PostgreSQL by default. To connect to an existing server, append
-`:compose.external-postgres.yaml` to `COMPOSE_FILE` in `.env`. Set `VELVET_DATABASE_DSN` and
-replace the generated `VELVET_POSTGRES_PASSWORD` with the database role's password.
-See [external PostgreSQL](../deploy/compose/README.md#external-postgresql) for TLS, the full
-example and how to switch an existing installation. Changing the connection does not copy data.
+Velvet starts PostgreSQL by default. To use an external database with this checkout,
+append `:compose.external-postgres.yaml` to `COMPOSE_FILE` in `.env`. Set
+`VELVET_DATABASE_DSN` and replace the generated `VELVET_POSTGRES_PASSWORD` with the
+database role’s password. Use the [full Compose stack and matching overlay](../deploy/compose/README.md#external-postgresql).
+The compact website example has different volumes and services.
+
+For a private certificate authority, install its public certificate as described in
+the linked guide. With Python 3 on the Docker host, check the certificate before cutover.
+
+```sh
+./preflight.sh --check-postgres-tls
+docker compose config --services
+```
+
+Confirm that the certificate matches and `postgres` is absent from the service list.
+For an existing installation, stop writes, transfer the database separately and keep the
+old database offline until library counts and playback match.
 
 ### 6. Start Velvet
 
@@ -177,8 +194,8 @@ their logs. Run every `docker compose` command from `deploy/compose`.
 
 ### 7. Open Velvet and add your media
 
-1. Open your public address (for example `https://velvet.example.com`) and sign in as an
-   administrator.
+1. Open `http://127.0.0.1:13000` on the server, or your public HTTPS address if you use a proxy,
+   and sign in as an administrator.
 2. Velvet offers its **first-run plugin setup**: the recommended plugins (including the metadata
    providers) are preselected, and nothing is installed until you confirm. You can also choose
    **Later** and install them from **Administration → Plugins**.
@@ -249,13 +266,15 @@ and Jellyfin or Emby players. Both are off in the standard install; read
 ## Personal sync
 
 The User Data plugin supports browser-only use. The OpenSSL block creates a separate Core key for
-optional cross-device sync. An administrator must select server storage
-and accept the hosting warning in **Administration → Plugins → User Data → Data storage**.
+optional cross-device sync on versions that support encrypted storage. An administrator must
+select server storage and accept the hosting warning in **Administration → Plugins → User Data → Data storage**.
 Each person can then choose **Settings → Privacy → Sync across devices → Enable sync**.
 Signing in with the same account on another browser is enough. Each person can stop sync
 everywhere and can separately erase their plugin data. Existing backups and local copies may remain.
 
-The server encrypts synced records. A person who controls the running host can still read them.
+On versions with encrypted personal sync, `VELVET_USER_DATA_KEY` protects synced records.
+Older releases need an upgrade to encrypt stored records. A person who controls the running
+host can still read them.
 See [personal sync and recovery](../apps/server/docs/user-data-privacy.md) before upgrading or rotating keys.
 
 ## Later updates
@@ -265,7 +284,9 @@ use the Velvet restore workflow.
 
 1. Back up (next section) and read the new release's notes. Before the first encrypted sync upgrade,
    also take a protected offline snapshot of the extension root and database. Older servers cannot
-   open the migrated storage. Keep the matching keys separately.
+   open the migrated storage. Keep the matching keys separately. To roll back, restore
+   the pre-upgrade database and extension root together, including hidden files, with the
+   original version and its settings. Test this on an isolated copy first.
 2. Run `git pull` in the `velvet` folder, then set `VELVET_VERSION` in `deploy/compose/.env` to the
    new release.
 3. Preserve all existing keys. If the release requires a new key, check the release notes first.
