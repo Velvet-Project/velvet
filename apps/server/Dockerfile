@@ -169,7 +169,9 @@ ENV VELVET_HTTP_ADDR=:8080 \
 EXPOSE 8080
 VOLUME ["/data"]
 STOPSIGNAL SIGTERM
-HEALTHCHECK --interval=10s --timeout=5s --start-period=10s --retries=5 \
+# Allow the server's migration deadline on large upgrades. The first
+# successful readiness probe ends the grace period immediately.
+HEALTHCHECK --interval=10s --timeout=5s --start-period=10m --retries=5 \
   CMD ["/velvet-server", "healthcheck", "http://127.0.0.1:8080/readyz"]
 
 FROM runtime-base AS demo

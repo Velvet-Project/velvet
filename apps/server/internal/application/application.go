@@ -103,6 +103,7 @@ func newApplication(ctx context.Context, configuration config.Config, info build
 
 func startApplication(ctx context.Context, configuration config.Config, info buildinfo.Info,
 	options Options, life *lifetimes) (*Application, error) {
+	started := time.Now()
 	selfPorts, err := listenPorts(configuration.HTTPAddress)
 	if err != nil {
 		return nil, err
@@ -162,6 +163,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	if err != nil {
 		return nil, err
 	}
+	storageReady := time.Now()
 	userData, err := start(life, "user data handoff", func() (*userDataHandoff, error) {
 		userData := newUserDataHandoff(database, userDataBackend)
 		userData.importer = userDataHandoffBackend
@@ -806,7 +808,8 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		lifetimes:       life,
 		managedAssets:   managedAssets,
 	}
-	if err := jobService.Recover(ctx); err != nil {
+	recoveryStarted := time.Now()
+	if err := jobService.Start(ctx); err != nil {
 		return nil, fmt.Errorf("recover durable jobs: %w", err)
 	}
 	if playbackDelivery != nil {
@@ -814,6 +817,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 			return nil, fmt.Errorf("recover playback delivery: %w", err)
 		}
 	}
+	recovered := time.Now()
 	inspectionService.Notify()
 	if extensionRegistry != nil {
 		// An update the server stopped in the middle of is resolved first,
@@ -1043,9 +1047,16 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 			return nil, err
 		}
 	}
+	scanStarted := time.Now()
 	if err := scanService.Recover(ctx); err != nil {
 		return nil, fmt.Errorf("recover interrupted scans: %w", err)
 	}
+	slog.Info("server startup complete", "total_ms", time.Since(started).Milliseconds(),
+		"through_storage_ms", storageReady.Sub(started).Milliseconds(),
+		"services_ms", recoveryStarted.Sub(storageReady).Milliseconds(),
+		"job_and_playback_recovery_ms", recovered.Sub(recoveryStarted).Milliseconds(),
+		"background_setup_ms", scanStarted.Sub(recovered).Milliseconds(),
+		"scan_registration_ms", time.Since(scanStarted).Milliseconds())
 	return application, nil
 }
 

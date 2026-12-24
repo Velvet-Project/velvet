@@ -506,6 +506,14 @@ For [upgrades](../../docs/install.md#later-updates), keep your existing `.env` a
 ./preflight.sh && docker compose pull && docker compose up -d --wait
 ```
 
+Server readiness waits for database migrations and durable job recovery. A large upgrade
+can use the ten-minute startup budget. If your deployment sets an explicit Compose timeout,
+allow extra time for container replacement and Web startup (for example, `--wait-timeout 720`).
+The first successful readiness probe ends the startup grace period. Fingerprint discovery and
+other catalog maintenance run in the background. An interrupted scan keeps its original scope
+and resets file presence before it resumes walking. This can take several minutes after the
+API becomes available.
+
 For setup without a proxy, select `compose.loopback.yaml` and open `http://127.0.0.1:13000` on the
 host or through an SSH tunnel.
 

@@ -76,26 +76,36 @@ func metadataQueueClass(jobType JobType, request json.RawMessage) sql.NullString
 // an interrupted run stopped, because a classified job is never selected
 // again. It returns how many jobs it classified.
 func (database *Database) backfillMetadataQueueClasses(ctx context.Context, batch int) (int, error) {
-	total, after := 0, ""
+	total := 0
+	var after metadataQueueCursor
 	for {
 		last, classified, err := database.classifyMetadataQueueBatch(ctx, after, batch)
 		total += classified
-		if err != nil || last == "" {
+		if err != nil || (last.id == "" && after.id == "") {
 			return total, err
 		}
+		// A concurrent status transition can move a legacy job behind
+		// the cursor. After a nonempty walk, check from the start again.
 		after = last
 	}
 }
 
-// classifyMetadataQueueBatch classifies up to limit unclassified nonterminal
-// metadata jobs ordered after the given id and commits them. It returns the
-// last id it read, or "" when none remained, and how many it classified.
-func (database *Database) classifyMetadataQueueBatch(ctx context.Context, after string, limit int) (string, int, error) {
-	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT id, request_json FROM operational_jobs
-		WHERE job_type = ? AND queue_class IS NULL AND status IN (?, ?, ?) AND id > ?
-		ORDER BY id LIMIT ?`), JobTypeMetadataProvider, JobQueued, JobRunning, JobCancelling, after, limit)
+// Follow operational_jobs_runnable_order_idx. Ordering only by id can walk
+// the entire job history when no active metadata jobs need classification.
+type metadataQueueCursor struct {
+	status        JobStatus
+	createdAt, id string
+}
+
+func (database *Database) classifyMetadataQueueBatch(ctx context.Context, after metadataQueueCursor, limit int) (metadataQueueCursor, int, error) {
+	var last metadataQueueCursor
+	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT id, request_json, status, created_at FROM operational_jobs
+		WHERE job_type = ? AND queue_class IS NULL AND status IN (?, ?, ?)
+		AND (status,created_at,id) > (?, ?, ?)
+		ORDER BY status,created_at,id LIMIT ?`), JobTypeMetadataProvider, JobQueued, JobRunning, JobCancelling,
+		after.status, after.createdAt, after.id, limit)
 	if err != nil {
-		return "", 0, fmt.Errorf("list unclassified metadata jobs: %w", err)
+		return metadataQueueCursor{}, 0, fmt.Errorf("list unclassified metadata jobs: %w", err)
 	}
 	type pending struct {
 		id    string
@@ -103,25 +113,25 @@ func (database *Database) classifyMetadataQueueBatch(ctx context.Context, after 
 	}
 	var jobs []pending
 	for rows.Next() {
-		var id, request string
-		if err := rows.Scan(&id, &request); err != nil {
+		var request string
+		if err := rows.Scan(&last.id, &request, &last.status, &last.createdAt); err != nil {
 			_ = rows.Close()
-			return "", 0, fmt.Errorf("read unclassified metadata job: %w", err)
+			return metadataQueueCursor{}, 0, fmt.Errorf("read unclassified metadata job: %w", err)
 		}
-		jobs = append(jobs, pending{id, metadataQueueClass(JobTypeMetadataProvider, json.RawMessage(request))})
+		jobs = append(jobs, pending{last.id, metadataQueueClass(JobTypeMetadataProvider, json.RawMessage(request))})
 	}
 	if err := rows.Close(); err != nil {
-		return "", 0, fmt.Errorf("close unclassified metadata jobs: %w", err)
+		return metadataQueueCursor{}, 0, fmt.Errorf("close unclassified metadata jobs: %w", err)
 	}
 	if err := rows.Err(); err != nil {
-		return "", 0, fmt.Errorf("iterate unclassified metadata jobs: %w", err)
+		return metadataQueueCursor{}, 0, fmt.Errorf("iterate unclassified metadata jobs: %w", err)
 	}
 	if len(jobs) == 0 {
-		return "", 0, nil
+		return metadataQueueCursor{}, 0, nil
 	}
 	tx, err := database.sql.BeginTx(ctx, nil)
 	if err != nil {
-		return "", 0, fmt.Errorf("begin metadata queue class batch: %w", err)
+		return metadataQueueCursor{}, 0, fmt.Errorf("begin metadata queue class batch: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
 	classified := 0
@@ -131,18 +141,18 @@ func (database *Database) classifyMetadataQueueBatch(ctx context.Context, after 
 		result, err := tx.ExecContext(ctx, database.bind(`UPDATE operational_jobs SET queue_class = ?
 			WHERE id = ? AND queue_class IS NULL`), job.class, job.id)
 		if err != nil {
-			return "", 0, fmt.Errorf("classify metadata job: %w", err)
+			return metadataQueueCursor{}, 0, fmt.Errorf("classify metadata job: %w", err)
 		}
 		affected, err := result.RowsAffected()
 		if err != nil {
-			return "", 0, fmt.Errorf("read metadata job classification: %w", err)
+			return metadataQueueCursor{}, 0, fmt.Errorf("read metadata job classification: %w", err)
 		}
 		classified += int(affected)
 	}
 	if err := tx.Commit(); err != nil {
-		return "", 0, fmt.Errorf("commit metadata queue class batch: %w", err)
+		return metadataQueueCursor{}, 0, fmt.Errorf("commit metadata queue class batch: %w", err)
 	}
-	return jobs[len(jobs)-1].id, classified, nil
+	return last, classified, nil
 }
 
 // addMetadataQueueClassColumn adds the class column unless it already exists,

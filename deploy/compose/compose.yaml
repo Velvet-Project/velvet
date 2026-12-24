@@ -194,6 +194,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 24
+      start_period: 10m
     networks: [velvet-private, velvet-egress]
 
   velvet-web:

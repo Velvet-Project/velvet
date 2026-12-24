@@ -620,13 +620,29 @@ func New(repository Repository) (*Service, error) {
 	return service, nil
 }
 
+// Start recovers durable work before serving requests. Catalog discovery can
+// take minutes on a cold library. Let the existing recovery loop run it on
+// its first tick, with the same cancellation, retry and shutdown semantics.
+func (service *Service) Start(ctx context.Context) error {
+	return service.start(ctx, false)
+}
+
+// Recover also runs an explicit maintenance pass before returning.
 func (service *Service) Recover(ctx context.Context) error {
+	return service.start(ctx, true)
+}
+
+func (service *Service) start(ctx context.Context, maintenance bool) error {
 	service.admission.Lock()
 	defer service.admission.Unlock()
 	if service.closed {
 		return ErrServiceClosed
 	}
-	if err := service.recoverAndLaunch(ctx, false); err != nil {
+	if maintenance {
+		if err := service.recoverAndLaunch(ctx, false); err != nil {
+			return err
+		}
+	} else if err := service.recoverDurable(ctx); err != nil {
 		return err
 	}
 	if service.recoveryCancel == nil {
@@ -642,6 +658,20 @@ func (service *Service) Recover(ctx context.Context) error {
 	return nil
 }
 
+func (service *Service) recoverDurable(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	_, leaseErr := service.repository.RecoverAbandonedJobs(ctx, time.Now().UTC(), recoveryBatch)
+	if leaseErr != nil {
+		leaseErr = fmt.Errorf("recover abandoned jobs: %w", leaseErr)
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return errors.Join(leaseErr, service.launchRunnable(ctx, nil))
+}
+
 func (service *Service) recoverAndLaunch(ctx context.Context, background bool) error {
 	// Each pass is independently retryable. One broken maintenance queue must
 	// not prevent already durable jobs or unrelated queues from progressing.
@@ -653,13 +683,7 @@ func (service *Service) recoverAndLaunch(ctx context.Context, background bool) e
 			}
 		}
 	}
-	run(func(ctx context.Context) error {
-		if _, err := service.repository.RecoverAbandonedJobs(ctx, time.Now().UTC(), recoveryBatch); err != nil {
-			return fmt.Errorf("recover abandoned jobs: %w", err)
-		}
-		return nil
-	})
-	run(func(ctx context.Context) error { return service.launchRunnable(ctx, nil) })
+	run(service.recoverDurable)
 	run(service.scheduleMissingMediaFingerprints)
 	run(func(ctx context.Context) error { return service.scheduleMissingPresentationAssets(ctx, background) })
 	run(func(ctx context.Context) error { return service.scheduleMissingSeekVideos(ctx, background) })

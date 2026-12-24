@@ -99,3 +99,121 @@ func TestRestartHonorsDurableCancellation(t *testing.T) {
 		}
 	})
 }
+
+type gatedScanReset struct {
+	*storage.Database
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (repo gatedScanReset) RestartScanJob(ctx context.Context, job storage.ScanJob) error {
+	close(repo.entered)
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-repo.release:
+		return repo.Database.RestartScanJob(ctx, job)
+	}
+}
+
+func TestScanResetDoesNotBlockReadinessOrLoseCancellation(t *testing.T) {
+	for _, action := range []string{"resume", "cancel", "suspend"} {
+		t.Run(action, func(t *testing.T) {
+			withScanDatabase(t, func(t *testing.T, f scanDatabase) {
+				ctx := t.Context()
+				lib := createScanLibrary(t, f, map[string]string{"clip.mp4": "test media bytes"})
+				job, _, err := f.db.StartScanJob(ctx, lib.id)
+				if err != nil {
+					t.Fatal(err)
+				}
+				repo := gatedScanReset{f.db, make(chan struct{}), make(chan struct{})}
+				service := newCountingScanner(repo)
+				defer service.Suspend()
+				startup, cancel := context.WithTimeout(ctx, 3*time.Second)
+				defer cancel()
+				if err := service.Recover(startup); err != nil {
+					t.Fatal(err)
+				}
+				cancel()
+				select {
+				case <-repo.entered:
+				case <-time.After(5 * time.Second):
+					t.Fatal("reset never started")
+				}
+				if err := service.Ready(ctx); err != nil {
+					t.Fatal(err)
+				}
+				active, created, err := service.Start(ctx, lib.id)
+				if err != nil || created || active.ID != job.ID {
+					t.Fatalf("lost scan reservation: %v %v %v", active.ID, created, err)
+				}
+				if err := service.Recover(ctx); err != nil {
+					t.Fatal(err)
+				}
+				if service.hashes.Load() != 0 {
+					t.Fatal("hashed before resetting presence")
+				}
+				switch action {
+				case "resume":
+					close(repo.release)
+					if done := waitForScan(t, service.Service, lib.id, job.ID); done.Status != storage.ScanJobCompleted || service.hashes.Load() != 1 {
+						t.Fatalf("did not resume: %+v", done)
+					}
+				case "suspend":
+					if err := service.Suspend(); err != nil {
+						t.Fatal(err)
+					}
+					active, err := f.db.GetActiveScanJob(ctx, lib.id)
+					if err != nil || active.ID != job.ID {
+						t.Fatalf("suspend lost scan: %v, %v", active.ID, err)
+					}
+				case "cancel":
+					if _, err := service.Cancel(ctx, lib.id, job.ID); err != nil {
+						t.Fatal(err)
+					}
+					service.waiters.Wait()
+					got, err := f.db.GetScanJob(ctx, lib.id, job.ID)
+					if err != nil || got.Status != storage.ScanJobCancelled || service.hashes.Load() != 0 {
+						t.Fatalf("cancelled reset: %+v %v", got, err)
+					}
+				}
+			})
+		})
+	}
+}
+
+type retryScanReset struct {
+	*storage.Database
+	failures chan struct{}
+}
+
+func (repo retryScanReset) RestartScanJob(ctx context.Context, job storage.ScanJob) error {
+	select {
+	case <-repo.failures:
+		return context.DeadlineExceeded
+	default:
+		return repo.Database.RestartScanJob(ctx, job)
+	}
+}
+
+func TestScanResetRetriesBeforeStartingWalk(t *testing.T) {
+	withScanDatabase(t, func(t *testing.T, f scanDatabase) {
+		ctx := t.Context()
+		lib := createScanLibrary(t, f, map[string]string{"clip.mp4": "test media bytes"})
+		job, _, err := f.db.StartScanJob(ctx, lib.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		repo := retryScanReset{f.db, make(chan struct{}, 1)}
+		repo.failures <- struct{}{}
+		service := newCountingScanner(repo)
+		defer service.Suspend()
+		if err := service.Recover(ctx); err != nil {
+			t.Fatal(err)
+		}
+		done := waitForScan(t, service.Service, lib.id, job.ID)
+		if len(repo.failures) != 0 || done.Status != storage.ScanJobCompleted || service.hashes.Load() != 1 {
+			t.Fatalf("reset retry: %+v", done)
+		}
+	})
+}

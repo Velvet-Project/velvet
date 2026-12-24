@@ -228,7 +228,7 @@ func TestMetadataQueueClassBackfillIsResumableAndIdempotent(t *testing.T) {
 			t.Fatal(err)
 		}
 		// One committed batch, then an interruption.
-		if _, classified, err := database.classifyMetadataQueueBatch(ctx, "", 2); err != nil || classified != 2 {
+		if _, classified, err := database.classifyMetadataQueueBatch(ctx, metadataQueueCursor{}, 2); err != nil || classified != 2 {
 			t.Fatalf("first batch classified %d, %v", classified, err)
 		}
 		var remaining int
@@ -314,6 +314,30 @@ func TestMetadataQueueClassIndexIsPartialOverClassifiedJobs(t *testing.T) {
 		}
 		if !strings.Contains(strings.ToLower(definition), "queue_class is not null") {
 			t.Fatalf("queue class index is not partial: %s", definition)
+		}
+	})
+}
+
+func TestMetadataQueueClassCursorCrossesTiedTimesAndStatusBoundaries(t *testing.T) {
+	withUpgradeDatabase(t, func(t *testing.T, config Config) {
+		ctx := t.Context()
+		db, err := Open(ctx, config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer db.Close()
+		lib, err := db.CreateLibrary(ctx, CreateLibraryParams{Name: "Cursor"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for id, state := range map[string]JobStatus{"z": JobCancelling, "c": JobQueued, "b": JobQueued, "a": JobRunning} {
+			insertLegacyJob(t, db, lib.ID, id, JobTypeMetadataProvider, state, `{"actor":"system:refresh","kind":"studio"}`)
+		}
+		if _, err := db.sql.Exec("UPDATE operational_jobs SET created_at='2026-01-01T00:00:00Z'"); err != nil {
+			t.Fatal(err)
+		}
+		if n, err := db.backfillMetadataQueueClasses(ctx, 1); err != nil || n != 4 {
+			t.Fatalf("classified %d jobs: %v", n, err)
 		}
 	})
 }

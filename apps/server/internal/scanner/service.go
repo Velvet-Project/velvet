@@ -8,9 +8,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/Velvet-Project/velvet-server/internal/sourceroot"
 	"io"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -23,6 +23,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/confinedfile"
 	"github.com/Velvet-Project/velvet-server/internal/fingerprint"
 	"github.com/Velvet-Project/velvet-server/internal/processing"
+	"github.com/Velvet-Project/velvet-server/internal/sourceroot"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/timedactions"
 )
@@ -130,6 +131,7 @@ type Service struct {
 	beforeNextFile     func()
 	hashing            atomic.Int32
 	suspending         atomic.Bool
+	resetSlot          chan struct{}
 
 	mutex            sync.Mutex
 	active           map[string]*scanRun
@@ -166,6 +168,7 @@ func NewWithOptions(repository Repository, options Options) *Service {
 		repository: repository, workerCount: workers, batchSize: defaultBatchSize,
 		discoveryBatchSize: defaultDiscoveryBatchSize, walkAhead: workers * 2,
 		checkpointInterval: defaultCheckpointInterval,
+		resetSlot:          make(chan struct{}, 1),
 		compatibilityMD5:   options.CompatibilityMD5,
 		pathMappings:       parsePathMappings(options.PathMappings),
 		active:             make(map[string]*scanRun), terminalFailures: make(map[string]terminalTransition),
@@ -264,7 +267,7 @@ func (service *Service) start(ctx context.Context, libraryID, sourceID string) (
 		return storage.ScanJob{}, false, errors.Join(err, finishErr)
 	}
 	job.SourceErrors = sourceErrors
-	service.launch(job, enabled, sourceErrors)
+	service.launch(job, enabled, sourceErrors, nil)
 	return job, true, nil
 }
 
@@ -334,9 +337,11 @@ func (service *Service) scanSources(ctx context.Context, libraryID, sourceID str
 	return enabled, sourceErrors, nil
 }
 
-func (service *Service) launch(job storage.ScanJob, enabled []storage.LibrarySource, sourceErrors []storage.ScanSourceError) {
+type restartScan func(context.Context, storage.ScanJob) error
+
+func (service *Service) launch(job storage.ScanJob, enabled []storage.LibrarySource, sourceErrors []storage.ScanSourceError, restart restartScan) {
 	runContext, cancel := context.WithCancel(context.Background())
-	run := &scanRun{libraryID: job.LibraryID, cancel: cancel, restarted: job.Status == storage.ScanJobRunning}
+	run := &scanRun{libraryID: job.LibraryID, cancel: cancel, restarted: restart != nil}
 	run.priority.init(job.ID, enabled)
 	for _, source := range enabled {
 		run.sources = append(run.sources, source.ID)
@@ -345,7 +350,7 @@ func (service *Service) launch(job storage.ScanJob, enabled []storage.LibrarySou
 	service.active[job.ID] = run
 	service.mutex.Unlock()
 	service.waiters.Add(1)
-	go service.run(runContext, job, enabled, sourceErrors)
+	go service.run(runContext, job, enabled, sourceErrors, restart)
 }
 
 // Recover reattaches active scans before HTTP admission. Explicit cancellation
@@ -390,14 +395,9 @@ func (service *Service) Recover(ctx context.Context) error {
 			}
 			continue
 		}
-		if err := repo.RestartScanJob(ctx, job); err != nil {
-			return err
-		}
-		if err := service.repository.RecordScanSourceErrors(ctx, job.ID, issues); err != nil {
-			return err
-		}
-		job.Status = storage.ScanJobRunning
-		service.launch(job, sources, issues)
+		// Reserve the scan before admitting requests. Its worker must clear
+		// stale presence stamps before it can walk or reconcile any files.
+		service.launch(job, sources, issues, repo.RestartScanJob)
 	}
 	return nil
 }
@@ -744,10 +744,63 @@ type scanResult struct {
 	skipCommit bool
 }
 
-func (service *Service) run(ctx context.Context, job storage.ScanJob, sources []storage.LibrarySource, sourceErrors []storage.ScanSourceError) {
+// Retry a failed reset without walking stale presence or abandoning the
+// durable job. Cancellation may have committed before the reset acquired
+// its row lock. Suspend leaves the job intact for the next process.
+func (service *Service) resumeScan(ctx context.Context, job storage.ScanJob, issues []storage.ScanSourceError, restart restartScan) bool {
+	for delay := time.Second; ctx.Err() == nil; delay = min(2*delay, time.Minute) {
+		err := service.resetScan(ctx, job, issues, restart)
+		if err == nil {
+			return true
+		}
+		if ctx.Err() != nil {
+			break
+		}
+		current, readErr := service.repository.GetScanJob(ctx, job.LibraryID, job.ID)
+		if readErr == nil && current.Status == storage.ScanJobCancelling {
+			break
+		}
+		if errors.Is(readErr, storage.ErrScanJobNotFound) || (readErr == nil &&
+			current.Status != storage.ScanJobRunning && current.Status != storage.ScanJobQueued) {
+			service.mutex.Lock()
+			delete(service.active, job.ID)
+			service.mutex.Unlock()
+			return false
+		}
+		slog.Warn("retrying interrupted scan reset", "scan_id", job.ID, "delay", delay, "error", err)
+		select {
+		case <-ctx.Done():
+		case <-time.After(delay):
+		}
+	}
+	service.finishBackground(newTerminalTransition(job, nil, storage.ScanJobCancelled, job.Counters, ""))
+	return false
+}
+
+// A cold restart can update millions of inventory rows. Keep the old
+// one-at-a-time limit without holding the admission or readiness lock.
+func (service *Service) resetScan(ctx context.Context, job storage.ScanJob, issues []storage.ScanSourceError, restart restartScan) error {
+	select {
+	case service.resetSlot <- struct{}{}:
+		defer func() { <-service.resetSlot }()
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	if err := restart(ctx, job); err != nil {
+		return err
+	}
+	return service.repository.RecordScanSourceErrors(ctx, job.ID, issues)
+}
+
+func (service *Service) run(ctx context.Context, job storage.ScanJob, sources []storage.LibrarySource, sourceErrors []storage.ScanSourceError, restart restartScan) {
 	defer service.waiters.Done()
-	recovering := job.Status == storage.ScanJobRunning
-	if !recovering {
+	recovering := restart != nil
+	if recovering {
+		if !service.resumeScan(ctx, job, sourceErrors, restart) {
+			return
+		}
+		job.Status = storage.ScanJobRunning
+	} else {
 		if err := service.repository.MarkScanJobRunning(ctx, job.ID); err != nil {
 			if ctx.Err() != nil {
 				service.finishBackground(newTerminalTransition(job, nil, storage.ScanJobCancelled, storage.ScanCounters{}, ""))
