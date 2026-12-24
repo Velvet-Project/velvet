@@ -263,8 +263,20 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		return nil, err
 	}
 	streaming := playback.NewStreamingMonitor(playback.DefaultStreamingWindow)
+	var snapshots *generatedassets.ScanSnapshots
+	if configuration.CephFingerprintCacheGiB > 0 && configuration.FFmpegPath != "" && configuration.GeneratedAssetTimeout > 0 {
+		snapshots, err = start(life, "Ceph fingerprint snapshots", func() (*generatedassets.ScanSnapshots, error) {
+			return generatedassets.NewScanSnapshots(configuration.GeneratedAssetRoot, int64(configuration.CephFingerprintCacheGiB)<<30, func() bool {
+				return streaming.Streaming() || streaming.StartupRemaining() > 0
+			}), nil
+		}, (*generatedassets.ScanSnapshots).Close)
+		if err != nil {
+			return nil, err
+		}
+	}
 	scanService, err := start(life, "scanner", func() (*scanner.Service, error) {
 		scanService := scanner.NewWithOptions(database, scanner.Options{Streaming: streaming.Streaming, StartupRemaining: streaming.StartupRemaining,
+			BeginSnapshot:    snapshots.Begin,
 			CompatibilityMD5: configuration.MediaMD5Enabled,
 			PathMappings:     configuration.WebhookPathMappings})
 		scanService.SetInspectionNotifier(inspectionService)
@@ -414,6 +426,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		backgroundBudget := generatedassets.NewBackgroundBudget(control.BackgroundCPUPercent)
 		backgroundBudget.StartupRemaining = streaming.StartupRemaining
 		generatedAssetService := generatedassets.New(database, generatedassets.Config{FFmpegPath: configuration.FFmpegPath,
+			ScanSnapshots:    snapshots,
 			BackgroundBudget: backgroundBudget,
 			AssetStore:       managedAssets,
 			FFprobePath:      configuration.FFprobePath, PersistentRoot: configuration.GeneratedAssetRoot,

@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -1253,5 +1254,22 @@ func TestPrivateMediaAddressIsOptionalAndRestricted(t *testing.T) {
 	cfg.DisableAuth = true
 	if cfg.Validate() == nil {
 		t.Fatal("advertisement must require authentication")
+	}
+}
+
+func TestCephFingerprintCacheGiB(t *testing.T) {
+	for _, value := range []string{"0", "32", "128", "-1", "129", "oops"} {
+		t.Setenv("VELVET_CEPH_FINGERPRINT_CACHE_GIB", value)
+		cfg, err := Load()
+		switch value {
+		case "0", "32", "128":
+			if err != nil || strconv.Itoa(cfg.CephFingerprintCacheGiB) != value {
+				t.Fatalf("cache %q = %d, %v", value, cfg.CephFingerprintCacheGiB, err)
+			}
+		default:
+			if err == nil {
+				t.Fatalf("accepted %q", value)
+			}
+		}
 	}
 }

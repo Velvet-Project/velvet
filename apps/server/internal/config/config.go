@@ -196,6 +196,7 @@ type Config struct {
 	// priority (VELVET_FINGERPRINT_LOW_PRIORITY=false); the zero value runs
 	// them at nice 19.
 	FingerprintNormalPriority  bool
+	CephFingerprintCacheGiB    int
 	FingerprintWorkers         int
 	SoftwareFingerprintWorkers int
 	GeneratedAssetWorkers      int
@@ -355,6 +356,10 @@ func Load() (Config, error) {
 	generatedAssetTimeout, err := durationFromEnv("VELVET_GENERATED_ASSET_TIMEOUT", defaultGeneratedAssetTimeout)
 	if err != nil {
 		return Config{}, err
+	}
+	cephCache, err := intFromEnv("VELVET_CEPH_FINGERPRINT_CACHE_GIB", 0)
+	if err != nil || cephCache < 0 || cephCache > 128 {
+		return Config{}, fmt.Errorf("VELVET_CEPH_FINGERPRINT_CACHE_GIB must be between 0 and 128")
 	}
 	fingerprintWorkers, err := intFromEnv("VELVET_FINGERPRINT_WORKERS", defaultFingerprintWorkers)
 	if err != nil || fingerprintWorkers < 1 || fingerprintWorkers > maxFingerprintWorkers {
@@ -594,6 +599,7 @@ func Load() (Config, error) {
 		PerformanceJourneys:            performanceJourneys,
 		PerformanceRetentionDays:       performanceRetentionDays,
 		PProf:                          pprofEnabled,
+		CephFingerprintCacheGiB:        cephCache,
 		GeneratedFingerprintTimeout:    generatedFingerprintTimeout,
 		GeneratedSeekTimeout:           generatedSeekTimeout,
 		GeneratedTranscodeTimeout:      generatedTranscodeTimeout,

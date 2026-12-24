@@ -23,8 +23,9 @@ import (
 // read and hashed, whose SHA-256 equals the cataloged blob's. Snapshots are
 // staged in sourceStagingDir under the generated asset root (persistent
 // storage, so a VR source fits; the runtime root may be a small tmpfs), in a
-// subdirectory each process owns through a locked lock file, one at a time
-// per staging directory, within the filesystem's free space less a margin.
+// subdirectory each process owns through a locked lock file. On-demand
+// proofs share one slot per staging directory. Optional scan copies use
+// their own bounded reservations and leave room for the on-demand proof.
 // When no snapshot can be staged the failure is a retryable
 // source_unavailable, whatever the source's size.
 const (
@@ -120,6 +121,10 @@ func (service *Service) stagingArea() (*stagingArea, error) {
 	if strings.TrimSpace(root) == "" {
 		root = service.runtimeRoot()
 	}
+	return stagingAreaForRoot(root)
+}
+
+func stagingAreaForRoot(root string) (*stagingArea, error) {
 	absolute, err := filepath.Abs(root)
 	if err != nil {
 		return nil, err

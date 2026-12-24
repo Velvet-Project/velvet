@@ -3,6 +3,7 @@ package scanner
 import (
 	"context"
 	"io"
+	"os"
 	"time"
 )
 
@@ -155,4 +156,21 @@ func (r gatedHashReader) read(buf []byte, streaming bool) (int, error) {
 		r.ceph.pace.observe(r.ceph, now, n, now.Sub(start), streaming)
 	}
 	return n, err
+}
+
+// snapshotReader taps only the scanner's single sequential pass. In
+// particular, the extra writer cannot bypass the Ceph playback gate.
+func (task scanTask) snapshotReader(reader gatedHashReader, info os.FileInfo) (io.ReadSeeker, func(string)) {
+	if task.beginSnapshot == nil || reader.ceph == nil || !task.source.VRLibrary || info.Size() < largeCephFile ||
+		(task.viewerWaiting != nil && task.viewerWaiting()) {
+		return reader, nil
+	}
+	dst, finish := task.beginSnapshot(info)
+	if dst == nil {
+		return reader, nil
+	}
+	return struct {
+		io.Reader
+		io.Seeker
+	}{io.TeeReader(reader, dst), reader}, finish
 }

@@ -94,6 +94,33 @@ bytes per second over several complete files with comparable storage load.
 Check first-frame latency during the scan and allow existing jobs to finish
 before comparing concurrency.
 
+### Reuse Ceph reads for VR fingerprints
+
+`VELVET_CEPH_FINGERPRINT_CACHE_GIB` defaults to `0` (off). Set it to an integer
+from 1 to 128 to allow that many GiB of temporary copies per server. Use local
+storage for the generated asset root. This trades local writes for fewer
+reads from Ceph when fingerprint jobs follow scans closely. The limit caps
+space in use. Total bytes written during a long scan can exceed it.
+
+For files of at least 64 MiB in a VR library on Ceph, the scanner can copy
+bytes as it hashes them. Up to two files share the limit, including copies
+being written or decoded. The scanner skips copies under playback pressure
+or low space and checks again every 64 MiB. It leaves the normal filesystem
+reserve plus the configured budget free for on-demand verification. A copy
+failure leaves the scan running. No extra media is published or backed up
+as catalog content.
+
+Only fingerprint jobs can claim these private files. Each job checks the
+source identity, verifies the local SHA-256 against the catalog, and uses
+the same local bytes to repeat a failed decode. Without a usable copy the
+normal source and damage-confirmation path still applies. A job releases its
+copy on exit. Unclaimed copies expire after 15 minutes. Startup cleans up
+abandoned process directories under `.phash-source-staging`.
+
+Compare the ready, reused and expired snapshot counts and byte sizes in
+server logs. For scan throughput, count only verification work. A separate
+fingerprint proof can read an already verified file in the same process.
+
 ## When playback falls behind
 
 The server reduces new background work while resolving a local stream's source,

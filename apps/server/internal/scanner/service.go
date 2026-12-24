@@ -110,6 +110,9 @@ type InspectionNotifier interface {
 }
 
 type Options struct {
+	// BeginSnapshot may accept a private copy of a large Ceph VR scan. The
+	// writer must absorb its own failures. An empty digest discards the copy.
+	BeginSnapshot    func(os.FileInfo) (io.Writer, func(string))
 	Streaming        func() bool
 	StartupRemaining func() time.Duration
 	CompatibilityMD5 bool
@@ -184,6 +187,7 @@ func NewWithOptions(repository Repository, options Options) *Service {
 	service.readGate.pace.startupRemaining = options.StartupRemaining
 	service.hashFile = func(ctx context.Context, scanID, libraryID string, task scanTask) (*storage.ObservedFile, error) {
 		task.readGate = &service.readGate
+		task.beginSnapshot = options.BeginSnapshot
 		return hashTaskWithOptions(ctx, scanID, libraryID, task, options.CompatibilityMD5)
 	}
 	return service
@@ -732,6 +736,7 @@ func (service *Service) Close() error {
 }
 
 type scanTask struct {
+	beginSnapshot       func(os.FileInfo) (io.Writer, func(string))
 	readBytes           *atomic.Int64
 	readGate            *scanReadGate
 	cephAdmitted        bool
@@ -1916,6 +1921,7 @@ func hashTaskWithOptions(ctx context.Context, scanID, libraryID string, task sca
 		(*hook)(ctx, task.fullPath)
 	}
 	_, timedAxis, isTimedAction := timedactions.AxisForSidecar(task.relativePath)
+	var snapshotDigest string
 	sha256Value := ""
 	cheap := fingerprint.CheapResult{}
 	var input io.ReadSeeker = file
@@ -1952,7 +1958,11 @@ func hashTaskWithOptions(ctx context.Context, scanID, libraryID string, task sca
 				defer finish()
 			}
 		}
-		cheap, err = fingerprint.ComputeCheap(ctx, reader, task.info.Size(), compatibilityMD5)
+		source, finishSnapshot := task.snapshotReader(reader, info)
+		if finishSnapshot != nil {
+			defer func() { finishSnapshot(snapshotDigest) }()
+		}
+		cheap, err = fingerprint.ComputeCheap(ctx, source, task.info.Size(), compatibilityMD5)
 		if err != nil {
 			return nil, err
 		}
@@ -1965,6 +1975,10 @@ func hashTaskWithOptions(ctx context.Context, scanID, libraryID string, task sca
 	if finalInfo.Size() != task.info.Size() || !finalInfo.ModTime().Equal(task.info.ModTime()) {
 		return nil, errors.New("media file changed while it was being hashed")
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	snapshotDigest = sha256Value
 	now := time.Now().UTC()
 	locationID := ""
 	if task.existing != nil {

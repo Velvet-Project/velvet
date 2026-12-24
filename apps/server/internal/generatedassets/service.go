@@ -51,6 +51,7 @@ type Repository interface {
 }
 
 type Config struct {
+	ScanSnapshots                                        *ScanSnapshots
 	BackgroundBudget                                     *BackgroundBudget
 	AssetStore                                           *assetstore.Store
 	FFmpegPath, FFprobePath, PersistentRoot, RuntimeRoot string
@@ -150,6 +151,8 @@ type GenerateThumbnailParams struct {
 	// stashSource is the pHash source Run probed before any attempt, so a
 	// slow probe never counts as one; nil makes the generator probe.
 	stashSource *stashPHashSource
+	// Preserve the live source check after decoding a scanner snapshot.
+	scanSource string
 	// inspected is what the source blob's completed media inspection
 	// recorded (a sprite's claim reads it), so a sprite's single-pass gate
 	// knows the codec without probing the file again. assetID
@@ -666,8 +669,29 @@ func (service *Service) Run(ctx context.Context, assetID, jobID string) (storage
 		// verifiedInput is true once input is a verified snapshot of the
 		// cataloged blob rather than the mount.
 		verifiedInput := false
-		if work.Asset.Type == string(storage.SeekAssetFingerprint) && service.fingerprintProbePath() != "" {
-			source, staged, probeErr := service.probeFingerprintSource(ctx, location, input, work.SourceSHA256)
+		if work.Asset.Type == string(storage.SeekAssetFingerprint) {
+			var probeErr error
+			if cached := service.config.ScanSnapshots.take(ctx, location, input, work.SourceSHA256); cached != nil {
+				generationParams.scanSource = input
+				input, verifiedInput = cached.input, true
+				mountCleanup := cleanupInput
+				cleanupInput = func() { cached.cleanup(); mountCleanup() }
+				generationParams, probeErr = service.snapshotParams(ctx, input, generationParams)
+				if errors.Is(probeErr, errMediaUndecodable) && ctx.Err() == nil {
+					// Require the same second probe as a failure on the mount.
+					generationParams, probeErr = service.snapshotParams(ctx, input, generationParams)
+				}
+			} else if service.fingerprintProbePath() != "" {
+				source, staged, err := service.probeFingerprintSource(ctx, location, input, work.SourceSHA256)
+				probeErr = err
+				generationParams.stashSource = &source
+				if staged != nil {
+					// A verified snapshot recovered from a failed mount probe.
+					mountCleanup := cleanupInput
+					input, verifiedInput = staged.input, true
+					cleanupInput = func() { staged.cleanup(); mountCleanup() }
+				}
+			}
 			if probeErr != nil {
 				lastErr = probeErr
 				lastFailureCode, lastRetryable = classifyGenerationFailure(probeErr)
@@ -680,18 +704,6 @@ func (service *Service) Run(ctx context.Context, assetID, jobID string) (storage
 					return service.fail(ctx, work, jobID, lastFailureCode, probeErr, lastRetryable)
 				}
 				continue
-			}
-			generationParams.stashSource = &source
-			if staged != nil {
-				// FFprobe rejected the mount and accepted the verified
-				// snapshot: hash the snapshot, the cataloged bytes, not the
-				// mount that just failed. Same bytes, so the same Stash value.
-				mountCleanup := cleanupInput
-				input, verifiedInput = staged.input, true
-				cleanupInput = func() {
-					staged.cleanup()
-					mountCleanup()
-				}
 			}
 		}
 		var plan ExecutionPlan
@@ -846,7 +858,7 @@ func (service *Service) Run(ctx context.Context, assetID, jobID string) (storage
 				// thread-variance check) proves the content invalid only when
 				// it happens on a verified snapshot; seen on the mount alone it
 				// may be a short or failed read.
-				if verifiedInput {
+				if verifiedInput && generationParams.scanSource == "" {
 					lastErr = confirmedContentFailure(runErr)
 				} else {
 					asset, retryErr := service.confirmContentFailure(executorCtx, executor.Generator, work, jobID, location, input,
@@ -1069,16 +1081,21 @@ func confirmedContentFailure(err error) error {
 // and a success is the asset, computed from the snapshot.
 func (service *Service) confirmContentFailure(ctx context.Context, generator Generator, work storage.GeneratedAssetWork,
 	jobID string, location storage.InspectionLocation, input string, params GenerateThumbnailParams) (storage.GeneratedAsset, error) {
-	reproduction, err := service.prepareReproduction(ctx, location, input, work.SourceSHA256)
+	// A scan copy was already proven against the catalog. Repeat the
+	// decode on those same bytes without staging a second copy.
+	if params.scanSource == "" {
+		reproduction, err := service.prepareReproduction(ctx, location, input, work.SourceSHA256)
+		if err != nil {
+			return storage.GeneratedAsset{}, err
+		}
+		defer reproduction.cleanup()
+		input = reproduction.input
+	}
+	params, err := service.snapshotParams(ctx, input, params)
 	if err != nil {
 		return storage.GeneratedAsset{}, err
 	}
-	defer reproduction.cleanup()
-	params, err = service.snapshotParams(ctx, reproduction.input, params)
-	if err != nil {
-		return storage.GeneratedAsset{}, err
-	}
-	asset, err := service.generate(ctx, generator, work, jobID, location, reproduction.input, params)
+	asset, err := service.generate(ctx, generator, work, jobID, location, input, params)
 	if err == nil {
 		return asset, nil
 	}
@@ -1202,6 +1219,11 @@ func (service *Service) generate(ctx context.Context, generator Generator, work 
 	}
 	digestCtx, cancelDigest := context.WithTimeout(context.WithoutCancel(ctx), sourceDigestTimeout)
 	defer cancelDigest()
+	if params.scanSource != "" {
+		if err := verifyMediaInput(digestCtx, location, params.scanSource, work.SourceSHA256); err != nil {
+			return storage.GeneratedAsset{}, fmt.Errorf("source changed during generation: %w", err)
+		}
+	}
 	if err := verifyMediaInput(digestCtx, location, input, work.SourceSHA256); err != nil {
 		return storage.GeneratedAsset{}, fmt.Errorf("source changed during generation: %w", err)
 	}
