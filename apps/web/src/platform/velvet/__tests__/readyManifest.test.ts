@@ -36,6 +36,55 @@ function load(url: string, onSuccess = vi.fn(), type: PlaylistLoaderContext['typ
   return Object.assign(onSuccess, { loader });
 }
 
+it('starts the requested fragment on playlist handoff before MediaSource attaches', async () => {
+  vi.useFakeTimers();
+  const root = new URL('/api/v1/playback-sessions/preloaded/', document.baseURI).href;
+  const master = root + 'master.m3u8';
+  const playlist = root + 'resources/' + 'a'.repeat(32);
+  const opening = root + 'resources/' + 'b'.repeat(32);
+  const resumed = root + 'resources/' + 'c'.repeat(32);
+  const fetchPlaylist = vi
+    .fn()
+    .mockResolvedValue(
+      new Response(
+        [
+          '#EXTM3U',
+          '#EXT-X-TARGETDURATION:4',
+          '#EXTINF:4,',
+          opening,
+          '#EXTINF:4,',
+          resumed,
+          '#EXT-X-ENDLIST',
+        ].join('\n')
+      )
+    );
+  vi.stubGlobal('fetch', fetchPlaylist);
+  const fragment = vi
+    .spyOn(Hls.DefaultConfig.loader.prototype, 'load')
+    .mockImplementation(() => {});
+  const hls = new Hls({ startPosition: 4 });
+  try {
+    installReadyManifest(hls.config);
+    rememberManifest(master, '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000000\n' + playlist + '\n');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchPlaylist).not.toHaveBeenCalled();
+    expect(fragment).not.toHaveBeenCalled();
+
+    hls.loadSource(master);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(hls.media).toBeNull();
+    expect(fetchPlaylist).toHaveBeenCalledTimes(1);
+    expect(fragment).toHaveBeenCalledTimes(1);
+    expect(fragment.mock.calls[0][0].url).toBe(resumed);
+
+    hls.loadSource(root + 'uncached.m3u8');
+    expect(hls.config.startFragPrefetch).toBe(false);
+  } finally {
+    hls.destroy();
+    fragment.mockRestore();
+  }
+});
+
 it('hands a ready master to the matching loader once and ignores aborted sessions', async () => {
   const fallback = vi
     .spyOn(Hls.DefaultConfig.loader.prototype, 'load')

@@ -207,6 +207,7 @@ export function activateReadyManifest(url: string, skipSegment = false) {
 
 export function installReadyManifest(config: HlsConfig) {
   if (!config?.loader || config.pLoader) return;
+  const defaultPrefetch = config.startFragPrefetch;
   const Base = config.loader as PlaylistLoaderConstructor;
   config.pLoader = class extends Base {
     #handoffAborted = false;
@@ -229,6 +230,10 @@ export function installReadyManifest(config: HlsConfig) {
       this.#handoffAborted = false;
       if (context.type === 'manifest') {
         const entry = lookup(context.url);
+        // A prepared playlist can beat MediaSource attachment. Let hls.js request
+        // the fragment at its selected start position without waiting for its
+        // 100 ms tick. A reused player must revert to its default on a cache miss.
+        config.startFragPrefetch = defaultPrefetch || !!entry;
         if (!entry) return super.load(context, options, callbacks);
         activateReadyManifest(entry.url);
         forget(entry.url);
