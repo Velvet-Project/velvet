@@ -84,7 +84,7 @@ jobs:
       - name: Mint a read-only token for the bundled plugins
         id: plugins-token
         if: vars.VELVET_PLUGINS_APP_CLIENT_ID != ''
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.VELVET_PLUGINS_APP_CLIENT_ID }}
           private-key: ${{ secrets.VELVET_PLUGINS_APP_PRIVATE_KEY }}
@@ -109,7 +109,7 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           # Pinned: GitHub's cache service v2 needs a newer buildx than Debian packages (0.13.1).
-          version: v0.38.2
+          version: v0.39.1
           driver-opts: image=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
       # Each image is built once, exported to the OCI archive that is scanned and uploaded, with its
       # SBOM and provenance, and then loaded into the engine for the proofs below. The engine cannot
@@ -509,7 +509,7 @@ jobs:
           name: velvet-offline-${{ env.RELEASE_VERSION }}-X64
           path: ${{ runner.temp }}/velvet-offline-bundle
       - name: Start an unprivileged Docker daemon
-        uses: docker/setup-docker-action@2bf61fb9464cc67f0cbdeabed6aa0380accd1c70 # v5.5.0
+        uses: docker/setup-docker-action@73d4724fbf5a35e09681793722cf06186c27f833 # v5.8.0
         with:
           rootless: true
           daemon-config: |
