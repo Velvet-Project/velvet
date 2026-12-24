@@ -11854,6 +11854,8 @@ components:
           type: integer
           format: int64
           minimum: 0
+        emptyFiles:
+          $ref: '#/components/schemas/ScanEmptyFiles'
         verification:
           $ref: '#/components/schemas/ScanVerification'
         bytesHashed:
@@ -11882,6 +11884,23 @@ components:
         updatedAt:
           type: string
           format: date-time
+    ScanEmptyFiles:
+      type: object
+      description: Zero-byte files included in observedFiles and skipped before verification. Only the first example is retained. These files do not count as failures.
+      additionalProperties: false
+      required: [count, sourceId, firstRelativePath]
+      properties:
+        count:
+          type: integer
+          format: int64
+          minimum: 1
+        sourceId:
+          type: string
+          format: uuid
+          description: Location of the first skipped file.
+        firstRelativePath:
+          type: string
+          description: Path relative to that location.
     ScanSourceError:
       type: object
       additionalProperties: false

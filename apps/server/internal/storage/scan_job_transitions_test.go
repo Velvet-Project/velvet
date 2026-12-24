@@ -659,3 +659,47 @@ func TestReconciliationCancelsSeekJobsWhoseSourceChanged(t *testing.T) {
 			wantEvent{"cancelled", storage.JobCancelled, `{"reason":"input_changed"}`})
 	})
 }
+
+func TestScanEmptyFileWarningIsScopedToPassAndPrivateToScan(t *testing.T) {
+	withScanTransitionDatabase(t, func(t *testing.T, fixture scanTransitionFixture) {
+		db, ctx := fixture.database, fixture.ctx
+		scan := fixture.startScan(t)
+		if err := db.MarkScanJobRunning(ctx, scan.ID); err != nil {
+			t.Fatal(err)
+		}
+		c := storage.ScanCounters{ObservedFiles: 1, EmptyFiles: storage.EmptyFileWarning{Count: 1, SourceID: fixture.sourceID, FirstRelativePath: "private/placeholder.mp4"}}
+		if err := db.UpdateScanJobProgress(ctx, scan.ID, c); err != nil {
+			t.Fatal(err)
+		}
+		if got := fixture.scan(t, scan.ID); got.Counters != c || len(got.SourceErrors) > 0 {
+			t.Fatalf("warning not separate: %+v", got)
+		}
+		if err := db.RestartScanJob(ctx, scan); err != nil {
+			t.Fatal(err)
+		}
+		if got := fixture.scan(t, scan.ID); got.Counters.EmptyFiles.Count != 0 {
+			t.Fatal("warning survived restart")
+		}
+		if err := db.UpdateScanJobProgress(ctx, scan.ID, c); err != nil {
+			t.Fatal(err)
+		}
+		c.ObservedFiles++
+		c.EmptyFiles.Count++
+		if _, err := db.CompleteScanJob(ctx, scan.ID, fixture.libraryID, []string{fixture.sourceID}, c); err != nil {
+			t.Fatal(err)
+		}
+		jobs, err := db.ListScanJobs(ctx, fixture.libraryID)
+		if err != nil || len(jobs) != 1 || jobs[0].Counters != c || jobs[0].Status != storage.ScanJobCompleted {
+			t.Fatalf("history: %+v %v", jobs, err)
+		}
+		events := fixture.events(t, scan.ID)
+		for _, event := range events {
+			if strings.Contains(string(event.DetailJSON), "placeholder.mp4") {
+				t.Fatal("shared event includes filename")
+			}
+		}
+		if !strings.Contains(string(events[len(events)-1].DetailJSON), `"skippedEmptyFiles":2`) {
+			t.Fatal("missing skipped count")
+		}
+	})
+}

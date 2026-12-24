@@ -39,6 +39,19 @@ msgstr ", aller à {time}"
 msgid ", View on {providerName}, opens in a new tab"
 msgstr ", Voir sur {providerName}, s’ouvre dans un nouvel onglet"
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:369
+msgid "First skipped file"
+msgstr "Premier fichier ignoré"
+
+#: src/app/pages/admin/LibraryScanAdmin.tsx:374
+msgid "Scan again once the files contain data."
+msgstr "Relancez l’analyse une fois les fichiers remplis."
+
+#. placeholder {0}: emptyFiles.count
+#: src/app/pages/admin/LibraryScanAdmin.tsx:363
+msgid "{0, plural, one {Skipped # empty file} other {Skipped # empty files}}"
+msgstr "{0, plural, one {# fichier vide ignoré} other {# fichiers vides ignorés}}"
+
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
 msgstr "· B :"

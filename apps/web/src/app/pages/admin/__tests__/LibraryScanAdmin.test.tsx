@@ -73,6 +73,35 @@ describe('LibraryScanAdmin', () => {
     vi.unstubAllGlobals();
   });
 
+  it.each([1, 2])(
+    'shows %i skipped empty files outside errors and remaining work',
+    async (count) => {
+      const job = {
+        ...runningScan,
+        status: 'completed',
+        phase: 'complete',
+        observedFiles: 11 + count,
+        failedFiles: 0,
+        sourceErrors: [],
+        emptyFiles: { count, sourceId: 'source-1', firstRelativePath: 'Scenes/empty.mp4' },
+      };
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response(JSON.stringify({ items: [job], nextCursor: null })))
+      );
+      renderScanAdmin();
+      expect(
+        await screen.findByText(count === 1 ? 'Skipped 1 empty file' : 'Skipped 2 empty files')
+      ).toBeTruthy();
+      expect(screen.getByText('Scenes/empty.mp4').parentElement).toHaveTextContent(
+        'Primary NAS / Scenes/empty.mp4'
+      );
+      expect(screen.getByText('Remaining').nextElementSibling).toHaveTextContent('0');
+      expect(screen.queryByRole('button', { name: 'View scan issues' })).toBeNull();
+      expect(screen.queryByText(/completed with errors/)).toBeNull();
+    }
+  );
+
   it('labels a scoped scan with its location rather than all library sources', async () => {
     vi.stubGlobal(
       'fetch',

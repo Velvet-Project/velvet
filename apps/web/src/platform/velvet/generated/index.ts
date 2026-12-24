@@ -2462,6 +2462,7 @@ export type {
   SavedSearchInput,
   SavedSearchList,
   SavedSearchPage,
+  ScanEmptyFiles,
   ScanId,
   ScanJob,
   ScanJobList,

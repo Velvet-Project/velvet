@@ -261,21 +261,23 @@ func (database *Database) findMigrationFileInventoryBatch(ctx context.Context, l
 }
 
 func (database *Database) PrepareCancelledScanResume(ctx context.Context, libraryID, sourceID, newScanID string) (ScanResume, error) {
+	// Skipped paths have no verification backlog. Walk again to pick up
+	// placeholders that acquired content since the cancelled scan.
 	var priorScanID string
-	err := database.sql.QueryRowContext(ctx, database.bind(`SELECT id FROM scan_jobs
-		WHERE library_id=? AND status=? AND source_id=? AND id<>?
-		ORDER BY completed_at DESC LIMIT 1`), libraryID, ScanJobCancelled, sourceID, newScanID).Scan(&priorScanID)
+	var phase ScanPhase
+	var skippedEmpty bool
+	err := database.sql.QueryRowContext(ctx, database.bind(`SELECT id, phase,
+		EXISTS (SELECT 1 FROM scan_source_errors WHERE scan_id=scan_jobs.id AND code=?)
+		FROM scan_jobs WHERE library_id=? AND status=? AND source_id=? AND id<>?
+		ORDER BY completed_at DESC LIMIT 1`), emptyFileWarningKey, libraryID, ScanJobCancelled, sourceID, newScanID).
+		Scan(&priorScanID, &phase, &skippedEmpty)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ScanResume{}, nil
 	}
 	if err != nil {
 		return ScanResume{}, fmt.Errorf("find canceled scan to resume: %w", err)
 	}
-	var phase ScanPhase
-	if err := database.sql.QueryRowContext(ctx, database.bind(`SELECT phase FROM scan_jobs WHERE id=?`), priorScanID).Scan(&phase); err != nil {
-		return ScanResume{}, fmt.Errorf("read canceled scan phase: %w", err)
-	}
-	if phase != ScanPhaseVerifying && phase != ScanPhaseReconciling {
+	if skippedEmpty || (phase != ScanPhaseVerifying && phase != ScanPhaseReconciling) {
 		return ScanResume{}, nil
 	}
 	var inventoryCount int64
@@ -465,7 +467,7 @@ func (database *Database) ScanVerificationTotals(ctx context.Context, libraryID 
 	err := database.sql.QueryRowContext(ctx, database.bind(`SELECT COUNT(*),
 		COUNT(*) FILTER (WHERE verified_at IS NOT NULL AND blob_id IS NOT NULL),
 		COALESCE(SUM(size_bytes) FILTER (WHERE verified_at IS NULL OR blob_id IS NULL),0)
-		FROM scan_inventory_entries WHERE available AND library_id=? AND source_id IN (`+placeholders+`)`),
+		FROM scan_inventory_entries WHERE available AND size_bytes>0 AND library_id=? AND source_id IN (`+placeholders+`)`),
 		append([]any{libraryID}, appendStringArguments(sources)...)...).Scan(&totals.KnownFiles, &totals.VerifiedFiles, &totals.RemainingBytes)
 	if err != nil {
 		return totals, fmt.Errorf("summarize scan inventory: %w", err)

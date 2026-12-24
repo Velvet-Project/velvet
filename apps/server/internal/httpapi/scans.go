@@ -13,6 +13,7 @@ import (
 )
 
 type scanJobResponse struct {
+	EmptyFiles     *storage.EmptyFileWarning `json:"emptyFiles,omitempty"`
 	Verification   *storage.ScanVerification `json:"verification,omitempty"`
 	ID             string                    `json:"id"`
 	LibraryID      string                    `json:"libraryId"`
@@ -247,6 +248,9 @@ func toScanJobResponse(job storage.ScanJob) scanJobResponse {
 		FailedFiles: job.Counters.FailedFiles, BytesHashed: job.Counters.BytesHashed,
 		Error: job.ErrorMessage, StartedAt: job.StartedAt, CompletedAt: job.CompletedAt,
 		CreatedAt: job.CreatedAt, UpdatedAt: job.UpdatedAt,
+	}
+	if job.Counters.EmptyFiles.Count > 0 {
+		response.EmptyFiles = &job.Counters.EmptyFiles
 	}
 	response.SourceErrors = make([]scanSourceErrorResponse, 0, len(job.SourceErrors))
 	for _, sourceError := range job.SourceErrors {

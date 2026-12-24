@@ -1499,6 +1499,7 @@ export type ScanJob = {
   unchangedFiles: number;
   missingFiles: number;
   failedFiles: number;
+  emptyFiles?: ScanEmptyFiles;
   verification?: ScanVerification;
   bytesHashed: number;
   error?: string;
@@ -1507,6 +1508,21 @@ export type ScanJob = {
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+/**
+ * Zero-byte files included in observedFiles and skipped before verification. Only the first example is retained. These files do not count as failures.
+ */
+export type ScanEmptyFiles = {
+  count: number;
+  /**
+   * Location of the first skipped file.
+   */
+  sourceId: string;
+  /**
+   * Path relative to that location.
+   */
+  firstRelativePath: string;
 };
 
 export type ScanSourceError = {

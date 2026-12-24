@@ -38,7 +38,16 @@ var (
 	ErrScanCancellationRequested = errors.New("scan cancellation requested")
 )
 
+// EmptyFileWarning keeps one source-relative example for administrators.
+// The scan's shared job and events only receive the aggregate count.
+type EmptyFileWarning struct {
+	Count             int64  `json:"count"`
+	SourceID          string `json:"sourceId"`
+	FirstRelativePath string `json:"firstRelativePath"`
+}
+
 type ScanCounters struct {
+	EmptyFiles     EmptyFileWarning
 	NewFiles       int64
 	ChangedFiles   int64
 	ObservedFiles  int64
@@ -47,6 +56,15 @@ type ScanCounters struct {
 	MissingFiles   int64
 	FailedFiles    int64
 	BytesHashed    int64
+}
+
+// Retain the original event shape on scans with no skips.
+func (c ScanCounters) eventDetail(counts map[string]int64) json.RawMessage {
+	if c.EmptyFiles.Count > 0 {
+		counts["skippedEmptyFiles"] = c.EmptyFiles.Count
+	}
+	detail, _ := json.Marshal(counts)
+	return detail
 }
 
 // ScanVerification is a live estimate. It is not part of persisted job history.
@@ -330,6 +348,27 @@ func (database *Database) RecordScanSourceErrors(ctx context.Context, scanID str
 	return nil
 }
 
+// Source diagnostics are scoped to a single pass and cleared by RestartScanJob.
+// Keep the nonfatal warning separate from errors when loading scan history.
+const emptyFileWarningKey = "skipped_empty_files"
+
+func (database *Database) saveEmptyFileWarning(ctx context.Context, tx scanJobExecer, scanID string, warning EmptyFileWarning) error {
+	if warning.Count == 0 {
+		return nil
+	}
+	data, err := json.Marshal(warning)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, database.bind(`INSERT INTO scan_source_errors (scan_id,source_id,code,message)
+ VALUES (?,?,?,?) ON CONFLICT (scan_id,source_id,code) DO UPDATE SET message=excluded.message
+ WHERE scan_source_errors.message <> excluded.message`), scanID, warning.SourceID, emptyFileWarningKey, string(data))
+	if err != nil {
+		return fmt.Errorf("save empty file warning: %w", err)
+	}
+	return nil
+}
+
 func (database *Database) loadScanSourceErrors(ctx context.Context, job *ScanJob) error {
 	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT source_id, code, message
 		FROM scan_source_errors WHERE scan_id = ? ORDER BY source_id, code`), job.ID)
@@ -342,6 +381,12 @@ func (database *Database) loadScanSourceErrors(ctx context.Context, job *ScanJob
 		var sourceError ScanSourceError
 		if err := rows.Scan(&sourceError.SourceID, &sourceError.Code, &sourceError.Message); err != nil {
 			return fmt.Errorf("scan source error: %w", err)
+		}
+		if sourceError.Code == emptyFileWarningKey {
+			if err := json.Unmarshal([]byte(sourceError.Message), &job.Counters.EmptyFiles); err != nil {
+				return fmt.Errorf("read empty file warning: %w", err)
+			}
+			continue
 		}
 		job.SourceErrors = append(job.SourceErrors, sourceError)
 	}
@@ -407,7 +452,10 @@ func (database *Database) UpdateScanJobProgress(ctx context.Context, scanID stri
 	if err := requireChangedScanJob(result); err != nil {
 		return err
 	}
-	detail, _ := json.Marshal(map[string]int64{"hashedFiles": counters.HashedFiles,
+	if err := database.saveEmptyFileWarning(ctx, transaction, scanID, counters.EmptyFiles); err != nil {
+		return err
+	}
+	detail := counters.eventDetail(map[string]int64{"hashedFiles": counters.HashedFiles,
 		"newFiles": counters.NewFiles, "changedFiles": counters.ChangedFiles,
 		"unchangedFiles": counters.UnchangedFiles, "failedFiles": counters.FailedFiles,
 		"bytesHashed": counters.BytesHashed})
@@ -899,7 +947,10 @@ func (database *Database) persistTerminalScanJob(ctx context.Context, executor s
 	if err != nil {
 		return fmt.Errorf("persist terminal scan job: %w", err)
 	}
-	return requireChangedScanJob(result)
+	if err := requireChangedScanJob(result); err != nil {
+		return err
+	}
+	return database.saveEmptyFileWarning(ctx, executor, scanID, counters.EmptyFiles)
 }
 
 // transitionSharedScanJobTx moves a ScanJob's shared job to running or
@@ -932,7 +983,7 @@ func (database *Database) finishSharedScanJobTx(ctx context.Context, transaction
 	case ScanJobCancelled:
 		finish.Status, finish.Error.Code = JobCancelled, ""
 	}
-	finish.Detail, _ = json.Marshal(map[string]int64{"observedFiles": counters.ObservedFiles,
+	finish.Detail = counters.eventDetail(map[string]int64{"observedFiles": counters.ObservedFiles,
 		"hashedFiles": counters.HashedFiles, "unchangedFiles": counters.UnchangedFiles,
 		"missingFiles": counters.MissingFiles, "failedFiles": counters.FailedFiles,
 		"bytesHashed": counters.BytesHashed})

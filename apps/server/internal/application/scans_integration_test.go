@@ -585,8 +585,13 @@ type scanStatusResponse struct {
 	UnchangedFiles int64  `json:"unchangedFiles"`
 	MissingFiles   int64  `json:"missingFiles"`
 	FailedFiles    int64  `json:"failedFiles"`
-	BytesHashed    int64  `json:"bytesHashed"`
-	SourceErrors   []struct {
+	EmptyFiles     *struct {
+		Count             int64
+		SourceID          string
+		FirstRelativePath string
+	} `json:"emptyFiles"`
+	BytesHashed  int64 `json:"bytesHashed"`
+	SourceErrors []struct {
 		SourceID string `json:"sourceId"`
 		Code     string `json:"code"`
 		Message  string `json:"message"`
@@ -690,4 +695,43 @@ func createTestSourceInLibrary(t *testing.T, app interface{ Handler() http.Handl
 		t.Fatalf("decode test source: %v", err)
 	}
 	return source.ID
+}
+
+func TestLibraryScanWarnsAboutEmptyMediaAndStillReconciles(t *testing.T) {
+	app := newTestApplication(t)
+	lib := createTestLibrary(t, app, "Empty files")
+	root := t.TempDir()
+	source := createTestSourceInLibrary(t, app, lib, "Local", root)
+	write := func(name, content string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(root, name), []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("removed.mp4", "ordinary movie")
+	initial := startTestScan(t, app, lib, http.StatusAccepted)
+	waitForScanStatus(t, app, lib, initial.ID, "completed")
+	if err := os.Remove(filepath.Join(root, "removed.mp4")); err != nil {
+		t.Fatal(err)
+	}
+	write("a.mp4", "")
+	write("b.mkv", "")
+	write("ignore.txt", "")
+	write("valid.mp4", "playable movie")
+	scan := startTestScan(t, app, lib, http.StatusAccepted)
+	done := waitForScanStatus(t, app, lib, scan.ID, "completed")
+	if done.ObservedFiles != 3 || done.HashedFiles != 1 || done.FailedFiles != 0 || done.MissingFiles != 1 || len(done.SourceErrors) != 0 || done.EmptyFiles == nil || done.EmptyFiles.Count != 2 || done.EmptyFiles.FirstRelativePath != "a.mp4" || done.EmptyFiles.SourceID != source {
+		t.Fatalf("unexpected scan status: %+v", done)
+	}
+	files := listTestFiles(t, app, lib)
+	if len(files) != 2 || !files["valid.mp4"].Available || files["removed.mp4"].Available {
+		t.Fatalf("locations: %+v", files)
+	}
+	write("a.mp4", "actual movie bytes")
+	write("b.mkv", "short")
+	retry := startTestScan(t, app, lib, http.StatusAccepted)
+	failed := waitForScanStatus(t, app, lib, retry.ID, "failed")
+	if failed.EmptyFiles != nil || failed.FailedFiles != 1 || failed.HashedFiles != 1 {
+		t.Fatalf("nonempty invalid file must fail: %+v", failed)
+	}
 }

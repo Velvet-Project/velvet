@@ -87,7 +87,7 @@ func (service *Service) addVerification(ctx context.Context, job *storage.ScanJo
 	if complete {
 		// The actual walk supersedes prior inventory, which may include
 		// deleted files. Include rechecks even if a blob already exists.
-		v.KnownFiles = counters.ObservedFiles
+		v.KnownFiles = counters.ObservedFiles - counters.EmptyFiles.Count
 		v.VerifiedFiles = counters.HashedFiles + counters.UnchangedFiles
 		v.RemainingBytes = max(0, planned-max(read, counters.BytesHashed))
 	} else {

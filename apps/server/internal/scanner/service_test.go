@@ -700,7 +700,7 @@ func TestDiscoveryWriteFailureCancelsAndJoinsWalkers(t *testing.T) {
 	root := t.TempDir()
 	for index := 0; index < defaultDiscoveryBatchSize+1; index++ {
 		name := filepath.Join(root, fmt.Sprintf("scene-%04d.mp4", index))
-		if err := os.WriteFile(name, nil, 0o600); err != nil {
+		if err := os.WriteFile(name, []byte("discovery fixture"), 0o600); err != nil {
 			t.Fatalf("write discovery fixture: %v", err)
 		}
 	}

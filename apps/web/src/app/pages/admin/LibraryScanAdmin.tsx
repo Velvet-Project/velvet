@@ -194,6 +194,7 @@ const LibraryScanAdmin: React.FC<LibraryScanAdminProps> = ({ library, sources })
       ? latestScan.verification
       : undefined;
 
+  const emptyFiles = latestScan?.emptyFiles;
   const counters = latestScan ? (
     <dl className="grid grid-cols-2 divide-x divide-y divide-noir-700 sm:grid-cols-3 lg:grid-cols-4">
       {[
@@ -219,7 +220,8 @@ const LibraryScanAdmin: React.FC<LibraryScanAdminProps> = ({ library, sources })
             latestScan.observedFiles -
               latestScan.hashedFiles -
               latestScan.unchangedFiles -
-              latestScan.failedFiles
+              latestScan.failedFiles -
+              (emptyFiles?.count ?? 0)
           ),
         ],
         verification
@@ -349,6 +351,30 @@ const LibraryScanAdmin: React.FC<LibraryScanAdminProps> = ({ library, sources })
             ) : (
               counters
             )}
+
+            {emptyFiles ? (
+              <div className="flex items-start gap-2 border-t border-noir-700 px-4 py-3 text-sm">
+                <ExclamationTriangleIcon
+                  aria-hidden="true"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-amber-300"
+                />
+                <div className="min-w-0">
+                  <p className="font-medium text-pearl-100">
+                    {plural(emptyFiles.count, {
+                      one: 'Skipped # empty file',
+                      other: 'Skipped # empty files',
+                    })}
+                  </p>
+                  <p className="mt-1 text-pearl-300 [overflow-wrap:anywhere]">
+                    {emptyFiles.count > 1 ? t`First skipped file` + ' · ' : null}
+                    <bdi>{sourceNames.get(emptyFiles.sourceId) ?? t`Unknown source`}</bdi>
+                    {' / '}
+                    <bdi dir="ltr">{emptyFiles.firstRelativePath}</bdi>
+                  </p>
+                  <p className="mt-1 text-pearl-400">{t`Scan again once the files contain data.`}</p>
+                </div>
+              </div>
+            ) : null}
 
             {latestScan.error ? (
               <div className="border-t border-noir-700 px-4 py-3 text-sm text-crimson-200">

@@ -60,12 +60,13 @@ var (
 )
 
 type PathScanResult struct {
-	NewFiles       int64 `json:"newFiles"`
-	ChangedFiles   int64 `json:"changedFiles"`
-	ObservedFiles  int64 `json:"observedFiles"`
-	HashedFiles    int64 `json:"hashedFiles"`
-	UnchangedFiles int64 `json:"unchangedFiles"`
-	BytesHashed    int64 `json:"bytesHashed"`
+	SkippedEmptyFiles int64 `json:"skippedEmptyFiles,omitempty"`
+	NewFiles          int64 `json:"newFiles"`
+	ChangedFiles      int64 `json:"changedFiles"`
+	ObservedFiles     int64 `json:"observedFiles"`
+	HashedFiles       int64 `json:"hashedFiles"`
+	UnchangedFiles    int64 `json:"unchangedFiles"`
+	BytesHashed       int64 `json:"bytesHashed"`
 }
 
 type PathIdentity struct {
@@ -463,6 +464,10 @@ func (service *Service) RunPath(ctx context.Context, jobID, libraryID, requested
 		return nil
 	}
 	if err := service.walkPath(ctx, source, target, func(task scanTask) error {
+		if task.info.Size() == 0 {
+			result.ObservedFiles++
+			return nil
+		}
 		discoveryTasks = append(discoveryTasks, task)
 		discoveryBatch = append(discoveryBatch, storage.DiscoveredFile{ScanID: jobID, LibraryID: libraryID, SourceID: source.ID,
 			RelativePath: task.relativePath, Size: task.info.Size(), ModifiedAt: task.info.ModTime().UTC(),
@@ -482,9 +487,17 @@ func (service *Service) RunPath(ctx context.Context, jobID, libraryID, requested
 	results := make(chan scanResult, service.workerCount*2)
 	workContext, cancel := context.WithCancel(ctx)
 	defer cancel()
+	skipped := make(chan int64, 1)
 	go func() {
 		defer close(discovered)
+		var empty int64
 		if err := service.walkPath(workContext, source, target, func(task scanTask) error {
+			if task.info.Size() == 0 {
+				// Count the file as it is on the verification pass. A download
+				// may have finished since the initial discovery walk.
+				empty++
+				return nil
+			}
 			task.alreadyObserved = true
 			select {
 			case discovered <- task:
@@ -495,6 +508,7 @@ func (service *Service) RunPath(ctx context.Context, jobID, libraryID, requested
 		}); err != nil && !errors.Is(err, context.Canceled) {
 			sendResult(workContext, results, scanResult{err: err, fatal: true})
 		}
+		skipped <- empty
 	}()
 	go func() {
 		defer close(tasks)
@@ -546,7 +560,8 @@ func (service *Service) RunPath(ctx context.Context, jobID, libraryID, requested
 	if err := flushObserved(); err != nil {
 		return PathScanResult{}, err
 	}
-	if result.ObservedFiles > 0 && service.inspections != nil {
+	result.SkippedEmptyFiles = <-skipped
+	if result.ObservedFiles > result.SkippedEmptyFiles && service.inspections != nil {
 		service.inspections.Notify()
 	}
 	return result, nil
@@ -956,6 +971,19 @@ func (progress *scanProgress) record(change func(*storage.ScanCounters)) {
 	progress.mu.Unlock()
 }
 
+// Empty files are often placeholders. Count them as found, but keep them
+// out of the verification queue and leave them eligible for the next walk.
+func (progress *scanProgress) skipEmpty(sourceID, relativePath string) {
+	progress.record(func(c *storage.ScanCounters) {
+		c.ObservedFiles++
+		c.EmptyFiles.Count++
+		if c.EmptyFiles.Count == 1 {
+			c.EmptyFiles.SourceID = sourceID
+			c.EmptyFiles.FirstRelativePath = relativePath
+		}
+	})
+}
+
 func (progress *scanProgress) publishSnapshot() error {
 	if progress.publish == nil {
 		return nil
@@ -1054,6 +1082,11 @@ func (service *Service) queueInventory(ctx context.Context, job storage.ScanJob,
 				if err != nil || !info.Mode().IsRegular() || info.Size() != item.Size || !info.ModTime().Equal(item.ModifiedAt) {
 					progress.record(func(counters *storage.ScanCounters) { counters.FailedFiles++ })
 					progress.priority.finish(locationKey(item.SourceID, item.RelativePath), true)
+					continue
+				}
+				// A cancelled scan from before empty-file skipping may have queued one.
+				if info.Size() == 0 {
+					progress.skipEmpty(source.ID, item.RelativePath)
 					continue
 				}
 				task := scanTask{source: source, fullPath: fullPath, relativePath: item.RelativePath, info: info, alreadyObserved: direct != nil}
@@ -1178,6 +1211,15 @@ func (service *Service) discover(ctx context.Context, job storage.ScanJob, sourc
 			return waitErr
 		}
 		release()
+		if task.info.Size() == 0 {
+			progress.skipEmpty(task.source.ID, task.relativePath)
+			if err := progress.publishSnapshot(); err != nil {
+				stopWork()
+				walkers.Wait()
+				return err
+			}
+			continue
+		}
 		if service.beforeNextFile != nil {
 			service.beforeNextFile()
 		}

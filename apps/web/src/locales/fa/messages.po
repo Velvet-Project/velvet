@@ -39,6 +39,19 @@ msgstr "، پرش به {time}"
 msgid ", View on {providerName}, opens in a new tab"
 msgstr "، مشاهده در {providerName}، در زبانهٔ جدید باز می‌شود"
 
+#: src/app/pages/admin/LibraryScanAdmin.tsx:369
+msgid "First skipped file"
+msgstr "اولین فایل نادیده‌گرفته‌شده"
+
+#: src/app/pages/admin/LibraryScanAdmin.tsx:374
+msgid "Scan again once the files contain data."
+msgstr "وقتی فایل‌ها حاوی داده شدند، دوباره اسکن کنید."
+
+#. placeholder {0}: emptyFiles.count
+#: src/app/pages/admin/LibraryScanAdmin.tsx:363
+msgid "{0, plural, one {Skipped # empty file} other {Skipped # empty files}}"
+msgstr "{0, plural, other {از # فایل خالی صرف‌نظر شد}}"
+
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
 msgstr "· ب:"
