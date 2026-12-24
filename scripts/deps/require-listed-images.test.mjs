@@ -21,7 +21,7 @@ const listed = parsePinnedList(readFileSync(join(here, 'third-party-images.txt')
 const listedFor = (name) => listed.find((image) => image.startsWith(`${name}:`));
 const postgres = listedFor('postgres');
 const valkey = listedFor('valkey/valkey');
-const alpine = listedFor('alpine');
+const initImage = listedFor('debian');
 
 // The stub Docker logs each call and succeeds, except `image save` (build-local-images.sh then
 // needs a real archive), which fails, so a run that got past the check stops there.
@@ -116,7 +116,7 @@ const refused = {
 };
 
 test('the real list names the three service images these scripts default to', () => {
-  assert.ok(postgres && valkey && alpine, listed.join(', '));
+  assert.ok(postgres && valkey && initImage, listed.join(', '));
 });
 
 test('build-local-images.sh refuses a service image that is not exactly listed, before it builds or pulls', () => {
@@ -135,13 +135,13 @@ test('build-local-images.sh refuses a service image that is not exactly listed, 
 
 test('build-local-images.sh pulls the listed digests, set or defaulted', () => {
   const dir = repository();
-  for (const env of [{}, { VELVET_POSTGRES_IMAGE: postgres, VELVET_VALKEY_IMAGE: valkey, VELVET_INIT_IMAGE: alpine }]) {
+  for (const env of [{}, { VELVET_POSTGRES_IMAGE: postgres, VELVET_VALKEY_IMAGE: valkey, VELVET_INIT_IMAGE: initImage }]) {
     const result = build(dir, env);
     // The stub's `image save` fails: everything up to it ran.
     assert.equal(result.status, 1, result.stderr);
     assert.doesNotMatch(result.stderr, /require-listed-images/);
     const pulls = result.calls.filter((call) => call.startsWith('docker pull '));
-    assert.deepEqual(pulls, [postgres, valkey, alpine].map((image) => `docker pull --platform linux/amd64 ${image}`));
+    assert.deepEqual(pulls, [postgres, valkey, initImage].map((image) => `docker pull --platform linux/amd64 ${image}`));
   }
 });
 
@@ -157,12 +157,12 @@ test('create-offline-bundle.sh refuses a service image that is not exactly liste
 
 test('create-offline-bundle.sh saves the listed digests\' tags, set or defaulted', () => {
   const dir = repository();
-  for (const env of [{}, { VELVET_POSTGRES_IMAGE: postgres, VELVET_VALKEY_IMAGE: valkey, VELVET_INIT_IMAGE: alpine }]) {
+  for (const env of [{}, { VELVET_POSTGRES_IMAGE: postgres, VELVET_VALKEY_IMAGE: valkey, VELVET_INIT_IMAGE: initImage }]) {
     const result = bundle(dir, env);
     assert.doesNotMatch(result.stderr, /require-listed-images/);
     const tag = (image) => image.replace(/@.*/, '');
     assert.ok(
-      result.calls.includes(`docker save --platform linux/amd64 --output ${join(dir, 'bundle')}/images.tar velvet-server:x ${[postgres, valkey, alpine].map(tag).join(' ')}`),
+      result.calls.includes(`docker save --platform linux/amd64 --output ${join(dir, 'bundle')}/images.tar velvet-server:x ${[postgres, valkey, initImage].map(tag).join(' ')}`),
       result.calls.join('\n'),
     );
   }
@@ -189,7 +189,7 @@ test('a listed image in the wrong role is refused', () => {
   const valkey8 = listed.find((image) => image.startsWith('valkey/valkey:8-alpine@'));
   const valkey7 = listed.find((image) => image.startsWith('valkey/valkey:7-alpine@'));
   assert.ok(valkey8 && valkey7, 'the list holds both Valkey pins');
-  const ok = guard('VELVET_POSTGRES_IMAGE', postgres, 'VELVET_VALKEY_IMAGE', valkey8, 'VELVET_INIT_IMAGE', alpine);
+  const ok = guard('VELVET_POSTGRES_IMAGE', postgres, 'VELVET_VALKEY_IMAGE', valkey8, 'VELVET_INIT_IMAGE', initImage);
   assert.equal(ok.status, 0, ok.stderr);
   for (const [label, reference] of [
     ['VELVET_POSTGRES_IMAGE', valkey8],

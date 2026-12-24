@@ -178,7 +178,7 @@ test('each third-party image is scanned with only its own exceptions file', () =
   ]);
 });
 
-test('the real list passes no Postgres exception to the Valkey or Alpine scans', () => {
+test('the real list passes no Postgres exception to the Valkey or data-init scans', () => {
   const result = run(gateRoot({ real: true }), 'trivy-scan.sh', ['third-party']);
   assert.equal(result.status, 0, result.stderr);
   const postgresIds = new Set(readFileSync(join(here, 'trivyignore/postgres.yaml'), 'utf8').match(/CVE-\d+-\d+/g));

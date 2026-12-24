@@ -19,6 +19,6 @@
 ## Updating from 0.4.0-beta.2
 
 1. Record the running image versions. Follow [Backups and restore](install.md#backups-and-restore) and verify the backup in a separate installation. Keep the original media and encryption keys safe.
-2. Check available disk space and any local image overrides. The Compose default keeps PostgreSQL on major version 17 and updates its pinned Alpine image. Install the matching server and web images using [Later updates](install.md#later-updates).
+2. Check available disk space and any local image overrides. The bundled database moves from Alpine to Debian on PostgreSQL 17. [Migrate existing Alpine data](install.md#bundled-postgresql-upgrade-from-alpine-to-debian) before switching images. Install the matching server and web images using [Later updates](install.md#later-updates).
 3. Check service health, [catalog counts](catalog-health-and-clips.md), saved positions and collection entries. Play a direct file and a converted file. Seek, pause, reopen and verify resume. Check a portrait video and a VR title if available.
 4. If rollback is necessary, stop writes and restore the matching data, configuration and previous images in isolation. Verify the restored installation before switching traffic back.

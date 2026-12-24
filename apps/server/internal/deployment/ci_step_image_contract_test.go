@@ -13,7 +13,7 @@ import (
 // debianStepImage is an image a step may run: a digest-pinned Debian image,
 // or one of ours (velvet-*, built on Debian).
 var debianStepImage = regexp.MustCompile(
-	`^((debian:trixie-slim|node:26-trixie-slim|golang:[0-9.]+-trixie|swift:[0-9.]+-trixie|postgres:[0-9.]+-trixie)@sha256:[0-9a-f]{64}|velvet-[a-z0-9-]+(:\S+)?)$`)
+	`^((debian:(?:trixie|13)-slim|node:26-trixie-slim|golang:[0-9.]+-trixie|swift:[0-9.]+-trixie|postgres:[0-9.]+-trixie)@sha256:[0-9a-f]{64}|velvet-[a-z0-9-]+(:\S+)?)$`)
 
 // stepImageException is a non-Debian image a step may still run: why none can
 // be Debian, and the only sources (repository-relative paths, matched exactly)
@@ -33,14 +33,8 @@ var stepImageExceptions = map[string]stepImageException{
 	"moby/buildkit:v0.35.2": {"the BuildKit engine setup-buildx-action starts; it has no Debian image, " +
 		"and every build step runs in the Dockerfile's own Debian stages",
 		[]string{".github/workflows/ci.yml", ".github/workflows/release-container.yml"}},
-	"postgres:17-alpine": {"the release deployment's own PostgreSQL (compose.yaml); " +
-		"release conformance proves that deployment as it ships", releaseImageSources},
 	"valkey/valkey:8-alpine": {"the release deployment's own Valkey (compose.yaml); " +
 		"release conformance proves that deployment as it ships", releaseImageSources},
-	"alpine:3.25": {"the release deployment's own init image (compose.yaml); " +
-		"release conformance proves that deployment as it ships, and the hardware transcode " +
-		"conformance, which runs that deployment, cleans its data up with it",
-		append([]string{".github/workflows/transcode-hardware-conformance.yml"}, releaseImageSources...)},
 }
 
 var (
@@ -124,7 +118,7 @@ func TestStepImageContractCatchesNonDebianImages(t *testing.T) {
 		"an unpinned image in env":              {"  IMAGE: ubuntu:24.04\n  run: docker run \"$IMAGE\" true", 1},
 		"an unpinned default in a script":       {"image=${VELVET_TEST_POSTGRES_IMAGE:-postgres:18.7-trixie}", 1},
 		"an unpinned assignment":                {"export trace_image=alpine:3", 1},
-		"an excepted image outside its sources": {"  run: docker run --rm alpine:3.25" + digest + " sh -c make", 1},
+		"an excepted image outside its sources": {"  run: docker run --rm valkey/valkey:8-alpine" + digest + " sh -c make", 1},
 	} {
 		if got := stepImageProblems(map[string]string{"test": test.source}); len(got) != test.problems {
 			t.Errorf("%s: %d problems %q, want %d", name, len(got), got, test.problems)

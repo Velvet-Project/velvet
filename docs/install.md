@@ -277,7 +277,63 @@ Older releases need an upgrade to encrypt stored records. A person who controls 
 host can still read them.
 See [personal sync and recovery](../apps/server/docs/user-data-privacy.md) before upgrading or rotating keys.
 
+## Bundled PostgreSQL upgrade from Alpine to Debian
+
+Fresh installations and external PostgreSQL deployments can skip the database migration.
+Check the helper pin even when PostgreSQL runs externally. Old `VELVET_INIT_IMAGE` and
+`VELVET_POSTGRES_IMAGE` overrides can keep pulling Alpine. Use the new release defaults,
+or regenerate the matching offline bundle and its image settings.
+
+Both images run PostgreSQL 17. Alpine and Debian can sort text differently even with the same
+locale name. Reusing a physical data directory can leave indexes in the wrong order. The new
+entrypoint checks for the old Alpine owner's UID 70 before changing ownership. Custom ownership
+can hide that signal. If you used the Alpine image, migrate even if the check stays silent.
+[PostgreSQL explains the collation risk](https://www.postgresql.org/docs/17/sql-altercollation.html).
+
+For the default bundled database, test this procedure on an isolated copy first. Plan space for
+the original cluster, a private dump and the new cluster. Run commands from the stack directory
+using the same Compose project and overlays as the installation.
+
+1. Follow [Backups and restore](#backups-and-restore) and preserve the original configuration,
+   keys and data. Stop Web, Server and any other writers. Keep the old database running while
+   you export it. Use the configured user and database if you changed the defaults.
+
+   ```sh
+   (
+     set -eC
+     umask 077
+     docker compose exec -T postgres pg_dump -U velvet -d velvet -Fc > velvet-before-debian.dump
+     docker compose exec -T postgres pg_restore --list < velvet-before-debian.dump > /dev/null
+   )
+   ```
+
+2. Continue only if the export and archive check succeeded. Store the dump outside the served
+   folders. Stop the old database.
+   Keep its storage intact. For the release stack, move only the stopped `postgres` directory
+   under `VELVET_DATA_PATH` to a separate rollback location. For a source installation, select a
+   fresh named volume for the `postgres` service. Preserve the old volume and the other services'
+   data.
+3. Apply the new Compose files and image pins while writers remain stopped. Start only the
+   bundled database with `docker compose up -d --wait postgres`. After it becomes healthy,
+   recreate any additional roles your installation uses. Restore into the empty database
+   initialized by the image.
+
+   ```sh
+   docker compose exec -T postgres pg_restore -U velvet -d velvet --single-transaction --exit-on-error < velvet-before-debian.dump &&
+     docker compose exec -T postgres psql -U velvet -d velvet -v ON_ERROR_STOP=1 -c 'ANALYZE'
+   ```
+
+4. Stop on any error. Compare table counts with the original, then complete the normal update
+   and check library search and playback before allowing other writers. For rollback, stop the
+   new stack and restore the original image settings, storage and matching application backup
+   together. Keep writes paused during verification so rollback cannot discard new activity.
+
+For an isolated demo, use a fresh demo project, data path and database volume with the synthetic
+corpus. Never load a customer dump into the demo.
+
 ## Later updates
+
+If your bundled database runs Alpine, complete the [PostgreSQL migration](#bundled-postgresql-upgrade-from-alpine-to-debian) before switching images.
 
 These steps are for an installation you already use. First-time setup and Stash imports do not
 use the Velvet restore workflow.

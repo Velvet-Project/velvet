@@ -5,6 +5,9 @@ rights-cleared corpus in [`demo/corpus`](../demo/corpus). It is not a hosted cus
 has no route to a production database, media mount, identity client, credential, signing key,
 backup, extension directory, or customer-data path.
 
+When replacing an Alpine-based demo, start a fresh demo project with an empty data path and
+volume. Update both demo image settings from the example and repopulate the synthetic corpus.
+
 ## Build the approved corpus and image
 
 Build the ordinary production image first, then use its pinned network-disabled FFmpeg to produce

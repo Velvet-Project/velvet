@@ -29,7 +29,7 @@ role_prefix() {
 	case "$1" in
 	VELVET_POSTGRES_IMAGE) echo 'postgres:' ;;
 	VELVET_VALKEY_IMAGE) echo 'valkey/valkey:8-alpine@' ;;
-	VELVET_INIT_IMAGE) echo 'alpine:' ;;
+	VELVET_INIT_IMAGE) echo 'debian:13-slim@' ;;
 	*) echo '' ;;
 	esac
 }

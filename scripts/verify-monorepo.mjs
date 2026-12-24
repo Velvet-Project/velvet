@@ -64,7 +64,7 @@ for (const [line, action] of releaseWorkflow.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+
     throw new Error(`release workflow action is not pinned by commit with a version comment: ${line.trim()}`);
   }
 }
-if (/docker pull (?:postgres|valkey|alpine)/.test(releaseWorkflow)) {
+if (/docker pull (?:postgres|valkey|alpine|debian)/.test(releaseWorkflow)) {
   throw new Error('release workflow pulls a service image by a mutable tag');
 }
 

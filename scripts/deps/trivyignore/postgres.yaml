@@ -363,10 +363,3 @@ vulnerabilities:
       Its entrypoint uses gosu to drop privileges before local exec. It does not use
       HTTPS proxy connections. Binary govulncheck found no calls to the affected
       functions on amd64 or arm64. Remove when the image ships a patched gosu.
-  - id: CVE-2026-124747
-    expired_at: 2026-12-25
-    statement: >-
-      PostgreSQL 17 Alpine still ships BusyBox 1.38.0-r9. The overflow requires
-      resuming an FTP download with BusyBox wget. The database starts PostgreSQL
-      and uses pg_isready for health checks. Neither invokes wget for FTP.
-      Remove when the image ships BusyBox 1.38.0-r12 or later.

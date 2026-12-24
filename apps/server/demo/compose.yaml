@@ -2,7 +2,7 @@ name: velvet-demo
 
 services:
   data-init:
-    image: "${VELVET_DEMO_INIT_IMAGE:-alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc}"
+    image: "${VELVET_DEMO_INIT_IMAGE:-debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979}"
     user: "0:0"
     environment:
       PUID: "${PUID:-1000}"
@@ -48,12 +48,27 @@ services:
   # reaches it only through the socket volume, mounted at the data root's
   # instance/postgres, and its data lives in a volume of this project only.
   postgres-demo:
-    image: "${VELVET_DEMO_POSTGRES_IMAGE:-postgres:17-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428}"
+    image: "${VELVET_DEMO_POSTGRES_IMAGE:-postgres:17-trixie@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57}"
     restart: unless-stopped
     network_mode: none
     # JIT off for every client of this PostgreSQL, not only Velvet's sessions (which already send
     # jit=off): JIT compilation only slows the short indexed queries Velvet and its tools run. Set on
     # the command line, not with ALTER SYSTEM, so it lives in this file rather than in the data directory.
+    # Check Alpine's default owner before the Debian entrypoint can chown an old cluster.
+    # A logical restore rebuilds indexes using the new libc collation rules.
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        if [ -f "$$PGDATA/PG_VERSION" ]; then
+          owner=$$(stat -c %u "$$PGDATA/PG_VERSION")
+          if [ "$$owner" = 70 ] && [ "$$(id -u postgres)" != 70 ]; then
+            echo "Alpine PostgreSQL data detected. Restore a logical dump into a fresh Debian volume. See the Velvet database upgrade guide." >&2
+            exit 1
+          fi
+        fi
+        exec docker-entrypoint.sh "$$@"
+      - --
     command: ["postgres", "-c", "unix_socket_permissions=0777", "-c", "jit=off"]
     environment:
       POSTGRES_DB: velvet_demo

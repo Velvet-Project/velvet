@@ -47,7 +47,7 @@ function problemsFor(text, kind, file = `fixture.${kind}`) {
 test('the pinned list matches every third-party image the releases reference', () => {
   assert.deepEqual(thirdPartyImageProblems(root), []);
   const listed = parsePinnedList(read('third-party-images.txt')).images;
-  for (const name of ['postgres:', 'valkey/valkey:', 'alpine:']) {
+  for (const name of ['postgres:17-trixie@', 'valkey/valkey:', 'debian:13-slim@']) {
     assert.ok(listed.some((image) => image.startsWith(name)), `${name} is listed`);
   }
 });

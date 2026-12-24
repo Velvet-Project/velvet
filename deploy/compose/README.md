@@ -8,6 +8,10 @@ assets, backups and the bundled database under a separate data path. The reposit
 [install guide](../../docs/install.md) walks through a first install step by step; this file is the
 reference for each file and setting.
 
+**Upgrading a bundled PostgreSQL 17 database from Alpine?** Follow the
+[database upgrade guide](../../docs/install.md#bundled-postgresql-upgrade-from-alpine-to-debian)
+before switching images. External databases keep their existing storage and connection settings.
+
 | File | What it is |
 | --- | --- |
 | `compose.yaml` | The stack. Web publishes no host port; Server, PostgreSQL and Valkey stay on an internal network. |

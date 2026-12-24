@@ -57,13 +57,16 @@ Service images: `.env.example` names the PostgreSQL, Valkey and initialization i
 (`VELVET_POSTGRES_IMAGE`, `VELVET_VALKEY_IMAGE`, `VELVET_INIT_IMAGE`) by the same tag and digest as
 `compose.yaml`. Those are the exact images the release vulnerability gate scans
 (`scripts/deps/third-party-images.txt`), and `.env` overrides the Compose defaults, so keep those
-lines as copied. A bare tag such as `postgres:17-alpine` would run whatever that tag points to at
+lines as copied. A bare tag such as `postgres:17-trixie` would run whatever that tag points to at
 the time, not the scanned image. The offline bundle's `images.env`, loaded after `.env`, replaces
 them with the tags it loaded from `images.tar` (see "Offline installation and upgrade").
 
-PostgreSQL versions: Compose and the offline bundle ship PostgreSQL 17 (`postgres:17-alpine`,
+PostgreSQL versions: Compose and the offline bundle ship PostgreSQL 17 (`postgres:17-trixie`,
 pinned by digest), and CI runs the server tests against PostgreSQL 18. No hard minimum is declared;
 the provider ID details read was also checked on PostgreSQL 15.
+
+Before moving an existing Alpine database to Debian, follow the
+[database upgrade guide](../../../docs/install.md#bundled-postgresql-upgrade-from-alpine-to-debian).
 
 ### Using an external PostgreSQL
 

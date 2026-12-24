@@ -139,16 +139,16 @@ server's exceptions) and `--third-party` (the third-party images alone, say afte
 to update to yet.
 
 - **Third-party images.** `scripts/deps/third-party-images.txt` lists every image the releases
-  run beside ours, as `name:tag@sha256:<index digest>`: PostgreSQL, Valkey, the Alpine data-init
+  run beside ours, as `name:tag@sha256:<index digest>`: PostgreSQL, Valkey, the Debian data-init
   helper, the Valkey in the Web's development Compose file, and velvet-base, which ships inside
   the server image (its `FROM` in `apps/server/Dockerfile`; exceptions in
   `trivyignore/ghcr.io/velvet-project/velvet-base.yaml`). The image and archive runs scan
   each one as pinned, read by digest from its registry for `VELVET_SCAN_PLATFORM` (default
   `linux/amd64`; `build-local-images.sh` passes its target platform and the release workflow its
   runner's), each with only its own exceptions file, `scripts/deps/trivyignore/<repository>.yaml`
-  (`postgres.yaml`, `valkey/valkey.yaml`, `alpine.yaml`; `vulnerabilities: []` for none), which
+  (`postgres.yaml`, `valkey/valkey.yaml`, `debian.yaml`; `vulnerabilities: []` for none), which
   the gate checks like the apps' files: an exception for Postgres never hides a finding in
-  Valkey or Alpine. A run scans the platform being built, `linux/amd64` for the current releases,
+  Valkey or the data-init helper. A run scans the platform being built, `linux/amd64` for the current releases,
   and not the index's other architectures; `VELVET_SCAN_PLATFORM=linux/arm64 make scan-images
   IMAGES=--third-party` checks arm64. The gate reads the list itself
   (`scripts/deps/third-party-list.sh`, in `scan-images.sh` and `trivy-scan.sh`) and stops with
@@ -162,7 +162,7 @@ to update to yet.
   release workflow's pull steps run `scripts/deps/require-listed-images.sh` on the
   `VELVET_POSTGRES_IMAGE`, `VELVET_VALKEY_IMAGE` and `VELVET_INIT_IMAGE` they resolved, before they
   build, pull or save. Each must be exactly a listed reference in its own role (Postgres, the
-  release Valkey 8, Alpine), or the script stops with exit 2, so an override, or an old `.env`
+  release Valkey 8, Debian slim), or the script stops with exit 2, so an override, or an old `.env`
   with a bare tag exported into the shell, cannot pull or bundle an image the gate never scanned.
   The hardware conformance workflow runs it on every third-party image `docker compose config
   --images` resolves before it starts the stack.
