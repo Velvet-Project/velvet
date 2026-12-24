@@ -71,7 +71,7 @@ jobs:
             docker-compose openssl jq busybox-static nodejs
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/velvet-plugins"
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The server image bundles the first-party plugins from the velvet-plugins
       # repository; its Dockerfile refuses to build without them. While that
       # repository is private, an org-owned GitHub App (client ID
@@ -92,7 +92,7 @@ jobs:
           repositories: velvet-plugins
           permission-contents: read
       - name: Check out the bundled plugins
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Velvet-Project/velvet-plugins
           ref: ${{ vars.VELVET_PLUGINS_REF || 'main' }}
@@ -502,7 +502,7 @@ jobs:
       VELVET_MEDIA_PATH: ${{ github.workspace }}/.rootless-media
       VELVET_POSTGRES_PASSWORD: rootless-conformance-only
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Download the amd64 offline bundle
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -587,7 +587,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates git jq skopeo docker-cli docker-buildx gh
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Every release tag, so channel-tags.sh can tell whether this release is the newest.
           fetch-depth: 0
