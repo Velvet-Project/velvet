@@ -11,7 +11,7 @@ import (
 // computation, unchanged files and interactive playback never take the slot.
 type scanReadGate struct {
 	streaming        func() bool
-	cephFiles        chan struct{}
+	pace             cephPacing
 	startupRemaining func() time.Duration
 	slot             chan struct{}
 
@@ -32,6 +32,7 @@ type cephHashWindow struct {
 	size, offset, through int64
 	advise                func(int64, int64) error
 	viewerWaiting         func() bool
+	pace                  *cephPacing
 }
 
 // Keep at most two chunks outstanding. Shrinking the window cannot recall
@@ -42,6 +43,9 @@ func (w *cephHashWindow) fill(streaming bool) {
 	chunk := int64(16 << 20)
 	if streaming {
 		chunk = 8 << 20
+	}
+	if w.pace != nil {
+		chunk = w.pace.chunk(streaming)
 	}
 	if w.advise == nil || w.through >= w.size || w.through-w.offset >= chunk {
 		return
@@ -138,8 +142,16 @@ func (r gatedHashReader) read(buf []byte, streaming bool) (int, error) {
 	if r.ceph == nil {
 		return r.ReadSeeker.Read(buf)
 	}
+	var start time.Time
+	if r.ceph.pace != nil {
+		start = time.Now()
+	}
 	r.ceph.fill(streaming)
 	n, err := r.ReadSeeker.Read(buf)
 	r.ceph.offset += int64(n)
+	if r.ceph.pace != nil && n > 0 {
+		now := time.Now()
+		r.ceph.pace.observe(now, n, now.Sub(start), streaming)
+	}
 	return n, err
 }

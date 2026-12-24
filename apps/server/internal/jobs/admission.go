@@ -27,14 +27,27 @@ func (service *Service) ResourceReadings() []string {
 func (service *Service) sampledResourceReadings() []string {
 	service.mutex.Lock()
 	defer service.mutex.Unlock()
-	if len(service.resourceReadings) == 0 {
-		return []string{"Resource measurements have not been sampled by this worker yet."}
-	}
 	readings := append([]string(nil), service.resourceReadings...)
+	if len(readings) == 0 {
+		readings = append(readings, "Resource measurements have not been sampled by this worker yet.")
+	}
+	if service.verificationReading != nil {
+		if detail := service.verificationReading(); detail != "" {
+			return append(readings, detail)
+		}
+	}
 	if service.scanActive != nil && service.scanActive() {
 		readings = append(readings, "Library scan active; background generation follows resource admission.")
 	}
 	return readings
+}
+
+// SetVerificationReading adds aggregate scanner measurements to the
+// existing admin diagnostics without exporting file or source identities.
+func (service *Service) SetVerificationReading(reading func() string) {
+	service.mutex.Lock()
+	defer service.mutex.Unlock()
+	service.verificationReading = reading
 }
 
 // SetScanActivity adds scan context to resource diagnostics without blocking workers.

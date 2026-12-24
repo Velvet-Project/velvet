@@ -55,6 +55,38 @@ PSI, memory.current/stat/max, queue age and interactive/playback latency before/
 under comparable load. Do not interpret Go heap or page cache alone as a leak. No production
 performance improvement is claimed by the synthetic regression tests.
 
+## Verification on Ceph
+
+Library and targeted scans share a limit of two Ceph readers initially. While
+verifying files of at least 64 MiB, the scanner measures bytes delivered to
+the hasher and time spent in reads and read-ahead calls. These measurements
+work even when Linux PSI is unavailable. The job details show active readers,
+the scanner's target and the last sampled rate. The operator's processing
+intensity, available workers and playback limits can reduce actual concurrency.
+
+- Every ten seconds, a full set of readers can try one extra reader, up to six.
+  An increase must improve aggregate throughput by at least 10% over the
+  previous sample. Otherwise the target drops by one and waits 30 seconds
+  before another trial.
+- When calls taking at least 250 ms account for a third of read time, the
+  target returns to two. Ten seconds without a completed read also limits
+  admissions. Active hashes keep their progress.
+- Standard and High modes allow up to two competing background media jobs
+  during these reads, or one during stalls or playback. Existing jobs finish
+  normally. Low mode keeps one shared permit. Interactive requests and
+  metadata lookups keep their existing scheduling.
+- With no playback, large files request 32 MiB of read-ahead per hint for one
+  or two readers, 16 MiB for three or four, and 8 MiB thereafter. A reader
+  issues another hint when less than one chunk remains ahead. During playback,
+  the scanner splits smaller hints across readers and keeps the existing
+  shared 32 MiB/s background limit and provisional Play priority.
+
+The scanner still reads each new or changed file in full and checks its
+identity before and after hashing. To evaluate a change, compare verified
+bytes per second over several complete files with comparable storage load.
+Check first-frame latency during the scan and allow existing jobs to finish
+before comparing concurrency.
+
 ## When playback falls behind
 
 The server reduces new background work while resolving a local stream's source,

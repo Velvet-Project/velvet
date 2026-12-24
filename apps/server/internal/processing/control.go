@@ -98,8 +98,9 @@ type Store interface {
 	GetProcessingPolicy(context.Context) (storage.ProcessingPolicy, error)
 }
 type Controller struct {
-	store         Store
-	playbackLimit func() int
+	store              Store
+	playbackLimit      func() int
+	verificationLimits func() (int, int)
 	// refresh serializes policy reads so the store is read outside mutex.
 	refresh sync.Mutex
 	mutex   sync.Mutex
@@ -137,6 +138,34 @@ func (control *Controller) SetPlaybackLimit(limit func() int) {
 	defer control.mutex.Unlock()
 	control.playbackLimit = limit
 	control.broadcast()
+}
+
+// SetVerificationLimits supplies the scanner's nonblocking reader target
+// and a shared ceiling for competing background media jobs. Zero readers
+// restores the configured policy on the next admission check.
+func (control *Controller) SetVerificationLimits(limits func() (int, int)) {
+	control.mutex.Lock()
+	defer control.mutex.Unlock()
+	control.verificationLimits = limits
+	control.broadcast()
+}
+
+// Reserve space for hashing when large Ceph files are being read. Keep a
+// media turn even in Standard mode. Existing grants drain normally, and
+// playback can still reduce the budget further.
+func (b budget) forVerification(readers, media int) budget {
+	if readers <= 0 || b.total <= 1 {
+		return b
+	}
+	readers = min(readers, b.total-1, b.share(Hashing).cap)
+	b.total = min(b.total, readers+max(1, media))
+	b.shares[Hashing] = share{cap: readers, reserve: readers}
+	// A single media slot must rotate between first fingerprints and
+	// previews. A dedicated fingerprint reserve would block all previews.
+	if b.total-readers == 1 {
+		b.shares[Fingerprinting].reserve = 0
+	}
+	return b
 }
 
 // During pressure leave one independent slot for file verification. A
@@ -293,6 +322,13 @@ func (control *Controller) try(ctx context.Context, work Work) (func(), string) 
 		if limit >= 0 && !control.hasCapacity(budget, work) {
 			return nil, "Waiting for playback to catch up."
 		}
+	}
+	if control.verificationLimits != nil {
+		paced := budget.forVerification(control.verificationLimits())
+		if paced != budget && !control.hasCapacity(paced, work) {
+			return nil, "Waiting for library verification."
+		}
+		budget = paced
 	}
 	if !control.fits(budget, work) {
 		return nil, "Waiting for a processing slot."

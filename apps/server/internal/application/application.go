@@ -356,6 +356,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	}
 	control := processing.New(database)
 	control.SetPlaybackLimit(streaming.BackgroundMediaLimit)
+	control.SetVerificationLimits(scanService.VerificationLimits)
 	scanService.SetProcessingController(control)
 	jobService.SetProcessingController(control)
 	jobService.SetFingerprintWorkers(configuration.FingerprintWorkers, configuration.SoftwareFingerprintWorkers)
@@ -381,6 +382,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	jobService.SetNominalFrameRateProber(inspectionService)
 	jobService.SetPathScanRunner(scanService)
 	jobService.SetScanActivity(scanService.Hashing)
+	jobService.SetVerificationReading(scanService.VerificationReading)
 	jobService.SetBackgroundAdmission(jobs.ResourceAdmission(
 		float64(configuration.BackgroundStallPercent), float64(configuration.BackgroundMemoryPercent), jobService.SetResourceReadings), 2*time.Second)
 	jobService.SetMetadataProviderRunner(metadataService)

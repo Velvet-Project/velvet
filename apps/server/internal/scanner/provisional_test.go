@@ -118,11 +118,11 @@ func TestProvisionalAdmissionAtCephReaderLimit(t *testing.T) {
 	var p titlePriority
 	p.init("scan", []storage.LibrarySource{{ID: "vr", Locator: "/media/vr"}})
 	ceph := func(path string) bool { return path == "/media/vr" }
-	if p.readerCount(8, ceph) != 2 || p.readerCount(1, ceph) != 1 {
+	if !p.cephOnly(ceph) {
 		t.Fatal("picking more files than active Ceph readers delays Play")
 	}
 	p.sources["local"] = storage.LibrarySource{ID: "local", Locator: "/media/local"}
-	if p.readerCount(8, ceph) != 8 {
+	if p.cephOnly(ceph) {
 		t.Fatal("limited a mixed scan")
 	}
 	task := scanTask{source: p.sources["vr"], relativePath: "selected.mp4"}

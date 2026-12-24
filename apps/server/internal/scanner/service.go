@@ -29,7 +29,6 @@ import (
 )
 
 const (
-	maxCephHashReaders        = 2
 	defaultBatchSize          = 128
 	defaultDiscoveryBatchSize = 1000
 	defaultCheckpointInterval = 5 * time.Second
@@ -119,6 +118,7 @@ type Options struct {
 
 type Service struct {
 	processingControl  *processing.Controller
+	readGate           scanReadGate
 	repository         Repository
 	workerCount        int
 	batchSize          int
@@ -177,10 +177,13 @@ func NewWithOptions(repository Repository, options Options) *Service {
 	if store, ok := repository.(processing.Store); ok {
 		service.processingControl = processing.New(store)
 	}
-	pace := &scanReadGate{streaming: options.Streaming, slot: make(chan struct{}, 1),
-		cephFiles: make(chan struct{}, maxCephHashReaders), startupRemaining: options.StartupRemaining}
+	service.readGate.streaming = options.Streaming
+	service.readGate.startupRemaining = options.StartupRemaining
+	service.readGate.slot = make(chan struct{}, 1)
+	service.readGate.pace.streaming = options.Streaming
+	service.readGate.pace.startupRemaining = options.StartupRemaining
 	service.hashFile = func(ctx context.Context, scanID, libraryID string, task scanTask) (*storage.ObservedFile, error) {
-		task.readGate = pace
+		task.readGate = &service.readGate
 		return hashTaskWithOptions(ctx, scanID, libraryID, task, options.CompatibilityMD5)
 	}
 	return service
@@ -731,6 +734,7 @@ func (service *Service) Close() error {
 type scanTask struct {
 	readBytes           *atomic.Int64
 	readGate            *scanReadGate
+	cephAdmitted        bool
 	viewerWaiting       func() bool
 	source              storage.LibrarySource
 	fullPath            string
@@ -1475,6 +1479,7 @@ func (service *Service) startHashWorkers(ctx context.Context, scanID, libraryID 
 	var priority *titlePriority
 	var wake <-chan struct{}
 	count := service.workerCount
+	cephOnly := false
 	if run := service.running(scanID); !targeted && run != nil {
 		run.progress.reads.sample(time.Now())
 		reads = &run.progress.reads.bytes
@@ -1482,7 +1487,10 @@ func (service *Service) startHashWorkers(ctx context.Context, scanID, libraryID 
 		wake = priority.wake
 		// On Ceph-only scans, avoid queueing extra open files behind the
 		// descriptor gate. Pick the next title when a reader actually frees up.
-		count = priority.readerCount(count, sourceroot.IsCephPath)
+		cephOnly = priority.cephOnly(sourceroot.IsCephPath)
+		if cephOnly {
+			count = min(count, maxCephReaders)
+		}
 	}
 	var workers sync.WaitGroup
 	for range count {
@@ -1515,7 +1523,12 @@ func (service *Service) startHashWorkers(ctx context.Context, scanID, libraryID 
 					ordinary = nil
 					continue
 				}
-				release, err := service.processingControl.Wait(ctx, processing.Hashing, nil)
+				var release func()
+				if cephOnly {
+					release, err = service.readGate.pace.acquire(ctx, service.processingControl)
+				} else {
+					release, err = service.processingControl.Wait(ctx, processing.Hashing, nil)
+				}
 				if err != nil {
 					return
 				}
@@ -1555,6 +1568,7 @@ func (service *Service) startHashWorkers(ctx context.Context, scanID, libraryID 
 					ordinary = nil
 				}
 				task.readBytes = reads
+				task.cephAdmitted = cephOnly
 				if priority != nil {
 					key := locationKey(task.source.ID, task.relativePath)
 					task.viewerWaiting = func() bool { return priority.waitingForHash(key) }
@@ -1921,15 +1935,21 @@ func hashTaskWithOptions(ctx context.Context, scanID, libraryID string, task sca
 	} else {
 		reader := gatedHashReader{ReadSeeker: input, ctx: ctx, gate: task.readGate}
 		if task.readGate != nil && sourceroot.IsCephFile(file) {
-			// Bound independent kernel read-ahead windows even before playback begins.
-			select {
-			case task.readGate.cephFiles <- struct{}{}:
-				defer func() { <-task.readGate.cephFiles }()
-			case <-ctx.Done():
-				return nil, ctx.Err()
+			// Mixed roots and targeted scans can only identify Ceph on the open descriptor.
+			if !task.cephAdmitted {
+				free, err := task.readGate.pace.acquire(ctx, nil)
+				if err != nil {
+					return nil, err
+				}
+				defer free()
 			}
 			reader.ceph = &cephHashWindow{
 				size: info.Size(), advise: sourceroot.ScanReadAhead(file), viewerWaiting: task.viewerWaiting,
+			}
+			if info.Size() >= largeCephFile {
+				reader.ceph.pace = &task.readGate.pace
+				finish := reader.ceph.pace.startLarge()
+				defer finish()
 			}
 		}
 		cheap, err = fingerprint.ComputeCheap(ctx, reader, task.info.Size(), compatibilityMD5)

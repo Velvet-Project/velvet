@@ -349,6 +349,7 @@ type Service struct {
 	pathScans                  PathScanRunner
 	backgroundAdmission        func(context.Context) string
 	scanActive                 func() bool
+	verificationReading        func() string
 	admissionInterval          time.Duration
 	deferred                   map[string]string
 	resourceReadings           []string

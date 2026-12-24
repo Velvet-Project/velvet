@@ -45,16 +45,13 @@ func (p *titlePriority) init(id string, sources []storage.LibrarySource) {
 	p.wake = make(chan struct{}, 1)
 }
 
-func (p *titlePriority) readerCount(workers int, isCeph func(string) bool) int {
-	if workers <= maxCephHashReaders || len(p.sources) == 0 {
-		return workers
-	}
+func (p *titlePriority) cephOnly(isCeph func(string) bool) bool {
 	for _, source := range p.sources {
 		if !isCeph(source.Locator) {
-			return workers
+			return false
 		}
 	}
-	return maxCephHashReaders
+	return len(p.sources) != 0
 }
 
 func (p *titlePriority) resume(ids []string) {
