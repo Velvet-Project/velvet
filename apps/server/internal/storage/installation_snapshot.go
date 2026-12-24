@@ -252,7 +252,12 @@ func (database *Database) PlanInstallationDatabase(ctx context.Context, snapshot
 		return InstallationDatabasePlan{}, fmt.Errorf("schema version %d does not match backup %d", version, snapshot.SchemaVersion)
 	}
 	plan := InstallationDatabasePlan{Conflicts: []string{}}
+	seen := make(map[string]bool, len(snapshot.Tables))
 	for _, wanted := range snapshot.Tables {
+		if seen[wanted.Name] {
+			return plan, ErrPortableCatalogConflict
+		}
+		seen[wanted.Name] = true
 		current, err := database.readInstallationTable(ctx, database.sql, wanted.Name)
 		if err != nil {
 			return plan, err
@@ -290,6 +295,43 @@ func (database *Database) PlanInstallationDatabase(ctx context.Context, snapshot
 	return plan, nil
 }
 
+// Inserting catalog rows fires triggers even when the source had already
+// processed their search and category updates. Lock and recheck each archived
+// queue before inserting anything, then replay its original contents last.
+// A queue omitted from the archive keeps its normal trigger behavior.
+func (database *Database) restoreTableOrder(ctx context.Context, tx *sql.Tx, tables []InstallationDatabaseTable) ([]InstallationDatabaseTable, error) {
+	ordered := make([]InstallationDatabaseTable, 0, len(tables))
+	var queues []InstallationDatabaseTable
+	for _, table := range tables {
+		if !isRestoreQueue(table.Name) {
+			ordered = append(ordered, table)
+			continue
+		}
+		if _, err := tx.ExecContext(ctx, "LOCK TABLE "+table.Name+" IN SHARE ROW EXCLUSIVE MODE"); err != nil {
+			return nil, err
+		}
+		current, err := database.readInstallationTable(ctx, tx, table.Name)
+		if err != nil {
+			return nil, err
+		}
+		if _, conflict := compareInstallationRows(table, current); conflict {
+			return nil, fmt.Errorf("%w: %s", ErrPortableCatalogConflict, table.Name)
+		}
+		queues = append(queues, table)
+	}
+	return append(ordered, queues...), nil
+}
+
+func isRestoreQueue(name string) bool {
+	switch name {
+	case "content_category_dirty_scenes", "content_category_dirty_performers",
+		"content_category_dirty_genders", "content_category_dirty_studios",
+		"scene_search_dirty", "entity_search_dirty":
+		return true
+	}
+	return false
+}
+
 func (database *Database) ApplyInstallationDatabase(ctx context.Context, snapshot InstallationDatabaseSnapshot) (InstallationDatabasePlan, error) {
 	plan, err := database.PlanInstallationDatabase(ctx, snapshot)
 	if err != nil {
@@ -308,7 +350,11 @@ func (database *Database) ApplyInstallationDatabase(ctx context.Context, snapsho
 	if err = database.pauseFeaturedLinkCountingTx(ctx, tx); err != nil {
 		return plan, err
 	}
-	for _, wanted := range snapshot.Tables {
+	tables, err := database.restoreTableOrder(ctx, tx, snapshot.Tables)
+	if err != nil {
+		return plan, err
+	}
+	for _, wanted := range tables {
 		current, err := database.readInstallationTable(ctx, tx, wanted.Name)
 		if err != nil {
 			return plan, err
@@ -323,7 +369,16 @@ func (database *Database) ApplyInstallationDatabase(ctx context.Context, snapsho
 		if _, err = database.advanceInstallationSeeds(ctx, tx, wanted, current); err != nil {
 			return plan, err
 		}
+		// No other writer can have added rows since the preflight above.
+		// Only discard extra trigger work. Preserve archived pending rows,
+		// including duplicate notifications on the search queues.
 		missing, conflict := compareInstallationRows(wanted, current)
+		if conflict && isRestoreQueue(wanted.Name) && reflect.DeepEqual(current.Columns, wanted.Columns) {
+			if _, err := tx.ExecContext(ctx, "DELETE FROM "+wanted.Name); err != nil {
+				return plan, err
+			}
+			missing, conflict = wanted.Rows, false
+		}
 		if conflict && catalogSequenceCanAdvance(wanted, current) {
 			value, parseErr := databaseArgument(wanted.Rows[0][1])
 			if parseErr != nil {
@@ -441,24 +496,25 @@ func compareInstallationRows(wanted, current InstallationDatabaseTable) (missing
 	if !reflect.DeepEqual(wanted.Columns, current.Columns) {
 		return nil, true
 	}
-	wantedSet := map[string][]InstallationDatabaseValue{}
-	currentSet := map[string]bool{}
-	for _, row := range wanted.Rows {
-		payload, _ := json.Marshal(row)
-		wantedSet[string(payload)] = row
-	}
+	// Search queues can contain multiple identical notifications.
+	counts := make(map[string]int, len(current.Rows))
 	for _, row := range current.Rows {
 		payload, _ := json.Marshal(row)
+		counts[string(payload)]++
+	}
+	for _, row := range wanted.Rows {
+		payload, _ := json.Marshal(row)
 		key := string(payload)
-		currentSet[key] = true
-		if _, ok := wantedSet[key]; !ok {
-			return nil, true
+		if counts[key] == 0 {
+			missing = append(missing, row)
+		} else if counts[key] == 1 {
+			delete(counts, key)
+		} else {
+			counts[key]--
 		}
 	}
-	for key, row := range wantedSet {
-		if !currentSet[key] {
-			missing = append(missing, row)
-		}
+	if len(counts) != 0 {
+		return nil, true
 	}
 	sort.Slice(missing, func(i, j int) bool {
 		a, _ := json.Marshal(missing[i])
