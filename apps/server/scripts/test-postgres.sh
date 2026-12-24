@@ -26,7 +26,7 @@ script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 # shellcheck source=apps/server/scripts/postgres-container.sh
 . "$script_dir/postgres-container.sh"
 
-image=${VELVET_TEST_POSTGRES_IMAGE:-postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328}
+image=${VELVET_TEST_POSTGRES_IMAGE:-postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579}
 # The PostgreSQL major the image tag names (postgres:17.11-trixie names 17),
 # exported as VELVET_TEST_POSTGRES_MAJOR so a run proves the server it used
 # (TestTheTestServerIsTheRequestedPostgreSQLMajor). Empty for an untagged or

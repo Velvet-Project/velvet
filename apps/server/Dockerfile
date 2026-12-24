@@ -2,7 +2,7 @@
 
 # Debian, as every stage that builds or runs our code is. CGO_ENABLED=0 keeps
 # the binaries static, so the runtime stage needs no Go libraries.
-FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS build
 
 WORKDIR /src
 RUN mkdir /data
@@ -54,7 +54,7 @@ FROM scratch AS velvet-plugins
 # The bundler builds the Go plugins and runs on Node: Debian's Go image, with
 # Debian's nodejs and npm. The toolchain is its own layer, so a plugin change or a new build time
 # doesn't reinstall it.
-FROM golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS plugins-toolchain
+FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS plugins-toolchain
 RUN apt-get update && apt-get install -y --no-install-recommends nodejs npm && \
     rm -rf /var/lib/apt/lists/*
 

@@ -22,7 +22,7 @@ script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 # shellcheck source=apps/server/scripts/postgres-container.sh
 . "$script_dir/postgres-container.sh"
 
-image=${VELVET_CONFORMANCE_POSTGRES_IMAGE:-postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328}
+image=${VELVET_CONFORMANCE_POSTGRES_IMAGE:-postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579}
 
 cleanup_start() {
 	if [ -n "$started_container" ]; then
