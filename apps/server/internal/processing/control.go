@@ -324,7 +324,18 @@ func (control *Controller) try(ctx context.Context, work Work) (func(), string) 
 		}
 	}
 	if control.verificationLimits != nil {
-		paced := budget.forVerification(control.verificationLimits())
+		readers, media := control.verificationLimits()
+		paced := budget.forVerification(readers, media)
+		// Reducing media admissions cannot recall an existing job. If two
+		// jobs are still draining, don't let the extra one consume the
+		// scanner's reservation when the operator budget has room for both.
+		// Only a hash may use this headroom, never a new media job.
+		if work == Hashing && readers > 0 && media == 1 {
+			running := control.active[Fingerprinting] + control.active[Generation] + control.active[Backfill]
+			if running > media {
+				paced.total = min(budget.total, paced.share(Hashing).cap+running)
+			}
+		}
 		if paced != budget && !control.hasCapacity(paced, work) {
 			return nil, "Waiting for library verification."
 		}

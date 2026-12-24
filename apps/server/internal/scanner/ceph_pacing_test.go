@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -34,7 +35,7 @@ func TestCephReaderTrialsGrowAndRollBack(t *testing.T) {
 		}
 		sample := func(mib int, elapsed time.Duration) {
 			time.Sleep(samplePeriod)
-			p.observe(time.Now(), mib<<20, elapsed, false)
+			p.observe(nil, time.Now(), mib<<20, elapsed, false)
 		}
 		check(0, 0)
 		a := add()
@@ -116,10 +117,10 @@ func TestCephReaderWakeCancelAndPlayback(t *testing.T) {
 			t.Fatal("exceeded initial reader limit")
 		}
 		time.Sleep(samplePeriod)
-		p.observe(time.Now(), 100<<20, time.Millisecond, false)
+		p.observe(nil, time.Now(), 100<<20, time.Millisecond, false)
 		third := <-acquired
 		streaming = true
-		p.observe(time.Now(), 1<<20, time.Millisecond, true)
+		p.observe(nil, time.Now(), 1<<20, time.Millisecond, true)
 		third()
 		if readers, media := s.VerificationLimits(); readers != 2 || media != 1 {
 			t.Fatalf("playback limits %d/%d", readers, media)
@@ -131,7 +132,7 @@ func TestCephReaderWakeCancelAndPlayback(t *testing.T) {
 			t.Fatal("leaked reader after cancel")
 		}
 		streaming = false
-		if p.limit(time.Now()) != 2 {
+		if readers, _ := p.limits(time.Now()); readers != 2 {
 			t.Fatal("resumed with pre-playback parallelism")
 		}
 	})
@@ -236,5 +237,152 @@ func TestCephPacingWithActualReadLatency(t *testing.T) {
 		if !strings.Contains(s.VerificationReading(), "slow storage reads") {
 			t.Fatal(s.VerificationReading())
 		}
+	})
+}
+
+// A Ceph request can sit in the kernel for a minute without returning a
+// byte. Exercise both admission routes with no read completions to wake them.
+func TestCephStallAdmitsOneIndependentFile(t *testing.T) {
+	for _, mixed := range []bool{false, true} {
+		name := "shared budget"
+		if mixed {
+			name = "already admitted"
+		}
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				s := NewWithOptions(nil, Options{})
+				p := &s.readGate.pace
+				var control *processing.Controller
+				if !mixed {
+					control = processing.New(&switchablePolicy{policy: storage.ProcessingPolicy{Mode: "high"}})
+					control.SetVerificationLimits(s.VerificationLimits)
+					// Existing media jobs may be blocked on the same mount.
+					for _, work := range []processing.Work{processing.Generation, processing.Fingerprinting} {
+						done, err := control.Wait(t.Context(), work, nil)
+						if err != nil {
+							t.Fatal(err)
+						}
+						defer done()
+					}
+				}
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+				// Neither blocked hash can finish until the independent read has run.
+				recoverReads := make(chan struct{})
+				results := make(chan error, 2)
+				for range 2 {
+					free, err := p.acquire(ctx, control)
+					if err != nil {
+						t.Fatal(err)
+					}
+					defer free()
+					defer p.startLarge()()
+					w := &cephHashWindow{pace: p, size: largeCephFile, advise: func(int64, int64) error {
+						<-recoverReads
+						return nil
+					}}
+					r := gatedHashReader{bytes.NewReader([]byte("abc")), ctx, &s.readGate, w}
+					go func() {
+						got, err := io.ReadAll(r)
+						if string(got) != "abc" {
+							t.Errorf("lost data across a stall: %q", got)
+						}
+						results <- err
+					}()
+				}
+				synctest.Wait()
+				grants := make(chan func(), 3)
+				for range 3 {
+					go func() {
+						release, err := p.acquire(ctx, control)
+						if err == nil {
+							grants <- release
+						} else if !errors.Is(err, context.Canceled) {
+							t.Error(err)
+						}
+					}()
+				}
+				synctest.Wait()
+				time.Sleep(cephBlockedRead - time.Nanosecond)
+				synctest.Wait()
+				if len(grants) > 0 {
+					t.Fatal("early admission")
+				}
+				time.Sleep(time.Second)
+				synctest.Wait()
+				if len(grants) != 1 || !strings.Contains(s.VerificationReading(), "2 blocked") {
+					t.Fatalf("grants %d, %s", len(grants), s.VerificationReading())
+				}
+				third := <-grants
+				finish := p.startLarge()
+				// Even if the spare stalls, never fan out over the whole mount.
+				thirdWindow := &cephHashWindow{pace: p, size: largeCephFile}
+				p.beginRead(thirdWindow, time.Now())
+				time.Sleep(90 * time.Second)
+				synctest.Wait()
+				if h, m := s.VerificationLimits(); h != 3 || m != 1 || len(grants) != 0 {
+					t.Fatalf("unbounded stall response %d/%d, %d extra grants", h, m, len(grants))
+				}
+				p.observe(thirdWindow, time.Now(), 0, 90*time.Second, false)
+				reader := gatedHashReader{bytes.NewReader([]byte("new file")), ctx, &s.readGate, thirdWindow}
+				if b, err := io.ReadAll(reader); err != nil || string(b) != "new file" {
+					t.Fatalf("spare read %q, %v", b, err)
+				}
+				close(recoverReads)
+				for range 2 {
+					if err := <-results; err != nil {
+						t.Fatal(err)
+					}
+				}
+				finish()
+				third()
+				time.Sleep(5 * time.Second)
+				synctest.Wait()
+				if len(grants) != 0 || len(p.inflight) != 0 || p.open != 2 {
+					t.Fatalf("stale grant or read after recovery: %s", s.VerificationReading())
+				}
+				cancel()
+				synctest.Wait()
+			})
+		})
+	}
+}
+
+func TestCephStallRequiresTwoRealReadsAndRespectsPlayback(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		streaming := false
+		var startup time.Duration
+		s := NewWithOptions(nil, Options{
+			Streaming:        func() bool { return streaming },
+			StartupRemaining: func() time.Duration { return startup },
+		})
+		p := &s.readGate.pace
+		for range 2 {
+			defer p.startLarge()()
+		}
+		first, second := &cephHashWindow{}, &cephHashWindow{}
+		check := func(want int) {
+			t.Helper()
+			if r, m := s.VerificationLimits(); r != want || m != 1 {
+				t.Fatalf("got %d readers, %d media; want %d readers, 1 media", r, m, want)
+			}
+		}
+		p.beginRead(first, time.Now())
+		time.Sleep(time.Minute)
+		check(2)
+		p.beginRead(second, time.Now())
+		time.Sleep(cephBlockedRead - time.Nanosecond)
+		check(2)
+		startup = time.Second
+		time.Sleep(time.Nanosecond)
+		check(2)
+		startup, streaming = 0, true
+		check(2)
+		streaming = false
+		check(3)
+		p.observe(first, time.Now(), 0, time.Minute, false)
+		check(2)
+		p.observe(second, time.Now(), 0, cephBlockedRead, false)
+		check(2)
 	})
 }

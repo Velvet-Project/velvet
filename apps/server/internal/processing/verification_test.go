@@ -101,3 +101,41 @@ func TestVerificationRespectsOperatorPolicy(t *testing.T) {
 		}
 	})
 }
+
+func TestStalledVerificationOnlyBorrowsAvailableHashCapacity(t *testing.T) {
+	for _, mode := range []string{"standard", "high"} {
+		t.Run(mode, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				c, _ := controllerIn(mode)
+				c.SetVerificationLimits(func() (int, int) { return 2, 2 })
+				take := func(work Work, want bool) func() {
+					t.Helper()
+					ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+					defer cancel()
+					release, err := c.Wait(ctx, work, nil)
+					if (release != nil) != want || (!want && !errors.Is(err, context.DeadlineExceeded)) {
+						t.Fatalf("%s grant = %v, want %v (%v)", work, release != nil, want, err)
+					}
+					return release
+				}
+				defer take(Generation, true)()
+				draining := take(Fingerprinting, true)
+				defer take(Hashing, true)()
+				defer take(Hashing, true)()
+				c.SetVerificationLimits(func() (int, int) { return 3, 1 })
+				c.SetPlaybackLimit(func() int { return 1 })
+				take(Hashing, false)
+				c.SetPlaybackLimit(nil)
+				spare := take(Hashing, mode == "high")
+				draining()
+				if mode == "standard" {
+					spare = take(Hashing, true)
+				}
+				take(Hashing, false)
+				take(Fingerprinting, false)
+				spare()
+				take(Generation, false)
+			})
+		})
+	}
+}

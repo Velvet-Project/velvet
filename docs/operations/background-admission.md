@@ -71,6 +71,13 @@ intensity, available workers and playback limits can reduce actual concurrency.
 - When calls taking at least 250 ms account for a third of read time, the
   target returns to two. Ten seconds without a completed read also limits
   admissions. Active hashes keep their progress.
+- If two large files each spend at least three seconds inside a read or
+  read-ahead call, the scanner can start a third file while they wait.
+  This only uses available processing capacity. A third stalled read
+  cannot trigger a fourth. The temporary slot closes as reads recover.
+  Playback, startup protection and administrator pauses take precedence.
+  Job details report the blocked count. The server logs the extra
+  admission at most once a minute, without file names.
 - Standard and High modes allow up to two competing background media jobs
   during these reads, or one during stalls or playback. Existing jobs finish
   normally. Low mode keeps one shared permit. Interactive requests and

@@ -145,13 +145,14 @@ func (r gatedHashReader) read(buf []byte, streaming bool) (int, error) {
 	var start time.Time
 	if r.ceph.pace != nil {
 		start = time.Now()
+		r.ceph.pace.beginRead(r.ceph, start)
 	}
 	r.ceph.fill(streaming)
 	n, err := r.ReadSeeker.Read(buf)
 	r.ceph.offset += int64(n)
-	if r.ceph.pace != nil && n > 0 {
+	if r.ceph.pace != nil {
 		now := time.Now()
-		r.ceph.pace.observe(now, n, now.Sub(start), streaming)
+		r.ceph.pace.observe(r.ceph, now, n, now.Sub(start), streaming)
 	}
 	return n, err
 }

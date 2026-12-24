@@ -3,6 +3,7 @@ package scanner
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -10,10 +11,11 @@ import (
 )
 
 const (
-	minCephReaders = 2
-	maxCephReaders = 6
-	largeCephFile  = 64 << 20
-	samplePeriod   = 10 * time.Second
+	minCephReaders  = 2
+	maxCephReaders  = 6
+	largeCephFile   = 64 << 20
+	samplePeriod    = 10 * time.Second
+	cephBlockedRead = 3 * time.Second
 )
 
 // One controller per scanner, shared by path and library scans. Count bytes
@@ -23,11 +25,13 @@ type cephPacing struct {
 	mu                        sync.Mutex
 	open, large               int
 	changed                   chan struct{}
+	inflight                  map[*cephHashWindow]time.Time
 	target                    int
 	since, lastRead, cooldown time.Time
 	bytes, rate, baseline     int64
 	readTime, stalled         time.Duration
 	pressure                  bool
+	lastStallLog              time.Time
 	streaming                 func() bool
 	startupRemaining          func() time.Duration
 }
@@ -43,15 +47,42 @@ func (p *cephPacing) notify() {
 	}
 }
 
-func (p *cephPacing) limit(now time.Time) int {
-	if p.playback() || p.slow(now) {
-		return minCephReaders
+// Only count time inside the read or its advisory I/O. A queued worker,
+// hashing CPU time and intentional playback delays are not storage stalls.
+func (p *cephPacing) beginRead(w *cephHashWindow, start time.Time) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.inflight == nil {
+		p.inflight = make(map[*cephHashWindow]time.Time, maxCephReaders)
 	}
-	return max(minCephReaders, p.target)
+	p.inflight[w] = start
 }
 
-func (p *cephPacing) slow(now time.Time) bool {
-	return p.pressure || (p.large > 0 && now.Sub(p.lastRead) >= samplePeriod)
+func (p *cephPacing) blocked(now time.Time) int {
+	n := 0
+	for _, start := range p.inflight {
+		if now.Sub(start) >= cephBlockedRead {
+			n++
+		}
+	}
+	return n
+}
+
+// One independent file can make progress while both baseline readers
+// wait for the same placement group. Never add a fourth reader on a stall,
+// even if the extra reader blocks too. Existing hashes drain normally.
+func (p *cephPacing) limits(now time.Time) (readers, media int) {
+	if p.playback() {
+		return minCephReaders, 1
+	}
+	blocked := p.blocked(now)
+	if blocked >= minCephReaders {
+		return minCephReaders + 1, 1
+	}
+	if blocked > 0 || p.pressure || (p.large > 0 && now.Sub(p.lastRead) >= samplePeriod) {
+		return minCephReaders, 1
+	}
+	return max(minCephReaders, p.target), 2
 }
 
 // A Ceph-only queue reserves a reader before picking a provisional title.
@@ -65,9 +96,24 @@ func (p *cephPacing) acquire(ctx context.Context, control *processing.Controller
 			return nil, err
 		}
 		p.mu.Lock()
-		if p.open < p.limit(time.Now()) {
+		now := time.Now()
+		limit, media := p.limits(now)
+		if p.open < limit {
 			p.open++
+			logStall := false
+			if media == 1 && p.open > minCephReaders {
+				// Keep the temporary admission out of normal growth trials.
+				p.target, p.baseline = minCephReaders, 0
+				p.cooldown = now.Add(3 * samplePeriod)
+				if now.Sub(p.lastStallLog) >= time.Minute {
+					p.lastStallLog = now
+					logStall = true
+				}
+			}
 			p.mu.Unlock()
+			if logStall {
+				slog.Info("Ceph verification started another file while reads are blocked", "blocked_readers", minCephReaders)
+			}
 			return func() {
 				p.mu.Lock()
 				p.open--
@@ -84,10 +130,13 @@ func (p *cephPacing) acquire(ctx context.Context, control *processing.Controller
 		// A waiting reader must re-check any operator pause or playback
 		// pressure once it wakes. Don't hold a shared permit in the queue.
 		release()
+		// If all reads block, there is no completion to signal changed.
+		// This also covers mixed roots that already hold a processing grant.
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		case <-changed:
+		case <-time.After(time.Second):
 		}
 	}
 }
@@ -121,9 +170,13 @@ func (p *cephPacing) resetSample(now time.Time) {
 // Increase the target by one only with a full set of readers. Keep the
 // extra reader if aggregate throughput improves by at least 10%. Back off
 // on sustained stalls even when the host has no pressure counters.
-func (p *cephPacing) observe(now time.Time, n int, elapsed time.Duration, streaming bool) {
+func (p *cephPacing) observe(w *cephHashWindow, now time.Time, n int, elapsed time.Duration, streaming bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	delete(p.inflight, w)
+	if n <= 0 {
+		return
+	}
 	if now.After(p.lastRead) {
 		p.lastRead = now
 	}
@@ -146,7 +199,7 @@ func (p *cephPacing) observe(now time.Time, n int, elapsed time.Duration, stream
 	p.rate = int64(float64(p.bytes) / interval.Seconds())
 	p.pressure = p.stalled > 0 && p.stalled >= p.readTime/3
 	switch {
-	case p.pressure:
+	case p.pressure || p.blocked(now) > 0:
 		p.target, p.baseline = minCephReaders, 0
 		p.cooldown = now.Add(3 * samplePeriod)
 	case p.large != p.target || now.Before(p.cooldown):
@@ -175,11 +228,7 @@ func (s *Service) VerificationLimits() (readers, media int) {
 	if p.large == 0 {
 		return 0, 0
 	}
-	now := time.Now()
-	if p.slow(now) || p.playback() {
-		return minCephReaders, 1
-	}
-	return p.target, 2
+	return p.limits(time.Now())
 }
 
 func (s *Service) VerificationReading() string {
@@ -190,16 +239,20 @@ func (s *Service) VerificationReading() string {
 		return ""
 	}
 	now := time.Now()
+	limit, media := p.limits(now)
+	blocked := p.blocked(now)
 	state := "sampling"
 	switch {
 	case p.playback():
 		state = "yielding to playback"
-	case p.slow(now):
+	case blocked > 0:
+		state = fmt.Sprintf("slow storage reads, %d blocked", blocked)
+	case media == 1:
 		state = "slow storage reads"
 	case p.rate > 0:
 		state = "verifying"
 	}
-	return fmt.Sprintf("Ceph verification (%s): %d active readers, target %d, last sample %.1f MiB/s.", state, p.large, p.limit(now), float64(p.rate)/(1<<20))
+	return fmt.Sprintf("Ceph verification (%s): %d active readers, target %d, last sample %.1f MiB/s.", state, p.large, limit, float64(p.rate)/(1<<20))
 }
 
 // Allow larger hints for a small number of sequential readers. Keep the
