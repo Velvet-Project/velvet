@@ -50,7 +50,7 @@ msgstr "أعد الفحص عندما تحتوي الملفات على بيانا
 #. placeholder {0}: emptyFiles.count
 #: src/app/pages/admin/LibraryScanAdmin.tsx:363
 msgid "{0, plural, one {Skipped # empty file} other {Skipped # empty files}}"
-msgstr "{0, plural, one {تم تخطي ملف فارغ واحد} two {تم تخطي ملفين فارغين} few {تم تخطي # ملفات فارغة} many {تم تخطي # ملفًا فارغًا} other {تم تخطي # ملف فارغ}}"
+msgstr "{0, plural, zero {لم يتم تخطي أي ملف فارغ} one {تم تخطي ملف فارغ واحد} two {تم تخطي ملفين فارغين} few {تم تخطي # ملفات فارغة} many {تم تخطي # ملفًا فارغًا} other {تم تخطي # ملف فارغ}}"
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"

@@ -50,7 +50,7 @@ msgstr "Relancez l’analyse une fois les fichiers remplis."
 #. placeholder {0}: emptyFiles.count
 #: src/app/pages/admin/LibraryScanAdmin.tsx:363
 msgid "{0, plural, one {Skipped # empty file} other {Skipped # empty files}}"
-msgstr "{0, plural, one {# fichier vide ignoré} other {# fichiers vides ignorés}}"
+msgstr "{0, plural, one {# fichier vide ignoré} many {# de fichiers vides ignorés} other {# fichiers vides ignorés}}"
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"

@@ -50,7 +50,7 @@ msgstr "Vuelve a escanear cuando los archivos contengan datos."
 #. placeholder {0}: emptyFiles.count
 #: src/app/pages/admin/LibraryScanAdmin.tsx:363
 msgid "{0, plural, one {Skipped # empty file} other {Skipped # empty files}}"
-msgstr "{0, plural, one {Se omitió # archivo vacío} other {Se omitieron # archivos vacíos}}"
+msgstr "{0, plural, one {Se omitió # archivo vacío} many {Se omitieron # de archivos vacíos} other {Se omitieron # archivos vacíos}}"
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"

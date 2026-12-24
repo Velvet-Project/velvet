@@ -50,7 +50,7 @@ msgstr "כשהקבצים יכילו נתונים, יש לסרוק שוב."
 #. placeholder {0}: emptyFiles.count
 #: src/app/pages/admin/LibraryScanAdmin.tsx:363
 msgid "{0, plural, one {Skipped # empty file} other {Skipped # empty files}}"
-msgstr "{0, plural, one {דילוג על קובץ ריק אחד} other {דילוג על # קבצים ריקים}}"
+msgstr "{0, plural, one {דילוג על קובץ ריק אחד} two {דילוג על שני קבצים ריקים} other {דילוג על # קבצים ריקים}}"
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"

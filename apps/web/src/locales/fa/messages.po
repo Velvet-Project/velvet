@@ -50,7 +50,7 @@ msgstr "وقتی فایل‌ها حاوی داده شدند، دوباره اس�
 #. placeholder {0}: emptyFiles.count
 #: src/app/pages/admin/LibraryScanAdmin.tsx:363
 msgid "{0, plural, one {Skipped # empty file} other {Skipped # empty files}}"
-msgstr "{0, plural, other {از # فایل خالی صرف‌نظر شد}}"
+msgstr "{0, plural, one {از # فایل خالی صرف‌نظر شد} other {از # فایل خالی صرف‌نظر شد}}"
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
