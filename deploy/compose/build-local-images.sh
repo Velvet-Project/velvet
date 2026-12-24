@@ -72,7 +72,10 @@ transfer_image_id() {
     let input = "";
     process.stdin.on("data", chunk => { input += chunk; });
     process.stdin.on("end", () => {
-      const entry = JSON.parse(input).find(item => item.RepoTags.includes(tag));
+      // Some engines qualify local tags on export. Match only the two exact names.
+      const matches = JSON.parse(input).filter(item => Array.isArray(item.RepoTags) &&
+        item.RepoTags.some(name => name === tag || name === "docker.io/library/" + tag));
+      const entry = matches.length === 1 ? matches[0] : undefined;
       const config = typeof entry?.Config === "string" ? entry.Config : "";
       // Docker 24 uses <digest>.json; newer OCI archives use blobs/sha256/<digest>.
       const digest = /^(?:blobs\/sha256\/([a-f0-9]{64})|([a-f0-9]{64})\.json)$/.exec(config);
