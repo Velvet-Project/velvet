@@ -31,8 +31,8 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Digest-pinned images that scripts, workflow steps, the check's bake file and the release gate's third-party image list name outside an image: or FROM line",
-      "managerFilePatterns": ["/(^|/)[^/]+\\.sh$/", "/^\\.github/workflows/[^/]+\\.ya?ml$/", "/(^|/)docker-bake\\.hcl$/", "/^scripts/deps/third-party-images\\.txt$/"],
+      "description": "Digest pins in scripts, workflows, bake files, shipped server environment examples and the release scan list",
+      "managerFilePatterns": ["/(^|/)[^/]+\\.sh$/", "/^\\.github/workflows/[^/]+\\.ya?ml$/", "/(^|/)docker-bake\\.hcl$/", "/^apps/server/(demo/)?\\.env\\.example$/", "/^scripts/deps/third-party-images\\.txt$/"],
       "matchStrings": [
         "(?<depName>[a-z0-9][a-z0-9._/-]*[a-z0-9]):(?<currentValue>[A-Za-z0-9][A-Za-z0-9._-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
@@ -44,11 +44,13 @@
       "description": "One pull request for all image digest refreshes",
       "matchUpdateTypes": ["digest", "pinDigest"],
       "matchDatasources": ["docker"],
-      "groupName": "image digests"
+      "groupName": "image digests",
+      "rebaseWhen": "behind-base-branch"
     },
     {
       "description": "One pull request for workflow action updates below a major",
       "matchManagers": ["github-actions"],
+      "matchDatasources": ["!docker"],
       "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
       "groupName": "workflow actions"
     },
@@ -59,10 +61,38 @@
       "groupName": "go modules"
     },
     {
-      "description": "npm packages below a major, together; majors stay one per pull request",
+      "description": "Review the SQLite runtime with the vector extension that embeds its WASM binary",
+      "matchManagers": ["gomod"],
+      "matchPackageNames": ["github.com/ncruces/go-sqlite3", "github.com/asg017/sqlite-vec-go-bindings"],
+      "groupName": "SQLite and vector bindings"
+    },
+    {
+      "description": "Keep TypeScript SDK patches independent of web runtime and browser tooling",
       "matchManagers": ["npm"],
+      "matchFileNames": ["apps/server/sdk/typescript/package.json"],
       "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "npm packages"
+      "groupName": "TypeScript SDK dependencies"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchFileNames": ["apps/web/package.json"],
+      "matchDepTypes": ["dependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "web runtime"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchFileNames": ["apps/web/package.json"],
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "web tooling"
+    },
+    {
+      "description": "Test DOM behavior, virtual scrolling, bundle splitting and large runtime changes independently",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["apps/web/package.json"],
+      "matchPackageNames": ["jsdom", "vite", "driver.js", "@tanstack/react-virtual", "@tanstack/react-db"],
+      "groupName": null
     },
     {
       "description": "The local report's pinned Renovate has its own lock and image; update it on its own",

@@ -25,8 +25,8 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Digest-pinned images that scripts, workflow steps, the check's bake file and the release gate's third-party image list name outside an image: or FROM line",
-      "managerFilePatterns": ["/(^|/)[^/]+\\.sh$/", "/^\\.github/workflows/[^/]+\\.ya?ml$/", "/(^|/)docker-bake\\.hcl$/", "/^scripts/deps/third-party-images\\.txt$/"],
+      "description": "Digest pins in scripts, workflows, bake files, shipped server environment examples and the release scan list",
+      "managerFilePatterns": ["/(^|/)[^/]+\\.sh$/", "/^\\.github/workflows/[^/]+\\.ya?ml$/", "/(^|/)docker-bake\\.hcl$/", "/^apps/server/(demo/)?\\.env\\.example$/", "/^scripts/deps/third-party-images\\.txt$/"],
       "matchStrings": [
         "(?<depName>[a-z0-9][a-z0-9._/-]*[a-z0-9]):(?<currentValue>[A-Za-z0-9][A-Za-z0-9._-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],

@@ -429,6 +429,28 @@ test('each listed image has its own exceptions file, and each file a listed imag
   ]);
 });
 
+test('hosted Renovate and the local report follow all image pins in the shipped env examples', () => {
+  for (const config of ['../../renovate.json', 'renovate/config.json']) {
+    const { customManagers } = JSON.parse(read(config));
+    const managersFor = (file) => customManagers.filter((manager) =>
+      manager.datasourceTemplate === 'docker' &&
+      manager.managerFilePatterns.some((pattern) => new RegExp(pattern.slice(1, -1)).test(file)),
+    );
+    for (const base of ['apps/server/', 'apps/server/demo/']) {
+      assert.equal(managersFor(base + '.env').length, 0, config);
+      const file = base + '.env.example';
+      const text = readFileSync(join(root, file), 'utf8');
+      const expected = [...text.matchAll(/^[A-Z_]+_IMAGE=(\S+@sha256:[a-f0-9]{64})$/gm)].map((m) => m[1]);
+      assert.ok(expected.length, file);
+      const found = managersFor(file).flatMap((manager) =>
+        manager.matchStrings.flatMap((pattern) => [...text.matchAll(new RegExp(pattern, 'g'))].map(({ groups }) =>
+          `${groups.depName}:${groups.currentValue}@${groups.currentDigest}`)),
+      );
+      assert.deepEqual(found.sort(), expected.sort(), `${config} reads ${file}`);
+    }
+  }
+});
+
 test('the dependency report looks up every line of the pinned list', () => {
   const config = JSON.parse(read('renovate/config.json'));
   const managers = config.customManagers.filter((manager) =>
