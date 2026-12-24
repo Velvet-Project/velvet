@@ -38,7 +38,7 @@ if [ -z "${VELVET_TEST_POSTGRES_ADMIN_DSN:-}" ] && [ "${VELVET_SCAN_BASELINE_POS
   echo "scan-baseline: starting disposable PostgreSQL ($container)" >&2
   docker run -d --rm --name "$container" \
     -e POSTGRES_USER=velvet -e POSTGRES_PASSWORD=scan-baseline -e POSTGRES_DB=velvet \
-    -p 127.0.0.1::5432 postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328 >/dev/null
+    -p 127.0.0.1::5432 postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579 >/dev/null
   # The entrypoint's initialization server listens on the socket only, so a
   # TCP readiness check passes only once the real server is up.
   attempts=0

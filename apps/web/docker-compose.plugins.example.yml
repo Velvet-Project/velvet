@@ -92,7 +92,7 @@ services:
   # - Mount a temporary .npmrc (with token) only into the prep step.
   # ---------------------------------------------------------
   plugin-prep:
-    image: node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
+    image: node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
     container_name: velvet-plugin-prep
     volumes:
       - plugin-store:/plugins
@@ -109,11 +109,7 @@ services:
         mkdir -p user-data-plugin
         cd user-data-plugin
 
-        # For GitHub Packages, the .npmrc (mounted above) should configure the plugin package scope.
-        # If using env, you can also do:
-        # npm config set @velvet-project:registry https://npm.pkg.github.com
-        # npm config set //npm.pkg.github.com/:_authToken ${GITHUB_PACKAGE_TOKEN}
-
+        # Configure GitHub Packages in the mounted .npmrc so the token stays out of the command.
         npm install "$${USER_DATA_PLUGIN_PACKAGE:-@velvet-project/velvet-user-data}@latest" \
           --prefer-offline \
           --no-audit \

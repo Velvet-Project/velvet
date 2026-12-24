@@ -399,9 +399,18 @@ test('every Compose file in the repository is read or excluded with a reason', (
     assert.ok(existsSync(join(root, file)), `${file}: an exclusion for a file that no longer exists`);
     assert.ok(reason.length > 40, `${file}: say why`);
   }
-  // Excluded from the gate, the plugin example's image is still pinned (and Renovate's
-  // docker-compose manager reports it stale).
-  assert.match(read('../../apps/web/docker-compose.plugins.example.yml'), /^\s+image: node:26-alpine@sha256:[a-f0-9]{64}$/m);
+});
+
+test('plugin prep uses the web build image and keeps registry tokens out of its command', () => {
+  const webBase = read('../../apps/web/Dockerfile').match(/^FROM (node:26-trixie-slim@sha256:[a-f0-9]{64}) AS base$/m);
+  assert.ok(webBase, 'expected a pinned Debian Node image for the web build');
+  const example = read('../../apps/web/docker-compose.plugins.example.yml');
+  const prep = example.match(/^  plugin-prep:\n +image: (\S+)$/m);
+  assert.equal(prep?.[1], webBase[1], 'prepare plugins using the same Debian Node image as the web build');
+  // Compose interpolates the entire command block, including shell comments.
+  const command = example.match(/^    command: >\n((?: {6}.*\n|\n)+)/m);
+  assert.ok(command, 'expected the plugin preparation command');
+  assert.doesNotMatch(command[1], /GITHUB_PACKAGE_TOKEN/);
 });
 
 test('the example env files and every release-path script are read', () => {
