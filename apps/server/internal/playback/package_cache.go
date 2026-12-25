@@ -352,7 +352,7 @@ func readPackageIndex(root string) map[string]cachedPackageFile {
 		return nil
 	}
 	var index map[string]cachedPackageFile
-	if json.Unmarshal(body, &index) != nil || len(index) > 10005 {
+	if json.Unmarshal(body, &index) != nil || len(index) > storage.MaxPlaybackResources {
 		return nil
 	}
 	return index

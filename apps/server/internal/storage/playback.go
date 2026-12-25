@@ -474,6 +474,10 @@ func (database *Database) playbackLocations(ctx context.Context, query queryCont
 	return locations, nil
 }
 
+// MaxPlaybackResources bounds one session's package against runaway output:
+// about 27 hours of 2 s segments, whose playlist stays under its 8 MiB limit.
+const MaxPlaybackResources = 50_000
+
 // playbackResourceBatch is how many resources one publication statement reads or
 // inserts: it bounds a message to about 1 MB.
 const playbackResourceBatch = 2000
@@ -492,7 +496,7 @@ func (database *Database) PublishPlaybackResources(ctx context.Context, sessionI
 
 func (database *Database) publishPlaybackResources(ctx context.Context, sessionID string,
 	params []CreatePlaybackResourceParams, complete bool) ([]PlaybackResource, error) {
-	if len(params) == 0 || len(params) > 10000 {
+	if len(params) == 0 || len(params) > MaxPlaybackResources {
 		return nil, ErrPlaybackSessionInvalid
 	}
 	seen, ids := make(map[string]struct{}, len(params)), make(map[string]struct{}, len(params))
