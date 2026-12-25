@@ -1,6 +1,5 @@
 import React, { useCallback } from 'react';
 
-import { useAppScrollSurface } from '../app/context/AppScrollSurfaceContext';
 import { useInfiniteScroll } from '../hooks/useInfiniteScroll';
 
 export interface AutoLoadSentinelProps {
@@ -8,7 +7,7 @@ export interface AutoLoadSentinelProps {
   isFetchingNextPage: boolean;
   /** A page failed: stop loading on scroll; the button still loads. */
   paused?: boolean;
-  onLoadMore: () => Promise<unknown>;
+  onLoadMore: () => Promise<{ isError: boolean } | void>;
 }
 
 /**
@@ -22,16 +21,12 @@ const AutoLoadSentinel: React.FC<AutoLoadSentinelProps> = ({
   paused = false,
   onLoadMore,
 }) => {
-  // The app scrolls inside <main>; a margin on the viewport would be clipped by it.
-  const root = useAppScrollSurface();
   const loadMore = useCallback(async () => {
-    if (hasNextPage && !isFetchingNextPage) await onLoadMore();
+    if (hasNextPage && !isFetchingNextPage) return onLoadMore();
   }, [hasNextPage, isFetchingNextPage, onLoadMore]);
   const { sentinelRef } = useInfiniteScroll({
     loading: isFetchingNextPage,
     hasMore: hasNextPage && !paused,
-    root,
-    rootMargin: '100% 0px',
     onLoadMore: loadMore,
   });
   return <div ref={sentinelRef} aria-hidden="true" data-auto-load-sentinel className="h-px" />;

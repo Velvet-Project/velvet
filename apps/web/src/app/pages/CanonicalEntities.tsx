@@ -366,16 +366,13 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
     void pagesQuery.refetch();
   };
   const hasNextPage = Boolean(pagesQuery.hasNextPage);
-  const loadMore = useCallback(async () => {
-    await pagesQuery.fetchNextPage();
-  }, [pagesQuery]);
   const { sentinelRef, isAutoLoading } = useInfiniteScroll({
     loading: pagesQuery.isFetchingNextPage,
     // No more pages are asked for while a page failed or the walk restarts, so a dead cursor is
     // not requested again and again.
     hasMore:
       hasNextPage && !isLoading && !pagesQuery.isFetchNextPageError && !walkRestart.restarting,
-    onLoadMore: loadMore,
+    onLoadMore: pagesQuery.fetchNextPage,
   });
   // The current letter follows the scroll: the last letter header above the line under the
   // page header, else the first loaded entry's.
