@@ -46,10 +46,10 @@ func coverAwaitedSQL() (string, []any) {
 	})
 	phashComing, phashArguments := scenePHashComingSQL()
 	query := `(EXISTS (SELECT 1 FROM catalog_artwork_candidates candidate
-			JOIN generated_assets candidate_asset ON candidate_asset.id=candidate.asset_id
 			WHERE candidate.library_id=scenes.library_id AND candidate.target_kind='scene'
 			AND candidate.target_id=scenes.id AND candidate.role='cover'
-			AND candidate.recipe_version='provider-scene-cover-v1' AND candidate_asset.status IN ('pending','running'))
+			AND candidate.recipe_version='provider-scene-cover-v1' AND (SELECT candidate_asset.status FROM generated_assets candidate_asset
+				WHERE candidate_asset.id=candidate.asset_id) IN ('pending','running') OFFSET 0)
 		OR EXISTS (SELECT 1 FROM metadata_providers pull_provider
 			JOIN provider_image_pulls pull ON pull.provider_id=pull_provider.id AND pull.entity_id=scenes.id
 			WHERE pull_provider.library_id=scenes.library_id AND pull.entity_kind='scene')

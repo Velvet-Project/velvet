@@ -419,7 +419,8 @@ func (database *Database) ListPresentationAssetTargetPage(ctx context.Context,
 // subquery rather than EXISTS: PostgreSQL may run an EXISTS as a hashed
 // subplan that reads the whole generated_assets table, while a scalar
 // subquery is always one index lookup per rendition, so a page costs the
-// same however large the library is.
+// same however large the library is. The queued preview check reads each
+// linked asset by ID (OFFSET 0), or stale statistics make it scan the queue.
 func presentationTargetPageQuery(window string, windowArgs []any, limit int, previewPattern string, onView bool) (string, []any) {
 	const eligible = `(renditions.duration_ms>=1000 AND renditions.video_codec<>'')`
 	// A scene without a cover still needs none while an agent cover may come:
@@ -492,8 +493,12 @@ func presentationTargetPageQuery(window string, windowArgs []any, limit int, pre
 		` + hasPreview(readyPreview) + `,
 		` + hasPreview(`asset.asset_type='preview_stereo' AND asset.status='ready'`) + `,
 		` + replaceable + `,
-		` + hasPreview(`asset.asset_type IN ('preview','preview_stereo') AND asset.status IN ('pending','running')
-			AND asset.parameters_json LIKE '%"segmentStarts":%'`) + `
+		` + whenEligible(`COALESCE((SELECT 1 FROM generated_asset_renditions queued_link
+			CROSS JOIN LATERAL (SELECT * FROM generated_assets WHERE id=queued_link.asset_id OFFSET 0) queued_preview
+			WHERE queued_link.rendition_id=renditions.id AND queued_preview.library_id=scenes.library_id
+			AND queued_preview.blob_id=renditions.blob_id AND queued_preview.asset_type IN ('preview','preview_stereo')
+			AND queued_preview.status IN ('pending','running')
+			AND queued_preview.parameters_json LIKE '%"segmentStarts":%' LIMIT 1),0)`, `0`) + `
 		FROM (SELECT renditions.id,renditions.presentation_id,renditions.blob_id,renditions.duration_ms,
 			renditions.video_codec,renditions.width,renditions.height FROM renditions WHERE ` + window + `
 			ORDER BY renditions.id LIMIT ?) renditions

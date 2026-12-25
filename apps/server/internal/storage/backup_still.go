@@ -31,7 +31,8 @@ type SceneCoverWait struct {
 // cover and an agent's may still come. No ready cover is bound; no person
 // chose one (a chosen cover, or a local NFO's poster, always wins, even
 // while it is being extracted); and either the gate holds the frame grab or
-// an agent's cover is bound and still being fetched.
+// an agent's cover is bound and still being fetched. The asset's status is read
+// by ID, not joined: with stale statistics a join starts from the whole queue.
 func sceneCoverWaitSQL() (string, []any) {
 	awaited, awaitedArguments := coverAwaitedSQL()
 	return `(NOT EXISTS (SELECT 1 FROM catalog_artwork_bindings shown
@@ -43,11 +44,11 @@ func sceneCoverWaitSQL() (string, []any) {
 			AND chosen.role='cover' AND chosen.selected_by<>'automatic'
 			AND chosen.recipe_version<>'provider-scene-cover-v1')
 		AND (EXISTS (SELECT 1 FROM catalog_artwork_bindings fetching
-				JOIN generated_assets fetching_asset ON fetching_asset.id=fetching.asset_id
 				WHERE fetching.library_id=scenes.library_id AND fetching.target_kind='scene'
 				AND fetching.target_id=scenes.id AND fetching.role='cover'
 				AND fetching.recipe_version='provider-scene-cover-v1'
-				AND fetching_asset.status IN ('pending','running'))
+				AND (SELECT fetching_asset.status FROM generated_assets fetching_asset
+				WHERE fetching_asset.id=fetching.asset_id) IN ('pending','running') OFFSET 0)
 			OR ` + awaited + `))`, awaitedArguments
 }
 
