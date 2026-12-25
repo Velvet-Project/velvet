@@ -973,6 +973,8 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	// conditions count matches and select a page of scene IDs before the
 	// summary aggregate runs.
 	var conditions string
+	// Browse rows have the ID, library, date and length, but not these columns.
+	readsSceneColumns := params.Query != "" || params.Video != "" || sceneContentCategorySQL(params.Category, "scene") != ""
 	appendCondition := func(condition string, values ...any) {
 		countQuery += condition
 		conditions += condition
@@ -1083,16 +1085,22 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	if params.CreatedAfter != nil {
 		appendCondition(` AND scene.created_at>=?`, formatTime(params.CreatedAfter.UTC()))
 	}
-	if params.DurationMinMS != nil {
-		condition := ` AND (SELECT COALESCE(MAX(r.duration_ms),0) FROM editions e JOIN presentations p ON p.edition_id=e.id
-			JOIN renditions r ON r.presentation_id=p.id WHERE e.scene_id=scene.id)>?`
-		appendCondition(condition, *params.DurationMinMS)
+	lengthLimits := func(length string) (condition string, values []any) {
+		if params.DurationMinMS != nil {
+			condition, values = " AND "+length+">?", append(values, *params.DurationMinMS)
+		}
+		if params.DurationMaxMS != nil {
+			condition, values = condition+" AND "+length+"<?", append(values, *params.DurationMaxMS)
+		}
+		return condition, values
 	}
-	if params.DurationMaxMS != nil {
-		condition := ` AND (SELECT COALESCE(MAX(r.duration_ms),0) FROM editions e JOIN presentations p ON p.edition_id=e.id
-			JOIN renditions r ON r.presentation_id=p.id WHERE e.scene_id=scene.id)<?`
-		appendCondition(condition, *params.DurationMaxMS)
+	appendLength := func(length string) {
+		condition, values := lengthLimits(length)
+		appendCondition(condition, values...)
 	}
+	const sceneNotMerged = ` AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)`
+	const storedLengthSource = `(SELECT s.id,s.library_id,s.title,s.created_at,s.updated_at,s.content_categories,s.video_formats,s.content_type_override,
+		bm.duration_ms FROM browse_page_members bm JOIN scenes s ON s.id=bm.id AND s.library_id=bm.library_id WHERE bm.library_id=? AND bm.kind=?) scene WHERE TRUE`
 	if params.Interactive {
 		condition := ` AND EXISTS (SELECT 1 FROM editions e JOIN presentations p ON p.edition_id=e.id
 			JOIN renditions r ON r.presentation_id=p.id JOIN media_timed_action_bindings b ON b.rendition_id=r.id
@@ -1154,7 +1162,8 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	var total int64
 	var browseTx *sql.Tx
 	var reader browseReader = database.sql
-	simpleScenePage := false
+	simpleScenePage, lengthStored := false, false
+	usesLength := params.DurationMinMS != nil || params.DurationMaxMS != nil || params.Sort == "duration"
 	kind := params.ContentType
 	// Films and scenes are mutually exclusive results of the same copy
 	// classification. Both use a single change stream and snapshot.
@@ -1168,17 +1177,38 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 			defer browseTx.Rollback()
 			reader = browseTx
 			params.ContentType = ""
-			simpleScenePage = conditions == "" && yearCondition == "" && params.Sort == "created_at"
+			if usesLength {
+				if err := browseTx.QueryRowContext(ctx, `SELECT NOT EXISTS(SELECT 1 FROM browse_page_members WHERE `+sceneLengthMissingSQL+`)`).Scan(&lengthStored); err != nil {
+					return ScenePage{}, fmt.Errorf("check stored scene lengths: %w", err)
+				}
+			}
+			simpleScenePage = yearCondition == "" && (params.Sort == "created_at" || params.Sort == "duration") && lengthStored == usesLength &&
+				(conditions == "" || lengthStored && !readsSceneColumns)
 			if simpleScenePage {
-				countQuery = `SELECT COUNT(*) FROM browse_page_members WHERE library_id=? AND kind=?`
-				countArguments = append(countArguments, kind)
+				countQuery = `SELECT COUNT(*) FROM browse_page_members scene WHERE scene.library_id=? AND scene.kind=?` + conditions
+				countArguments = slices.Insert(countArguments, 1, any(kind))
+				appendLength("scene.duration_ms")
+			} else if lengthStored && params.Sort != SceneSortReleaseDate {
+				// Join each browse row once, for its kind and its length.
+				countQuery = `SELECT COUNT(*) FROM ` + storedLengthSource + sceneNotMerged + conditions
+				countArguments = slices.Insert(countArguments, 1, any(kind))
+				appendLength("scene.duration_ms")
 			} else {
-				appendCondition(" AND EXISTS (SELECT 1 FROM browse_page_members bm WHERE bm.kind=? AND bm.id=scene.id AND bm.library_id=scene.library_id)", kind)
+				member := " AND EXISTS (SELECT 1 FROM browse_page_members bm WHERE bm.kind=? AND bm.id=scene.id AND bm.library_id=scene.library_id"
+				if lengthStored {
+					limits, values := lengthLimits("bm.duration_ms")
+					appendCondition(member+limits+")", append([]any{kind}, values...)...)
+				} else {
+					appendCondition(member+")", kind)
+				}
 			}
 			if yearCondition != "" {
 				appendCondition(" AND "+yearCondition, yearArgs...)
 			}
 		}
+	}
+	if !lengthStored {
+		appendLength(sceneLengthSQL("scene.id"))
 	}
 	pageTx := browseTx
 	if len(planMode) > 0 && params.ContentType == "" {
@@ -1220,9 +1250,9 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		}
 		cursorCondition = ` AND (` + sortExpression + ` ` + operator + ` ? OR (` + sortExpression + ` = ? AND scene.id ` + operator + ` ?))`
 		cursorArguments = []any{cursorValue, cursorValue, params.AfterID}
-		// Use a single index range for deep headset catalog walks.
-		if params.AvailableOnly && params.Sort == "created_at" {
-			cursorCondition = " AND (scene.created_at,scene.id) " + operator + " (?,?)"
+		// Use a single index range for deep headset catalog walks and stored lengths.
+		if params.AvailableOnly && params.Sort == "created_at" || lengthStored && params.Sort == "duration" {
+			cursorCondition = " AND (" + sortExpression + ",scene.id) " + operator + " (?,?)"
 			cursorArguments = []any{cursorValue, params.AfterID}
 		}
 	}
@@ -1236,14 +1266,16 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	// BY lists the scenes_library_created_idx columns first, the index order
 	// the library is read in.
 	keySource := `scenes scene WHERE scene.library_id=?`
-	if params.Sort == "duration" {
+	var keyArguments []any
+	if lengthStored {
+		keySource = storedLengthSource
+	} else if params.Sort == "duration" {
 		keySource = `(SELECT s.id,s.library_id,s.title,s.created_at,s.updated_at,s.content_categories,s.video_formats,s.content_type_override,
 			COALESCE(MAX(r.duration_ms),0) duration_ms
 			FROM scenes s LEFT JOIN editions e ON e.scene_id=s.id LEFT JOIN presentations p ON p.edition_id=e.id
 			LEFT JOIN renditions r ON r.presentation_id=p.id WHERE s.library_id=?
 			GROUP BY s.library_id,s.created_at,s.id,s.title,s.updated_at) scene WHERE 1=1`
 	}
-	var keyArguments []any
 	if params.Sort == SceneSortReleaseDate {
 		var releaseKey string
 		releaseKey, keyArguments = sceneReleaseDateKeySQL(database.claimResolutionNow(), "s")
@@ -1251,10 +1283,9 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 			releaseKey + ` release_date
 			FROM scenes s WHERE s.library_id=?) scene WHERE 1=1`
 	}
-	filtered := keySource + `
-		AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)` + conditions
+	filtered := keySource + sceneNotMerged + conditions
 	if simpleScenePage {
-		filtered = `browse_page_members scene WHERE scene.library_id=? AND scene.kind=?`
+		filtered = `browse_page_members scene WHERE scene.library_id=? AND scene.kind=?` + conditions
 	}
 	var query string
 	arguments := make([]any, 0, len(planMode)+len(keyArguments)+len(countArguments)+len(cursorArguments)+3)
