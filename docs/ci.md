@@ -16,6 +16,14 @@ project-authored dependency update on its own branch in this repository. The
 checker verifies both the bot and the project's GitHub account IDs. Extra
 authors and mixed commits need manual review. The bot never signs a CLA.
 
+PRs opened by the project's own GitHub App also need no invitation or signature.
+The branch must be in this repository and target `main`, and every commit must have the project's
+GitHub account as its only author and as its committer, with no co-authors or
+merges. Otherwise the check reports an error, whatever labels the PR has. An
+outside contributor's work belongs in their own PR, where they can sign.
+Commits are unsigned, so anyone who can act as the App or push to its branches
+can bypass the agreement check. Limit that access.
+
 PR builds check the proposed files and audit author and committer identities
 on the base history. Pushes and local checks audit all of `HEAD`. Contributors
 use their own identity. Run the relevant `make server-check` or `make web-check`
