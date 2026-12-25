@@ -658,12 +658,14 @@ func TestCatalogEntityMergeCanBeSeparated(t *testing.T) {
 
 func createEntityTestCatalog(t *testing.T, sceneCount int) (*storage.Database, storage.Library, []storage.Scene) {
 	t.Helper()
+	database := storagetest.Open(t)
+	library, scenes := seedEntityTestCatalog(t, database, sceneCount)
+	return database, library, scenes
+}
+
+func seedEntityTestCatalog(t *testing.T, database *storage.Database, sceneCount int) (storage.Library, []storage.Scene) {
+	t.Helper()
 	ctx := context.Background()
-	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
-	if err != nil {
-		t.Fatalf("open entity database: %v", err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
 	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "Entity catalog"})
 	if err != nil {
 		t.Fatalf("create entity library: %v", err)
@@ -713,7 +715,7 @@ func createEntityTestCatalog(t *testing.T, sceneCount int) (*storage.Database, s
 		}
 		scenes = append(scenes, graph.Scene)
 	}
-	return database, library, scenes
+	return library, scenes
 }
 
 func int64Pointer(value int64) *int64 { return &value }

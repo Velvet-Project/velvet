@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 	"time"
 )
@@ -473,6 +474,10 @@ func (database *Database) playbackLocations(ctx context.Context, query queryCont
 	return locations, nil
 }
 
+// playbackResourceBatch is how many resources one publication statement reads or
+// inserts: it bounds a message to about 1 MB.
+const playbackResourceBatch = 2000
+
 func (database *Database) CompletePlaybackSession(ctx context.Context, sessionID string,
 	params []CreatePlaybackResourceParams) ([]PlaybackResource, error) {
 	return database.publishPlaybackResources(ctx, sessionID, params, true)
@@ -490,7 +495,7 @@ func (database *Database) publishPlaybackResources(ctx context.Context, sessionI
 	if len(params) == 0 || len(params) > 10000 {
 		return nil, ErrPlaybackSessionInvalid
 	}
-	seen := make(map[string]struct{}, len(params))
+	seen, ids := make(map[string]struct{}, len(params)), make(map[string]struct{}, len(params))
 	for _, item := range params {
 		identity := fmt.Sprintf("%s:%d", item.Kind, item.SequenceNumber)
 		if item.ID == "" || !validPlaybackResourceKind(item.Kind) || item.SequenceNumber < 0 ||
@@ -501,7 +506,10 @@ func (database *Database) publishPlaybackResources(ctx context.Context, sessionI
 		if _, exists := seen[identity]; exists {
 			return nil, ErrPlaybackSessionInvalid
 		}
-		seen[identity] = struct{}{}
+		if _, exists := ids[item.ID]; exists {
+			return nil, ErrPlaybackSessionInvalid
+		}
+		seen[identity], ids[item.ID] = struct{}{}, struct{}{}
 	}
 	tx, err := database.sql.BeginTx(ctx, nil)
 	if err != nil {
@@ -522,46 +530,108 @@ func (database *Database) publishPlaybackResources(ctx context.Context, sessionI
 	if err != nil || changed != 1 {
 		return nil, ErrPlaybackSessionInvalid
 	}
+	// The session UPDATE above serializes publication, so a read followed by the
+	// writes keeps the immutability checks explicit.
 	resources := make([]PlaybackResource, 0, len(params))
-	for _, item := range params {
-		// The session UPDATE above serializes publication. Use portable SQL here:
-		// a read-then-write keeps the immutability checks explicit.
-		var prior PlaybackResource
-		err := tx.QueryRowContext(ctx, database.bind(`SELECT session_id,kind,sequence_number,storage_key,
-			content_type,size_bytes,checksum_sha256,metadata_json FROM playback_resources WHERE id=?`), item.ID).
-			Scan(&prior.SessionID, &prior.Kind, &prior.SequenceNumber, &prior.StorageKey, &prior.ContentType,
-				&prior.SizeBytes, &prior.ChecksumSHA256, &prior.MetadataJSON)
-		switch {
-		case errors.Is(err, sql.ErrNoRows):
-			_, err = tx.ExecContext(ctx, database.bind(`INSERT INTO playback_resources
-				(id,session_id,kind,sequence_number,storage_key,content_type,size_bytes,checksum_sha256,metadata_json,created_at)
-				VALUES (?,?,?,?,?,?,?,?,?,?)`), item.ID, sessionID, item.Kind, item.SequenceNumber, item.StorageKey,
-				item.ContentType, item.SizeBytes, item.ChecksumSHA256, normalizedPlaybackResourceMetadata(item.MetadataJSON), formatTime(now))
-		case err == nil:
-			mutable := item.Kind == "master" || item.Kind == "media" || item.Kind == "caption_manifest" ||
-				item.Kind == "iframe_manifest"
-			if prior.SessionID != sessionID || prior.Kind != item.Kind || prior.SequenceNumber != item.SequenceNumber ||
-				prior.ContentType != item.ContentType || prior.MetadataJSON != normalizedPlaybackResourceMetadata(item.MetadataJSON) ||
-				(!mutable && (prior.StorageKey != item.StorageKey || prior.SizeBytes != item.SizeBytes || prior.ChecksumSHA256 != item.ChecksumSHA256)) {
-				return nil, ErrPlaybackSessionInvalid
-			}
-			if mutable {
-				_, err = tx.ExecContext(ctx, database.bind(`UPDATE playback_resources SET storage_key=?,size_bytes=?,checksum_sha256=?
-					WHERE id=? AND session_id=?`), item.StorageKey, item.SizeBytes, item.ChecksumSHA256, item.ID, sessionID)
-			}
-		}
+	for batch := range slices.Chunk(params, playbackResourceBatch) {
+		prior, err := database.priorPlaybackResources(ctx, tx, batch)
 		if err != nil {
-			return nil, fmt.Errorf("publish playback resource: %w", err)
+			return nil, fmt.Errorf("read published playback resources: %w", err)
 		}
-		resources = append(resources, PlaybackResource{ID: item.ID, SessionID: sessionID, Kind: item.Kind,
-			SequenceNumber: item.SequenceNumber, StorageKey: item.StorageKey, ContentType: item.ContentType,
-			SizeBytes: item.SizeBytes, ChecksumSHA256: item.ChecksumSHA256,
-			MetadataJSON: normalizedPlaybackResourceMetadata(item.MetadataJSON), CreatedAt: now})
+		fresh := make([]CreatePlaybackResourceParams, 0, len(batch))
+		for _, item := range batch {
+			published, exists := prior[item.ID]
+			if !exists {
+				fresh = append(fresh, item)
+			} else if err := database.revisePlaybackResource(ctx, tx, sessionID, published, item); err != nil {
+				return nil, err
+			}
+			resources = append(resources, PlaybackResource{ID: item.ID, SessionID: sessionID, Kind: item.Kind,
+				SequenceNumber: item.SequenceNumber, StorageKey: item.StorageKey, ContentType: item.ContentType,
+				SizeBytes: item.SizeBytes, ChecksumSHA256: item.ChecksumSHA256,
+				MetadataJSON: normalizedPlaybackResourceMetadata(item.MetadataJSON), CreatedAt: now})
+		}
+		if err := database.insertPlaybackResources(ctx, tx, sessionID, fresh, now); err != nil {
+			return nil, fmt.Errorf("publish playback resources: %w", err)
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, fmt.Errorf("commit playback completion: %w", err)
 	}
 	return resources, nil
+}
+
+// priorPlaybackResources returns the published resources among items, by ID,
+// whichever session owns them.
+func (database *Database) priorPlaybackResources(ctx context.Context, tx *sql.Tx,
+	items []CreatePlaybackResourceParams) (map[string]PlaybackResource, error) {
+	ids := make([]string, len(items))
+	for index, item := range items {
+		ids[index] = item.ID
+	}
+	rows, err := tx.QueryContext(ctx, database.bind(`SELECT id,session_id,kind,sequence_number,storage_key,
+		content_type,size_bytes,checksum_sha256,metadata_json FROM playback_resources WHERE id=ANY(?::varchar[])`), ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	prior := map[string]PlaybackResource{}
+	for rows.Next() {
+		var item PlaybackResource
+		if err := rows.Scan(&item.ID, &item.SessionID, &item.Kind, &item.SequenceNumber, &item.StorageKey,
+			&item.ContentType, &item.SizeBytes, &item.ChecksumSHA256, &item.MetadataJSON); err != nil {
+			return nil, err
+		}
+		prior[item.ID] = item
+	}
+	return prior, rows.Err()
+}
+
+// revisePlaybackResource accepts item for an already published resource: it
+// must be identical, except that a manifest may name a newer revision.
+func (database *Database) revisePlaybackResource(ctx context.Context, tx *sql.Tx, sessionID string,
+	prior PlaybackResource, item CreatePlaybackResourceParams) error {
+	mutable := item.Kind == "master" || item.Kind == "media" || item.Kind == "caption_manifest" ||
+		item.Kind == "iframe_manifest"
+	if prior.SessionID != sessionID || prior.Kind != item.Kind || prior.SequenceNumber != item.SequenceNumber ||
+		prior.ContentType != item.ContentType || prior.MetadataJSON != normalizedPlaybackResourceMetadata(item.MetadataJSON) ||
+		(!mutable && (prior.StorageKey != item.StorageKey || prior.SizeBytes != item.SizeBytes || prior.ChecksumSHA256 != item.ChecksumSHA256)) {
+		return ErrPlaybackSessionInvalid
+	}
+	if !mutable {
+		return nil
+	}
+	if _, err := tx.ExecContext(ctx, database.bind(`UPDATE playback_resources SET storage_key=?,size_bytes=?,checksum_sha256=?
+		WHERE id=? AND session_id=?`), item.StorageKey, item.SizeBytes, item.ChecksumSHA256, item.ID, sessionID); err != nil {
+		return fmt.Errorf("publish playback resource: %w", err)
+	}
+	return nil
+}
+
+// insertPlaybackResources adds items in one statement. Each column is one array
+// parameter, so the bind parameter limit does not depend on the row count.
+func (database *Database) insertPlaybackResources(ctx context.Context, tx *sql.Tx, sessionID string,
+	items []CreatePlaybackResourceParams, now time.Time) error {
+	if len(items) == 0 {
+		return nil
+	}
+	ids, kinds, keys := make([]string, len(items)), make([]string, len(items)), make([]string, len(items))
+	types, checksums, metadata := make([]string, len(items)), make([]string, len(items)), make([]string, len(items))
+	sequences, sizes := make([]int64, len(items)), make([]int64, len(items))
+	for index, item := range items {
+		ids[index], kinds[index], keys[index] = item.ID, item.Kind, item.StorageKey
+		types[index], checksums[index] = item.ContentType, item.ChecksumSHA256
+		metadata[index] = normalizedPlaybackResourceMetadata(item.MetadataJSON)
+		sequences[index], sizes[index] = int64(item.SequenceNumber), item.SizeBytes
+	}
+	_, err := tx.ExecContext(ctx, database.bind(`INSERT INTO playback_resources
+		(id,session_id,kind,sequence_number,storage_key,content_type,size_bytes,checksum_sha256,metadata_json,created_at)
+		SELECT item.id,?,item.kind,item.sequence_number,item.storage_key,item.content_type,item.size_bytes,
+			item.checksum_sha256,item.metadata_json,?
+		FROM unnest(?::text[],?::text[],?::bigint[],?::text[],?::text[],?::bigint[],?::text[],?::text[])
+			AS item(id,kind,sequence_number,storage_key,content_type,size_bytes,checksum_sha256,metadata_json)`),
+		sessionID, formatTime(now), ids, kinds, sequences, keys, types, sizes, checksums, metadata)
+	return err
 }
 
 func (database *Database) FailPlaybackSession(ctx context.Context, sessionID string) error {
