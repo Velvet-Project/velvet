@@ -1,3 +1,5 @@
+import { signingOut } from '../modules/user-data/accountState';
+
 interface PreloadErrorStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -8,6 +10,7 @@ interface PreloadErrorRecoveryOptions {
   addEventListener?: Window['addEventListener'];
   removeEventListener?: Window['removeEventListener'];
   reload?: () => void;
+  leaving?: () => boolean;
   storage?: PreloadErrorStorage;
 }
 
@@ -18,12 +21,16 @@ export function installVitePreloadErrorRecovery({
   addEventListener = window.addEventListener.bind(window),
   removeEventListener = window.removeEventListener.bind(window),
   reload = () => window.location.reload(),
+  leaving = signingOut,
   storage = window.sessionStorage,
 }: PreloadErrorRecoveryOptions = {}): () => void {
   const reloadKey = `${PRELOAD_RELOAD_KEY_PREFIX}:${appVersion}`;
 
   const handlePreloadError = (event: Event): void => {
     event.preventDefault();
+
+    // Leaving the page fails the chunks it was loading; a reload now would cancel the sign-out.
+    if (leaving()) return;
 
     if (storage.getItem(reloadKey) === 'true') {
       return;

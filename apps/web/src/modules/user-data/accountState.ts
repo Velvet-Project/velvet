@@ -175,17 +175,23 @@ export const subscribeAccountState = (listener: () => void): (() => void) => {
  * submits, even when a signed-out answer ended the hold in between.
  */
 export function beginOfflineLogout(sessionSubject: string | null): boolean {
+  const first = !logoutSubmitted;
+  // Set before the retirement below announces the new epoch, so its listeners read it.
+  logoutSubmitted = true;
   if (loggingOut) loggedOut ??= sessionSubject;
   else {
     loggingOut = true;
     loggedOut = sessionSubject ?? principal;
     retireOfflineAccount();
   }
-  if (logoutSubmitted) return false;
-  logoutSubmitted = true;
-  return true;
+  return first;
 }
 let logoutSubmitted = false;
+/**
+ * Whether this page has begun its sign-out and is leaving. Until it is gone nothing may navigate:
+ * another navigation or a reload can cancel the sign-out. It announces with the account epoch.
+ */
+export const signingOut = (): boolean => logoutSubmitted;
 
 // Changes made as an account that another account then replaced in this browser's session
 // (Core refused them as account_mismatch) were not saved; this stays until dismissed.
@@ -237,7 +243,14 @@ export function retireOfflineAccount(): void {
   );
   changed();
 }
+// Private copies other modules keep. A sign-out can end on another site, so they are deleted
+// before it is submitted rather than when the app next loads.
+const signOutCleanups: (() => Promise<unknown>)[] = [];
+export const beforeSignOut = (cleanup: () => Promise<unknown>): void => {
+  signOutCleanups.push(cleanup);
+};
 export async function finishOfflineAccountRetirement(): Promise<void> {
+  await Promise.allSettled(signOutCleanups.map((cleanup) => cleanup()));
   const results = await Promise.allSettled(
     [...retiring].map(async ([session, pending]) => {
       try {

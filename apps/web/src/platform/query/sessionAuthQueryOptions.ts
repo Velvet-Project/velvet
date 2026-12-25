@@ -3,6 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { queryClient } from './client';
 import { queryKeys } from './keys';
 import { accountSubject } from './accountSubject';
+import { signingOut } from '../../modules/user-data/accountState';
 
 export interface SessionUser {
   id: string;
@@ -134,7 +135,8 @@ export const sessionAuthQueryOptions = () =>
             settleVerification(asked);
             return user;
           }
-          if (asked > answered) {
+          // Signing out ends the page's own requests, so a failure then says nothing.
+          if (asked > answered && !signingOut()) {
             settleVerification(asked);
             return null;
           }

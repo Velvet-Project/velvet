@@ -11,3 +11,5 @@ export const submitLogout = (): void => {
   document.body.appendChild(form);
   form.submit();
 };
+
+export const reloadPage = (): void => window.location.reload();

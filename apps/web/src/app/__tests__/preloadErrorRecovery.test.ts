@@ -41,4 +41,33 @@ describe('installVitePreloadErrorRecovery', () => {
       listeners.get('vite:preloadError')
     );
   });
+
+  // Leaving the page fails the chunks it was loading; reloading then would cancel the sign-out.
+  it('never reloads while signing out, and keeps its one reload', () => {
+    let leaving = true;
+    const reload = vi.fn();
+    const storage = { getItem: vi.fn(() => null), setItem: vi.fn() };
+    const cleanup = installVitePreloadErrorRecovery({ reload, storage, leaving: () => leaving });
+    const fail = () => window.dispatchEvent(new Event('vite:preloadError', { cancelable: true }));
+
+    fail();
+    expect(reload).not.toHaveBeenCalled();
+    expect(storage.setItem).not.toHaveBeenCalled();
+
+    leaving = false;
+    fail();
+    expect(reload).toHaveBeenCalledTimes(1);
+    cleanup();
+  });
+
+  it('asks the account state whether the page is signing out', async () => {
+    const { beginOfflineLogout } = await import('../../modules/user-data/accountState');
+    const reload = vi.fn();
+    const storage = { getItem: () => null, setItem: vi.fn() };
+    const cleanup = installVitePreloadErrorRecovery({ reload, storage });
+    beginOfflineLogout('account');
+    window.dispatchEvent(new Event('vite:preloadError', { cancelable: true }));
+    expect(reload).not.toHaveBeenCalled();
+    cleanup();
+  });
 });

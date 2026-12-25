@@ -11723,6 +11723,10 @@ msgstr ""
 msgid "Sign-in provider"
 msgstr ""
 
+#: src/components/SignOutWatch.tsx:38
+msgid "Sign-out has not finished. You may still be signed in."
+msgstr "لم يكتمل تسجيل الخروج. ربما لا يزال تسجيل دخولك قائمًا."
+
 #: src/components/sfw/SFWMailSettings.tsx:150
 msgid "Signature"
 msgstr "إمضاء"
