@@ -1,5 +1,7 @@
 import http from 'node:http';
 import https from 'node:https';
+import { pipeline } from 'node:stream';
+import { constants, createGzip } from 'node:zlib';
 import { withoutForwardedHeaders } from './client-address.js';
 import { requestLogger } from './logger.js';
 import { invalidatesCatalogReads } from './velvet-api-cache.js';
@@ -36,6 +38,25 @@ const CAPABILITY_PATHS = [
     message: 'The download link is unavailable.',
   },
 ];
+// Catalog and list reads that hold no credentials. Everything else stays uncompressed: a token,
+// pairing code or grant must not share a compressed body with input someone else chose (BREACH).
+const COMPRESSIBLE_PATHS = [
+  /^\/api\/v1\/(?:system\/info|libraries|history|continue|clips)$/,
+  /^\/api\/v1\/(?:favorites|playlists)(?:\/[^/]+)?$/,
+  /^\/api\/v1\/entities\/[^/]+$/,
+  /^\/api\/v1\/scenes\/[^/]+(?:\/(?:files|markers|relationships\/[^/]+))?$/,
+  /^\/api\/v1\/libraries\/[^/]+(?:\/(?:search|favorites|continue|account-recommendations|recommendations|featured-categories))?$/,
+  /^\/api\/v1\/libraries\/[^/]+\/(?:scenes|entities)(?:\/[^/]+\/recommendations)?$/,
+  /^\/api\/v1\/libraries\/[^/]+\/(?:entities|entity-directory|galleries)(?:\/[^/]+)?$/,
+];
+// Core declares a length only for bodies up to about this size; longer ones are chunked.
+const MIN_COMPRESSED_BYTES = 2048;
+const GZIP_OPTIONS = {
+  // Level 4 costs about twice the CPU for 7% fewer bytes.
+  level: 3,
+  // Pass on each part Core sends instead of holding it back for a fuller block.
+  flush: constants.Z_SYNC_FLUSH,
+};
 const HOP_HEADERS = [
   'connection',
   'keep-alive',
@@ -61,6 +82,43 @@ const forwardedHeaders = (headers, response = false) => {
   return Object.fromEntries(
     Object.entries(withoutForwardedHeaders(headers)).filter(([name]) => !excluded.has(name))
   );
+};
+
+// Sets the headers a compressible answer needs and returns whether to gzip its body.
+const negotiateGzip = (request, requestTarget, status, headers) => {
+  if (
+    !['GET', 'HEAD'].includes(request.method) ||
+    ![200, 304].includes(status) ||
+    !COMPRESSIBLE_PATHS.some((path) => path.test(requestTarget.split('?', 1)[0])) ||
+    (status === 200 && !/^application\/json\s*(?:;|$)/i.test(headers['content-type'] ?? '')) ||
+    headers['content-encoding'] ||
+    headers['content-disposition'] ||
+    /\bno-transform\b/i.test(headers['cache-control'] ?? '')
+  ) {
+    return false;
+  }
+  if (!/(?:^|,)\s*(?:\*|accept-encoding)\s*(?:,|$)/i.test(headers.vary ?? '')) {
+    headers.vary = headers.vary ? `${headers.vary}, Accept-Encoding` : 'Accept-Encoding';
+  }
+  const weakEtag = headers.etag?.startsWith('"') ? `W/${headers.etag}` : headers.etag;
+  if (status === 304) {
+    // Name the tag the client holds, or its cache may not refresh the stored answer.
+    if (weakEtag && request.headers['if-none-match']?.includes(weakEtag)) headers.etag = weakEtag;
+    return false;
+  }
+  if (
+    request.method === 'HEAD' ||
+    request.headers.range ||
+    Number(headers['content-length']) <= MIN_COMPRESSED_BYTES ||
+    !request.headers['accept-encoding'] ||
+    request.acceptsEncodings('gzip') !== 'gzip'
+  ) {
+    return false;
+  }
+  if (weakEtag) headers.etag = weakEtag;
+  delete headers['content-length'];
+  headers['content-encoding'] = 'gzip';
+  return true;
 };
 
 // A path is canonical when Velvet Server's router reads it as written: every percent escape is
@@ -258,7 +316,11 @@ export const createNativeApiProxy = ({
       // Never cache bearer device and download links.
       if (DEVICE_LINK_PATH.test(requestTarget) || DEVICE_DOWNLOAD_PATH.test(requestTarget))
         responseHeaders['cache-control'] = 'private, no-store';
+      const gzip =
+        !isGrant && negotiateGzip(request, requestTarget, incoming.statusCode, responseHeaders);
       response.writeHead(incoming.statusCode, responseHeaders);
+      // Destroys all three on a failure at either end, so a cut answer never looks complete.
+      if (gzip) return pipeline(incoming, createGzip(GZIP_OPTIONS), response, () => {});
       incoming.once('error', () => response.destroy());
       incoming.pipe(response);
     });
