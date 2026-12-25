@@ -1150,6 +1150,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 			(SELECT 1 FROM catalog_artwork_bindings b JOIN generated_assets a ON a.id=b.asset_id WHERE b.library_id=scene.library_id
 			AND b.target_id=ent.id AND b.target_kind=ent.kind AND b.role IN ('portrait','logo') AND a.status='ready')))`)
 	}
+	planMode := database.sceneFilterPlanMode(params)
 	var total int64
 	var browseTx *sql.Tx
 	var reader browseReader = database.sql
@@ -1179,8 +1180,17 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 			}
 		}
 	}
+	pageTx := browseTx
+	if len(planMode) > 0 && params.ContentType == "" {
+		var err error
+		if pageTx, err = database.sceneFilterTx(ctx, browseTx); err != nil {
+			return ScenePage{}, err
+		}
+		defer pageTx.Rollback()
+		reader = pageTx
+	}
 	if params.ContentType == "" && !params.PageCountOnly {
-		if err := reader.QueryRowContext(ctx, database.bind(countQuery), countArguments...).Scan(&total); err != nil {
+		if err := reader.QueryRowContext(ctx, database.bind(countQuery), slices.Concat(planMode, countArguments)...).Scan(&total); err != nil {
 			return ScenePage{}, fmt.Errorf("count scene page: %w", err)
 		}
 	}
@@ -1247,7 +1257,8 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		filtered = `browse_page_members scene WHERE scene.library_id=? AND scene.kind=?`
 	}
 	var query string
-	arguments := make([]any, 0, len(keyArguments)+len(countArguments)+len(cursorArguments)+3)
+	arguments := make([]any, 0, len(planMode)+len(keyArguments)+len(countArguments)+len(cursorArguments)+3)
+	arguments = append(arguments, planMode...)
 	arguments = append(arguments, keyArguments...)
 	arguments = append(arguments, countArguments...)
 	if params.ContentType != "" {
@@ -1287,6 +1298,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	}
 	var pageOrder []string
 	var pageSortKeys map[string]string
+	var summaries queryer = database.sql
 	if params.Sort == SceneSortReleaseDate || params.ContentType != "" || browseTx != nil {
 		// Read the ordered IDs with their database sort keys first. Release dates
 		// resolve from claims, and a type filter computes the total in this read.
@@ -1295,7 +1307,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		if params.ContentType != "" {
 			keyQuery = classifiedScenePageSQL(filtered, sortExpression, cursorCondition, direction, yearCondition, params.PageCountOnly)
 			if params.ContentType == "film" {
-				sparse = &filmPagePlan{libraryID: params.LibraryID, argument: len(keyArguments) + len(countArguments), query: sceneMatchPageSQL(
+				sparse = &filmPagePlan{libraryID: params.LibraryID, argument: len(planMode) + len(keyArguments) + len(countArguments), query: sceneMatchPageSQL(
 					`SELECT scene.id,scene.sort_value FROM (SELECT scene.id,scene.library_id,scene.content_type_override,`+sortExpression+` AS sort_value FROM `+filtered+`
  AND (scene.content_type_override='film' OR scene.id=ANY(?::varchar[])) OFFSET 0) scene WHERE `+sceneContentTypeSQL+`=?`, sortExpression, cursorCondition, direction, yearCondition, params.PageCountOnly)}
 			}
@@ -1304,8 +1316,8 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		}
 		var keyErr error
 		pageOrder, pageSortKeys, keyErr = database.readScenePageKeys(ctx, keyQuery, arguments, params.ContentType != "", &total, sparse, reader)
-		if keyErr == nil && browseTx != nil {
-			keyErr = browseTx.Commit()
+		if keyErr == nil && pageTx != nil {
+			keyErr = pageTx.Commit()
 		}
 		if keyErr != nil {
 			return ScenePage{}, keyErr
@@ -1321,8 +1333,9 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	} else {
 		pageKeys := `SELECT scene.id FROM ` + filtered + cursorCondition + orderBy + ` LIMIT ?`
 		query = sceneSummaryPageSQL(pageKeys, orderBy)
+		summaries = reader
 	}
-	rows, err := database.sql.QueryContext(ctx, database.bind(query), arguments...)
+	rows, err := summaries.QueryContext(ctx, database.bind(query), arguments...)
 	if err != nil {
 		return ScenePage{}, fmt.Errorf("list scene page: %w", err)
 	}
@@ -1330,6 +1343,12 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	items, err := readSceneSummaries(rows, params.Limit+1)
 	if err != nil {
 		return ScenePage{}, err
+	}
+	if len(pageOrder) == 0 && pageTx != nil {
+		// The reads below take their own connection, so give this one back first.
+		if err := pageTx.Commit(); err != nil {
+			return ScenePage{}, fmt.Errorf("finish scene page: %w", err)
+		}
 	}
 	if len(pageOrder) > 0 {
 		position := make(map[string]int, len(pageOrder))

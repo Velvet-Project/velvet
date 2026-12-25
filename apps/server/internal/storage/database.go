@@ -76,6 +76,8 @@ type Database struct {
 	searchTrigramLogged atomic.Bool
 	// searchDrainWaitLogged is when a search last logged that it stopped waiting on a refresh (Unix ns).
 	searchDrainWaitLogged atomic.Int64
+	// planSceneFilters is whether entity-filtered scene pages choose their own plan mode (sceneFilterPlanMode).
+	planSceneFilters bool
 	// stopSearchMatching cancels the background preparation; searchMatchingPrepared closes when it ends.
 	stopSearchMatching     context.CancelFunc
 	searchMatchingPrepared chan struct{}
@@ -140,7 +142,8 @@ func openDatabase(ctx context.Context, config Config) (*Database, error) {
 	sqlDatabase.SetMaxIdleConns(5)
 	sqlDatabase.SetConnMaxLifetime(30 * time.Minute)
 
-	database := &Database{sql: sqlDatabase, dsn: config.DSN, userDataExporter: config.UserDataExporter}
+	database := &Database{sql: sqlDatabase, dsn: config.DSN, userDataExporter: config.UserDataExporter,
+		planSceneFilters: plansSceneFilters(connConfig)}
 	if err := postgresconn.RetryConnect(ctx, func() error { return sqlDatabase.PingContext(ctx) }); err != nil {
 		_ = sqlDatabase.Close()
 		return nil, fmt.Errorf("connect to postgres database: database unavailable")
