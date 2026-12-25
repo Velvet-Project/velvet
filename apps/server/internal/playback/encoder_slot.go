@@ -36,8 +36,11 @@ type encoderSlot struct {
 	// bounded makes a wait longer than encoderSlotWait fail; a download,
 	// which no viewer waits on, waits as long as its delivery lasts.
 	bounded bool
-	mu      sync.Mutex
-	held    bool
+	// waited is what the delivery already spent of encoderSlotWait on
+	// other slots and its package.
+	waited time.Duration
+	mu     sync.Mutex
+	held   bool
 }
 
 func newEncoderSlot(pool chan struct{}, session string, bounded bool) *encoderSlot {
@@ -113,7 +116,7 @@ func (slot *encoderSlot) take(ctx context.Context, bounded bool, wake <-chan str
 	slog.Info("playback waits for an encoder slot", "session", slot.session, "slots", cap(slot.pool), "startup", bounded)
 	var expired <-chan time.Time
 	if bounded {
-		timer := time.NewTimer(encoderSlotWait)
+		timer := time.NewTimer(encoderSlotWait - slot.waited)
 		defer timer.Stop()
 		expired = timer.C
 	}
@@ -180,15 +183,16 @@ func (slot *encoderSlot) reserveHandoff() bool {
 	}
 }
 
-// release gives the slot back; it does nothing when none is held.
-func (slot *encoderSlot) release() {
+// release gives the slot back; it does nothing and reports false when none is
+// held.
+func (slot *encoderSlot) release() (released bool) {
 	if slot == nil || slot.pool == nil {
-		return
+		return false
 	}
 	slot.mu.Lock()
 	defer slot.mu.Unlock()
 	if slot.held {
-		slot.held = false
+		slot.held, released = false, true
 		if slot.queue != nil {
 			slot.queue.mu.Lock()
 			slot.queue.transfer(slot.pool)
@@ -201,6 +205,7 @@ func (slot *encoderSlot) release() {
 			slot.handoffs.Add(-1)
 		}
 	}
+	return released
 }
 
 // awaitDemandWithoutSlot waits for viewers to need segment next without

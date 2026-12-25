@@ -40,6 +40,8 @@ type packagePublisher struct {
 	// slot is the delivery's encoder slot, let go while an on-demand run
 	// waits for its viewers.
 	slot *encoderSlot
+	// opening is a stream copy's start slot, let go at its first publication.
+	opening *encoderSlot
 	// encodeCtx is the producer's context: a check of the encode's own
 	// output runs on it, never on a viewer's, so a viewer leaving mid-check
 	// is not an encode failure.
