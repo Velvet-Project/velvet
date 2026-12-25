@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -41,6 +42,14 @@ const (
 	// library's existing performers, as a dry run or an apply.
 	JobTypePerformerIdentityBackfill JobType = "performer_identity_backfill"
 )
+
+// jobStatuses is every job status. The unfiltered list reads each one, so a
+// status missing here would hide its jobs.
+var jobStatuses = []JobStatus{JobQueued, JobRunning, JobCancelling, JobSucceeded, JobFailed, JobCancelled}
+
+// jobListWindow is how many of the newest jobs are searched for a type before
+// every job of that type is read.
+const jobListWindow = 1000
 
 const (
 	maxJobResultBytes = 8 * 1024
@@ -394,36 +403,102 @@ func (database *Database) ListJobs(ctx context.Context, params ListJobsParams) (
 		(params.AfterID == "") != (params.AfterUpdatedAtNano == 0) {
 		return nil, fmt.Errorf("%w: job list parameters are invalid", ErrInvalidJob)
 	}
-	query := `SELECT ` + jobColumns + ` FROM operational_jobs WHERE library_id = ?`
-	arguments := []any{strings.TrimSpace(params.LibraryID)}
-	if params.Status != "" {
-		query += ` AND status = ?`
-		arguments = append(arguments, params.Status)
+	var result []Job
+	for _, query := range listJobsQueries(params) {
+		var err error
+		if result, err = database.queryJobs(ctx, query.sql, query.arguments); err != nil {
+			return nil, err
+		}
+		if len(result) == params.Limit {
+			break
+		}
 	}
+	if err := database.loadJobSubtasksForJobs(ctx, result); err != nil {
+		return nil, err
+	}
+	if err := database.loadJobAssetTypes(ctx, result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+type jobListQuery struct {
+	sql       string
+	arguments []any
+}
+
+const jobListOrder = ` ORDER BY updated_unix_nano DESC, id DESC LIMIT ?`
+
+// listJobsQueries returns the queries for a page in the order to try them. The
+// page is the first full one, or else what the last query returns.
+func listJobsQueries(params ListJobsParams) []jobListQuery {
+	filter, filterArguments := jobListFilter(params)
+	all := jobListQuery{`SELECT ` + jobColumns + ` FROM operational_jobs WHERE library_id = ?`,
+		[]any{strings.TrimSpace(params.LibraryID)}}
+	if params.Status != "" {
+		all.sql += ` AND status = ?`
+		all.arguments = append(all.arguments, params.Status)
+	}
+	after, afterArguments := "", []any(nil)
+	if params.AfterID != "" {
+		after = ` AND (updated_unix_nano, id) < (?, ?)`
+		afterArguments = []any{params.AfterUpdatedAtNano, params.AfterID}
+	}
+	all.sql += filter + after + jobListOrder
+	all.arguments = append(append(append(all.arguments, filterArguments...), afterArguments...), params.Limit)
+	// One status and one owner each have an index in list order.
+	if params.Status != "" || params.OwnerExtensionID != "" {
+		return []jobListQuery{all}
+	}
+
+	// The index in list order leads with the status, so the newest jobs are
+	// read from each status and merged.
+	newest := params.Limit
+	if filter != "" {
+		newest = jobListWindow
+	}
+	branches := make([]string, len(jobStatuses))
+	var arguments []any
+	for index, status := range jobStatuses {
+		branches[index] = `(SELECT * FROM operational_jobs WHERE library_id = ? AND status = ?` + after + jobListOrder + `)`
+		arguments = append(append(arguments, strings.TrimSpace(params.LibraryID), status), afterArguments...)
+		arguments = append(arguments, newest)
+	}
+	merged := `(` + strings.Join(branches, ` UNION ALL `) + jobListOrder + `) jobs`
+	arguments = append(arguments, newest)
+	if filter == "" {
+		return []jobListQuery{{`SELECT ` + jobColumns + ` FROM ` + merged + ` ORDER BY updated_unix_nano DESC, id DESC`, arguments}}
+	}
+	// A full page from the newest jobs is the right page. A rarer type needs
+	// every job of that type.
+	return []jobListQuery{{`SELECT ` + jobColumns + ` FROM ` + merged + ` WHERE TRUE` + filter + jobListOrder,
+		append(append(arguments, filterArguments...), params.Limit)}, all}
+}
+
+func jobListFilter(params ListJobsParams) (string, []any) {
+	filter, arguments := "", []any(nil)
 	if params.Type != "" {
-		query += ` AND job_type = ?`
+		filter += ` AND job_type = ?`
 		arguments = append(arguments, params.Type)
 	}
 	if params.OwnerExtensionID != "" {
-		query += ` AND owner_extension_id = ?`
+		filter += ` AND owner_extension_id = ?`
 		arguments = append(arguments, strings.TrimSpace(params.OwnerExtensionID))
 	}
 	if params.ExcludeExtensionTasks {
-		query += ` AND job_type <> ?`
+		filter += ` AND job_type <> ?`
 		arguments = append(arguments, JobTypeExtensionTask)
 	}
-	if params.AfterID != "" {
-		query += ` AND (updated_unix_nano < ? OR (updated_unix_nano = ? AND id < ?))`
-		arguments = append(arguments, params.AfterUpdatedAtNano, params.AfterUpdatedAtNano, params.AfterID)
-	}
-	query += ` ORDER BY updated_unix_nano DESC, id DESC LIMIT ?`
-	arguments = append(arguments, params.Limit)
+	return filter, arguments
+}
+
+func (database *Database) queryJobs(ctx context.Context, query string, arguments []any) ([]Job, error) {
 	rows, err := database.sql.QueryContext(ctx, database.bind(query), arguments...)
 	if err != nil {
 		return nil, fmt.Errorf("list jobs: %w", err)
 	}
 	defer rows.Close()
-	result := make([]Job, 0, params.Limit)
+	result := []Job{}
 	for rows.Next() {
 		job, err := scanJob(rows)
 		if err != nil {
@@ -433,12 +508,6 @@ func (database *Database) ListJobs(ctx context.Context, params ListJobsParams) (
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterate jobs: %w", err)
-	}
-	if err := database.loadJobSubtasksForJobs(ctx, result); err != nil {
-		return nil, err
-	}
-	if err := database.loadJobAssetTypes(ctx, result); err != nil {
-		return nil, err
 	}
 	return result, nil
 }
@@ -868,12 +937,7 @@ func (database *Database) PruneFinishedJobs(ctx context.Context, before time.Tim
 }
 
 func validJobStatus(status JobStatus) bool {
-	switch status {
-	case JobQueued, JobRunning, JobCancelling, JobSucceeded, JobFailed, JobCancelled:
-		return true
-	default:
-		return false
-	}
+	return slices.Contains(jobStatuses, status)
 }
 
 func (database *Database) ListJobEvents(ctx context.Context, libraryID, jobID string, afterSequence int64, limit int) ([]JobEvent, error) {
