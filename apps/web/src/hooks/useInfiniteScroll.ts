@@ -1,16 +1,21 @@
 import { useRef, useState, useEffect, useCallback } from 'react';
 
+import { useAppScrollSurface } from '../app/context/AppScrollSurfaceContext';
+
 interface UseInfiniteScrollOptions {
   loading: boolean;
   hasMore: boolean;
   cooldownMs?: number;
   rootMargin?: string;
   root?: Element | null;
-  onLoadMore: () => Promise<void>;
+  /** Rejects, or resolves with `isError` as TanStack Query does, when the page failed. */
+  onLoadMore: () => Promise<{ isError: boolean } | void>;
 }
 
 /**
- * Shared IntersectionObserver + cooldown hook for infinite scroll.
+ * Shared IntersectionObserver hook for infinite scroll. Loads one page at a time, about a screen
+ * ahead. The next page follows at once if the last one made the list longer; after a failed or
+ * empty page it waits `cooldownMs`, so neither turns into a stream of requests.
  * Uses a callback ref so the observer is created when the sentinel mounts,
  * and refs for volatile state so the observer stays stable across re-renders.
  */
@@ -18,10 +23,13 @@ export function useInfiniteScroll({
   loading,
   hasMore,
   cooldownMs = 800,
-  rootMargin = '200px 0px',
-  root = null,
+  rootMargin = '100% 0px',
+  root: givenRoot,
   onLoadMore,
 }: UseInfiniteScrollOptions) {
+  // The app scrolls inside <main>, which would clip a margin on the viewport.
+  const surface = useAppScrollSurface();
+  const root = givenRoot === undefined ? surface : givenRoot;
   // Callback ref: triggers effect when the sentinel mounts/unmounts.
   const [sentinelEl, setSentinelEl] = useState<HTMLDivElement | null>(null);
   const sentinelRef = useCallback((node: HTMLDivElement | null) => {
@@ -30,6 +38,8 @@ export function useInfiniteScroll({
 
   const [isAutoLoading, setIsAutoLoading] = useState(false);
   const loadCooldownRef = useRef(false);
+  // Where the list ended when the last load started; Infinity once that load failed.
+  const listEndRef = useRef(0);
   const cycleRef = useRef(0);
   const cooldownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -79,28 +89,32 @@ export function useInfiniteScroll({
     setIsAutoLoading(false);
     let active = true;
 
+    const listEnd = () =>
+      sentinelEl.getBoundingClientRect().top + (root ? root.scrollTop : window.scrollY);
+
     const tryLoad = async () => {
-      if (
-        !active ||
-        loadingRef.current ||
-        !hasMoreRef.current ||
-        isAutoLoadingRef.current ||
-        loadCooldownRef.current
-      ) {
+      if (!active || loadingRef.current || !hasMoreRef.current || isAutoLoadingRef.current) {
         return;
       }
+      const end = listEnd();
+      if (loadCooldownRef.current && end <= listEndRef.current) return;
 
+      if (cooldownTimerRef.current !== null) clearTimeout(cooldownTimerRef.current);
+      cooldownTimerRef.current = null;
+      listEndRef.current = end;
       isAutoLoadingRef.current = true;
       setIsAutoLoading(true);
       loadCooldownRef.current = true;
       const cycle = ++cycleRef.current;
 
+      let failed = false;
       try {
-        await onLoadMoreRef.current();
+        failed = (await onLoadMoreRef.current())?.isError ?? false;
       } catch {
-        // Failed loads use the same bounded cooldown before another attempt.
+        failed = true;
       } finally {
         if (active && cycle === cycleRef.current) {
+          if (failed) listEndRef.current = Infinity;
           isAutoLoadingRef.current = false;
           setIsAutoLoading(false);
           cooldownTimerRef.current = setTimeout(() => {
@@ -109,6 +123,7 @@ export function useInfiniteScroll({
             loadCooldownRef.current = false;
             reobserve();
           }, cooldownMs);
+          if (!failed) reobserve();
         }
       }
     };
