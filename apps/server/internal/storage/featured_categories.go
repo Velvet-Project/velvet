@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/Velvet-Project/velvet-server/internal/contentcategory"
 	"github.com/Velvet-Project/velvet-server/internal/featured"
 )
@@ -267,7 +269,7 @@ func (database *Database) featuredCurationWriteSQL() string {
 
 func (database *Database) checkFeaturedCurationFamilies(ctx context.Context, libraryID string,
 	curation FeaturedCategoryCuration) error {
-	tags, err := database.featuredTags(ctx, libraryID, nil)
+	tags, _, err := database.featuredTags(ctx, libraryID, nil)
 	if err != nil {
 		return err
 	}
@@ -735,7 +737,7 @@ func (database *Database) RefreshFeaturedCategories(ctx context.Context, library
 	if err != nil {
 		return err
 	}
-	tags, err := database.featuredTags(ctx, libraryID, pace)
+	tags, tagIDs, err := database.featuredTags(ctx, libraryID, pace)
 	if err != nil {
 		return err
 	}
@@ -743,7 +745,7 @@ func (database *Database) RefreshFeaturedCategories(ctx context.Context, library
 	if err != nil {
 		return err
 	}
-	tagScenes, tagLinks, err := database.featuredTagScenes(ctx, libraryID, sceneIndex, pace)
+	tagScenes, tagLinks, err := database.featuredTagScenes(ctx, tagIDs, sceneIndex, pace)
 	if err != nil {
 		return err
 	}
@@ -861,8 +863,9 @@ func (database *Database) writeFeaturedSnapshots(ctx context.Context, libraryID 
 
 // featuredTags reads the library's tags with their resolved StashDB category
 // and aliases (an active override, else the best unexpired provider claim),
-// ordered by name key and ID.
-func (database *Database) featuredTags(ctx context.Context, libraryID string, pace FeaturedCategoryPace) ([]featured.Tag, error) {
+// ordered by name key and ID, and their IDs in database order.
+func (database *Database) featuredTags(ctx context.Context, libraryID string,
+	pace FeaturedCategoryPace) ([]featured.Tag, []string, error) {
 	category, categoryArguments := database.resolvedEntityFieldSQL("catalog_entities", "category")
 	aliases, aliasArguments := database.resolvedEntityFieldSQL("catalog_entities", "aliases")
 	arguments := append(append(append([]any{}, categoryArguments...), aliasArguments...), libraryID)
@@ -870,7 +873,7 @@ func (database *Database) featuredTags(ctx context.Context, libraryID string, pa
 		key string
 		tag featured.Tag
 	}
-	keyed := []keyedTag{}
+	keyed, ids := []keyedTag{}, []string{}
 	err := database.featuredPagedRead(ctx, pace, `SELECT id, name, name_key, `+category+`, `+aliases+`
 		FROM catalog_entities WHERE library_id=? AND kind='tag'`, []string{"id"}, arguments,
 		func(rows *sql.Rows) ([]string, error) {
@@ -885,10 +888,11 @@ func (database *Database) featuredTags(ctx context.Context, libraryID string, pa
 			}
 			_ = json.Unmarshal([]byte(aliasesJSON), &item.tag.Aliases)
 			keyed = append(keyed, item)
+			ids = append(ids, item.tag.ID)
 			return []string{item.tag.ID}, nil
 		})
 	if err != nil {
-		return nil, fmt.Errorf("list featured category tags: %w", err)
+		return nil, nil, fmt.Errorf("list featured category tags: %w", err)
 	}
 	slices.SortFunc(keyed, func(a, b keyedTag) int {
 		if order := strings.Compare(a.key, b.key); order != 0 {
@@ -900,7 +904,7 @@ func (database *Database) featuredTags(ctx context.Context, libraryID string, pa
 	for index, item := range keyed {
 		tags[index] = item.tag
 	}
-	return tags, nil
+	return tags, ids, nil
 }
 
 // featuredScenes reads the library's counted scenes (merged-away ones left
@@ -924,23 +928,12 @@ func (database *Database) featuredScenes(ctx context.Context, libraryID string,
 	if err != nil {
 		return nil, nil, fmt.Errorf("list featured category scenes: %w", err)
 	}
-	pairs := func(query string, keys []string, apply func(sceneIndex int32, value string)) error {
-		return database.featuredPagedRead(ctx, pace, query, keys, []any{libraryID}, func(rows *sql.Rows) ([]string, error) {
-			var sceneID, value string
-			if err := rows.Scan(&sceneID, &value); err != nil {
-				return nil, fmt.Errorf("scan featured category scene detail: %w", err)
-			}
-			if position, ok := index[sceneID]; ok {
-				apply(position, value)
-			}
-			return []string{sceneID, value}, nil
-		})
-	}
+	// A scene has at most one cover binding, so its ID alone is the page key.
 	if err := database.featuredPagedRead(ctx, pace, `SELECT binding.target_id, asset.id,
 		COALESCE(asset.checksum,''), binding.recipe_version
 		FROM catalog_artwork_bindings binding JOIN generated_assets asset ON asset.id=binding.asset_id AND asset.status='ready'
 		WHERE binding.library_id=? AND binding.target_kind='scene' AND binding.role='cover'`,
-		[]string{"binding.target_id", "asset.id"}, []any{libraryID}, func(rows *sql.Rows) ([]string, error) {
+		[]string{"binding.target_id"}, []any{libraryID}, func(rows *sql.Rows) ([]string, error) {
 			var sceneID, assetID, checksum, recipe string
 			if err := rows.Scan(&sceneID, &assetID, &checksum, &recipe); err != nil {
 				return nil, err
@@ -950,16 +943,27 @@ func (database *Database) featuredScenes(ctx context.Context, libraryID string,
 				scene.CoverAssetID, scene.CoverIdentity = assetID, checksum
 				scene.CoverIsFrame = recipe == sceneFrameCoverRecipe
 			}
-			return []string{sceneID, assetID}, nil
+			return []string{sceneID}, nil
 		}); err != nil {
 		return nil, nil, fmt.Errorf("read featured category covers: %w", err)
 	}
-	if err := pairs(`SELECT rel.scene_id, rel.entity_id FROM scene_entity_relationships rel
-		JOIN catalog_entities studio ON studio.id=rel.entity_id WHERE studio.library_id=? AND studio.kind='studio'`,
-		[]string{"rel.scene_id", "rel.entity_id"},
-		func(position int32, studioID string) {
-			scenes[position].Studios = append(scenes[position].Studios, studioID)
+	studioIDs := []string{}
+	if err := database.featuredPagedRead(ctx, pace, `SELECT id FROM catalog_entities WHERE library_id=? AND kind='studio'`,
+		[]string{"id"}, []any{libraryID}, func(rows *sql.Rows) ([]string, error) {
+			var id string
+			if err := rows.Scan(&id); err != nil {
+				return nil, err
+			}
+			studioIDs = append(studioIDs, id)
+			return []string{id}, nil
 		}); err != nil {
+		return nil, nil, fmt.Errorf("list featured category studios: %w", err)
+	}
+	if err := database.featuredLinks(ctx, pace, studioIDs, func(studioID, sceneID string) {
+		if position, ok := index[sceneID]; ok {
+			scenes[position].Studios = append(scenes[position].Studios, studioID)
+		}
+	}); err != nil {
 		return nil, nil, fmt.Errorf("read featured category studios: %w", err)
 	}
 	return scenes, index, nil
@@ -993,26 +997,96 @@ func (database *Database) featuredMarkerCovers(ctx context.Context, libraryID st
 	return result, nil
 }
 
-// featuredTagScenes reads every tag link of the library as scene indexes.
-func (database *Database) featuredTagScenes(ctx context.Context, libraryID string,
+// featuredEntityBatch is how many entities one link statement names.
+const featuredEntityBatch = 1000
+
+// The link pages read the (entity_id, scene_id) index in order. Neither joins
+// catalog_entities, which made every page reread and sort a popular tag.
+const (
+	// featuredTagRestSQL continues one entity after a scene.
+	featuredTagRestSQL = `SELECT entity_id, scene_id FROM scene_entity_relationships
+		WHERE entity_id=? AND scene_id>? ORDER BY scene_id LIMIT ?`
+	// featuredTagLinksSQL starts at the first of several entities.
+	featuredTagLinksSQL = `SELECT entity_id, scene_id FROM scene_entity_relationships
+		WHERE entity_id=ANY(CAST(? AS text[])) ORDER BY entity_id, scene_id LIMIT ?`
+)
+
+// featuredLinks passes every scene link of the entities to apply, by entity
+// and scene. ids must be in database order. It paces like featuredPagedRead.
+func (database *Database) featuredLinks(ctx context.Context, pace FeaturedCategoryPace, ids []string,
+	apply func(entityID, sceneID string)) error {
+	positions := make(map[string]int, len(ids))
+	for position, id := range ids {
+		positions[id] = position
+	}
+	var entityID, sceneID string
+	read := func(statement string, arguments ...any) (int, error) {
+		// A cached generic plan would assume average entities and sort popular ones.
+		rows, err := database.sql.QueryContext(ctx, database.bind(statement), append([]any{pgx.QueryExecModeExec}, arguments...)...)
+		if err != nil {
+			return 0, err
+		}
+		defer func() { _ = rows.Close() }()
+		count := 0
+		for rows.Next() {
+			if err := rows.Scan(&entityID, &sceneID); err != nil {
+				return 0, err
+			}
+			apply(entityID, sceneID)
+			count++
+		}
+		return count, rows.Err()
+	}
+	// inside: the last page ended within ids[next]. work counts rows and
+	// looked-up entities since the last pause.
+	next, inside, work := 0, false, 0
+	for next < len(ids) {
+		if work >= featuredReadPage {
+			work = 0
+			if pace != nil {
+				if err := pace(ctx); err != nil {
+					return err
+				}
+			}
+		}
+		if inside {
+			count, err := read(featuredTagRestSQL, ids[next], sceneID, featuredReadPage)
+			if err != nil {
+				return err
+			}
+			work += count
+			if count < featuredReadPage {
+				next, inside = next+1, false
+			}
+			continue
+		}
+		batch := ids[next:min(next+featuredEntityBatch, len(ids))]
+		count, err := read(featuredTagLinksSQL, batch, featuredReadPage)
+		if err != nil {
+			return err
+		}
+		work += count
+		if count == featuredReadPage {
+			next, inside = positions[entityID], true
+		} else {
+			next += len(batch)
+			work += len(batch)
+		}
+	}
+	return nil
+}
+
+// featuredTagScenes reads every link of the library's tags as scene indexes.
+func (database *Database) featuredTagScenes(ctx context.Context, tagIDs []string,
 	sceneIndex map[string]int32, pace FeaturedCategoryPace) (map[string][]int32, int64, error) {
 	result := map[string][]int32{}
 	var links int64
-	err := database.featuredPagedRead(ctx, pace, `SELECT rel.entity_id, rel.scene_id
-		FROM scene_entity_relationships rel JOIN catalog_entities tag ON tag.id=rel.entity_id
-		WHERE tag.library_id=? AND tag.kind='tag'`, []string{"rel.entity_id", "rel.scene_id"}, []any{libraryID},
-		func(rows *sql.Rows) ([]string, error) {
-			var tagID, sceneID string
-			if err := rows.Scan(&tagID, &sceneID); err != nil {
-				return nil, fmt.Errorf("scan featured category tag link: %w", err)
-			}
-			links++
-			if position, ok := sceneIndex[sceneID]; ok {
-				result[tagID] = append(result[tagID], position)
-			}
-			return []string{tagID, sceneID}, nil
-		})
-	if err != nil {
+	if err := database.featuredLinks(ctx, pace, tagIDs, func(tagID, sceneID string) {
+		links++
+		if position, ok := sceneIndex[sceneID]; ok {
+			result[tagID] = append(result[tagID], position)
+		}
+	}); err != nil {
 		return nil, 0, fmt.Errorf("list featured category tag links: %w", err)
 	}
 	return result, links, nil
