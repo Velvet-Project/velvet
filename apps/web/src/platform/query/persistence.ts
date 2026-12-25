@@ -11,6 +11,7 @@ import {
   type ClientDeviceClass,
   type EffectiveClientPolicy,
 } from '../policy/clientPolicy';
+import { beforeSignOut } from '../../modules/user-data/accountState';
 import { accountSubject } from './accountSubject';
 import { queryClient } from './client';
 import { queryKeys } from './keys';
@@ -241,6 +242,15 @@ const libraryAllowsOfflineStorage = (client: QueryClient, libraryId: string): bo
       )
     )
   );
+
+// Slow or failing storage never holds a sign-out for longer than this.
+const FORGET_DEADLINE_MS = 1_000;
+beforeSignOut(() =>
+  Promise.race([
+    setQueryPersistenceAllowed(false),
+    new Promise((resolve) => setTimeout(resolve, FORGET_DEADLINE_MS)),
+  ])
+);
 
 export const shouldPersistQuery = (
   query: Pick<Query, 'queryKey' | 'state'>,

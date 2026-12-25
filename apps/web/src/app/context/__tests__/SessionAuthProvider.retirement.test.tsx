@@ -20,7 +20,7 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
 }));
 vi.mock('../../../components/HomeRedirect', () => ({ default: () => null }));
-vi.mock('../../../platform/auth/logout', () => ({ submitLogout: vi.fn() }));
+vi.mock('../../../platform/auth/logout', () => ({ submitLogout: vi.fn(), reloadPage: vi.fn() }));
 vi.mock('../../../platform/velvet/playbackSessions', () => ({ clearPlaybackSessions: vi.fn() }));
 vi.mock('../../../utils/favorites', () => ({
   hydrateFavoritesCache: vi.fn(async () => ({})),
@@ -76,6 +76,7 @@ describe('SessionAuthProvider retirement', () => {
     );
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -297,6 +298,92 @@ describe('SessionAuthProvider retirement', () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
     expect(sync.captureAccount().subject).toBeNull();
+    queryClient.clear();
+  });
+
+  // Leaving the page ends its requests, and the browser may report that before the page is gone.
+  it.each([
+    ['is ended by the page leaving', () => Promise.reject(new TypeError('Load failed'))],
+    ['fails', async () => new Response(null, { status: 503 })],
+    ['answers signed-out', async () => Response.json({ authenticated: false })],
+  ])('never routes to sign-in while signing out when a lookup %s', async (_, reply) => {
+    const { queryClient } = await mount();
+    fireEvent.click(screen.getByRole('button', { name: 'sign out' }));
+    answer = reply;
+    act(() => {
+      window.dispatchEvent(new Event('velvet-account-denied'));
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(navigate).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    queryClient.clear();
+  });
+
+  it('keeps the last known session when a lookup fails while signing out', async () => {
+    const { queryClient } = await mount();
+    const { queryKeys } = await import('../../../platform/query/keys');
+    const { sessionVerifying } = await import('../../../platform/query/sessionAuthQueryOptions');
+    fireEvent.click(screen.getByRole('button', { name: 'sign out' }));
+    answer = () => Promise.reject(new TypeError('Load failed'));
+    act(() => {
+      window.dispatchEvent(new Event('velvet-account-denied'));
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(queryClient.getQueryData(queryKeys.session())).toEqual(alice);
+    expect(sessionVerifying()).toBe(true);
+    queryClient.clear();
+  });
+
+  it('waits for private copies to be deleted before it submits the sign-out', async () => {
+    const { queryClient } = await mount();
+    const { submitLogout } = await import('../../../platform/auth/logout');
+    const deleted = Promise.withResolvers<unknown>();
+    const { beforeSignOut } = await import('../../../modules/user-data/accountState');
+    beforeSignOut(() => deleted.promise);
+    fireEvent.click(screen.getByRole('button', { name: 'sign out' }));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(submitLogout).not.toHaveBeenCalled();
+    deleted.resolve(undefined);
+    await waitFor(() => expect(submitLogout).toHaveBeenCalledTimes(1));
+    queryClient.clear();
+  });
+
+  it('says so when a sign-out does not finish, and offers to try again or reload', async () => {
+    const { queryClient } = await mount();
+    const { submitLogout, reloadPage } = await import('../../../platform/auth/logout');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fireEvent.click(screen.getByRole('button', { name: 'sign out' }));
+    await act(() => vi.advanceTimersByTimeAsync(9_000));
+    expect(submitLogout).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(screen.getByRole('alert')).toHaveTextContent('You may still be signed in.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(submitLogout).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    fireEvent.click(screen.getByRole('button', { name: 'Reload page' }));
+    expect(reloadPage).toHaveBeenCalledTimes(1);
+    queryClient.clear();
+  });
+
+  it('starts again when the browser restores the page after a sign-out', async () => {
+    const { queryClient } = await mount();
+    const { reloadPage } = await import('../../../platform/auth/logout');
+    const restore = () =>
+      window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+    act(() => void restore());
+    expect(reloadPage).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'sign out' }));
+    act(() => void restore());
+    expect(reloadPage).toHaveBeenCalledTimes(1);
     queryClient.clear();
   });
 });

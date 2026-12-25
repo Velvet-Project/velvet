@@ -47,6 +47,8 @@ import {
   accountEpoch,
   subscribeAccountEpoch,
 } from '../../modules/user-data/accountSync';
+import { signingOut } from '../../modules/user-data/accountState';
+import SignOutWatch from '../../components/SignOutWatch';
 
 const debugLog = (...args: unknown[]) => {
   if (import.meta.env.DEV) {
@@ -106,7 +108,9 @@ export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
     sessionVerifying,
     sessionVerifying
   );
-  const isLoading = !authDisabled && (sessionQuery.isPending || verifying);
+  // Signing out, the session stays unknown until the page is gone, so no route acts on it.
+  const leaving = useSyncExternalStore(subscribeAccountEpoch, signingOut, signingOut);
+  const isLoading = !authDisabled && (sessionQuery.isPending || verifying || leaving);
   // A retirement moves the account epoch; the session is then observed again even when a
   // refetch returns the very same user object. While it is verified, or signing out, it is not.
   const accountEpochNow = useSyncExternalStore(subscribeAccountEpoch, accountEpoch, accountEpoch);
@@ -255,7 +259,7 @@ export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
         logout,
       }}
     >
-      {children}
+      <SignOutWatch leaving={leaving}>{children}</SignOutWatch>
     </SessionAuthContext.Provider>
   );
 };

@@ -11723,6 +11723,10 @@ msgstr "Sign-in is temporarily unavailable. Try again later."
 msgid "Sign-in provider"
 msgstr "Sign-in provider"
 
+#: src/components/SignOutWatch.tsx:38
+msgid "Sign-out has not finished. You may still be signed in."
+msgstr "Sign-out has not finished. You may still be signed in."
+
 #: src/components/sfw/SFWMailSettings.tsx:150
 msgid "Signature"
 msgstr "Signature"
