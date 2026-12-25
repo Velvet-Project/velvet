@@ -14,7 +14,8 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
-func timedActionLinkFixture(t *testing.T, origin string, now *time.Time) (*playbackSessionStoreStub, http.Handler) {
+func timedActionLinkFixture(t *testing.T, origin string, now *time.Time,
+	configure ...func(*httpapi.Dependencies)) (*playbackSessionStoreStub, http.Handler) {
 	t.Helper()
 	owner := httpapi.Principal{Kind: httpapi.PrincipalOIDCUser, Subject: "link-owner", Roles: []string{"user"}}
 	root := t.TempDir()
@@ -30,13 +31,16 @@ func timedActionLinkFixture(t *testing.T, origin string, now *time.Time) (*playb
 				ContentType: "application/prs.funscript+json", ChecksumSHA256: strings.Repeat("b", 64),
 				SizeBytes: int64(len(script)), MetadataJSON: `{"assetId":"a","axis":"stroke"}`},
 		}}
-	handler := httpapi.NewTestHandler(t, httpapi.Dependencies{
+	deps := httpapi.Dependencies{
 		PlaybackSessions:   store,
 		GeneratedAssetRoot: root,
 		ExternalPlayback:   httpapi.ExternalPlaybackOptions{PublicOrigin: origin, Now: func() time.Time { return *now }},
 		Identity:           identityResolverStub{principal: owner},
-	})
-	return store, handler.Routes()
+	}
+	for _, change := range configure {
+		change(&deps)
+	}
+	return store, httpapi.NewTestHandler(t, deps).Routes()
 }
 
 func mintTimedActionLink(t *testing.T, routes http.Handler, resource string) (*httptest.ResponseRecorder, map[string]string) {

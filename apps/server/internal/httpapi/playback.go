@@ -428,6 +428,17 @@ func (handler *Handler) resolvePlaybackInput(response http.ResponseWriter, reque
 // closed before the answer was ready.
 const statusClientClosedRequest = 499
 
+// clientClosedRequest reports that the client left. A check that failed then
+// decided nothing: it serves nothing, but must not end a session or link.
+// The next request is checked again.
+func clientClosedRequest(request *http.Request) bool {
+	return errors.Is(request.Context().Err(), context.Canceled)
+}
+
+func writeClientClosedRequest(response http.ResponseWriter, request *http.Request) {
+	writeAPIError(response, request, statusClientClosedRequest, "client_closed_request", "The client closed the request.")
+}
+
 // playbackNetworkShift reads a network report against the caller's own current session of this scene.
 func (handler *Handler) playbackNetworkShift(request *http.Request, principal Principal,
 	input playbackNetworkRequest) (playback.NetworkShift, bool) {
@@ -1134,6 +1145,10 @@ func (handler *Handler) requirePlaybackSessionPolicy(response http.ResponseWrite
 		width <= policy.Rules.MaxPlaybackWidth &&
 		height <= policy.Rules.MaxPlaybackHeight {
 		return true
+	}
+	if err != nil && clientClosedRequest(request) {
+		writeClientClosedRequest(response, request)
+		return false
 	}
 	_ = handler.revokeOwnedPlaybackSession(context.WithoutCancel(request.Context()), principal, session.ID)
 	handler.playbackCancellation.Cancel(session.ID)
