@@ -22,6 +22,8 @@ At startup and once a minute the server checks for missing indexes and pending w
 
 A new database, a restore without derived data, a source reset or more than 4,096 changes or affected IDs can still require a full pass. A request arriving during that pass may wait. Measure those cases separately from ordinary recovery. Monitor browse_page_changes by kind, transaction duration, WAL volume and dead tuples during large imports. Installation backups omit the derived tables. Keep trigger dependencies in sync with visibility and classification rules.
 
+The scene and film rows also hold the length of each title's longest file, for the length filter and the duration sort. After the upgrade the server fills this in the background, 5,000 rows at a time, with a pause after each batch for waiting pages. Until every row has a length, these pages compute it from the files as before. A length of NULL means not stored yet. A title without files has a length of 0.
+
 ## Metadata review
 
 Scheduled counts cover enabled providers with outbound access. A due target may still be held, paced or awaiting evidence. Check provider history before increasing throughput. An explicit TMDB person link on a StashDB profile can nominate a differently named person for review when the StashDB record is reconciled. A missing link or ambiguous identity can still require manual review.

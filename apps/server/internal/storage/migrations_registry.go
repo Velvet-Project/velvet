@@ -213,7 +213,9 @@ const (
 	migrationVisibleImageDate               int64 = 20261213013000
 	migrationDiscoveryBrowseIndexes         int64 = 20261213020000
 	migrationBrowseWriteCost                int64 = 20261213030000
-	currentSchemaVersion                          = migrationBrowseWriteCost
+	migrationSceneLength                    int64 = 20261224120000
+	migrationSceneLengthIndexes             int64 = 20261224121000
+	currentSchemaVersion                          = migrationSceneLengthIndexes
 )
 
 const defaultLibraryID = "00000000-0000-4000-8000-000000000001"
@@ -4400,6 +4402,15 @@ var migrations = []migration{
  (OLD.id,OLD.library_id,OLD.blob_id,OLD.created_at,OLD.title) IS NOT DISTINCT FROM
  (NEW.id,NEW.library_id,NEW.blob_id,NEW.created_at,NEW.title))
  EXECUTE FUNCTION browse_image_timestamp()`,
+	}},
+	// Lengths are stored in the background (MaintainBrowsePages). Pages compute
+	// them from the renditions until none is missing.
+	{version: migrationSceneLength, name: "Store scene lengths with browse membership", statements: []string{
+		`ALTER TABLE browse_page_members ADD COLUMN IF NOT EXISTS duration_ms bigint`,
+	}},
+	{version: migrationSceneLengthIndexes, name: "Index scenes by length and track its changes", statements: sceneLengthMigration(), indexes: []concurrentMigrationIndex{
+		{name: "browse_page_length_idx", table: "browse_page_members", definition: `USING btree (kind, library_id, duration_ms, id) WHERE (kind = ANY (ARRAY['scene'::text, 'film'::text]))`},
+		{name: "browse_page_length_missing_idx", table: "browse_page_members", definition: `USING btree (kind, id) WHERE ((kind = ANY (ARRAY['scene'::text, 'film'::text])) AND (duration_ms IS NULL))`},
 	}},
 }
 

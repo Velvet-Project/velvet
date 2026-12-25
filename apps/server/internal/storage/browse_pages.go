@@ -85,9 +85,15 @@ const changedScenes = `SELECT key_id FROM changes WHERE dependency='id'
 // connection before waiting, then take a fresh snapshot to see the commit.
 // Bound retries so constant contention can still use the base query.
 func (db *Database) browseSnapshot(ctx context.Context, kind string) (*sql.Tx, error) {
+	return awaitBrowseSnapshot(ctx, func() (*sql.Tx, error) { return db.tryBrowseSnapshot(ctx, kind) })
+}
+
+const browseRetryLimit = 250 * time.Millisecond
+
+func awaitBrowseSnapshot(ctx context.Context, try func() (*sql.Tx, error)) (*sql.Tx, error) {
 	deadline := time.Now().Add(15 * time.Second)
-	for delay := 10 * time.Millisecond; ; delay = min(2*delay, 250*time.Millisecond) {
-		tx, err := db.tryBrowseSnapshot(ctx, kind)
+	for delay := 10 * time.Millisecond; ; delay = min(2*delay, browseRetryLimit) {
+		tx, err := try()
 		if tx != nil || err != nil || time.Now().After(deadline) {
 			return tx, err
 		}
@@ -97,6 +103,88 @@ func (db *Database) browseSnapshot(ctx context.Context, kind string) (*sql.Tx, e
 		case <-time.After(delay):
 		}
 	}
+}
+
+// sceneLengthMigration also records a length change. Creating the trigger
+// again waits for open rendition writes, which the earlier function did not
+// record, so the backfill sees them. It runs after the column's transaction:
+// a long read of the browse rows must not hold up rendition writes too.
+func sceneLengthMigration() []string {
+	return []string{
+		`CREATE OR REPLACE FUNCTION browse_page_scene_renditions() RETURNS trigger AS $$
+ BEGIN
+ IF TG_OP='TRUNCATE' THEN INSERT INTO browse_page_changes VALUES ('scene','reset','');
+ ELSIF TG_OP='INSERT' THEN INSERT INTO browse_page_changes VALUES ('scene','presentation',NEW.presentation_id);
+ ELSIF TG_OP='DELETE' THEN INSERT INTO browse_page_changes VALUES ('scene','presentation',OLD.presentation_id);
+ ELSIF (OLD.presentation_id,OLD.blob_id,OLD.duration_ms) IS DISTINCT FROM (NEW.presentation_id,NEW.blob_id,NEW.duration_ms) THEN
+ INSERT INTO browse_page_changes VALUES ('scene','presentation',NEW.presentation_id);
+ IF OLD.presentation_id IS DISTINCT FROM NEW.presentation_id THEN INSERT INTO browse_page_changes VALUES ('scene','presentation',OLD.presentation_id); END IF;
+ END IF;
+ RETURN NULL; END; $$ LANGUAGE plpgsql`,
+		`CREATE OR REPLACE TRIGGER browse_page_scene_renditions_update AFTER UPDATE ON renditions
+ FOR EACH ROW EXECUTE FUNCTION browse_page_scene_renditions()`,
+	}
+}
+
+// A browse row holds its scene's longest file. NULL is a length not stored
+// yet; a scene without files has 0.
+const sceneLengthMissingSQL = `kind IN ('scene','film') AND duration_ms IS NULL`
+
+// sceneLengthSQL is the longest file of the scene sceneID names.
+func sceneLengthSQL(sceneID string) string {
+	return `(SELECT COALESCE(MAX(r.duration_ms),0) FROM editions e JOIN presentations p ON p.edition_id=e.id
+			JOIN renditions r ON r.presentation_id=p.id WHERE e.scene_id=` + sceneID + `)`
+}
+
+const (
+	sceneLengthBackfillBatch = 5000
+	// Longer than a waiting reader's retry, so each gets a turn between batches.
+	sceneLengthBackfillPause = browseRetryLimit + 50*time.Millisecond
+	// Consecutive refreshes to wait out before leaving the rest to the next pass.
+	sceneLengthBackfillRetries = 20
+)
+
+// fillSceneLengths runs batches until none is missing.
+func fillSceneLengths(ctx context.Context, batch func() (filled int64, busy bool, err error)) error {
+	for retries := 0; retries < sceneLengthBackfillRetries; {
+		filled, busy, err := batch()
+		if err != nil || !busy && filled < sceneLengthBackfillBatch {
+			return err
+		}
+		if retries++; !busy {
+			retries = 0
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(sceneLengthBackfillPause):
+		}
+	}
+	return nil
+}
+
+// backfillSceneLengths stores up to limit missing lengths and returns how many.
+// It shares the refresh lock, and reports busy when a refresh holds it.
+func (db *Database) backfillSceneLengths(ctx context.Context, limit int) (int64, bool, error) {
+	tx, err := db.sql.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, false, err
+	}
+	defer tx.Rollback()
+	var acquired bool
+	if err := tx.QueryRowContext(ctx, `SELECT pg_try_advisory_xact_lock(hashtextextended('browse_page_scene',0))`).Scan(&acquired); err != nil || !acquired {
+		return 0, err == nil, err
+	}
+	result, err := tx.ExecContext(ctx, `UPDATE browse_page_members m SET duration_ms=`+sceneLengthSQL("m.id")+`
+ WHERE (m.kind,m.id) IN (SELECT kind,id FROM browse_page_members WHERE `+sceneLengthMissingSQL+` LIMIT $1)`, limit)
+	if err != nil {
+		return 0, false, fmt.Errorf("store scene lengths: %w", err)
+	}
+	filled, err := result.RowsAffected()
+	if err != nil {
+		return 0, false, err
+	}
+	return filled, false, tx.Commit()
 }
 
 // MaintainBrowsePages starts a missing index after an upgrade or restore,
@@ -114,7 +202,7 @@ func (db *Database) MaintainBrowsePages(ctx context.Context) error {
 			}
 		}
 	}
-	return nil
+	return fillSceneLengths(ctx, func() (int64, bool, error) { return db.backfillSceneLengths(ctx, sceneLengthBackfillBatch) })
 }
 
 func (db *Database) tryBrowseSnapshot(ctx context.Context, kind string) (*sql.Tx, error) {
@@ -216,7 +304,6 @@ func (db *Database) refreshBrowseKeys(ctx context.Context, tx *sql.Tx, kind stri
 	if _, err := tx.ExecContext(ctx, deletion, args...); err != nil {
 		return err
 	}
-	const insert = `INSERT INTO browse_page_members(kind,id,library_id,created_at) `
 	var err error
 	if kind == "image" {
 		filter := "TRUE"
@@ -233,6 +320,8 @@ func (db *Database) refreshBrowseKeys(ctx context.Context, tx *sql.Tx, kind stri
 		from := " FROM scenes scene "
 		class := sceneContentTypeSQL
 		filter := "TRUE"
+		length := sceneLengthSQL("classified.id")
+		lengths := ""
 		var params []any
 		if ids != nil {
 			filter = "scene.id=ANY($1::varchar[])"
@@ -243,11 +332,16 @@ func (db *Database) refreshBrowseKeys(ctx context.Context, tx *sql.Tx, kind stri
 			}
 			from += copyClassificationSQL("scene", "JOIN scenes owner ON owner.id=ce.scene_id", "owner.library_id")
 			class = "COALESCE(scene.content_type_override,copies.kind)"
+			// A full pass reads every rendition once.
+			length = "COALESCE(lengths.duration_ms,0)"
+			lengths = ` LEFT JOIN (SELECT e.scene_id,MAX(r.duration_ms) duration_ms FROM editions e JOIN presentations p ON p.edition_id=e.id
+                JOIN renditions r ON r.presentation_id=p.id GROUP BY e.scene_id) lengths ON lengths.scene_id=classified.id`
 		}
-		_, err = tx.ExecContext(ctx, insert+`SELECT kind,id,library_id,created_at FROM (
+		_, err = tx.ExecContext(ctx, `INSERT INTO browse_page_members(kind,id,library_id,created_at,duration_ms)
+            SELECT kind,id,library_id,created_at,`+length+` FROM (
             SELECT `+class+` AS kind,scene.id,scene.library_id,scene.created_at`+from+`
             WHERE `+filter+` AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)
-            OFFSET 0) classified WHERE kind IN ('scene','film')`, params...)
+            OFFSET 0) classified`+lengths+` WHERE kind IN ('scene','film')`, params...)
 	}
 	if err != nil {
 		return err
