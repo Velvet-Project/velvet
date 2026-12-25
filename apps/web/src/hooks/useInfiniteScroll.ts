@@ -2,6 +2,25 @@ import { useRef, useState, useEffect, useCallback } from 'react';
 
 import { useAppScrollSurface } from '../app/context/AppScrollSurfaceContext';
 
+// The gateway allows a client 300 browse requests a minute (server/api-admission.js), shared by
+// every list, and Home can send two per page. Ten pages at once, then one per 600 ms, is at most
+// about 110 pages or 220 requests a minute, which leaves room for the page's other requests.
+const PAGE_BURST = 10;
+const PAGE_INTERVAL_MS = 600;
+// When the burst is whole again; each page start moves it one interval later.
+let burstFullAt = 0;
+
+/** Milliseconds until the next page may start. */
+const pageWait = () => burstFullAt - (PAGE_BURST - 1) * PAGE_INTERVAL_MS - performance.now();
+const countPageStart = () => {
+  burstFullAt = Math.max(burstFullAt, performance.now()) + PAGE_INTERVAL_MS;
+};
+
+/** Forgets the pages loaded so far (tests). */
+export const resetPagePace = () => {
+  burstFullAt = 0;
+};
+
 interface UseInfiniteScrollOptions {
   loading: boolean;
   hasMore: boolean;
@@ -15,7 +34,8 @@ interface UseInfiniteScrollOptions {
 /**
  * Shared IntersectionObserver hook for infinite scroll. Loads one page at a time, about a screen
  * ahead. The next page follows at once if the last one made the list longer; after a failed or
- * empty page it waits `cooldownMs`, so neither turns into a stream of requests.
+ * empty page it waits `cooldownMs`, so neither turns into a stream of requests. A long run of pages
+ * is paced to stay within the gateway's request budget.
  * Uses a callback ref so the observer is created when the sentinel mounts,
  * and refs for volatile state so the observer stays stable across re-renders.
  */
@@ -101,6 +121,16 @@ export function useInfiniteScroll({
 
       if (cooldownTimerRef.current !== null) clearTimeout(cooldownTimerRef.current);
       cooldownTimerRef.current = null;
+      const wait = pageWait();
+      if (wait > 0) {
+        loadCooldownRef.current = false;
+        cooldownTimerRef.current = setTimeout(() => {
+          cooldownTimerRef.current = null;
+          reobserve();
+        }, wait);
+        return;
+      }
+      countPageStart();
       listEndRef.current = end;
       isAutoLoadingRef.current = true;
       setIsAutoLoading(true);

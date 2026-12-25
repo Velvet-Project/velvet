@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppScrollSurfaceProvider } from '../../app/context/AppScrollSurfaceProvider';
-import { useInfiniteScroll } from '../useInfiniteScroll';
+import { API_BUDGETS } from '../../server/api-admission.js';
+import { resetPagePace, useInfiniteScroll } from '../useInfiniteScroll';
 
 const deferred = () => {
   let resolve!: () => void;
@@ -19,6 +20,7 @@ let observers: {
 }[];
 beforeEach(() => {
   vi.useFakeTimers();
+  resetPagePace();
   observers = [];
   vi.stubGlobal(
     'IntersectionObserver',
@@ -236,5 +238,118 @@ describe('waiting between pages', () => {
     );
     act(() => result.current.sentinelRef(document.createElement('div')));
     expect(observers.at(-1)!.options).toEqual({ root: surface, rootMargin: '100% 0px' });
+  });
+});
+
+describe('pace of page starts', () => {
+  /** The end of the list stays in view, as with the End key held; nothing else scrolls. */
+  const hold = ({ reply = 30, grow = 500, isError = false } = {}) => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(private callback: IntersectionObserverCallback) {}
+        observe() {
+          setTimeout(() =>
+            this.callback(
+              [{ isIntersecting: true } as IntersectionObserverEntry],
+              this as unknown as IntersectionObserver
+            )
+          );
+        }
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+    const starts: number[] = [];
+    const flight = { now: 0, peak: 0 };
+    let top = 1000;
+    const sentinel = document.createElement('div');
+    sentinel.getBoundingClientRect = () => ({ top }) as DOMRect;
+    const view = renderHook(() =>
+      useInfiniteScroll({
+        loading: false,
+        hasMore: true,
+        onLoadMore: async () => {
+          starts.push(performance.now());
+          flight.peak = Math.max(flight.peak, ++flight.now);
+          await new Promise((resolve) => setTimeout(resolve, reply));
+          flight.now -= 1;
+          top += grow;
+          return { isError };
+        },
+      })
+    );
+    act(() => view.result.current.sentinelRef(sentinel));
+    return { ...view, starts, flight };
+  };
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  // Home reads scenes and films in parallel for one page once its picks run out.
+  it.each([30, 60])(
+    'keeps Home under the browse budget at two requests a page, %i ms replies',
+    async (reply) => {
+      const { starts, flight, unmount } = hold({ reply });
+      await pass(180_000);
+      const requests = starts.flatMap((at) => [at, at]);
+      const busiest = Math.max(
+        ...starts.map((from) => requests.filter((at) => at >= from && at < from + 60_000).length)
+      );
+      // A quarter of the budget stays for the page's other requests.
+      expect(busiest).toBeLessThanOrEqual(API_BUDGETS.browse.client * 0.75);
+      expect(starts.at(-1)).toBeGreaterThan(starts[0] + 175_000);
+      expect(flight.peak).toBe(1);
+      unmount();
+    }
+  );
+
+  it('measures the pace from start to start, so slow replies add no wait', async () => {
+    const { starts, unmount } = hold({ reply: 700 });
+    await pass(20_000);
+    const gaps = starts.slice(1).map((at, index) => at - starts[index]);
+    expect(gaps.length).toBeGreaterThan(20);
+    expect(Math.max(...gaps)).toBeLessThan(710);
+    unmount();
+  });
+
+  it('loads a burst at once, then goes on by itself after the wait', async () => {
+    const { starts, unmount } = hold();
+    await pass(599);
+    expect(starts).toHaveLength(10);
+    await pass(60);
+    expect(starts).toHaveLength(11);
+    unmount();
+  });
+
+  it('shares the pace between lists, as they share the budget', async () => {
+    const first = hold();
+    await pass(599);
+    first.unmount();
+    const second = hold();
+    await pass(300);
+    expect(first.starts.length + second.starts.length).toBeLessThanOrEqual(11);
+    second.unmount();
+  });
+
+  it.each([
+    ['empty', { grow: 0 }],
+    ['failed', { isError: true }],
+  ])('leaves the 800 ms wait after an %s page as it was', async (_, options) => {
+    const { starts, unmount } = hold(options);
+    await pass(8000);
+    const gaps = starts.slice(1).map((at, index) => at - starts[index]);
+    expect(gaps.length).toBeGreaterThan(5);
+    for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(830);
+    for (const gap of gaps) expect(gap).toBeLessThan(840);
+    unmount();
+  });
+
+  it('starts nothing after unmounting during the wait', async () => {
+    const { starts, unmount } = hold();
+    await pass(500);
+    expect(starts).toHaveLength(10);
+    unmount();
+    await pass(5000);
+    expect(starts).toHaveLength(10);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
