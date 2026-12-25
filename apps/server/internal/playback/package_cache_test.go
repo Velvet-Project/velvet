@@ -2,6 +2,8 @@ package playback
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -68,5 +70,27 @@ func TestPackageIdentitySeparatesContentAndOutputPlansButNotOwners(t *testing.T)
 	other.Session.Intent = "transcode"
 	if playbackPackageKey(other) == key {
 		t.Fatal("different stream plan shared a cache key")
+	}
+}
+
+// A 6 h title has more than 10,000 segments, and its cached index is still read.
+func TestPackageIndexHoldsLongTitles(t *testing.T) {
+	root := t.TempDir()
+	for count, served := range map[int]bool{10_803: true, storage.MaxPlaybackResources: true,
+		storage.MaxPlaybackResources + 1: false} {
+		index := make(map[string]cachedPackageFile, count)
+		for number := range count {
+			index[fmt.Sprintf("segment-%06d.m4s", number)] = cachedPackageFile{SHA256: strings.Repeat("b", 64), Size: 1 << 24}
+		}
+		body, err := json.Marshal(index)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, ".checksums.json"), body, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if got := len(readPackageIndex(root)); (got == count) != served {
+			t.Errorf("index of %d files: read %d", count, got)
+		}
 	}
 }

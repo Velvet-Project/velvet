@@ -238,3 +238,25 @@ func TestPlaybackPublicationCanceledMidwayLeavesNothing(t *testing.T) {
 		t.Fatalf("publish after a cancel: %v", err)
 	}
 }
+
+// A title of more than 10,000 segments completes; runaway output does not.
+func TestPlaybackPublicationCompletesLongTitles(t *testing.T) {
+	t.Parallel()
+	database, library, scenes := createEntityTestCatalog(t, 1)
+	ctx := context.Background()
+	id := publicationSessions(t, database, library, scenes[0].ID, 1)[0]
+	resources := publicationResources("a", storage.MaxPlaybackResources+1)
+	if _, err := database.CompletePlaybackSession(ctx, id, resources); !errors.Is(err, storage.ErrPlaybackSessionInvalid) {
+		t.Fatalf("runaway output: %v", err)
+	}
+	if _, err := database.PublishPlaybackResources(ctx, id, resources[:9_999]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.CompletePlaybackSession(ctx, id, resources[:10_803]); err != nil {
+		t.Fatalf("complete a 6 h title: %v", err)
+	}
+	session, err := database.GetPlaybackSession(ctx, id, publicationOwner, false)
+	if err != nil || session.Status != "ready" || publishedCount(t, database, id) != 10_803 {
+		t.Fatalf("6 h title = %q, %v", session.Status, err)
+	}
+}
