@@ -41,12 +41,23 @@ function fixture(t) {
     if (path.endsWith('/pulls?state=open&per_page=100&page=1')) return f.pulls;
     if (path.endsWith('/permission')) return { user, role_name: 'read' };
     if (path.startsWith('/search/')) return { items: [], incomplete_results: false };
-    if (path.endsWith('/commits/' + sha)) return f.restCommit;
+    if (path.endsWith('/commits/' + sha) && f.restCommit) return f.restCommit;
+    const listed = f.commits?.find(c => path.endsWith('/commits/' + c.oid));
+    if (listed) return listed.rest;
     if (path === '/graphql') {
-      const commits = page([{ commit: { oid: sha, authors: page(f.authors) } }]);
+      const { number, after } = request.variables;
+      const pull = f.pulls.find(p => p.number === number);
+      let commits = page([{ commit: { oid: sha, authors: page(f.authors) } }]);
       if (f.truncated) commits.nodes[0].commit.authors.totalCount++;
-      const pullRequest = { state: 'OPEN', headRefOid: f.head, author: { databaseId: f.pulls[0].user.id }, commits,
-        comments: page(f.comments) };
+      if (f.commits) {
+        const start = Number(after ?? 0);
+        const end = start + 50;
+        commits = { totalCount: f.commits.length + (f.missing ?? 0),
+          nodes: f.commits.slice(start, end).map(({ oid, authors }) => ({ commit: { oid, authors } })),
+          pageInfo: { hasNextPage: end < f.commits.length, endCursor: String(end) } };
+      }
+      const pullRequest = { state: f.state ?? 'OPEN', headRefOid: after && f.nextHead || f.head,
+        author: { databaseId: f.liveAuthor ?? pull.user.id }, commits, comments: page(f.comments) };
       return { data: { repository: { pullRequest } } };
     }
     if (path.endsWith('/statuses?per_page=100')) return f.statuses;
@@ -103,6 +114,142 @@ test('a lookalike, fork, mixed authorship or outside commit cannot inherit the b
     change(f);
     await f.run();
     assert.notEqual(f.statuses[0].state, 'success');
+  }
+});
+
+const projectId = 314874404;
+const projectAuthor = { user: null, email: 'velvet-project@users.noreply.github.com' };
+
+// An app PR with `count` commits. The last one is the head.
+function app(t, count = 1) {
+  const f = fixture(t);
+  Object.assign(f.pulls[0], {
+    user: { id: 342822912, login: 'velvet-project-ci[bot]', type: 'Bot' },
+    head: { sha, repo: { id: 1476115315 }, ref: 'fix/example' }, labels: [],
+    base: { repo: { id: 1476115315 }, ref: 'main' },
+  });
+  f.commits = Array.from({ length: count }, (_, i) => {
+    const oid = i === count - 1 ? sha : String(i + 1).padStart(40, '0');
+    return { oid, authors: page([projectAuthor]),
+      rest: { sha: oid, author: { id: projectId }, committer: { id: projectId }, parents: [{}] } };
+  });
+  return f;
+}
+
+// A correctly linked commit by an outside contributor.
+function outside(f, index) {
+  const commit = f.commits.at(index);
+  commit.authors = page([actor(user)]);
+  commit.rest.author = commit.rest.committer = { id: user.id };
+}
+
+test('project app PRs pass with one, several or many commits and name the app', async t => {
+  for (const count of [1, 3, 120]) {
+    const f = app(t, count);
+    f.comments = [];
+    const result = await f.run();
+    assert.equal(result.app, 1);
+    assert.equal(result.automation, 0);
+    assert.equal(f.statuses[0].state, 'success');
+    assert.match(f.statuses[0].description, /Velvet Project app/);
+    assert.doesNotMatch(f.statuses[0].description, /Renovate/);
+    assert.equal(f.store.lookup(342822912), 'missing');
+    assert.equal(f.store.lookup(projectId), 'missing');
+    assert.equal((await f.run()).posted, 0);
+  }
+});
+
+// Eligibility from a label or landed work must not rescue any of these.
+const denied = async (t, count, change, expected) => {
+  for (const labels of [[], [{ name: 'invited' }]]) {
+    const f = app(t, count);
+    f.pulls[0].labels = labels;
+    change(f);
+    const result = await f.run();
+    assert.equal(result.app + result.automation + result.success, 0, change.toString());
+    assert.notEqual(f.statuses[0].state, 'success', change.toString());
+    if (expected) assert.equal(result[expected], 1, change.toString());
+  }
+};
+
+test('another account cannot use the app exemption', async t => {
+  for (const other of [
+    { id: 342822913 },
+    { id: 342822913, login: 'velvet-project-ci-[bot]' },
+    { id: 342822913, login: 'velvet-project-ci', type: 'User' },
+    { id: 41898282, login: 'github-actions[bot]' },
+    { id: 29139614, login: 'renovate[bot]' },
+    { id: 679864, login: 'zenjabba', type: 'User' },
+    user,
+  ]) await denied(t, 1, f => { Object.assign(f.pulls[0].user, other); });
+});
+
+test('an app PR with any mismatch needs manual review', async t => {
+  for (const change of [
+    f => { f.pulls[0].user.type = 'User'; },
+    f => { f.pulls[0].user.login = 'velvet-project-cl[bot]'; },
+    f => { f.pulls[0].head.repo.id++; },
+    f => { f.pulls[0].head.repo = null; },
+    f => { f.pulls[0].base.ref = 'feature'; },
+    f => { f.pulls[0].base.repo.id++; },
+    f => { delete f.pulls[0].base; },
+    f => { outside(f, 0); },
+    f => { outside(f, 1); },
+    f => { outside(f, 2); },
+    f => { f.commits[1].authors = page([projectAuthor, actor(coauthor)]); },
+    f => { f.commits[1].authors.totalCount = 2; },
+    f => { f.commits[1].authors.nodes = [projectAuthor, actor(coauthor)]; },
+    f => { f.commits[1].authors = page([]); },
+    f => { f.commits[1].authors = page([{ ...projectAuthor, email: 'other@example.org' }]); },
+    f => { f.commits[1].rest.author = { id: user.id }; },
+    f => { f.commits[1].rest.author = null; },
+    f => { f.commits[1].rest.committer = { id: user.id }; },
+    f => { f.commits[1].rest.committer = null; },
+    f => { f.commits[1].rest.parents.push({}); },
+    f => { f.commits[1].rest.sha = 'd'.repeat(40); },
+    f => { f.commits.pop(); },
+    f => { f.commits[1] = f.commits[0]; },
+    f => { f.commits = []; },
+    f => { f.missing = 1; },
+    f => { f.head = 'a'.repeat(40); },
+    f => { f.state = 'CLOSED'; },
+    f => { f.liveAuthor = user.id; },
+  ]) await denied(t, 3, change, 'error');
+});
+
+test('later pages of an app PR are checked against the same head', async t => {
+  await denied(t, 120, f => { outside(f, 70); }, 'error');
+  await denied(t, 120, f => { f.nextHead = 'a'.repeat(40); }, 'error');
+});
+
+test('a signature neither clears nor enrolls through an app PR with an outside commit', async t => {
+  const f = app(t, 3);
+  outside(f, 2);
+  assert.equal((await f.run()).error, 1);
+  assert.equal(f.store.lookup(user.id), 'missing');
+  const own = fixture(t);
+  await own.run();
+  assert.equal(own.store.lookup(user.id), 'signed');
+  Object.assign(own, { pulls: f.pulls, commits: f.commits });
+  assert.equal((await own.run()).error, 1);
+});
+
+test('a person sharing the head of an app PR keeps the status failing', async t => {
+  for (const [labels, linked, expected] of [
+    [[], false, 'invitation'],
+    [[{ name: 'invited' }], false, 'error'],
+    // If GitHub starts linking the project author, a signature is still missing.
+    [[{ name: 'invited' }], true, 'signature'],
+  ]) {
+    for (const first of [true, false]) {
+      const f = app(t);
+      if (linked) f.commits[0].authors = page([{ ...projectAuthor, user: { databaseId: projectId } }]);
+      const person = { ...f.pulls[0], number: 11, user, labels };
+      if (first) f.pulls.unshift(person); else f.pulls.push(person);
+      assert.equal((await f.run())[expected], 1);
+      assert.equal(f.statuses.length, 1);
+      assert.notEqual(f.statuses[0].state, 'success');
+    }
   }
 });
 
