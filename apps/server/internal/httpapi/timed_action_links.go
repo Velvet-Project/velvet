@@ -192,8 +192,14 @@ func (handler *Handler) serveTimedActionLink(response http.ResponseWriter, reque
 	}
 	allowed := false
 	if err == nil && resource.Kind == "timed_action" {
-		policy, policyErr := handler.resolveClientPolicy(request, link.principal, session.LibraryID, link.deviceClass)
-		allowed = policyErr == nil && policy.Rules.InteractiveDevicesAllowed
+		var policy storage.EffectiveClientPolicy
+		policy, err = handler.resolveClientPolicy(request, link.principal, session.LibraryID, link.deviceClass)
+		allowed = err == nil && policy.Rules.InteractiveDevicesAllowed
+	}
+	if err != nil && !errors.Is(err, storage.ErrPlaybackSessionNotFound) && clientClosedRequest(request) {
+		response.Header().Set("Cache-Control", "no-store")
+		writeClientClosedRequest(response, request)
+		return
 	}
 	if !allowed {
 		state.mu.Lock()

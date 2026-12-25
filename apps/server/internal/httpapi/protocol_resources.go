@@ -436,7 +436,7 @@ func (handler *Handler) serveProtocolGrant(response http.ResponseWriter, request
 	}
 	usable := err == nil && enabled
 	if usable && now.Sub(copied.checkedAt) > protocolGrantRecheck {
-		usable = handler.protocolCredentialUsable(request, copied.principal)
+		usable, err = handler.protocolCredentialUsable(request, copied.principal)
 		if usable {
 			state.mu.Lock()
 			if current, exists := state.grants[digest]; exists {
@@ -444,6 +444,10 @@ func (handler *Handler) serveProtocolGrant(response http.ResponseWriter, request
 			}
 			state.mu.Unlock()
 		}
+	}
+	if err != nil && clientClosedRequest(request) {
+		writeClientClosedRequest(response, request)
+		return
 	}
 	if !usable {
 		state.mu.Lock()
@@ -459,20 +463,20 @@ func (handler *Handler) serveProtocolGrant(response http.ResponseWriter, request
 
 // protocolCredentialUsable reports whether a device credential is still
 // listed for its account and not revoked.
-func (handler *Handler) protocolCredentialUsable(request *http.Request, principal Principal) bool {
+func (handler *Handler) protocolCredentialUsable(request *http.Request, principal Principal) (bool, error) {
 	if handler.deviceCredentials == nil {
-		return false
+		return false, nil
 	}
 	credentials, err := handler.deviceCredentials.List(request.Context(), PrincipalIdentityDigest(principal))
 	if err != nil {
-		return false
+		return false, err
 	}
 	for _, credential := range credentials {
 		if credential.ID == principal.CredentialID {
-			return credential.RevokedAt.IsZero() && (credential.ExpiresAt.IsZero() || credential.ExpiresAt.After(time.Now()))
+			return credential.RevokedAt.IsZero() && (credential.ExpiresAt.IsZero() || credential.ExpiresAt.After(time.Now())), nil
 		}
 	}
-	return false
+	return false, nil
 }
 
 // protocolGrantID is a grant's non-secret handle, for logs.

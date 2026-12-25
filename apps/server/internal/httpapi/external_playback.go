@@ -317,6 +317,10 @@ func (handler *Handler) externalGrant(response http.ResponseWriter, request *htt
 	}
 	request.Header.Set(clientDeviceClassHeader, "protocol")
 	policy, policyErr := handler.resolveClientPolicy(request, grant.principal, grant.libraryID, "protocol")
+	if (err != nil || enabled && policyErr != nil) && clientClosedRequest(request) {
+		writeClientClosedRequest(response, request)
+		return externalPlaybackGrant{}, false
+	}
 	if err != nil || !enabled || policyErr != nil || !policy.Rules.ExternalPlaybackAllowed ||
 		!containsValue(policy.Rules.AllowedRenditionClasses, "stream") || !clientXRModeAllowed(grant.xrMode, policy.Rules) ||
 		grant.plan.Rendition.Width > policy.Rules.MaxPlaybackWidth || grant.plan.Rendition.Height > policy.Rules.MaxPlaybackHeight ||
