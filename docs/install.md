@@ -16,7 +16,7 @@ previous Velvet installation or backup. See the [0.4.0 upgrade checklist](releas
   your files.
 - Optional: **an OIDC provider for additional users**. The server administrator signs in with
   credentials in `.env`; a single-user installation needs no identity provider.
-- For access from another device, **a reverse proxy with HTTPS**, such as Traefik, Caddy or nginx. A reverse proxy is the program
+- For access from another device, preferably **a reverse proxy with HTTPS**, such as Traefik, Caddy or nginx. A reverse proxy is the program
   that receives web traffic for your domain, adds HTTPS and passes requests on to Velvet. You need
   a domain name pointing at it, for example `velvet.example.com`.
   [HTTP/3 at the proxy](operations/http3.md) is optional. Keep HTTP/2 available.
@@ -154,6 +154,30 @@ With the Docker option, keep only the proxy on that network: anything on it can 
 directly.
 [Reverse proxies and client addresses](../deploy/compose/README.md#client-addresses-behind-a-proxy-or-cdn)
 has ready-made Traefik and nginx settings, and covers CDNs and shared networks.
+
+#### Plain HTTP on your own network
+
+HTTPS is recommended. Without it, browsers on a network you trust can still use Velvet. With
+`192.168.1.20` as the server's own address, set:
+
+```sh
+COMPOSE_FILE=compose.yaml:compose.lan.yaml
+VELVET_WEB_LAN_ADDRESS=192.168.1.20
+VELVET_PUBLIC_URL=http://192.168.1.20:13000
+```
+
+Leave `VELVET_WEB_BEHIND_PROXY` blank, then open `http://192.168.1.20:13000` on the other device.
+
+**Passwords, sessions and video travel unencrypted**, and anyone on that network can read them. Never
+do this for a server that can be reached from the internet. Docker opens the port even when a host
+firewall such as `ufw` blocks it.
+
+- **The Android and Apple apps need HTTPS.** Plain HTTP from another device works in browsers only.
+- An identity provider must itself use HTTPS and accept an `http://` redirect address. Some refuse it.
+- Browsers keep some features for HTTPS: pasting a cover image from the clipboard, installing
+  Velvet as an app, and VR in the browser.
+- If you later open the same host name over HTTPS, browsers remember it and may refuse plain HTTP for
+  that name for a year. An IP address is not affected.
 
 ### Optional external PostgreSQL
 

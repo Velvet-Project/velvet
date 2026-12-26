@@ -75,6 +75,18 @@ case ":${COMPOSE_FILE:-}:" in
       exit 1
     } ;;
 esac
+# Published to the network without a proxy: one address, and no device trusted as the proxy.
+case ":${COMPOSE_FILE:-}:" in
+  *compose.lan.yaml:*)
+    case "${VELVET_WEB_LAN_ADDRESS:-}" in
+      ''|0.0.0.0|*[!0-9.]*) echo "VELVET_WEB_LAN_ADDRESS must be this host's own IPv4 address on your network, not 0.0.0.0." >&2; exit 1 ;;
+    esac
+    test -z "${VELVET_WEB_BEHIND_PROXY:-}" || {
+      echo "With compose.lan.yaml, leave VELVET_WEB_BEHIND_PROXY empty: every device would count as the proxy." >&2
+      exit 1
+    }
+    echo "Note: Web is published over plain HTTP on $VELVET_WEB_LAN_ADDRESS. Passwords, sessions and video travel unencrypted." >&2 ;;
+esac
 # A rootless daemon maps container UID 0 to the host account. Reject rootful Docker,
 # including userns-remap, before creating the data directory or invoking Compose.
 case ":${COMPOSE_FILE:-}:" in

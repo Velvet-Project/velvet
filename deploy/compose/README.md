@@ -17,6 +17,7 @@ before switching images. External databases keep their existing storage and conn
 | `compose.yaml` | The stack. Web publishes no host port; Server, PostgreSQL and Valkey stay on an internal network. |
 | `compose.proxy.yaml` | Optional: attach Web to your reverse proxy's Docker network. |
 | `compose.loopback.yaml` | Optional: publish Web on the host's `127.0.0.1` (nginx on the host, or no proxy). |
+| `compose.lan.yaml` | Optional: publish Web over plain HTTP on one address of the host, for browsers on a trusted network. |
 | `compose.rootless.yaml` | Run Web and Server as the unprivileged Linux account that owns a rootless Docker daemon. |
 | `compose.external-postgres.yaml` | Connect Server to an existing PostgreSQL database and omit the local database service. |
 | `compose.speaches.yaml` | Optional operator-supplied Speaches CPU service for transcription. |
@@ -524,7 +525,8 @@ and resets file presence before it resumes walking. This can take several minute
 API becomes available.
 
 For setup without a proxy, select `compose.loopback.yaml` and open `http://127.0.0.1:13000` on the
-host or through an SSH tunnel.
+host or through an SSH tunnel. For browsers on your own network without HTTPS, see
+[plain HTTP on your network](../../docs/install.md#plain-http-on-your-own-network).
 
 Sign in with the single administrator username/password in `.env`. OIDC is optional for
 additional users. Production cannot disable sign-in. For recovery,

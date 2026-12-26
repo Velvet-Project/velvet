@@ -1,0 +1,15 @@
+# Optional: publish Web over plain HTTP on one address of this host, for browsers on your own
+# network, at http://<VELVET_WEB_LAN_ADDRESS>:${VELVET_WEB_PORT:-13000}. Nothing is encrypted: use
+# it only on a network you trust, never for anything reachable from the internet. HTTPS through a
+# reverse proxy (compose.proxy.yaml or compose.loopback.yaml) stays the recommended setup.
+#
+# VELVET_WEB_LAN_ADDRESS is this host's own IPv4 address there, never 0.0.0.0. Leave
+# VELVET_WEB_BEHIND_PROXY empty: every device would count as the proxy and pick its own client
+# address. Docker opens the port itself, past host firewalls such as ufw.
+#
+# Select it explicitly:
+#   COMPOSE_FILE=compose.yaml:compose.lan.yaml   (in .env)
+services:
+  velvet-web:
+    ports:
+      - "${VELVET_WEB_LAN_ADDRESS:?Set VELVET_WEB_LAN_ADDRESS to this host's IPv4 address on your network}:${VELVET_WEB_PORT:-13000}:3000"

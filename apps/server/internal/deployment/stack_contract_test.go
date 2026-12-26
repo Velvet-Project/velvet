@@ -402,6 +402,25 @@ func TestStackComposeAttachmentsForEachFileSelection(t *testing.T) {
 			t.Errorf("loopback overlay publishes Web as %v, want only 127.0.0.1 -> 3000", ports)
 		}
 	})
+	t.Run("lan", func(t *testing.T) {
+		config, stderr, err := renderRCCompose(t, []string{"compose.yaml", "compose.lan.yaml"}, "VELVET_WEB_LAN_ADDRESS=192.0.2.10")
+		if err != nil {
+			t.Fatalf("render LAN compose: %v: %s", err, stderr)
+		}
+		for service, settings := range config.Services {
+			if len(settings.Ports) > 0 && service != "velvet-web" {
+				t.Errorf("LAN overlay publishes %s", service)
+			}
+		}
+		ports := config.Services["velvet-web"].Ports
+		if len(ports) != 1 || ports[0].HostIP != "192.0.2.10" || ports[0].Target != 3000 {
+			t.Errorf("LAN overlay publishes Web as %v, want only the named address -> 3000", ports)
+		}
+		// Without an address Docker would publish on every interface.
+		if _, stderr, err := renderRCCompose(t, []string{"compose.yaml", "compose.lan.yaml"}); err == nil || !strings.Contains(stderr, "VELVET_WEB_LAN_ADDRESS") {
+			t.Errorf("LAN overlay rendered without an address: %v: %s", err, stderr)
+		}
+	})
 	t.Run("listen address", func(t *testing.T) {
 		config, stderr, err := renderRCCompose(t, []string{"compose.yaml"}, "VELVET_WEB_HOST=10.20.30.40")
 		if err != nil {
@@ -762,7 +781,7 @@ func operatorInfrastructureProblems(name string, payload []byte) []string {
 	}
 	if strings.HasSuffix(name, ".env.example") {
 		for _, line := range strings.Split(string(payload), "\n") {
-			for _, key := range []string{"VELVET_PROXY_NETWORK", "VELVET_WEB_HOST"} {
+			for _, key := range []string{"VELVET_PROXY_NETWORK", "VELVET_WEB_HOST", "VELVET_WEB_LAN_ADDRESS"} {
 				if value, ok := strings.CutPrefix(strings.TrimSpace(line), key+"="); ok && strings.TrimSpace(value) != "" {
 					problems = append(problems, key+" is set ("+value+"); it must stay empty in a tracked example")
 				}
@@ -802,7 +821,8 @@ func TestOperatorInfrastructureGuardCatchesOperatorNetworks(t *testing.T) {
 		"loopback":                  {"compose.loopback.yaml", "ports: [\"127.0.0.1:13000:3000\"]\n", 0},
 		"a filled-in proxy network": {".env.example", "VELVET_PROXY_NETWORK=my-proxy\n", 1},
 		"a filled-in Web host":      {".env.example", "VELVET_WEB_HOST=172.20.0.5\n", 2},
-		"empty operator settings":   {".env.example", "VELVET_PROXY_NETWORK=\nVELVET_WEB_HOST=\n", 0},
+		"a filled-in LAN address":   {".env.example", "VELVET_WEB_LAN_ADDRESS=192.0.2.10\n", 1},
+		"empty operator settings":   {".env.example", "VELVET_PROXY_NETWORK=\nVELVET_WEB_HOST=\nVELVET_WEB_LAN_ADDRESS=\n", 0},
 	} {
 		if got := operatorInfrastructureProblems(test.file, []byte(test.payload)); len(got) != test.problems {
 			t.Errorf("%s: %d problems %q, want %d", name, len(got), got, test.problems)
