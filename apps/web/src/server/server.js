@@ -744,6 +744,8 @@ app.get('/auth/login', authRateLimiter, async (req, res) => {
         logger.error('❌ Session save error:', err);
         return res.status(500).json({ error: 'Session save failed' });
       }
+      // Safari would send this site's origin to the provider.
+      res.set('Referrer-Policy', 'no-referrer');
       res.redirect(authUrl.href);
     });
   } catch (error) {

@@ -93,8 +93,9 @@ async function requestRoute(
 
 describe('browser OIDC session lifetime', () => {
   it('requests refresh permission in the login authorization redirect', async () => {
-    const { status, location } = await requestRoute('/auth/login');
+    const { status, location, referrerPolicy } = await requestRoute('/auth/login');
     expect(status).toBe(302);
+    expect(referrerPolicy).toBe('no-referrer');
     expect(new URL(location).searchParams.get('scope').split(' ')).toEqual([
       'openid',
       'profile',
