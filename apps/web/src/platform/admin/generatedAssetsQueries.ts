@@ -26,9 +26,9 @@ import { defineAdminMutation } from './adminMutation';
 import { refreshOperationalJobs } from './jobsQueries';
 import { ACTIVE_SUMMARY_POLL_INTERVAL_MS, pollingBackoff } from './polling';
 import { ACTIVE_ASSET_STATUSES, ACTIVE_POLL_INTERVAL_MS } from '../velvet/catalogArtworkQueries';
+import { randomUUID } from '../../utils/randomUUID';
 
-export const makeIdempotencyKey = (): string =>
-  typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `web-${Date.now().toString(36)}`;
+export const makeIdempotencyKey = (): string => randomUUID();
 
 /** Polls while any listed asset is still generating. */
 export const generatedAssetsQuery = (libraryId: string, status: GeneratedAssetStatus | '') =>

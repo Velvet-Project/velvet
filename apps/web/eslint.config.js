@@ -42,6 +42,26 @@ export default tseslint.config([
     },
   },
   {
+    // Browsers offer these only over HTTPS or on the same machine; Web also runs over plain HTTP.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/utils/crypto.ts',
+      'src/modules/user-data/accountBuckets.ts',
+      // SDK copy: signed offline grants stay off without crypto.subtle.
+      'src/platform/velvet/offline/**',
+      'src/test/**',
+      'src/**/__tests__/**',
+      'src/**/*.test.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        { property: 'randomUUID', message: 'Use randomUUID from src/utils/randomUUID.ts.' },
+        { property: 'subtle', message: 'Use sha256Hex from accountBuckets.ts.' },
+      ],
+    },
+  },
+  {
     // Web's server loads these with Node's type stripping (the Hub's Home composes with homeFeed.ts),
     // which resolves no extensionless import: a runtime import names its .ts file. A later
     // 'no-restricted-syntax' replaces the block above, so the query-key selector repeats here.

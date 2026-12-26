@@ -10,6 +10,7 @@ import {
 import LocationConflictReview from './LocationConflictReview';
 import EntityMetadataRefresh from '../../../components/EntityMetadataRefresh';
 import type { CanonicalSceneListItem } from '../../../platform/velvet/canonicalScenesSdk';
+import { randomUUID } from '../../../utils/randomUUID';
 const control =
   'min-h-[44px] rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-200 focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:opacity-50';
 
@@ -59,7 +60,7 @@ function Inbox({ libraryId }: { libraryId: string }) {
         queryClient,
         libraryId,
         targets.map((item) => item.id),
-        crypto.randomUUID(),
+        randomUUID(),
         {
           signal: controller.signal,
           isFilm: (id) => targets.some((item) => item.id === id && item.contentType === 'film'),

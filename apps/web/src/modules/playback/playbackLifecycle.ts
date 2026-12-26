@@ -3,6 +3,7 @@ import {
   recordPlaybackActivity,
 } from '../../platform/velvet/playbackLifecycleSdk';
 import { VelvetSdkError } from '../../platform/velvet/sdkTransport';
+import { randomUUID } from '../../utils/randomUUID';
 
 export type PlaybackLifecycleKind = 'started' | 'progress' | 'stopped';
 
@@ -101,7 +102,7 @@ export const createNormalizedPlaybackEvent = (
   durationSeconds: number,
   context: PlaybackLifecycleContext = {},
   sequence = 0,
-  eventId = crypto.randomUUID()
+  eventId = randomUUID()
 ): NormalizedPlaybackEvent => {
   const durationMs = Math.max(1, Math.round(durationSeconds * 1000));
   const event: NormalizedPlaybackEvent = {

@@ -26,6 +26,7 @@ import {
 } from '../velvet/accountCollectionsSdk';
 import { queryKeys } from './keys';
 import { currentAccountKey, readAccountQuery } from './accountQueries';
+import { randomUUID } from '../../utils/randomUUID';
 
 export interface PlaylistScene {
   contentType?: CanonicalSceneListItem['contentType'];
@@ -473,7 +474,7 @@ const fetchPlaylist = async (id: string, account: AccountToken): Promise<Playlis
 };
 
 const nowSeconds = (): number => Math.floor(Date.now() / 1000);
-const newID = (): string => crypto.randomUUID();
+const newID = (): string => randomUUID();
 
 interface NewPlaylist {
   name: string;

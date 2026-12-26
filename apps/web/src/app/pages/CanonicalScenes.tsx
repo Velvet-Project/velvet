@@ -44,6 +44,7 @@ import { useBrowseReady } from '../../platform/performance/useJourney';
 import { librariesQueryOptions, browseLibraryId } from '../../platform/velvet/librarySelection';
 
 import { CatalogVisibility } from '../../platform/velvet/catalogVisibility';
+import { randomUUID } from '../../utils/randomUUID';
 
 const ProvisionalTitles = React.lazy(() => import('./ProvisionalTitles'));
 
@@ -321,9 +322,7 @@ const CanonicalScenes: React.FC = () => {
       scope: selectionScope,
       libraryId,
       ids: [...selectedIds],
-      nonce: retry
-        ? bulkResult.nonce
-        : (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`),
+      nonce: retry ? bulkResult.nonce : randomUUID(),
     });
   };
   const renderScene = (scene: (typeof scenes)[number], index: number) => (

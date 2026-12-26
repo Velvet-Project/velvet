@@ -1,4 +1,5 @@
 import { handoffPositions } from './playbackHandoff';
+import { randomUUID } from './randomUUID';
 export { playbackHandoffPosition } from './playbackHandoff';
 import type { CoreResumeProtection } from '../modules/playback/coreResumeProtection';
 
@@ -366,7 +367,7 @@ export function createPlaybackTrustRuntime({
   let state = createPlaybackTrustState(options);
   let lastSavedPosition = 0;
   let activeWatchSeconds = 0;
-  let watchSessionId = crypto.randomUUID();
+  let watchSessionId = randomUUID();
   let watchMedia: HTMLMediaElement | null = null;
   let lastWatchAt = Date.now();
   let lastWatchPosition = 0;
@@ -433,7 +434,7 @@ export function createPlaybackTrustRuntime({
       state = createPlaybackTrustState(options);
       lastSavedPosition = 0;
       activeWatchSeconds = 0;
-      watchSessionId = crypto.randomUUID();
+      watchSessionId = randomUUID();
       tickerContext = {};
       playback = {
         source: config.source,
@@ -888,7 +889,7 @@ export function createPlaybackTrustRuntime({
       lastSavedPosition = 0;
       tickerContext = {};
       activeWatchSeconds = 0;
-      watchSessionId = crypto.randomUUID();
+      watchSessionId = randomUUID();
     },
   };
 }

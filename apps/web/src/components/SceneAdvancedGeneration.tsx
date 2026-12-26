@@ -14,12 +14,12 @@ import {
   startTranscodedRendition,
 } from '../platform/velvet/generatedAssetsSdk';
 import { queryKeys } from '../platform/query/keys';
+import { randomUUID } from '../utils/randomUUID';
 
 type SceneRendition =
   CanonicalScene['editions'][number]['presentations'][number]['renditions'][number];
 
-const createIdempotencyKey = (): string =>
-  globalThis.crypto?.randomUUID?.() ?? `web-${Date.now()}-${Math.random()}`;
+const createIdempotencyKey = (): string => randomUUID();
 const clampRoundedInteger = (value: number, minimum: number, maximum: number): number =>
   Math.max(minimum, Math.min(maximum, Math.round(value)));
 

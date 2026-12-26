@@ -10,6 +10,7 @@ import {
   type ReleaseFollowingRequest,
   type ReleaseInboxItem,
 } from '../../platform/velvet/releaseFollowingSdk';
+import { randomUUID } from '../../utils/randomUUID';
 
 const STORAGE_KEY = 'velvet.userData.releaseFollowing.v1';
 const pageId = /^[A-Za-z0-9]{1,64}$/;
@@ -155,7 +156,7 @@ const performBrowserReleaseCheck = async (): Promise<void> => {
         if (!f) return;
         const sourceActorId = javdbActorId(f.sourceActorId);
         if (!sourceActorId) return;
-        const lease = crypto.randomUUID();
+        const lease = randomUUID();
         f.lease = lease;
         f.nextCheckAt = new Date(Date.now() + 10 * 60_000).toISOString();
         writeBrowser(d, key);

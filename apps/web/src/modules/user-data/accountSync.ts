@@ -54,6 +54,8 @@ import {
   UserDataClearedError,
   withClearGeneration,
 } from './clearGenerations';
+import { randomUUID } from '../../utils/randomUUID';
+import { sha256Hex } from './accountBuckets';
 
 // The account state lives in accountState.ts (no transport or storage code, so startup and
 // sign-out need none); it is exported here too, for the callers that use both halves.
@@ -255,15 +257,12 @@ async function account(): Promise<OfflineSyncSession | null> {
     subject = principal,
     environment = policy.environment;
   const opening = (async () => {
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(subject));
-    const accountID = Array.from(new Uint8Array(digest), (byte) =>
-      byte.toString(16).padStart(2, '0')
-    ).join('');
+    const accountID = await sha256Hex(subject);
     if (currentEpoch !== accountEpoch() || !admitted()) return null;
     const generationKey = `velvet.offline.account.${environment}.${accountID}`;
     let generation = localStorage.getItem(generationKey);
     if (!generation || !/^[a-f0-9-]{36}$/.test(generation)) {
-      localStorage.setItem(generationKey, crypto.randomUUID());
+      localStorage.setItem(generationKey, randomUUID());
       generation = localStorage.getItem(generationKey);
     }
     if (!generation) throw new Error('Private storage is unavailable.');

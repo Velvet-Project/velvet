@@ -53,6 +53,7 @@ import { listEntityViews } from '../../../platform/velvet/catalogViewModels';
 import { librariesQueryOptions, browseLibraryId } from '../../../platform/velvet/librarySelection';
 import { HOME_CONTINUE_LIMIT } from '../../../platform/query/continueWatchingQueryOptions';
 import { queryKeys } from '../../../platform/query/keys';
+import { randomUUID } from '../../../utils/randomUUID';
 
 type HomeVideo = 'vr' | 'flat' | undefined;
 type HomeCategory = ReturnType<typeof contentCategoryParameter>;
@@ -173,7 +174,7 @@ export function useHomepageFeed({
       ),
     [continueWatchingProgress]
   );
-  const [candidateSeed] = useState(() => crypto.randomUUID());
+  const [candidateSeed] = useState(() => randomUUID());
   const librariesQuery = useQuery(librariesQueryOptions());
   const libraryId = browseLibraryId(librariesQuery.data);
   const video = canonicalVideoFilter(vrFilter);

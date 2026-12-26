@@ -48,6 +48,7 @@ import {
   type MetadataProviderSetupInput,
   type MetadataRefreshScope,
 } from './metadataApi';
+import { randomUUID } from '../../utils/randomUUID';
 
 export const metadataProvidersQuery = (libraryId: string) =>
   queryOptions({
@@ -287,7 +288,7 @@ export const sceneLinkReviewsQuery = (libraryId: string, providerId: string, sce
   });
 
 const newRunKey = (entityId: string, providerId: string): string => {
-  const nonce = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+  const nonce = randomUUID();
   return `manual-refresh-${entityId}-${providerId}-${nonce}`;
 };
 

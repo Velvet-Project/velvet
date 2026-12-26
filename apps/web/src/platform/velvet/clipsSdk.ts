@@ -12,6 +12,7 @@ import {
   type AccountCollectionGate,
 } from './accountCollectionCalls';
 import { captureAccount, type AccountToken } from '../../modules/user-data/accountState';
+import { randomUUID } from '../../utils/randomUUID';
 
 // Saved clips are user data: Core forwards each call to the user-data plugin
 // (home-rails.v8) and holds none of it. They exist only where the plugin serves them; there is no
@@ -77,4 +78,4 @@ export const deleteClip = (
   ).then(() => undefined);
 
 /** A new clip's ID, chosen by the client as playlist IDs are. */
-export const newClipId = (): string => crypto.randomUUID();
+export const newClipId = (): string => randomUUID();

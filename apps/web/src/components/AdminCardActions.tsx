@@ -13,6 +13,7 @@ import { hasAdminAccess } from '../platform/admin/access';
 import { titleEditRoute } from '../platform/router/titleRoute';
 import type { CanonicalSceneListItem } from '../platform/velvet/canonicalScenesSdk';
 import { CardAction } from './CardAction';
+import { randomUUID } from '../utils/randomUUID';
 
 export default function AdminCardActions({
   scene,
@@ -40,7 +41,7 @@ export default function AdminCardActions({
       client,
       scene.libraryId,
       [scene.id],
-      globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
+      randomUUID(),
       { isFilm: () => scene.contentType === 'film' }
     );
     if (!result.accepted.includes(scene.id)) throw new Error('Metadata refresh incomplete');

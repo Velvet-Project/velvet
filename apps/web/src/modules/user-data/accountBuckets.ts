@@ -23,13 +23,22 @@ const ACCOUNT_CHANNEL = 'velvet-account';
 const digests = new Map<string, string>();
 let lastDigest: string | null = null;
 
+/**
+ * The SHA-256 of a text, in hex. Browsers offer crypto.subtle only over HTTPS or on the same
+ * machine; elsewhere the same digest comes from a library that loads only then.
+ */
+export const sha256Hex = async (text: string): Promise<string> => {
+  const bytes = new TextEncoder().encode(text);
+  const digest = crypto.subtle
+    ? new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+    : (await import('@noble/hashes/sha2.js')).sha256(bytes);
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+};
+
 const digestSubject = async (subject: string): Promise<string> => {
   const known = digests.get(subject);
   if (known) return known;
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(subject));
-  const hex = Array.from(new Uint8Array(digest).slice(0, 16), (byte) =>
-    byte.toString(16).padStart(2, '0')
-  ).join('');
+  const hex = (await sha256Hex(subject)).slice(0, 32);
   digests.set(subject, hex);
   return hex;
 };

@@ -21,10 +21,10 @@ import {
 import { queryKeys } from '../platform/query/keys';
 import { refreshSceneArtwork, sceneCoverTarget } from '../platform/velvet/catalogArtworkQueries';
 import { processingMonitorQuery } from '../platform/admin/processingControl';
+import { randomUUID } from '../utils/randomUUID';
 
 const isProcessing = (status?: string): boolean => status === 'pending' || status === 'running';
-const makeIdempotencyKey = (): string =>
-  globalThis.crypto?.randomUUID?.() ?? `web-${Date.now()}-${Math.random()}`;
+const makeIdempotencyKey = (): string => randomUUID();
 const playbackTimeLabel = (timestampMs: number): string => {
   const seconds = Math.max(0, Math.floor(timestampMs / 1000));
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;

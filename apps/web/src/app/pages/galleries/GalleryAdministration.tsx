@@ -8,6 +8,7 @@ import {
   importImageGalleryCatalog,
   type ImageGallerySnapshot,
 } from '../../../platform/velvet/imageGallerySdk';
+import { randomUUID } from '../../../utils/randomUUID';
 
 interface GalleryAdministrationProps {
   libraryId: string;
@@ -22,7 +23,7 @@ const GalleryAdministration: React.FC<GalleryAdministrationProps> = ({ libraryId
   const [portableJSON, setPortableJSON] = useState('');
   const createMutation = useMutation({
     mutationFn: () => {
-      const key = crypto.randomUUID().replaceAll('-', '');
+      const key = randomUUID().replaceAll('-', '');
       const imageIds = newGalleryImages
         .split(',')
         .map((value) => value.trim())

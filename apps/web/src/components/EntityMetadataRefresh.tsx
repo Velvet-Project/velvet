@@ -59,6 +59,7 @@ import {
 import type { MetadataRefreshProblem } from '../platform/admin/metadataQueries';
 import { activityLink, metadataRefreshReason } from '../platform/admin/metadataRefreshReasons';
 import { MetadataImportError } from '../platform/admin/metadataJobOutcome';
+import { randomUUID } from '../utils/randomUUID';
 
 interface EntityMetadataRefreshProps {
   libraryId: string;
@@ -139,7 +140,7 @@ const waitForGeneratedAsset = async (libraryId: string, assetId: string): Promis
 };
 
 const newArtworkRetryKey = (performerId: string, imageId: string): string => {
-  const nonce = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+  const nonce = randomUUID();
   return `performer-primary-retry-${performerId}-${imageId}-${nonce}`;
 };
 

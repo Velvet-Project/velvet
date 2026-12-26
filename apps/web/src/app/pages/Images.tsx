@@ -21,6 +21,7 @@ import {
   catalogImagesSource,
   useCatalogCollection,
 } from '../../modules/browse/catalogCollection';
+import { randomUUID } from '../../utils/randomUUID';
 
 // Auto-load is an enhancement of the Load more button; it arrives after the page.
 const CatalogImageGrid = lazy(() => import('../../components/CatalogImageGrid'));
@@ -80,7 +81,7 @@ const Images: React.FC = () => {
       createCatalogImage(libraryId, {
         blobId: newBlobId.trim(),
         identityNamespace: 'manual',
-        identityKey: crypto.randomUUID(),
+        identityKey: randomUUID(),
         title: newTitle.trim(),
       }),
     onSuccess: async () => {
@@ -94,7 +95,7 @@ const Images: React.FC = () => {
       if (!selectedImage) throw new Error(t`Select one image first.`);
       const common = {
         blobId: selectedImage.blobId,
-        idempotencyKey: crypto.randomUUID(),
+        idempotencyKey: randomUUID(),
         width: 1280,
         height: 720,
       };

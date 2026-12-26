@@ -6,6 +6,7 @@ import { runMetadataProvider, type MetadataProvider } from '../platform/admin/me
 import { waitForMetadataJob } from '../platform/admin/waitForMetadataJob';
 import { metadataJobOutcome } from '../platform/admin/metadataJobOutcome';
 import { queryKeys } from '../platform/query/keys';
+import { randomUUID } from '../utils/randomUUID';
 
 interface Props {
   libraryId: string;
@@ -54,7 +55,7 @@ export default function PerformerGalleryPulls({ libraryId, performerId, external
       return Promise.all(
         targets.map(async (provider): Promise<PullResult> => {
           try {
-            const key = `gallery-pull-${crypto.randomUUID()}`;
+            const key = `gallery-pull-${randomUUID()}`;
             const job = await runMetadataProvider(libraryId, provider.id, performerId, key, {
               pullGalleries: true,
             });

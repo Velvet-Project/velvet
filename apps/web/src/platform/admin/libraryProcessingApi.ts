@@ -6,6 +6,7 @@ import {
   type ProcessingFailure,
 } from '../velvet/generated';
 import { callVelvetSdk, compatibleVelvetSignal } from '../velvet/sdkTransport';
+import { randomUUID } from '../../utils/randomUUID';
 
 export type { LibraryProcessingSummary, ProcessingFailure };
 
@@ -33,7 +34,7 @@ export const retryProcessingFailure = async (
     await callVelvetSdk(() =>
       regenerateGeneratedAsset({
         path: { libraryId, assetId: failure.id },
-        body: { idempotencyKey: crypto.randomUUID() },
+        body: { idempotencyKey: randomUUID() },
         throwOnError: true,
       })
     );
