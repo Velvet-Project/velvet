@@ -1,3 +1,4 @@
+import InternalLink from '../platform/router/InternalLink';
 import React from 'react';
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import { useQuery } from '@tanstack/react-query';
@@ -196,10 +197,10 @@ const FailureSummary: React.FC<{
                 ))}
               </ul>
             )}
-            <a
+            <InternalLink
               href="/admin?status=failed#operational-jobs"
               className="mt-1 inline-flex min-h-[44px] items-center text-sm text-crimson-300 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
-            >{t`View failures`}</a>
+            >{t`View failures`}</InternalLink>
           </div>
         </details>
       )}
@@ -314,14 +315,14 @@ const GpuQuarantineLine: React.FC<{ status?: HardwareStallStatus }> = ({ status 
   return (
     <p className="mt-3 flex items-center gap-2 border-t border-noir-700 pt-3 text-sm">
       <CpuChipIcon className="h-4 w-4 flex-shrink-0 text-pearl-400" aria-hidden="true" />
-      <a
+      <InternalLink
         href="/admin#operational-jobs"
         className="inline-flex min-h-[44px] items-center text-pearl-200 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
       >
         {awaiting > 0
           ? t`Files kept off the GPU: ${fileCount}, ${awaitingCount} awaiting review`
           : t`Files kept off the GPU: ${fileCount}`}
-      </a>
+      </InternalLink>
     </p>
   );
 };
@@ -465,10 +466,10 @@ const BackgroundTaskMonitor: React.FC = () => {
             )}
             <HardwareStallSection status={data.hardwareStall} />
             <GpuQuarantineLine status={data.hardwareStall} />
-            <a
+            <InternalLink
               href="/admin#operational-jobs"
               className="mt-2 inline-flex min-h-[44px] items-center text-sm text-crimson-300 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
-            >{t`View all activity`}</a>
+            >{t`View all activity`}</InternalLink>
           </>
         )}
       </PopoverPanel>

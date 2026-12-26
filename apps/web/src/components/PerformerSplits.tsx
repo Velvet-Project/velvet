@@ -1,3 +1,4 @@
+import InternalLink from '../platform/router/InternalLink';
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { t } from '@lingui/core/macro';
@@ -125,12 +126,12 @@ const PerformerSplits: React.FC<{
                 <p role="alert" className="text-sm text-crimson-300">
                   {error.message}{' '}
                   {error.mergedIntoId && (
-                    <a
+                    <InternalLink
                       href={`/performer/${encodeURIComponent(error.mergedIntoId)}/edit?library=${encodeURIComponent(libraryId)}`}
                       className="underline underline-offset-2 hover:text-crimson-200 focus-visible:ring-2 focus-visible:ring-crimson-400"
                     >
                       {t`Open that performer`}
-                    </a>
+                    </InternalLink>
                   )}
                 </p>
               )}

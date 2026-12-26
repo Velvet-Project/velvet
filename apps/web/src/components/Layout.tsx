@@ -71,7 +71,7 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
   const navType = useHistoryAction();
   // Back links name the page a person came from.
   useRecordBackOrigins();
-  const { handleRouteChange, handleViewportChange } = usePersistentMiniPlayerActions();
+  const { handleRouteChange } = usePersistentMiniPlayerActions();
   const isExactViewportMode = useExactViewportMode();
   const cfg = configService.getConfigSync();
   const branding = resolveBranding(cfg);
@@ -198,19 +198,6 @@ const LayoutShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => 
 
     return undefined;
   }, [isExactViewportMode]);
-
-  useEffect(() => {
-    const handleResize = () => {
-      handleViewportChange({
-        isMobile: window.innerWidth < 768,
-        isExactViewportMode,
-      });
-    };
-
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [handleViewportChange, isExactViewportMode]);
 
   return (
     <CatalogVisibility.Provider value={visibility}>

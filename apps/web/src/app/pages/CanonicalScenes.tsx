@@ -1,3 +1,4 @@
+import InternalLink from '../../platform/router/InternalLink';
 import { verticalVideoCandidates } from '../../modules/browse/verticalVideo';
 import { useFilmLayout, setFilmLayout } from '../../hooks/useFilmLayout';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -971,12 +972,12 @@ const CanonicalScenes: React.FC = () => {
                       other: '# metadata provider requests accepted.',
                     })}
               </p>
-              <a
+              <InternalLink
                 href="/admin#operational-jobs"
                 className="inline-flex min-h-11 items-center text-sm text-pearl-200 underline underline-offset-4"
               >
                 {t`View Activity`}
-              </a>
+              </InternalLink>
               {bulkResult.failed.length > 0 && (
                 <p role="alert" className="text-sm text-amber-300">
                   {bulkResult.action === 'metadata'

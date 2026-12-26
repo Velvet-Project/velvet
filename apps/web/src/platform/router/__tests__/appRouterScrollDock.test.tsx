@@ -444,30 +444,28 @@ describe('scroll-docked mini player on the scene page', () => {
     expectSamePlayback(video, before);
   });
 
-  it('never docks on a narrow viewport', async () => {
+  it('docks the same player on a narrow viewport', async () => {
     Object.defineProperty(window, 'innerWidth', { value: 600, configurable: true });
     const { video, ...before } = await playScene();
 
     scrollSlotTo(0.1);
-    expect(dock()).toBeNull();
+    expect(dock()).toContainElement(video);
     expectSamePlayback(video, before);
   });
 
-  it('keeps a docked page session through a narrow viewport: the slot comes into view, and wider docks and browses away again', async () => {
+  it('keeps a docked page session through resizing and mobile browse-away', async () => {
     const { router, video, ...before } = await playScene();
     scrollSlotTo(0.1);
     expect(dock()).not.toBeNull();
 
-    resizeTo(600);
-    expect(dock()).toBeNull();
-    // Playback goes on in the page, so the page brings its player into view.
-    expect(slotScrolls()).toBe(1);
+    resizeTo(390);
+    expect(dock()).toContainElement(video);
+    expect(slotScrolls()).toBe(0);
     expect(media.paused.get(video)).toBe(false);
     scrollSlotTo(0.9);
     expectSamePlayback(video, before);
 
-    // Wider again: scrolling away docks without a new play.
-    resizeTo(1440);
+    expect(dock()).toBeNull();
     scrollSlotTo(0.1);
     expect(dock()).not.toBeNull();
     expectSamePlayback(video, before);

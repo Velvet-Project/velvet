@@ -55,13 +55,6 @@ export interface MiniPlayerRestorePlaybackFacts {
 export interface MiniPlayerContinuityState<Session extends MiniPlayerContinuitySession> {
   session: Session | null;
   restoreState: MiniPlayerRestoreState | null;
-  /** Whether the last reported viewport allows a mini player; activation is refused otherwise. */
-  viewportAllowsMiniPlayer?: boolean;
-}
-
-export interface MiniPlayerViewportContext {
-  isMobile: boolean;
-  isExactViewportMode: boolean;
 }
 
 export interface MiniPlayerRouteContext {
@@ -87,7 +80,6 @@ export type MiniPlayerContinuityEvent<Session extends MiniPlayerContinuitySessio
   | { type: 'page-player-visibility'; sceneId: string; outOfView: boolean }
   | { type: 'close-scroll-dock'; sceneId: string }
   | { type: 'route-changed'; route: MiniPlayerRouteContext }
-  | { type: 'viewport-changed'; viewport: MiniPlayerViewportContext }
   | { type: 'update-playback'; sceneId: string; currentTime: number }
   | { type: 'update-playback-state'; sceneId: string; isPlaying: boolean }
   | { type: 'move-dock-corner' }
@@ -101,10 +93,6 @@ export function createMiniPlayerContinuityState<
     session: null,
     restoreState: null,
   };
-}
-
-export function shouldAllowMiniPlayer(context: MiniPlayerViewportContext): boolean {
-  return !context.isMobile && !context.isExactViewportMode;
 }
 
 export function shouldShowMiniPlayerOverlay(
@@ -164,14 +152,11 @@ function withoutScrollDock<Session extends MiniPlayerContinuitySession>(session:
 }
 
 /**
- * Playing while the page player is out of view docks it, unless the viewer closed the dock or
- * the viewport allows no mini player. A dock that is already up stays up when playback pauses.
+ * Playing while the page player is out of view docks it, unless the viewer closed the dock.
+ * A dock that is already up stays up when playback pauses.
  */
-function withScrollDock<Session extends MiniPlayerContinuitySession>(
-  session: Session,
-  viewportAllows: boolean
-): Session {
-  if (!viewportAllows || !session.heldByScenePage || !session.pagePlayerOutOfView) {
+function withScrollDock<Session extends MiniPlayerContinuitySession>(session: Session): Session {
+  if (!session.heldByScenePage || !session.pagePlayerOutOfView) {
     return session.scrollDocked ? { ...session, scrollDocked: false } : session;
   }
   const scrollDocked =
@@ -224,25 +209,21 @@ export function getMiniPlayerDockCornerForPoint(
 
 export function mergeMiniPlayerSession<Session extends MiniPlayerContinuitySession>(
   currentSession: Session | null,
-  nextSession: Session,
-  viewportAllows = true
+  nextSession: Session
 ): Session {
   if (currentSession?.sceneId !== nextSession.sceneId) {
     return nextSession;
   }
 
   // A play on the scene page keeps where its player is scrolled and reopens a closed dock.
-  return withScrollDock(
-    {
-      ...nextSession,
-      dockCorner: currentSession.dockCorner,
-      dockSize: nextSession.dockSize ?? currentSession.dockSize,
-      ...(nextSession.heldByScenePage && currentSession.pagePlayerOutOfView
-        ? { pagePlayerOutOfView: true, scrollDocked: currentSession.scrollDocked }
-        : {}),
-    },
-    viewportAllows
-  );
+  return withScrollDock({
+    ...nextSession,
+    dockCorner: currentSession.dockCorner,
+    dockSize: nextSession.dockSize ?? currentSession.dockSize,
+    ...(nextSession.heldByScenePage && currentSession.pagePlayerOutOfView
+      ? { pagePlayerOutOfView: true, scrollDocked: currentSession.scrollDocked }
+      : {}),
+  });
 }
 
 export function getMiniPlayerRestoreSnapshot(
@@ -282,22 +263,12 @@ export function reduceMiniPlayerContinuity<Session extends MiniPlayerContinuityS
 ): { state: MiniPlayerContinuityState<Session> } {
   switch (event.type) {
     case 'activate-session':
-      // The scene page's own player plays on any viewport; it registers so a wider viewport can
-      // dock it and browsing away there can continue it. No other mini player starts while the
-      // viewport allows none.
-      if (state.viewportAllowsMiniPlayer === false && !event.session.heldByScenePage) {
-        return { state };
-      }
       return {
         state: {
           ...state,
           restoreState:
             state.restoreState?.sceneId === event.session.sceneId ? null : state.restoreState,
-          session: mergeMiniPlayerSession(
-            state.session,
-            event.session,
-            state.viewportAllowsMiniPlayer !== false
-          ),
+          session: mergeMiniPlayerSession(state.session, event.session),
         },
       };
     case 'clear-session':
@@ -342,8 +313,6 @@ export function reduceMiniPlayerContinuity<Session extends MiniPlayerContinuityS
       };
     case 'hand-over-from-scene-page':
       if (!state.session || state.session.sceneId !== event.sceneId) return { state };
-      // Leaving on a viewport that allows no mini player ends playback, as before.
-      if (state.viewportAllowsMiniPlayer === false) return { state: { ...state, session: null } };
       return {
         state: {
           ...state,
@@ -357,10 +326,7 @@ export function reduceMiniPlayerContinuity<Session extends MiniPlayerContinuityS
       return {
         state: {
           ...state,
-          session: withScrollDock(
-            { ...session, pagePlayerOutOfView: event.outOfView },
-            state.viewportAllowsMiniPlayer !== false
-          ),
+          session: withScrollDock({ ...session, pagePlayerOutOfView: event.outOfView }),
         },
       };
     }
@@ -378,26 +344,6 @@ export function reduceMiniPlayerContinuity<Session extends MiniPlayerContinuityS
       return shouldClearMiniPlayerForRoute(state.session, event.route)
         ? { state: { ...state, session: null } }
         : { state };
-    case 'viewport-changed': {
-      const allowed = shouldAllowMiniPlayer(event.viewport);
-      const session = state.session;
-      // A viewport that allows no mini player ends a browse-away mini player. The scene page's
-      // own player keeps playing there, so its session stays (with the viewer's corner and size)
-      // and only its dock drops; a viewport that allows one again docks it again.
-      const nextSession = !session
-        ? null
-        : session.heldByScenePage
-          ? withScrollDock(session, allowed)
-          : allowed
-            ? session
-            : null;
-      if (nextSession === session && (state.viewportAllowsMiniPlayer !== false) === allowed) {
-        return { state };
-      }
-      return {
-        state: { ...state, session: nextSession, viewportAllowsMiniPlayer: allowed },
-      };
-    }
     case 'update-playback':
       if (!state.session || state.session.sceneId !== event.sceneId) return { state };
       if (state.session.currentTime === event.currentTime) return { state };
@@ -413,10 +359,7 @@ export function reduceMiniPlayerContinuity<Session extends MiniPlayerContinuityS
       return {
         state: {
           ...state,
-          session: withScrollDock(
-            { ...state.session, isPlaying: event.isPlaying },
-            state.viewportAllowsMiniPlayer !== false
-          ),
+          session: withScrollDock({ ...state.session, isPlaying: event.isPlaying }),
         },
       };
     case 'move-dock-corner':

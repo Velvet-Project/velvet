@@ -489,13 +489,16 @@ describe('Layout persistent miniplayer', () => {
       expect(screen.queryByTestId('persistent-mini-player')).toBeNull();
     });
 
-    it('never starts a mini player on mobile viewports', async () => {
+    it('keeps the same player during mobile navigation and rotation', async () => {
       Object.defineProperty(window, 'innerWidth', { value: 500, configurable: true });
       await playOnScenePage();
       fireEvent.click(screen.getByRole('button', { name: 'Browse away' }));
       await screen.findByText('Browse Page');
-
-      expect(screen.queryByTestId('persistent-mini-player')).toBeNull();
+      const player = await screen.findByTestId('persistent-mini-player');
+      Object.defineProperty(window, 'innerWidth', { value: 905, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: 479, configurable: true });
+      fireEvent.resize(window);
+      expect(screen.getByTestId('persistent-mini-player')).toBe(player);
     });
   });
 });

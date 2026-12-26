@@ -9,7 +9,6 @@ import {
   getMiniPlayerDockCornerForPoint,
   isScrollDocked,
   reduceMiniPlayerContinuity,
-  shouldAllowMiniPlayer,
   shouldShowMiniPlayerOverlay,
 } from '../miniPlayerContinuity';
 
@@ -195,120 +194,6 @@ describe('miniPlayerContinuity', () => {
 
     state = reduce(state, { type: 'activate-session', session: pageSession });
     expect(isScrollDocked(state.session, 'scene-1')).toBe(true);
-  });
-
-  it('keeps a playing scene page session on a narrow viewport and docks it again when wider', () => {
-    const reduce = (
-      state: ReturnType<typeof createMiniPlayerContinuityState>,
-      event: Parameters<typeof reduceMiniPlayerContinuity>[1]
-    ) => reduceMiniPlayerContinuity(state, event).state;
-    const narrow = { isMobile: true, isExactViewportMode: false };
-    const wide = { isMobile: false, isExactViewportMode: false };
-    const pageSession = { ...baseSession, suppressOverlayOnScene: true, heldByScenePage: true };
-    let state = reduce(createMiniPlayerContinuityState(), {
-      type: 'activate-session',
-      session: pageSession,
-    });
-    state = reduce(state, { type: 'set-dock-corner', sceneId: 'scene-1', corner: 'top-left' });
-    state = reduce(state, { type: 'set-dock-size', sceneId: 'scene-1', size: { width: 480 } });
-    state = reduce(state, { type: 'page-player-visibility', sceneId: 'scene-1', outOfView: true });
-    expect(isScrollDocked(state.session, 'scene-1')).toBe(true);
-
-    state = reduce(state, { type: 'viewport-changed', viewport: narrow });
-    expect(state.session).toMatchObject({ dockCorner: 'top-left', dockSize: { width: 480 } });
-    expect(isScrollDocked(state.session, 'scene-1')).toBe(false);
-    // Still out of view and playing: wider docks again, with no new play.
-    state = reduce(state, { type: 'viewport-changed', viewport: wide });
-    expect(isScrollDocked(state.session, 'scene-1')).toBe(true);
-
-    // A page that starts playing while narrow registers too, but does not dock there.
-    let fresh = reduce(createMiniPlayerContinuityState(), {
-      type: 'viewport-changed',
-      viewport: narrow,
-    });
-    fresh = reduce(fresh, { type: 'activate-session', session: pageSession });
-    fresh = reduce(fresh, { type: 'page-player-visibility', sceneId: 'scene-1', outOfView: true });
-    expect(fresh.session?.sceneId).toBe('scene-1');
-    expect(isScrollDocked(fresh.session, 'scene-1')).toBe(false);
-    // Leaving the page on a narrow viewport still ends playback (no mini player there).
-    expect(
-      reduce(fresh, {
-        type: 'hand-over-from-scene-page',
-        sceneId: 'scene-1',
-        playbackFacts: { currentTime: 50, paused: false, ended: false },
-      }).session
-    ).toBeNull();
-
-    // A browse-away mini player still ends on a narrow viewport.
-    const browsing = reduce(
-      reduce(createMiniPlayerContinuityState(), { type: 'activate-session', session: baseSession }),
-      { type: 'viewport-changed', viewport: narrow }
-    );
-    expect(browsing.session).toBeNull();
-  });
-
-  it('disables mini-player continuity for exact viewport and mobile contexts', () => {
-    expect(shouldAllowMiniPlayer({ isMobile: true, isExactViewportMode: false })).toBe(false);
-    expect(shouldAllowMiniPlayer({ isMobile: false, isExactViewportMode: true })).toBe(false);
-    expect(shouldAllowMiniPlayer({ isMobile: false, isExactViewportMode: false })).toBe(true);
-  });
-
-  it('clears continuity from viewport events for exact viewport and mobile contexts', () => {
-    const state = reduceMiniPlayerContinuity(createMiniPlayerContinuityState(), {
-      type: 'activate-session',
-      session: baseSession,
-    }).state;
-
-    expect(
-      reduceMiniPlayerContinuity(state, {
-        type: 'viewport-changed',
-        viewport: { isMobile: false, isExactViewportMode: false },
-      }).state.session?.sceneId
-    ).toBe('scene-1');
-
-    expect(
-      reduceMiniPlayerContinuity(state, {
-        type: 'viewport-changed',
-        viewport: { isMobile: true, isExactViewportMode: false },
-      }).state.session
-    ).toBeNull();
-
-    expect(
-      reduceMiniPlayerContinuity(state, {
-        type: 'viewport-changed',
-        viewport: { isMobile: false, isExactViewportMode: true },
-      }).state.session
-    ).toBeNull();
-  });
-
-  it('refuses to start a session while the viewport disallows the mini player', () => {
-    const mobile = reduceMiniPlayerContinuity(createMiniPlayerContinuityState(), {
-      type: 'viewport-changed',
-      viewport: { isMobile: true, isExactViewportMode: false },
-    }).state;
-
-    expect(
-      reduceMiniPlayerContinuity(mobile, { type: 'activate-session', session: baseSession }).state
-        .session
-    ).toBeNull();
-
-    const exact = reduceMiniPlayerContinuity(mobile, {
-      type: 'viewport-changed',
-      viewport: { isMobile: false, isExactViewportMode: true },
-    }).state;
-    expect(
-      reduceMiniPlayerContinuity(exact, { type: 'activate-session', session: baseSession }).state
-        .session
-    ).toBeNull();
-
-    const desktop = reduceMiniPlayerContinuity(exact, {
-      type: 'viewport-changed',
-      viewport: { isMobile: false, isExactViewportMode: false },
-    }).state;
-    expect(
-      reduceMiniPlayerContinuity(desktop, { type: 'activate-session', session: baseSession }).state
-        .session?.sceneId
-    ).toBe('scene-1');
   });
 
   it('preserves dock corner and size as session continuity state', () => {

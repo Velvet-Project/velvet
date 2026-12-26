@@ -1,3 +1,4 @@
+import InternalLink from '../platform/router/InternalLink';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { plural, t } from '@lingui/core/macro';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -782,13 +783,13 @@ const ProviderMatchRow: React.FC<ProviderMatchRowProps> = ({
               {problem && (
                 <>
                   {' '}
-                  <a
+                  <InternalLink
                     href={activityLink(libraryId, refreshProblem?.jobId)}
                     className="whitespace-nowrap text-xs text-pearl-300 underline underline-offset-2 hover:text-pearl-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
                   >
                     {t`View in Activity`}
                     <span className="sr-only">, {provider.name}</span>
-                  </a>
+                  </InternalLink>
                 </>
               )}
             </p>
@@ -1059,12 +1060,12 @@ const ProviderMatchRow: React.FC<ProviderMatchRowProps> = ({
                         ? t`This provider ID belongs to another title. Matching will add this film's files to it.`
                         : t`This provider ID belongs to an existing scene. Matching will add this scene's files to it.`
                       : t`This provider result is already linked to another item.`}{' '}
-                    <a
+                    <InternalLink
                       href={`/${selectedCandidate.entityKind}/${encodeURIComponent(selectedOwnerId)}`}
                       className="underline"
                     >
                       {t`View linked item`}
-                    </a>
+                    </InternalLink>
                   </p>
                   {!combinesSceneFiles &&
                     (selectedCandidate.entityKind === 'performer' ||
@@ -1129,12 +1130,12 @@ const ProviderMatchRow: React.FC<ProviderMatchRowProps> = ({
         >
           <p className="font-medium">{t`Match saved; import needs attention`}</p>
           <p className="mt-1 text-pearl-300">{matchMutation.error.message}</p>
-          <a
+          <InternalLink
             href="/admin#operational-jobs"
             className="mt-2 inline-block underline underline-offset-2 hover:text-amber-100"
           >
             {t`View Activity`}
-          </a>
+          </InternalLink>
         </div>
       ) : (
         ((searchMutation.isError && searchMutation.error.name !== 'AbortError') ||

@@ -1,3 +1,4 @@
+import InternalLink from '../../../../platform/router/InternalLink';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { plural, t } from '@lingui/core/macro';
@@ -231,12 +232,12 @@ function ColumnCard({
           </span>
         )}
         <div className="min-w-0">
-          <a
+          <InternalLink
             href={performerHref}
             className="break-words text-base font-semibold text-pearl-50 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
           >
             {column.name}
-          </a>
+          </InternalLink>
           {column.values.disambiguation ? (
             <p className="break-words text-sm text-pearl-400">({column.values.disambiguation})</p>
           ) : null}
@@ -262,12 +263,12 @@ function ColumnCard({
         <ul className="mt-2 max-h-32 overflow-y-auto rounded-md bg-noir-850 px-2">
           {credited.map((title) => (
             <li key={title.id}>
-              <a
+              <InternalLink
                 href={title.href}
                 className="flex min-h-11 items-center break-words text-sm font-medium text-crimson-300 underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-crimson-400"
               >
                 {title.title}
-              </a>
+              </InternalLink>
             </li>
           ))}
         </ul>
@@ -353,12 +354,12 @@ function EvidenceScenes({
           return (
             <li key={scene.id} className="px-3 py-2 text-sm">
               <div className="flex flex-wrap items-baseline gap-x-2">
-                <a
+                <InternalLink
                   href={scene.href}
                   className="font-medium text-crimson-300 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
                 >
                   {scene.title}
-                </a>
+                </InternalLink>
                 {scene.film && <span className="text-xs text-pearl-400">{t`Film`}</span>}
                 {scene.studio ? <span className="text-pearl-500">{scene.studio}</span> : null}
                 {contested ? (
@@ -798,7 +799,7 @@ const ReviewItem: React.FC<{
           </button>
         ))}
         {status === 'pending' && proposal.kind === 'tie' && proposal.sceneId ? (
-          <a
+          <InternalLink
             href={
               titles.find((title) => title.id === proposal.sceneId)?.href ??
               `/scene/${encodeURIComponent(proposal.sceneId)}?library=${encodeURIComponent(libraryId)}`
@@ -806,7 +807,7 @@ const ReviewItem: React.FC<{
             className={`${control} inline-flex items-center`}
           >
             {t`Decide on the scene`}
-          </a>
+          </InternalLink>
         ) : null}
       </div>
       {conflictMessage ? (

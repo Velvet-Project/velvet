@@ -914,9 +914,10 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
     catalogRendition.height > catalogRendition.width
       ? catalogRendition.width / catalogRendition.height
       : undefined;
-  // Mini-Player Continuity keys sessions by the scene route, so only the canonical route hands off.
+  // An alias resolves to the same playback identity. The editor has no page
+  // player and must never take ownership of a floating session.
   const miniPlayerHandoff = useSceneMiniPlayerHandoff(
-    sceneQuery.data && selectedPlayback && requestedId === sceneQuery.data.id
+    !editing && sceneQuery.data && selectedPlayback && sceneId === sceneQuery.data.id
       ? {
           sceneId: sceneQuery.data.id,
           portraitRatio,
@@ -937,7 +938,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   // unless the mini player holds this scene and will hand its own position back.
   const { session: miniPlayerSession, restoreState: miniPlayerRestore } = usePersistentMiniPlayer();
   const handoffSceneId =
-    sceneQuery.data && selectedPlayback && requestedId === sceneQuery.data.id
+    !editing && sceneQuery.data && selectedPlayback && sceneId === sceneQuery.data.id
       ? sceneQuery.data.id
       : '';
   const scrollDock = useScenePlayerScrollDock({

@@ -253,6 +253,28 @@ const ScenePage: React.FC = () => {
 };
 
 vi.mock('../../../app/pages/CanonicalSceneDetail', () => ({ default: ScenePage }));
+vi.mock('../../../app/context/CollectionsProvider', () => ({
+  useCollectionsAvailability: () => ({ available: true, isLoading: false }),
+}));
+vi.mock('../../../app/pages/Favorites', () => ({ default: () => <h1>Collection</h1> }));
+vi.mock('../../../app/pages/Search', () => ({ default: () => <h1>Search</h1> }));
+vi.mock('../../../app/pages/Settings', async () => {
+  const { default: InternalLink } = await import('../InternalLink');
+  return {
+    default: () => (
+      <>
+        <h1>Settings</h1>
+        <InternalLink href="/admin?status=failed#operational-jobs">Activity</InternalLink>
+      </>
+    ),
+  };
+});
+vi.mock('../../../app/pages/Admin', () => ({ default: () => <h1>Admin</h1> }));
+vi.mock('../../../app/pages/AdminPerformerReview', () => ({ default: () => <h1>Review</h1> }));
+vi.mock('../../../app/pages/Galleries', () => ({ default: () => <h1>Galleries</h1> }));
+vi.mock('../../../app/pages/Playlists', () => ({ default: () => <h1>Playlists</h1> }));
+vi.mock('../../../app/pages/NewReleases', () => ({ default: () => <h1>Releases</h1> }));
+vi.mock('../../../app/pages/PlaylistDetail', () => ({ default: () => <h1>Playlist</h1> }));
 vi.mock('../../../app/pages/Homepage', () => ({ default: () => <h1>Home page</h1> }));
 vi.mock('../../../app/pages/CanonicalScenes', () => ({ default: () => <h1>Scenes page</h1> }));
 vi.mock('../../../app/pages/CanonicalEntities', () => ({
@@ -385,7 +407,7 @@ describe('persistent mini player across shell navigation', () => {
     expect(video.currentTime).toBe(30);
   });
 
-  it('keeps the same video, source, session and position on Home, a list and an entity page', async () => {
+  it('keeps the same live video, source, session and position across the signed-in app', async () => {
     const { router, video } = await dockAt30();
     // Playback moves on in the mini player.
     video.currentTime = 95;
@@ -397,6 +419,8 @@ describe('persistent mini player across shell navigation', () => {
     const visit = async (to: string, params: Record<string, string> | undefined, name: string) => {
       await act(() => router.navigate({ to, params } as never));
       await screen.findByRole('heading', { name });
+      expect(screen.getByTestId('mini-player-video')).toBe(video);
+      expect(video.currentTime).toBe(95);
       // Let the player settle (playback trust schedules its play request on a frame).
       await act(async () => {
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -410,6 +434,23 @@ describe('persistent mini player across shell navigation', () => {
     await visit('/scenes', undefined, 'Scenes page');
     expect(router.state.matches.at(-1)?.search).not.toHaveProperty('contentType');
     await visit('/performer/$id', { id: 'performer-1' }, 'performer detail page');
+    await visit('/studio/$id', { id: 'studio-1' }, 'studio detail page');
+    await visit('/categories', undefined, 'tag directory page');
+    await visit('/search', undefined, 'Search');
+    await visit('/galleries', undefined, 'Galleries');
+    await visit('/collection', undefined, 'Collection');
+    await visit('/releases', undefined, 'Releases');
+    await visit('/playlists', undefined, 'Playlists');
+    await visit('/playlist/$id', { id: 'list-1' }, 'Playlist');
+    await visit('/favorites', undefined, 'Collection');
+    await visit('/settings', undefined, 'Settings');
+    const shortcut = screen.getByRole('link', { name: 'Activity' });
+    expect(shortcut).toHaveAttribute('href', '/admin?status=failed#operational-jobs');
+    fireEvent.click(shortcut);
+    await screen.findByRole('heading', { name: 'Admin' });
+    expect(router.state.location.href).toBe('/admin?status=failed#operational-jobs');
+    expect(screen.getByTestId('mini-player-video')).toBe(video);
+    await visit('/admin/performers/review', undefined, 'Review');
     await visit('/studios', undefined, 'studio directory page');
     await visit('/', undefined, 'Home page');
     await act(async () => router.history.back());

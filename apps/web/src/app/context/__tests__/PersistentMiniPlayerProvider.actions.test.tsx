@@ -47,7 +47,6 @@ describe('PersistentMiniPlayerProvider actions context', () => {
     act(() => initialActions.activateSession(session));
     act(() => initialActions.updateSessionPlayback('scene-1', 12));
     act(() => initialActions.handleRouteChange('/scenes'));
-    act(() => initialActions.handleViewportChange({ isMobile: false, isExactViewportMode: false }));
 
     expect(screen.getByTestId('time')).toHaveTextContent('12');
     expect(actionRenders).toBe(rendersAfterMount);

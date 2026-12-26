@@ -1,3 +1,4 @@
+import InternalLink from '../../../platform/router/InternalLink';
 import React, { useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { t, plural } from '@lingui/core/macro';
@@ -97,13 +98,13 @@ export default function LocationConflictReview({
               const title = scene.title;
               if (filter === 'unclassified')
                 return (
-                  <a
+                  <InternalLink
                     key={scene.id}
                     className="block min-h-[44px] py-3 underline"
                     href={`/scene/${scene.id}/edit?library=${libraryId}`}
                   >
                     {title}
-                  </a>
+                  </InternalLink>
                 );
               return (
                 <div key={scene.id} className="border-t border-noir-700 py-1">

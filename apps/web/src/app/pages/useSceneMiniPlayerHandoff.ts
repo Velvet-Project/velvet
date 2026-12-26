@@ -73,10 +73,9 @@ const isVideoPlaying = (video: HTMLVideoElement | null): boolean =>
  * While the page player plays, it keeps a continuity session for the scene so that browsing
  * away hands playback to the persistent mini player. Returning to the scene (the mini player's
  * restore button, or any link while the session exists) hands the timestamp back. Leaving
- * while paused ends the session. Viewport policy stays in the continuity reducer.
+ * while paused ends the session.
  *
- * `source` is null until the scene is known, or when the route id is not the canonical id
- * (an alias route would not match the session's scene route).
+ * `source` is null in the editor and until the player has its canonical scene ID.
  */
 export function useSceneMiniPlayerHandoff(
   source: SceneMiniPlayerSource | null
@@ -133,7 +132,7 @@ export function useSceneMiniPlayerHandoff(
     return () => {
       mountedRef.current = false;
       const current = sessionRef.current;
-      if (current?.sceneId !== sceneId) return;
+      if (!current?.heldByScenePage || current.sceneId !== sceneId) return;
       const video = videoRef.current;
       // Layout cleanup runs before the player tears down, so the video still reports truth.
       // Until this hand-over the session is held by the page: the address changes before the

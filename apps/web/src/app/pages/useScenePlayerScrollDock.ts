@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useReducedMotion } from '../../platform/velvet/webMotionPolicy';
 import { useAppScrollSurface } from '../context/AppScrollSurfaceContext';
 import {
   usePersistentMiniPlayer,
@@ -28,7 +27,7 @@ export interface ScenePlayerScrollDock {
 /**
  * Scene page adapter for scroll docking. It reports whether the page player's
  * slot is mostly out of `<main>`'s scroll surface; Mini-Player Continuity decides whether that
- * docks (playing, not closed, a viewport that allows a mini player). The player itself never
+ * docks (playing, not closed). The player itself never
  * moves or remounts, so docking keeps the same video, source and playback session.
  */
 export function useScenePlayerScrollDock({
@@ -36,7 +35,6 @@ export function useScenePlayerScrollDock({
   slot,
 }: ScenePlayerScrollDockOptions): ScenePlayerScrollDock {
   const surface = useAppScrollSurface();
-  const reducedMotion = useReducedMotion();
   const { session } = usePersistentMiniPlayer();
   const { reportPagePlayerOutOfView, closeScrollDock } = usePersistentMiniPlayerActions();
   const [slotOutOfView, setSlotOutOfView] = useState(false);
@@ -86,17 +84,5 @@ export function useScenePlayerScrollDock({
   );
 
   const docked = Boolean(sceneId) && isScrollDocked(session, sceneId);
-  // The dock drops without the slot scrolling back (a viewport too narrow for a mini
-  // player) while playback goes on: bring the slot to the viewer, so the playing picture, its
-  // audio and its controls are never left out of view. Close pauses and stays where it is.
-  const wasDockedRef = useRef(false);
-  const stillPlaying = Boolean(session?.isPlaying && !session.scrollDockClosed);
-  useEffect(() => {
-    const dropped = wasDockedRef.current && !docked;
-    wasDockedRef.current = docked;
-    if (!dropped || !slot || !outOfViewRef.current || !stillPlaying) return;
-    slot.scrollIntoView?.({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
-  }, [docked, reducedMotion, slot, stillPlaying]);
-
   return { docked, close };
 }

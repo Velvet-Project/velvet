@@ -17,7 +17,6 @@ import {
   type MiniPlayerContinuityEvent,
   type MiniPlayerContinuityRuntime,
   type MiniPlayerRestorePlaybackFacts,
-  type MiniPlayerViewportContext,
 } from '../../utils/miniPlayerContinuity';
 
 export type DockCorner = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
@@ -93,7 +92,6 @@ interface PersistentMiniPlayerActions {
   prepareRestoreFromVideoElement: (sceneId: string, video: HTMLVideoElement | null) => void;
   clearRestoreState: (sceneId: string) => void;
   handleRouteChange: (pathname: string) => void;
-  handleViewportChange: (context: MiniPlayerViewportContext) => void;
   updateSessionPlayback: (sceneId: string, currentTime: number) => void;
   updateSessionPlaybackState: (sceneId: string, isPlaying: boolean) => void;
   syncSessionFromVideoElement: (sceneId: string, video: HTMLVideoElement | null) => void;
@@ -120,7 +118,6 @@ const noopActions: PersistentMiniPlayerActions = {
   prepareRestoreFromVideoElement: () => {},
   clearRestoreState: () => {},
   handleRouteChange: () => {},
-  handleViewportChange: () => {},
   updateSessionPlayback: () => {},
   updateSessionPlaybackState: () => {},
   syncSessionFromVideoElement: () => {},
@@ -230,13 +227,6 @@ export const PersistentMiniPlayerProvider: React.FC<{ children: ReactNode }> = (
     [dispatchContinuity]
   );
 
-  const handleViewportChange = useCallback(
-    (context: MiniPlayerViewportContext) => {
-      dispatchContinuity({ type: 'viewport-changed', viewport: context });
-    },
-    [dispatchContinuity]
-  );
-
   const updateSessionPlayback = useCallback(
     (sceneId: string, currentTime: number) => {
       dispatchContinuity({ type: 'update-playback', sceneId, currentTime });
@@ -318,7 +308,6 @@ export const PersistentMiniPlayerProvider: React.FC<{ children: ReactNode }> = (
       prepareRestoreFromVideoElement,
       clearRestoreState,
       handleRouteChange,
-      handleViewportChange,
       updateSessionPlayback,
       updateSessionPlaybackState,
       syncSessionFromVideoElement,
@@ -336,7 +325,6 @@ export const PersistentMiniPlayerProvider: React.FC<{ children: ReactNode }> = (
       prepareRestoreFromVideoElement,
       clearRestoreState,
       handleRouteChange,
-      handleViewportChange,
       updateSessionPlayback,
       updateSessionPlaybackState,
       syncSessionFromVideoElement,

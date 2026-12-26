@@ -353,7 +353,10 @@ const createAppRouteTree = () => {
     createRoute({
       getParentRoute: () => rootRoute,
       path: '/favorites',
-      component: () => <Navigate to="/collection" replace />,
+      // Redirect before leaving the main shell and tearing down its player.
+      beforeLoad: () => {
+        throw redirect({ to: '/collection', replace: true });
+      },
     }),
   ];
 

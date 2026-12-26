@@ -1,3 +1,4 @@
+import InternalLink from '../../../platform/router/InternalLink';
 import React from 'react';
 import { t } from '@lingui/core/macro';
 
@@ -12,12 +13,12 @@ const UserDataUnavailableNotice: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) 
         {t`Continue watching and favorites are not synced to the server.`}
         <span className="mt-2 block">
           {t`Install and enable the user-data plugin in`}{' '}
-          <a
+          <InternalLink
             href="/admin#plugins"
             className="underline focus-visible:outline focus-visible:outline-2"
           >
             {t`Admin → Plugins`}
-          </a>
+          </InternalLink>
           .
         </span>
       </>

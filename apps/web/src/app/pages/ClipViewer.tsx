@@ -1,3 +1,7 @@
+import { ArrowsPointingInIcon } from '@heroicons/react/24/outline';
+import { playbackHandoffPosition } from '../../utils/playbackHandoff';
+import type { CoreResumeProtection } from '../../modules/playback/coreResumeProtection';
+import { accountEpoch } from '../../modules/user-data/accountState';
 import { prefetchPlaybackPlayer } from '../../components/playerChunks';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -26,7 +30,18 @@ interface Props {
   loadNext?: () => Promise<unknown>;
 }
 
-function Clip({ item, autoPlay }: { item: ClipItem; autoPlay: boolean }) {
+function Clip({
+  item,
+  autoPlay,
+  onClose,
+}: {
+  item: ClipItem;
+  autoPlay: boolean;
+  onClose: () => void;
+}) {
+  const { activateSession } = usePersistentMiniPlayer();
+  const [video, setVideo] = useState<HTMLVideoElement>();
+  const protection = useRef<CoreResumeProtection | undefined>(undefined);
   const detail = useQuery({
     ...canonicalSceneQueryOptions(item.id),
     retry: false,
@@ -55,23 +70,72 @@ function Clip({ item, autoPlay }: { item: ClipItem; autoPlay: boolean }) {
   )
     return <p role="alert">{t`This clip is unavailable.`}</p>;
   if (!resume.ready) return <p role="status">{t`Loading player…`}</p>;
+  // Minimize is explicit. Close, Escape and advancing through the queue must
+  // never start another player behind the viewer.
+  const dock = () => {
+    if (
+      !video?.isConnected ||
+      video.ended ||
+      (resume.resumeAccountEpoch !== undefined && resume.resumeAccountEpoch !== accountEpoch())
+    )
+      return;
+    const { rendition, edition, presentation } = selected;
+    activateSession({
+      sceneId: scene.id,
+      libraryId: scene.library.id,
+      contentType: 'scene',
+      editionId: edition.id,
+      presentationId: presentation.id,
+      renditionId: rendition.id,
+      title: item.title,
+      src: '',
+      textTracks: [],
+      duration: rendition.durationMs / 1000,
+      portraitRatio: rendition.width / rendition.height,
+      dockCorner: 'bottom-right',
+      suppressOverlayOnScene: true,
+      currentTime: playbackHandoffPosition(video) ?? resume.startSeconds ?? 0,
+      isPlaying: !video.paused,
+      keepSavedResume: resume.keepSavedResume,
+      coreResumeProtection: protection.current,
+      resumeAccountEpoch: resume.resumeAccountEpoch,
+    });
+    onClose();
+  };
   return (
-    <CanonicalPlaybackPlayer
-      versionPinned
-      prominent
-      sceneId={scene.id}
-      libraryId={scene.library.id}
-      editionId={selected.edition.id}
-      presentationId={selected.presentation.id}
-      renditionId={selected.rendition.id}
-      probeSource={selected}
-      title={item.title}
-      autoPlay={autoPlay}
-      keepSavedResume={resume.keepSavedResume}
-      resumeAccountEpoch={resume.resumeAccountEpoch}
-      initialPosition={resume.startSeconds}
-      chapters={resume.chapters}
-    />
+    <>
+      <CanonicalPlaybackPlayer
+        onReady={setVideo}
+        onPlaybackStateChange={(_, current) => {
+          protection.current = current;
+        }}
+        versionPinned
+        prominent
+        sceneId={scene.id}
+        libraryId={scene.library.id}
+        editionId={selected.edition.id}
+        presentationId={selected.presentation.id}
+        renditionId={selected.rendition.id}
+        probeSource={selected}
+        title={item.title}
+        autoPlay={autoPlay}
+        keepSavedResume={resume.keepSavedResume}
+        resumeAccountEpoch={resume.resumeAccountEpoch}
+        initialPosition={resume.startSeconds}
+        chapters={resume.chapters}
+      />
+      {video && (
+        <button
+          type="button"
+          onClick={dock}
+          aria-label={t`Go to mini player`}
+          title={t`Go to mini player`}
+          className="absolute end-2 top-2 z-20 grid size-11 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80 focus-visible:ring-2 focus-visible:ring-white"
+        >
+          <ArrowsPointingInIcon aria-hidden="true" className="size-5" />
+        </button>
+      )}
+    </>
   );
 }
 
@@ -216,12 +280,14 @@ export default function ClipViewer({
       }}
     >
       <div
-        className="clip-stage"
+        className="clip-stage relative"
         onPlayingCapture={(event) => {
           if (event.target instanceof HTMLVideoElement) setPlayingId(id);
         }}
       >
-        {visible && current && <Clip key={id} item={current} autoPlay={automatic} />}
+        {visible && current && (
+          <Clip key={id} item={current} autoPlay={automatic} onClose={onClose} />
+        )}
       </div>
       <h2 className="truncate px-3 text-center">{current?.title}</h2>
       <div ref={controls} className="flex justify-around gap-2">

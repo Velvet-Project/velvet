@@ -1,3 +1,4 @@
+import InternalLink from '../../../platform/router/InternalLink';
 import type {
   RecommendationFeedback,
   RecommendationFeedbackCommand,
@@ -116,12 +117,12 @@ const HomepageFeed: React.FC<{
         {isAdmin ? (
           <p className="text-sm mt-2">
             {t`Add a library in`}{' '}
-            <a
+            <InternalLink
               href="/admin#libraries"
               className="text-pearl-100 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
             >
               {t`Administration → Libraries`}
-            </a>
+            </InternalLink>
           </p>
         ) : (
           <p className="text-sm mt-2">{t`Scenes will appear here once a library is set up.`}</p>

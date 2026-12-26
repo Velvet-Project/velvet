@@ -1,3 +1,4 @@
+import InternalLink from '../platform/router/InternalLink';
 import React, { useEffect } from 'react';
 import { plural, t } from '@lingui/core/macro';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -194,13 +195,13 @@ const SceneLinkReviews: React.FC<SceneLinkReviewsProps> = ({
                         </button>
                         <span className="text-xs text-pearl-400">
                           {count} · {t`ID ${id}`} ·{' '}
-                          <a
+                          <InternalLink
                             href={`/${entity.kind}/${encodeURIComponent(entity.id)}`}
                             className="underline"
                             aria-label={t`View ${entity.name}, ID ${id}`}
                           >
                             {t`View`}
-                          </a>
+                          </InternalLink>
                         </span>
                       </li>
                     );

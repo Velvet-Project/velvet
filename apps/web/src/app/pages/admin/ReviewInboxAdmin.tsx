@@ -1,3 +1,4 @@
+import InternalLink from '../../../platform/router/InternalLink';
 import React, { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -187,12 +188,12 @@ function Inbox({ libraryId }: { libraryId: string }) {
                     className="h-5 w-5 accent-crimson-500"
                   />
                   <div className="min-w-0 flex-1">
-                    <a
+                    <InternalLink
                       className="break-words text-pearl-100 underline"
                       href={`/scene/${item.id}?library=${libraryId}`}
                     >
                       {item.title}
-                    </a>
+                    </InternalLink>
                     <p className="mt-1 text-sm text-pearl-400">
                       <StudioSummary libraryId={libraryId} scene={item} /> · Cover:{' '}
                       {item.artworkState}

@@ -4,14 +4,15 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { CanonicalSceneListItem } from '../../../platform/velvet/canonicalScenesSdk';
 import ClipViewer from '../ClipViewer';
 
-const { read, clearSession, reduce } = vi.hoisted(() => ({
+const { read, clearSession, activateSession, reduce } = vi.hoisted(() => ({
   read: vi.fn(),
   clearSession: vi.fn(),
+  activateSession: vi.fn(),
   reduce: vi.fn(),
 }));
 vi.mock('../../../hooks/useSharedMediaQuery', () => ({ useSharedMediaQuery: reduce }));
 vi.mock('../../context/PersistentMiniPlayerProvider', () => ({
-  usePersistentMiniPlayer: () => ({ clearSession }),
+  usePersistentMiniPlayer: () => ({ clearSession, activateSession }),
 }));
 vi.mock('../../../platform/velvet/canonicalSceneQueries', () => ({
   canonicalSceneQueryOptions: (id: string) => ({
@@ -26,10 +27,12 @@ vi.mock('../../../components/CanonicalPlaybackPlayer', () => ({
   default: (p: {
     sceneId: string;
     autoPlay: boolean;
+    onReady: (video: HTMLVideoElement | null) => void;
     initialPosition: number;
     keepSavedResume: boolean;
   }) => (
     <video
+      ref={p.onReady}
       data-testid="active"
       data-id={p.sceneId}
       data-auto={String(p.autoPlay)}
@@ -52,7 +55,15 @@ const detail = (id: string) => ({
           id: 'p',
           kind: 'flat',
           stereoLayout: 'mono',
-          renditions: [{ width: 720, height: 1280, id: 'r', availability: [{ available: true }] }],
+          renditions: [
+            {
+              durationMs: 90000,
+              width: 720,
+              height: 1280,
+              id: 'r',
+              availability: [{ available: true }],
+            },
+          ],
         },
       ],
     },
@@ -102,6 +113,41 @@ it('swipes one player at a time, keeps resume protection and steps across cursor
   view.page('one', 'two');
   await waitFor(() => expect(screen.getByTestId('active').dataset.id).toBe('one'));
 });
+it('hands just the current vertical clip to the portrait mini player on explicit minimize', async () => {
+  const { onClose } = setup();
+  await screen.findByTestId('active');
+  fireEvent.click(screen.getByText('Next'));
+  await waitFor(() => expect(screen.getByTestId('active')).toHaveAttribute('data-id', 'two'));
+  const video = screen.getByTestId('active') as HTMLVideoElement;
+  video.currentTime = 27;
+  Object.defineProperty(video, 'paused', { value: false });
+  expect(activateSession).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Go to mini player' }));
+  expect(activateSession).toHaveBeenCalledWith(
+    expect.objectContaining({
+      sceneId: 'two',
+      libraryId: 'lib',
+      editionId: 'e',
+      presentationId: 'p',
+      renditionId: 'r',
+      currentTime: 27,
+      duration: 90,
+      isPlaying: true,
+      portraitRatio: 9 / 16,
+      keepSavedResume: true,
+    })
+  );
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+it('closes a vertical clip without sending it to the dock', async () => {
+  const { onClose } = setup();
+  await screen.findByTestId('active');
+  fireEvent.click(screen.getByText('Close'));
+  expect(activateSession).not.toHaveBeenCalled();
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
 it('refuses playback after access to a warmed item is revoked', async () => {
   setup();
   const video = await screen.findByTestId('active');
