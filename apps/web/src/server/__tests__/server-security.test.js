@@ -14,27 +14,8 @@ import { buildClientAppContentSecurityDirectives, buildHelmetOptions } from '../
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 describe('buildHelmetOptions', () => {
-  it('does not upgrade same-origin assets to HTTPS in development', () => {
-    const options = buildHelmetOptions({
-      nodeEnv: 'development',
-      oidcAuthority: 'https://auth.example.test',
-    });
-
-    expect(options.contentSecurityPolicy.directives.upgradeInsecureRequests).toBeNull();
-  });
-
-  it('keeps Helmet HTTPS upgrade defaults outside development', () => {
-    const options = buildHelmetOptions({
-      nodeEnv: 'production',
-      oidcAuthority: 'https://auth.example.test',
-    });
-
-    expect(options.contentSecurityPolicy.directives).not.toHaveProperty('upgradeInsecureRequests');
-  });
-
   it('allows the configured OIDC authority for auth callbacks', () => {
     const options = buildHelmetOptions({
-      nodeEnv: 'development',
       oidcAuthority: 'https://auth.example.test',
     });
 
@@ -45,7 +26,6 @@ describe('buildHelmetOptions', () => {
 
   it('lets the sign-out form follow the redirect to the OIDC provider logout', () => {
     const options = buildHelmetOptions({
-      nodeEnv: 'production',
       oidcAuthority: 'https://auth.example.test/application/o/velvet/',
     });
 
@@ -58,7 +38,6 @@ describe('buildHelmetOptions', () => {
 
   it('allows neither JavaScript eval nor WebAssembly compilation', () => {
     const options = buildHelmetOptions({
-      nodeEnv: 'production',
       oidcAuthority: '',
     });
 
@@ -68,7 +47,7 @@ describe('buildHelmetOptions', () => {
 
   it('sends a strict Content-Security-Policy header from the gateway', async () => {
     const app = express();
-    app.use(helmet(buildHelmetOptions({ nodeEnv: 'production', oidcAuthority: '' })));
+    app.use(helmet(buildHelmetOptions({ oidcAuthority: '' })));
     app.get('/', (_req, res) => res.send('ok'));
     const server = http.createServer(app);
     server.listen(0, '127.0.0.1');
@@ -83,6 +62,8 @@ describe('buildHelmetOptions', () => {
           .map(([name, ...values]) => [name, values])
       );
 
+      // On a plain HTTP page it would send the app's own scripts and styles to HTTPS: a blank page.
+      expect(policy).not.toHaveProperty('upgrade-insecure-requests');
       expect(policy['script-src']).toEqual(["'self'"]);
       expect(policy['script-src']).not.toContain("'unsafe-inline'");
       expect(policy['script-src-attr']).toEqual(["'none'"]);
@@ -109,11 +90,9 @@ describe('buildHelmetOptions', () => {
 describe('buildClientAppContentSecurityDirectives', () => {
   it('adds only WebAssembly compilation to the Web policy', () => {
     const web = buildHelmetOptions({
-      nodeEnv: 'production',
       oidcAuthority: 'https://auth.example.test',
     }).contentSecurityPolicy.directives;
     const apps = buildClientAppContentSecurityDirectives({
-      nodeEnv: 'production',
       oidcAuthority: 'https://auth.example.test',
     });
     expect(apps.scriptSrc).toEqual(["'self'", "'wasm-unsafe-eval'"]);
@@ -123,11 +102,11 @@ describe('buildClientAppContentSecurityDirectives', () => {
 
   it('replaces the Web header on /apps only', async () => {
     const app = express();
-    app.use(helmet(buildHelmetOptions({ nodeEnv: 'production', oidcAuthority: '' })));
+    app.use(helmet(buildHelmetOptions({ oidcAuthority: '' })));
     app.use(
       '/apps',
       helmet.contentSecurityPolicy({
-        directives: buildClientAppContentSecurityDirectives({ nodeEnv: 'production' }),
+        directives: buildClientAppContentSecurityDirectives({}),
       })
     );
     app.get('/{*splat}', (_req, res) => res.send('ok'));
@@ -140,6 +119,7 @@ describe('buildClientAppContentSecurityDirectives', () => {
       const apps = (await fetch(`${base}/apps/vr-hub/`)).headers.get('content-security-policy');
       expect(web).not.toContain('wasm-unsafe-eval');
       expect(apps).toContain("script-src 'self' 'wasm-unsafe-eval'");
+      expect(apps).not.toContain('upgrade-insecure-requests');
       expect(apps.match(/default-src/g)).toHaveLength(1);
       expect(apps).toContain("frame-ancestors 'none'");
     } finally {

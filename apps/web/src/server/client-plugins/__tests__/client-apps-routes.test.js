@@ -57,11 +57,11 @@ async function startApp({ host, authDisabled = false } = {}) {
     req.session = req.headers['x-test-signed-in'] === '1' ? { user: { id: 'u1' } } : {};
     next();
   });
-  app.use(helmet(buildHelmetOptions({ nodeEnv: 'production' })));
+  app.use(helmet(buildHelmetOptions({})));
   app.use(
     '/apps',
     helmet.contentSecurityPolicy({
-      directives: buildClientAppContentSecurityDirectives({ nodeEnv: 'production' }),
+      directives: buildClientAppContentSecurityDirectives({}),
     }),
     createClientAppsRouter({ host, authDisabled, logger })
   );

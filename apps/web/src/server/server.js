@@ -1012,9 +1012,7 @@ app.use(
 );
 
 // Security headers via helmet
-app.use(
-  helmet(buildHelmetOptions({ nodeEnv: process.env.NODE_ENV, oidcAuthority: OIDC_AUTHORITY }))
-);
+app.use(helmet(buildHelmetOptions({ oidcAuthority: OIDC_AUTHORITY })));
 // Trusted Types, report-only until a clean report period.
 app.use(trustedTypesReportOnly);
 
@@ -1113,7 +1111,6 @@ clientApps.use(
   clientAppLimiter,
   helmet.contentSecurityPolicy({
     directives: buildClientAppContentSecurityDirectives({
-      nodeEnv: process.env.NODE_ENV,
       oidcAuthority: OIDC_AUTHORITY,
     }),
   }),

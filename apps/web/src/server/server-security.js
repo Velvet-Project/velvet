@@ -6,9 +6,9 @@ const originOf = (value) => {
   }
 };
 
-const buildContentSecurityDirectives = ({ nodeEnv = process.env.NODE_ENV, oidcAuthority } = {}) => {
+const buildContentSecurityDirectives = ({ oidcAuthority } = {}) => {
   const oidcOrigin = oidcAuthority ? originOf(oidcAuthority) : null;
-  const directives = {
+  return {
     defaultSrc: ["'self'"],
     // No inline scripts (index.html loads /velvet-entry.js), no eval and no WebAssembly.
     scriptSrc: ["'self'"],
@@ -26,13 +26,9 @@ const buildContentSecurityDirectives = ({ nodeEnv = process.env.NODE_ENV, oidcAu
     baseUri: ["'self'"],
     // Sign-out is a form POST that the gateway redirects to the provider's end-session page.
     formAction: ["'self'", ...(oidcOrigin ? [oidcOrigin] : [])],
+    // Off (Helmet adds it): on a plain HTTP page it sends the app's own scripts and styles to HTTPS.
+    upgradeInsecureRequests: null,
   };
-
-  if (nodeEnv === 'development') {
-    directives.upgradeInsecureRequests = null;
-  }
-
-  return directives;
 };
 
 // Client apps (/apps/<slug>/) may compile WebAssembly; nothing else is relaxed.
@@ -41,9 +37,9 @@ export const buildClientAppContentSecurityDirectives = (options = {}) => ({
   scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
 });
 
-export const buildHelmetOptions = ({ nodeEnv = process.env.NODE_ENV, oidcAuthority } = {}) => ({
+export const buildHelmetOptions = ({ oidcAuthority } = {}) => ({
   contentSecurityPolicy: {
-    directives: buildContentSecurityDirectives({ nodeEnv, oidcAuthority }),
+    directives: buildContentSecurityDirectives({ oidcAuthority }),
   },
   crossOriginEmbedderPolicy: false,
   crossOriginResourcePolicy: { policy: 'cross-origin' },
