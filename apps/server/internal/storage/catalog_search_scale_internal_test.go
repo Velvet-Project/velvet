@@ -443,6 +443,39 @@ func TestCatalogTrigramIndexesAreAddedToAPreparedDatabase(t *testing.T) {
 	}
 }
 
+// Core can stop after the indexes are built and before they are analyzed: the next start analyzes them, and the
+// one after that has nothing to do. An empty table has no statistics and is not analyzed again and again.
+func TestCatalogTrigramIndexesGetTheirMissingStatistics(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	fixture.run(`ALTER TABLE scenes SET (autovacuum_enabled = off)`)
+	fixture.scene("scene-a", "Harbor")
+	fixture.run(`DROP INDEX scenes_title_trgm_idx`)
+	for _, index := range catalogTrigramIndexes {
+		if index.name == "scenes_title_trgm_idx" {
+			fixture.run(index.statement)
+		}
+	}
+	for _, prepares := range []bool{true, false} {
+		database, err := Open(fixture.ctx, Config{DSN: fixture.database.dsn})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if started := database.stopSearchMatching != nil; started != prepares {
+			t.Errorf("a start prepared the indexes: %v, want %v", started, prepares)
+		}
+		if err := database.AwaitSearchMatching(fixture.ctx); err != nil {
+			t.Fatal(err)
+		}
+		_ = database.Close()
+		var analyzed bool
+		if err := fixture.database.sql.QueryRowContext(fixture.ctx, `SELECT EXISTS (SELECT 1 FROM pg_stats
+			WHERE tablename='scenes_title_trgm_idx')`).Scan(&analyzed); err != nil || !analyzed {
+			t.Errorf("analyzed %v, %v", analyzed, err)
+		}
+	}
+}
+
 // A pattern is matched by index only when pg_trgm finds a trigram in it.
 func TestSearchPatternsWithATrigram(t *testing.T) {
 	t.Parallel()
