@@ -89,7 +89,7 @@ const renderSceneGridSkeleton = (isFilm: boolean, portrait: boolean) => (
           className="overflow-hidden rounded-lg border border-noir-700/60 bg-noir-850"
         >
           <div
-            className={`${portrait ? 'aspect-[2/3]' : 'aspect-video'} animate-pulse bg-noir-800 motion-reduced:animate-none`}
+            className={`${portrait ? (isFilm ? 'aspect-[2/3]' : 'aspect-[9/16]') : 'aspect-video'} animate-pulse bg-noir-800 motion-reduced:animate-none`}
           />
           <div className="min-h-24 space-y-1 p-2">
             <div className="h-10 rounded bg-noir-800" />

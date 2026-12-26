@@ -1,3 +1,5 @@
+import { libraryAssetUrl } from '../../platform/velvet/generatedAssetUrl';
+
 export interface SearchSuggestion {
   id: string;
   name: string;
@@ -9,6 +11,7 @@ export interface SearchSuggestion {
 }
 
 export interface SearchSceneSuggestion {
+  previewUrl?: string;
   contentType?: CatalogDiscoveryResult['contentType'];
   id: string;
   title: string;
@@ -23,6 +26,7 @@ export type SearchSuggestionKind = 'scene' | 'performer' | 'studio' | 'tag';
 
 /** The single best match of any kind: the first hit the server ranked. */
 export interface SearchTopSuggestion {
+  previewUrl?: string;
   contentType?: CatalogDiscoveryResult['contentType'];
   kind: SearchSuggestionKind;
   id: string;
@@ -115,6 +119,11 @@ export async function fetchSearchSuggestions(
     },
     signal
   );
+  // Discovery only offers flat generated clips, never a stereo-packed source.
+  const preview = (item: CatalogDiscoveryResult) => {
+    const previewUrl = item.kind === 'scene' && libraryAssetUrl(libraryId, item.previewUrl);
+    return previewUrl ? { previewUrl } : {};
+  };
   const itemsFor = (kind: DiscoveryKind) => page.items.filter((item) => item.kind === kind);
   // Older servers answer identity only; their rows still resolve artwork one by one.
   const artworkResolved = page.items.some(hasDiscoveryCard);
@@ -137,6 +146,7 @@ export async function fetchSearchSuggestions(
     scenes: itemsFor('scene').map((item) => ({
       id: item.id,
       title: item.title,
+      ...preview(item),
       ...(item.contentType ? { contentType: item.contentType } : {}),
       ...(item.artworkUrl ? { screenshot: item.artworkUrl } : {}),
       ...(item.studioName ? { studio_name: item.studioName } : {}),
@@ -149,6 +159,7 @@ export async function fetchSearchSuggestions(
             kind: best.kind as SearchSuggestionKind,
             id: best.id,
             name: best.title,
+            ...preview(best),
             ...(best.contentType ? { contentType: best.contentType } : {}),
             ...(best.artworkUrl ? { image_path: best.artworkUrl } : {}),
             ...(artworkResolved ? { artworkResolved } : {}),

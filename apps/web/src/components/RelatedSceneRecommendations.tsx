@@ -18,6 +18,7 @@ import { queryKeys } from '../platform/query/keys';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { t } from '@lingui/core/macro';
 import { listRelatedScenes, recommendationReason } from '../platform/velvet/recommendationsSdk';
+import { posterGridClassName } from './sceneGridLayout';
 import CanonicalSceneCard from './CanonicalSceneCard';
 
 const GRID_LIMIT = 12;
@@ -132,19 +133,23 @@ function RelatedSceneRecommendations({
   const scenes = take(candidates.filter(sceneOnly), GRID_LIMIT);
   const showFilmsFirst = isFilm && (films.length > 0 || scenes.length === 0);
   const primary = showFilmsFirst ? films : scenes;
+  const vertical = !isFilm && vrFilter === 'clips';
   const grid = (items: typeof primary, poster: boolean) =>
     items.length > 0 && (
       <ul
         className={
-          poster && !wide
-            ? 'mt-4 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 sm:gap-x-4 md:grid-cols-3'
-            : 'mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-4 lg:grid-cols-3 xl:grid-cols-4'
+          vertical
+            ? `mt-4 ${posterGridClassName}`
+            : poster && !wide
+              ? 'mt-4 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 sm:gap-x-4 md:grid-cols-3'
+              : 'mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-4 lg:grid-cols-3 xl:grid-cols-4'
         }
       >
         {items.map((scene) => (
           <li key={scene.id} className="min-w-0">
             <CanonicalSceneCard
               scene={scene}
+              verticalPoster={vertical}
               compactPoster
               showProgress={!poster}
               imagesAllowed={imagesAllowed}

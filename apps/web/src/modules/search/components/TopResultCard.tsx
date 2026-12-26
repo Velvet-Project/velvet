@@ -1,3 +1,4 @@
+import { useSceneCardPreview } from '../../../components/SceneCardPreview';
 import SearchResultArtwork from './SearchResultArtwork';
 import React from 'react';
 import { useNavigate } from '@tanstack/react-router';
@@ -27,7 +28,7 @@ const kindLabel = (kind: SearchSessionTopResult['type']): string => {
 };
 
 const artworkShape: Record<SearchSessionTopResult['type'], string> = {
-  scene: 'w-28 h-16 rounded-lg object-cover',
+  scene: 'w-28 h-16 rounded-lg object-contain',
   performer: 'w-16 h-16 rounded-full object-cover',
   studio: 'w-16 h-16 rounded-lg object-contain',
   tag: 'w-16 h-16 rounded-lg object-cover',
@@ -41,6 +42,9 @@ const TopResultCard: React.FC<TopResultCardProps> = ({
   'data-search-index': dataSearchIndex,
 }) => {
   const navigate = useNavigate();
+  const { interactions, preview } = useSceneCardPreview(
+    item.type === 'scene' ? item.previewUrl : undefined
+  );
 
   const handleClick = () => {
     navigate(getSearchNavigationIntent(normalizeSearchResult(item)));
@@ -48,6 +52,7 @@ const TopResultCard: React.FC<TopResultCardProps> = ({
 
   return (
     <button
+      {...interactions}
       onClick={handleClick}
       onMouseEnter={onMouseEnter}
       id={id}
@@ -63,6 +68,7 @@ const TopResultCard: React.FC<TopResultCardProps> = ({
           id={item.id}
           kind={item.type}
           src={item.image_path}
+          preview={preview}
           resolved={item.artworkResolved}
           className={`shrink-0 bg-noir-700 ${artworkShape[item.type]}`}
         />

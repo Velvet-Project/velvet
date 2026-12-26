@@ -134,7 +134,8 @@ describe('VirtualSceneGrid', () => {
     const first = screen.getByTestId('virtual-scene-grid').querySelector('[data-index="0"]');
     expect(first?.children).toHaveLength(columns);
     expect(first).toHaveClass('xl:grid-cols-7');
-    expect(rowTransformOf('Scene ' + columns)).toContain('translateY(358px)');
+    // A 160px-wide 9:16 thumbnail, 98px of caption and a 20px row gap.
+    expect(rowTransformOf('Scene ' + columns)).toContain('translateY(402px)');
   });
 
   it('switches the film grid and its virtual rows together', () => {

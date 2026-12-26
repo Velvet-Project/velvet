@@ -94,6 +94,7 @@ import {
   StarringLine,
 } from './sceneDetailSections';
 import { showsDirectorField } from './sceneCredits';
+import { detailCardMedia } from '../../platform/velvet/detailCardMedia';
 import { useSceneMiniPlayerHandoff } from './useSceneMiniPlayerHandoff';
 import { useScenePlayerScrollDock } from './useScenePlayerScrollDock';
 import ScenePlayerDock from '../../components/ScenePlayerDock';
@@ -262,7 +263,7 @@ const SceneBookmark = React.memo(function SceneBookmark({ scene }: { scene: Cano
             libraryId: scene.library.id,
             title: scene.title,
             releaseDate: scene.releaseDate,
-            paths: { screenshot: scene.artworkUrl },
+            ...detailCardMedia(scene),
           }),
   });
   const label = saved ? t`Remove from collection` : t`Save to collection`;

@@ -4,7 +4,7 @@ import { useAppLocale } from '../i18n/LinguiAppProvider';
 import type { ViewingHistory } from '../modules/user-data/viewingHistory';
 import type { CanonicalSceneListItem } from '../platform/velvet/canonicalScenesSdk';
 import { formatShortDate } from '../utils/formatting';
-import SceneCard from './SceneCard';
+import SavedSceneCard from './SavedSceneCard';
 
 export interface HistoryGridRow {
   entry: ViewingHistory;
@@ -14,9 +14,11 @@ export interface HistoryGridRow {
 export default function HistoryGrid({
   rows,
   className,
+  vertical,
 }: {
   rows: HistoryGridRow[];
   className: string;
+  vertical?: boolean;
 }) {
   const { locale } = useAppLocale();
 
@@ -47,7 +49,7 @@ export default function HistoryGrid({
             : 0;
         return (
           <div key={entry.id} className="space-y-2">
-            <SceneCard scene={scene} />
+            <SavedSceneCard scene={scene} verticalPoster={vertical} />
             {watchedPercent > 0 && (
               <p className="text-xs text-pearl-400">
                 {watchedPercent}

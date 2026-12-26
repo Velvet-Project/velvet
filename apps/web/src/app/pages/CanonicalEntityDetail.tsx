@@ -1273,6 +1273,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
                     section,
                   ])}
                   posters={filmSelected}
+                  vertical={!filmSelected && vrFilter === 'clips'}
                   items={scenes}
                   offset={sceneWindowOffset(scenesQuery.data?.pages ?? [])}
                   total={filmSelected ? filmTotal : sceneTotal}
@@ -1280,6 +1281,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
                   renderItem={(scene) => (
                     <CanonicalSceneCard
                       compactPoster
+                      verticalPoster={!filmSelected && vrFilter === 'clips'}
                       scene={scene}
                       imagesAllowed={clientPolicy.imagesAllowed}
                       showUnorganizedStatus={isAdmin && scene.organized === false}

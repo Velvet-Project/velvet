@@ -12,6 +12,7 @@ import { useFavorites } from '../hooks/useFavorites';
 import type { FavoriteScene } from '../utils/favorites';
 import CanonicalSceneCard from './CanonicalSceneCard';
 import type { CanonicalSceneListItem } from '../platform/velvet/canonicalScenesSdk';
+import { summaryCardMedia } from '../platform/velvet/sceneCardMedia';
 import { toCanonicalScene, type SceneCardScene } from './sceneCardScene';
 
 interface SceneCardProps {
@@ -20,10 +21,12 @@ interface SceneCardProps {
   showProgress?: boolean;
   landscape?: boolean;
   compactPoster?: boolean;
+  verticalPoster?: boolean;
   feedReason?: FeedReason;
   onRecommendationFeedback?: (command: RecommendationFeedbackCommand) => void;
   recommendationFeedback?: RecommendationFeedback;
   onOpen?: (sceneId: string) => void;
+  onWarmDetail?: React.ComponentProps<typeof CanonicalSceneCard>['onWarmDetail'];
   removeResume?: () => void;
 }
 
@@ -33,10 +36,12 @@ const SceneCard: React.FC<SceneCardProps> = ({
   showProgress = true,
   landscape = false,
   compactPoster = false,
+  verticalPoster,
   feedReason,
   onRecommendationFeedback,
   recommendationFeedback,
   onOpen,
+  onWarmDetail,
   removeResume,
 }) => {
   const playVertical = React.useContext(VerticalPlayback);
@@ -72,7 +77,7 @@ const SceneCard: React.FC<SceneCardProps> = ({
         height: scene.height,
         performers: scene.performers,
         tags: scene.tags,
-        paths: scene.paths?.screenshot ? { screenshot: scene.paths.screenshot } : undefined,
+        ...summaryCardMedia(canonicalScene),
         files: scene.files
           ?.filter((file) => typeof file.duration === 'number')
           .map((file) => ({
@@ -84,12 +89,13 @@ const SceneCard: React.FC<SceneCardProps> = ({
 
       await addSceneFavorite(favoriteScene);
     },
-    [addSceneFavorite, favorited, removeSceneFavorite, scene]
+    [addSceneFavorite, canonicalScene, favorited, removeSceneFavorite, scene]
   );
 
   return (
     <CanonicalSceneCard
       scene={canonicalScene}
+      onWarmDetail={onWarmDetail}
       onPlayVertical={
         playVertical && isVerticalScene(canonicalScene)
           ? () => playVertical(canonicalScene)
@@ -103,6 +109,7 @@ const SceneCard: React.FC<SceneCardProps> = ({
       showProgress={showProgress}
       landscape={landscape}
       compactPoster={compactPoster}
+      verticalPoster={verticalPoster}
       favorited={favorited}
       collectionsEnabled={collectionsEnabled}
       onFavoriteClick={'artworkUrl' in scene ? undefined : handleFavoriteClick}

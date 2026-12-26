@@ -13,12 +13,14 @@ export default function SearchResultArtwork({
   id,
   kind,
   src,
+  preview,
   resolved = false,
   className,
 }: {
   id: string;
   kind: 'scene' | 'performer' | 'studio' | 'tag' | 'group';
   src?: string | null;
+  preview?: React.ReactNode;
   /** The server answered this hit's card: no src means no artwork, never a detail read. */
   resolved?: boolean;
   className: string;
@@ -66,6 +68,9 @@ export default function SearchResultArtwork({
           }`}
         />
       ) : null}
+      {preview && (
+        <span className="film-preview pointer-events-none absolute inset-0">{preview}</span>
+      )}
     </div>
   );
 }

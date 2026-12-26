@@ -1,14 +1,17 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CanonicalSceneCard from '../CanonicalSceneCard';
 import SceneCard from '../SceneCard';
+import SavedSceneCard from '../SavedSceneCard';
+import SearchResultCard from '../../modules/search/components/SearchResultCard';
 import { useHomepageFeed } from '../../modules/homepage/hooks/useHomepageFeed';
 import { SettingsProvider } from '../../app/context/SettingsProvider';
 import { SessionAuthProvider } from '../../app/context/SessionAuthProvider';
 import { TanStackRouterTestProvider } from '../../test/TanStackRouterTestProvider';
+import { queryKeys } from '../../platform/query/keys';
 import type { CanonicalSceneListItem } from '../../platform/velvet/canonicalScenesSdk';
 
 const previewUrl = '/api/v1/libraries/library-1/generated-assets/preview-1/content';
@@ -134,6 +137,118 @@ describe('scene card generated previews', () => {
     expect(container.querySelector('video')).toBeNull();
     expect(video).not.toHaveAttribute('src');
     expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
+  });
+
+  it('fills a Vertical with its cover, moving preview and padded sprite in one frame', async () => {
+    const originalFetch = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) =>
+      String(input) === scrubberUrl
+        ? new Response(
+            'WEBVTT\n\n00:00:00.000 --> 00:01:00.000\n../sprite-1/content#xywh=0,0,160,90\n'
+          )
+        : originalFetch(input, init)
+    );
+    const { container } = renderCard(
+      <CanonicalSceneCard
+        scene={{ ...scene, width: 1080, height: 1920, artworkState: 'ready', artworkUrl: '/cover' }}
+        imagesAllowed
+        onPlayVertical={vi.fn()}
+      />
+    );
+    const holder = screen.getByTestId('scene-preview-holder');
+    expect(holder.closest('.aspect-video')).toBeNull();
+    expect(holder.parentElement?.parentElement).toHaveClass('aspect-[9/16]');
+    expect(holder).not.toHaveClass('film-preview');
+    expect(container.querySelector('img[data-cover]')).toHaveClass('object-cover');
+    vi.useFakeTimers();
+    fireEvent.pointerEnter(screen.getByRole('article'), { pointerType: 'mouse' });
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(holder.querySelector('video')).toHaveAttribute('src', previewUrl);
+    vi.useRealTimers();
+    const slider = screen.getByRole('slider');
+    vi.spyOn(slider, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 44));
+    fireEvent.pointerMove(slider, { pointerType: 'mouse', clientX: 50 });
+    expect(await screen.findByRole('img', { name: 'Preview at 00:15' })).toHaveAttribute(
+      'preserveAspectRatio',
+      'xMidYMid slice'
+    );
+  });
+
+  it('reuses the authorized detail warmup for old screenshot-only saves', async () => {
+    const saved = {
+      id: scene.id,
+      libraryId: scene.libraryId,
+      addedAt: 1,
+      title: scene.title,
+      paths: { screenshot: '' },
+      files: [{ duration: 60 }],
+    };
+    const { container } = renderCard(<SavedSceneCard scene={saved} />);
+    const client = clients.at(-1)!;
+    client.setQueryData(queryKeys.canonicalScene(scene.id), {
+      id: scene.id,
+      library: { id: scene.libraryId },
+      artworkUrl: '',
+      contentType: 'scene',
+      editions: [
+        {
+          presentations: [
+            {
+              projection: 'rectilinear',
+              stereoLayout: 'mono',
+              renditions: [
+                {
+                  width: 1920,
+                  height: 1080,
+                  durationMs: 60_000,
+                  seekAssets: [{ type: 'preview', status: 'ready', url: previewUrl }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect(container.querySelector('video')).toBeNull();
+    fireEvent.focus(screen.getByRole('link', { name: 'Open Preview scene' }));
+    await waitFor(() =>
+      expect(container.querySelector('video')).toHaveAttribute('src', previewUrl)
+    );
+    expect(saved.paths).toEqual({ screenshot: '' });
+    expect(
+      vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith('/scenes/' + scene.id))
+    ).toBe(false);
+  });
+
+  it('plays and releases muted previews on scene search results', async () => {
+    const { container } = renderCard(
+      <SearchResultCard
+        libraryId={scene.libraryId}
+        item={{
+          id: scene.id,
+          title: scene.title,
+          kind: 'scene',
+          subtitle: '',
+          previewUrl,
+          createdAt: scene.createdAt,
+          updatedAt: scene.updatedAt,
+          target: { entityKind: 'scene', entityId: scene.id, type: 'detail' },
+        }}
+      />
+    );
+    const card = screen.getByRole('link');
+    vi.useFakeTimers();
+    fireEvent.pointerEnter(card, { pointerType: 'mouse' });
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+    });
+    const video = container.querySelector('video');
+    expect(video).toHaveAttribute('src', previewUrl);
+    expect(video?.muted).toBe(true);
+    fireEvent.pointerLeave(card);
+    expect(container.querySelector('video')).toBeNull();
   });
 
   it.each([true, false])(

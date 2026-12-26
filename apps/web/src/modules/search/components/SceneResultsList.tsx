@@ -2,6 +2,7 @@ import React from 'react';
 import SearchSectionHeader from './SearchSectionHeader';
 import { t } from '@lingui/core/macro';
 import { useNavigate } from '@tanstack/react-router';
+import { useSceneCardPreview } from '../../../components/SceneCardPreview';
 import SearchResultArtwork from './SearchResultArtwork';
 import { getSearchNavigationIntent, normalizeSearchResult } from '../searchContracts';
 import { useAppLocale } from '../../../i18n/LinguiAppProvider';
@@ -27,6 +28,7 @@ const SceneResultRow: React.FC<SceneResultRowProps> = ({
   onSelect,
 }) => {
   const navigate = useNavigate();
+  const { interactions, preview } = useSceneCardPreview(scene.previewUrl);
   const { locale } = useAppLocale();
   const releaseMonth =
     scene.date && Number.isFinite(Date.parse(scene.date))
@@ -40,6 +42,7 @@ const SceneResultRow: React.FC<SceneResultRowProps> = ({
 
   return (
     <button
+      {...interactions}
       onClick={() => {
         navigate(getSearchNavigationIntent(normalizeSearchResult(scene)));
         onSelect();
@@ -58,8 +61,9 @@ const SceneResultRow: React.FC<SceneResultRowProps> = ({
         id={scene.id}
         kind="scene"
         src={scene.screenshot}
+        preview={preview}
         resolved={scene.artworkResolved}
-        className="shrink-0 w-16 h-9 object-cover rounded bg-noir-700"
+        className="shrink-0 w-16 h-9 object-contain rounded bg-noir-700"
       />
       {/* Info */}
       <div className="flex-1 min-w-0">

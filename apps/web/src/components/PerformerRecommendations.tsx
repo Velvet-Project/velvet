@@ -8,7 +8,7 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { t } from '@lingui/core/macro';
 import CanonicalSceneCard from './CanonicalSceneCard';
-import { sceneGridClassName } from './sceneGridLayout';
+import { posterGridClassName, sceneGridClassName } from './sceneGridLayout';
 import {
   listEntityRecommendations,
   recommendationReason,
@@ -95,10 +95,11 @@ const PerformerRecommendations: React.FC<PerformerRecommendationsProps> = ({
       ) : scenes.length === 0 ? (
         <p className="mt-5 text-sm text-pearl-500">{t`No related recommendations are available yet.`}</p>
       ) : (
-        <ul className={`mt-5 ${sceneGridClassName}`}>
+        <ul className={`mt-5 ${vrFilter === 'clips' ? posterGridClassName : sceneGridClassName}`}>
           {scenes.map((scene) => (
             <li key={scene.id} className="min-w-0">
               <CanonicalSceneCard
+                verticalPoster={vrFilter === 'clips'}
                 scene={scene}
                 compactPoster
                 feedReason={scene.recommendationReason}

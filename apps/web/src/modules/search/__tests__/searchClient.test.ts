@@ -112,7 +112,26 @@ describe('searchClient', () => {
     expect(catalog.searchVelvetCatalog).not.toHaveBeenCalled();
   });
 
+  it('drops preview links outside the active library for both search surfaces', async () => {
+    catalog.searchVelvetCatalog.mockResolvedValueOnce({
+      items: [
+        {
+          id: '1',
+          kind: 'scene',
+          title: 'Scene One',
+          previewUrl: '/api/v1/libraries/library-2/generated-assets/file/content',
+        },
+      ],
+      counts: { scene: 1 },
+      nextCursor: null,
+    });
+    const result = await fetchSearchSuggestions('one');
+    expect(result.top).not.toHaveProperty('previewUrl');
+    expect(result.scenes[0]).not.toHaveProperty('previewUrl');
+  });
+
   it('maps the card fields of current servers onto suggestions', async () => {
+    const previewUrl = '/api/v1/libraries/library-1/generated-assets/preview-1/content';
     catalog.searchVelvetCatalog.mockResolvedValueOnce({
       items: [
         {
@@ -120,7 +139,7 @@ describe('searchClient', () => {
           kind: 'scene',
           title: 'Scene One',
           artworkUrl: '/cover',
-          previewUrl: '/preview',
+          previewUrl,
           studioName: 'Studio',
           releaseDate: '2024-05-06',
         },
@@ -138,6 +157,7 @@ describe('searchClient', () => {
           id: '1',
           title: 'Scene One',
           screenshot: '/cover',
+          previewUrl,
           studio_name: 'Studio',
           date: '2024-05-06',
           artworkResolved: true,
@@ -153,6 +173,7 @@ describe('searchClient', () => {
         id: '1',
         name: 'Scene One',
         image_path: '/cover',
+        previewUrl,
         artworkResolved: true,
       },
     });

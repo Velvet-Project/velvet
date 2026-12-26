@@ -7,7 +7,7 @@ import { useSessionAuth } from '../context/SessionAuthProvider';
 import { useAppScrollSurface } from '../context/AppScrollSurfaceContext';
 import { useSessionHistory } from '../../hooks/useSessionHistory';
 import { useFavorites } from '../../hooks/useFavorites';
-import SceneCard from '../../components/SceneCard';
+import SavedSceneCard from '../../components/SavedSceneCard';
 import PerformerAvatar from '../../components/PerformerAvatar';
 import StudioAvatar from '../../components/StudioAvatar';
 import {
@@ -21,7 +21,9 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
 } from '@heroicons/react/24/outline';
-import { sceneGridClassName } from '../../components/sceneGridLayout';
+import { toCanonicalScene } from '../../components/sceneCardScene';
+import { isVerticalScene } from '../../modules/browse/verticalVideo';
+import { posterGridClassName, sceneGridClassName } from '../../components/sceneGridLayout';
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 
 import { t } from '@lingui/core/macro';
@@ -236,12 +238,19 @@ const Favorites: React.FC = () => {
   };
 
   // Get grid classes based on thumbnail size for scenes
-  const getSceneGridClasses = () =>
-    thumbnailSize === 'large'
-      ? 'grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4'
-      : thumbnailSize === 'small'
-        ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7'
-        : sceneGridClassName;
+  const verticalFavorites =
+    favorites.scenes.length > 0 &&
+    favorites.scenes.every((scene) =>
+      isVerticalScene(scene.width === undefined ? toCanonicalScene(scene) : scene)
+    );
+  const getSceneGridClasses = (vertical = verticalFavorites) =>
+    vertical
+      ? posterGridClassName
+      : thumbnailSize === 'large'
+        ? 'grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4'
+        : thumbnailSize === 'small'
+          ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7'
+          : sceneGridClassName;
 
   const getPerformerGridClasses = () => {
     switch (thumbnailSize) {
@@ -516,7 +525,12 @@ const Favorites: React.FC = () => {
                     <h3 className="mb-1 sm:mb-4 font-display text-lg sm:text-2xl text-pearl-50">{t`Scenes`}</h3>
                     <div className={getSceneGridClasses()}>
                       {favorites.scenes.map((scene) => (
-                        <SceneCard key={scene.id} scene={scene} compactPoster />
+                        <SavedSceneCard
+                          key={scene.id}
+                          scene={scene}
+                          verticalPoster={verticalFavorites}
+                          compactPoster
+                        />
                       ))}
                     </div>
                   </div>
@@ -654,7 +668,12 @@ const Favorites: React.FC = () => {
                     {activeTab === 'scenes' && (
                       <div className={getSceneGridClasses()}>
                         {currentItems.map((scene: any) => (
-                          <SceneCard key={scene.id} scene={scene} compactPoster />
+                          <SavedSceneCard
+                            key={scene.id}
+                            scene={scene}
+                            verticalPoster={verticalFavorites}
+                            compactPoster
+                          />
                         ))}
                       </div>
                     )}
@@ -701,7 +720,8 @@ const Favorites: React.FC = () => {
                       <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
                         <HistoryGrid
                           rows={currentItems as HistoryGridRow[]}
-                          className={getSceneGridClasses()}
+                          vertical={vrFilter === 'clips'}
+                          className={getSceneGridClasses(vrFilter === 'clips')}
                         />
                       </React.Suspense>
                     )}

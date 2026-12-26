@@ -15,6 +15,7 @@ import {
 const ESTIMATED_ROW_HEIGHT = 280;
 // A 160px-wide 2:3 poster and four lines of caption, before the first row is measured.
 const ESTIMATED_POSTER_ROW_HEIGHT = 338;
+const ESTIMATED_VERTICAL_ROW_HEIGHT = 382; // Same width and caption with a 9:16 frame.
 // The grid's row gap (gap-y-5).
 const ROW_GAP = 20;
 // Rows kept rendered past each edge of the visible area.
@@ -134,14 +135,18 @@ function VirtualSceneGrid<TItem extends { id: string }>({
   const { wide } = useFilmLayout();
   const portrait = vertical || (posters && !wide);
   const columns = useSceneGridColumnCount(portrait);
-  const memoryKey = `${listKey}:${columns}${portrait ? ':posters' : posters ? ':wide-films' : ''}`;
+  const memoryKey = `${listKey}:${columns}${vertical ? ':verticals' : portrait ? ':posters' : posters ? ':wide-films' : ''}`;
   const surface = useAppScrollSurface();
   const gridRef = useRef<HTMLDivElement>(null);
   const [margin, setMargin] = useState(() => recalledGridLayout(memoryKey)?.margin ?? 0);
   const [rowHeight, setRowHeight] = useState(
     () =>
       recalledGridLayout(memoryKey)?.rowHeight ??
-      (portrait ? ESTIMATED_POSTER_ROW_HEIGHT : ESTIMATED_ROW_HEIGHT)
+      (vertical
+        ? ESTIMATED_VERTICAL_ROW_HEIGHT
+        : portrait
+          ? ESTIMATED_POSTER_ROW_HEIGHT
+          : ESTIMATED_ROW_HEIGHT)
   );
   const stride = rowHeight + ROW_GAP;
   const end = offset + items.length;

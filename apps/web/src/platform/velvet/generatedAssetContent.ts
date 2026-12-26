@@ -1,5 +1,6 @@
-export const GENERATED_CONTENT_URL =
-  /^\/api\/v1\/libraries\/[a-zA-Z0-9-]+\/generated-assets\/[a-zA-Z0-9-]+\/content$/;
+import { GENERATED_CONTENT_URL } from './generatedAssetUrl.ts';
+
+export { GENERATED_CONTENT_URL };
 
 export interface ThumbnailCue {
   start: number;

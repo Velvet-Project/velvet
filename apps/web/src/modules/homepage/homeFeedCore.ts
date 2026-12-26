@@ -11,6 +11,7 @@
 import type { ContentFilter, VRFilter, WatchedSceneVisibility } from '../../types/filters';
 import type { RecommendationMode } from '../../utils/userPreferences';
 import type { ExcludedEntities } from '../../platform/settings/entityExclusions';
+import { summaryCardMedia } from '../../platform/velvet/sceneCardMedia.ts';
 import type { CanonicalScenePage } from '../../platform/velvet/canonicalScenesSdk';
 import { filterScenesByExcludedEntities } from '../../platform/settings/entityExclusions.ts';
 import { filterVRContent } from '../../utils/browseFilters.ts';
@@ -484,7 +485,7 @@ export const toRecommendationScene = (scene: CanonicalScenePage['items'][number]
   id: scene.id,
   title: scene.title,
   libraryId: scene.libraryId,
-  contentType: scene.contentType,
+  ...summaryCardMedia(scene),
   isVr: scene.isVr,
   releaseDate: scene.releaseDate,
   projections: scene.projections,
@@ -500,20 +501,6 @@ export const toRecommendationScene = (scene: CanonicalScenePage['items'][number]
     ? [...scene.tags, { id: `velvet-vr-${scene.id}`, name: 'Virtual Reality' }]
     : scene.tags,
   files: [{ duration: scene.durationMs / 1000, width: scene.width, height: scene.height }],
-  // The backup still rides beside the screenshot, which stays the cover only.
-  artworkWaiting: scene.artworkWaiting,
-  paths: {
-    screenshot: scene.artworkState === 'ready' ? scene.artworkUrl : '',
-    preview: scene.previewState === 'ready' ? scene.previewUrl : undefined,
-    scrubber: scene.scrubberState === 'ready' ? scene.scrubberUrl : undefined,
-  },
-  vrPreview: {
-    previewSource: scene.previewSource,
-    scrubberSource: scene.scrubberSource,
-    stereoPreviewState: scene.stereoPreviewState,
-    stereoPreviewUrl: scene.stereoPreviewUrl,
-    stereoPreview: scene.stereoPreview,
-  },
 });
 
 export interface HomepageFeedInput {

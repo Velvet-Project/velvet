@@ -20,7 +20,7 @@ export default function HomepageFeedSkeleton({
           {Array.from({ length: columns * 2 }, (_, slot) => (
             <div key={slot}>
               <div
-                className={`${thumbnailSize === 'vertical' ? 'aspect-[2/3]' : 'aspect-video'} rounded-lg bg-noir-850`}
+                className={`${thumbnailSize === 'vertical' ? 'aspect-[9/16]' : 'aspect-video'} rounded-lg bg-noir-850`}
               />
               <div className="mt-2 h-4 w-3/4 rounded bg-noir-850" />
             </div>

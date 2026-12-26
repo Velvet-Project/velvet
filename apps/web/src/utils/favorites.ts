@@ -1,3 +1,4 @@
+import { summaryCardMedia } from '../platform/velvet/sceneCardMedia';
 import { getUserPreferences } from './userPreferences';
 import {
   addFavoriteToData,
@@ -101,7 +102,7 @@ const toFavoriteScene = (item: CoreFavoriteItem): FavoriteScene => {
     height: item.scene.height,
     tags: item.scene.tags,
     addedAt: Number.isFinite(addedAt) ? addedAt : 0,
-    paths: item.scene.artworkUrl ? { screenshot: item.scene.artworkUrl } : undefined,
+    ...summaryCardMedia(item.scene),
     files: [
       {
         duration: item.scene.durationMs / 1000,

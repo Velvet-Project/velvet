@@ -1,3 +1,5 @@
+import type { CanonicalSceneListItem } from '../velvet/canonicalScenesSdk';
+import type { SceneVrPreview } from '../../utils/recommendationScoring';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 
 import { accountStorageKey, resolveAccountBucket } from '../../modules/user-data/accountBuckets';
@@ -26,6 +28,9 @@ import { queryKeys } from './keys';
 import { currentAccountKey, readAccountQuery } from './accountQueries';
 
 export interface PlaylistScene {
+  contentType?: CanonicalSceneListItem['contentType'];
+  vrPreview?: SceneVrPreview;
+  artworkWaiting?: CanonicalSceneListItem['artworkWaiting'];
   id: string;
   title: string;
   date?: string;
@@ -37,6 +42,7 @@ export interface PlaylistScene {
   paths: {
     screenshot?: string;
     preview?: string;
+    scrubber?: string;
     stream?: string;
   };
   files?: Array<{ duration: number; width?: number; height?: number }>;

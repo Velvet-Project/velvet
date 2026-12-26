@@ -1,4 +1,9 @@
+import type { SceneVrPreview } from '../../utils/recommendationScoring';
+
 export interface FavoriteScene {
+  contentType?: CanonicalSceneListItem['contentType'];
+  artworkWaiting?: CanonicalSceneListItem['artworkWaiting'];
+  vrPreview?: SceneVrPreview;
   id: string;
   title: string;
   libraryId?: string;
@@ -12,7 +17,7 @@ export interface FavoriteScene {
   width?: number;
   height?: number;
   addedAt: number;
-  paths?: { screenshot: string };
+  paths?: { screenshot: string; preview?: string; scrubber?: string };
   files?: Array<{ duration: number; width?: number; height?: number }>;
 }
 
@@ -115,6 +120,9 @@ export const createFavoriteItem = (
         tags: item.tags,
         addedAt: now,
         paths: item.paths,
+        contentType: item.contentType,
+        artworkWaiting: item.artworkWaiting,
+        vrPreview: item.vrPreview,
         releaseDate: item.releaseDate,
         isVr: item.isVr,
         projections: item.projections,

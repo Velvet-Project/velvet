@@ -2,6 +2,9 @@ import React from 'react';
 import { Link } from '@tanstack/react-router';
 import { plural, t } from '@lingui/core/macro';
 
+import { useSceneCardPreview } from '../../../components/SceneCardPreview';
+import PolicyImage from '../../../components/PolicyImage';
+import { libraryAssetUrl } from '../../../platform/velvet/generatedAssetUrl';
 import AlsoKnownAs from '../../../components/AlsoKnownAs';
 import { useAppLocale } from '../../../i18n/LinguiAppProvider';
 import type {
@@ -17,7 +20,7 @@ type ArtworkKind = 'scene' | 'performer' | 'studio' | 'tag' | 'group';
 
 // Frame shape per kind; kinds without card artwork show text only.
 const ARTWORK_FRAMES: Record<ArtworkKind, string> = {
-  scene: 'aspect-video w-full object-cover bg-noir-800',
+  scene: 'aspect-video w-full object-contain bg-noir-800',
   performer: 'aspect-[3/4] w-full object-cover bg-noir-800',
   studio: 'aspect-video w-full object-contain bg-noir-800',
   tag: 'aspect-video w-full object-cover bg-noir-800',
@@ -56,23 +59,37 @@ const SearchResultCard: React.FC<SearchResultCardProps> = ({ item, libraryId }) 
         : item.subtitle;
 
   const film = item.kind === 'scene' && item.contentType === 'film';
-  const artwork = film
-    ? 'aspect-video w-full object-contain bg-noir-800'
-    : isArtworkKind(item.kind)
-      ? ARTWORK_FRAMES[item.kind]
-      : null;
+  const artwork = isArtworkKind(item.kind) ? ARTWORK_FRAMES[item.kind] : null;
+  const { interactions, preview } = useSceneCardPreview(
+    item.kind === 'scene' ? libraryAssetUrl(libraryId, item.previewUrl) : undefined
+  );
 
   return (
     <Link
+      {...interactions}
       to={catalogTargetHref(item.target, libraryId, item.contentType)}
       className="group flex h-full flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 media-card"
     >
       {artwork && (
         <div className="relative">
           {item.artworkUrl ? (
-            <img src={item.artworkUrl} alt="" loading="lazy" decoding="async" className={artwork} />
+            <PolicyImage
+              src={item.artworkUrl}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className={artwork}
+            />
           ) : (
             <div aria-hidden="true" className={artwork} />
+          )}
+          {preview && (
+            <div
+              aria-hidden="true"
+              className="film-preview pointer-events-none absolute inset-0 overflow-hidden"
+            >
+              {preview}
+            </div>
           )}
           {film && <span className="absolute end-2 top-2 thumbnail-badge">{t`Film`}</span>}
         </div>

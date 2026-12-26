@@ -21,6 +21,8 @@ interface Props {
   onPositionChange?: (positionMs: number) => void;
   /** Shows only this eye of each stereo-packed sprite cell. */
   eye?: PackedEye;
+  /** Center a padded landscape sprite cell in the same portrait frame as its clip. */
+  verticalFrame?: boolean;
 }
 
 export default function SceneCardScrubber(props: Props) {
@@ -35,6 +37,7 @@ function ReadySceneCardScrubber({
   onActiveChange,
   onPositionChange,
   eye,
+  verticalFrame,
 }: Props & { url: string }) {
   const slider = useRef<HTMLInputElement>(null);
   const clipId = `scene-card-cell-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -110,7 +113,7 @@ function ReadySceneCardScrubber({
                 role="img"
                 aria-label={t`Preview at ${timestamp(selected)}`}
                 viewBox={`${cell.x} ${cell.y} ${cell.width} ${cell.height}`}
-                preserveAspectRatio="xMidYMid meet"
+                preserveAspectRatio={verticalFrame && !eye ? 'xMidYMid slice' : 'xMidYMid meet'}
                 className="pointer-events-none absolute inset-0 h-full w-full bg-noir-950"
               >
                 {/* The viewBox only scales the cell: around a narrower cell (one eye of a

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CanonicalSceneCard from '../CanonicalSceneCard';
 import SceneCard from '../SceneCard';
+import { summaryCardMedia } from '../../platform/velvet/sceneCardMedia';
 import RelatedSceneRecommendations from '../RelatedSceneRecommendations';
 import PerformerRecommendations from '../PerformerRecommendations';
 import HomepageRecommendationRail from '../../modules/homepage/components/HomepageRecommendationRail';
@@ -269,6 +270,20 @@ describe('card sources carry the stereo layout to the preview selection', () => 
     expectRibbonEyesFromTheTimeline();
   });
 
+  it('saved scenes keep the preview and timeline from their respective versions', async () => {
+    const saved = {
+      id: stereoScene.id,
+      title: stereoScene.title,
+      libraryId: stereoScene.libraryId,
+      addedAt: 1,
+      files: [{ duration: 60 }],
+      ...summaryCardMedia(stereoScene),
+    };
+    renderSource(<SceneCard scene={saved} showProgress={false} />);
+    expect(await selectedKind()).toMatchObject({ kind: 'one-eye' });
+    expectRibbonEyesFromTheTimeline();
+  });
+
   it.each([
     [
       'Favorites',
@@ -285,7 +300,7 @@ describe('card sources carry the stereo layout to the preview selection', () => 
       'a list',
       { id: stereoScene.id, title: stereoScene.title, paths: {}, files: [{ duration: 60 }] },
     ],
-  ])('%s stores no preview, so its card never plays a doubled clip', async (_source, scene) => {
+  ])('%s with missing preview data never plays a doubled clip', async (_source, scene) => {
     renderSource(<SceneCard scene={scene} showProgress={false} />);
     expect(await selectedKind()).toEqual({ kind: 'none' });
   });

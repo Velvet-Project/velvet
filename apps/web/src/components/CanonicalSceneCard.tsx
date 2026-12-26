@@ -29,7 +29,8 @@ import { useSceneCardPreview } from './SceneCardPreview';
 import { selectScenePreview } from './scenePreviewSelection';
 import { packedEye } from '../platform/velvet/stereoEye';
 import { useIsVRHeadset } from '../modules/webxr/hooks/useVRHeadsetDetection';
-import { GENERATED_CONTENT_URL } from '../platform/velvet/generatedAssetContent';
+import { summaryCardMedia } from '../platform/velvet/sceneCardMedia';
+import { libraryAssetUrl } from '../platform/velvet/generatedAssetUrl';
 import { useSceneCoverDisplay } from '../platform/velvet/sceneCoverDisplay';
 import SceneCardScrubber from './SceneCardScrubber';
 import { formatRemainingTime } from '../hooks/usePlaybackProgress';
@@ -40,7 +41,7 @@ import {
   scrubberWaiting,
   useScrubberPriorityOnView,
 } from '../modules/scrubber-priority/useScrubberPriority';
-import type { CanonicalSceneListItem } from '../platform/velvet/canonicalScenesSdk';
+import type { CanonicalScene, CanonicalSceneListItem } from '../platform/velvet/canonicalScenesSdk';
 import type { FeedReason } from '../utils/recommendations';
 import { menuChunk } from './actionPanelChunk';
 
@@ -54,6 +55,7 @@ interface CanonicalSceneCardProps {
   filmLibrary?: boolean;
   showUnorganizedStatus?: boolean;
   onOpen?: (sceneId: string) => void;
+  onWarmDetail?: (scene: CanonicalScene) => void;
   removeResume?: () => void;
   imagePriority?: 'high' | 'low' | 'auto';
   feedReason?: FeedReason;
@@ -89,6 +91,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   filmLibrary = false,
   showUnorganizedStatus = false,
   onOpen,
+  onWarmDetail,
   removeResume,
   imagePriority = 'low',
   feedReason,
@@ -131,7 +134,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
         performers: scene.performers,
         tags: scene.tags,
         studio: scene.studios[0],
-        paths: { screenshot: scene.artworkUrl },
+        ...summaryCardMedia(scene),
       });
     }
   };
@@ -142,11 +145,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
   );
   const [scrubbedScene, setScrubbedScene] = useState<string | null>(null);
   const scrubberUrl = scene.scrubberState === 'ready' ? scene.scrubberUrl : '';
-  const scrubberAllowed =
-    scene.durationMs > 0 &&
-    !!scrubberUrl &&
-    GENERATED_CONTENT_URL.test(scrubberUrl) &&
-    scrubberUrl.startsWith(`/api/v1/libraries/${scene.libraryId}/generated-assets/`);
+  const scrubberAllowed = scene.durationMs > 0 && !!libraryAssetUrl(scene.libraryId, scrubberUrl);
   const scrubKey = `${scene.id}:${scrubberUrl}`;
   const scrubbing = scrubberAllowed && scrubbedScene === scrubKey;
   const studio = scene.studios[0];
@@ -236,6 +235,10 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
     !scene.isVr &&
     scene.width > 0 &&
     scene.height > scene.width;
+  // Dedicated Verticals use the same edge-to-edge frame for artwork, video and
+  // the scrubber. A portrait clip in a mixed landscape row must stay visible in full.
+  const verticalFrame = verticalPoster && scene.contentType !== 'film' && !scene.isVr;
+  const portraitInWideFrame = portrait && !verticalFrame;
   const image =
     coverDisplay.kind !== 'placeholder' ? (
       <PolicyImage
@@ -249,7 +252,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
         decoding="async"
         onError={onCoverError}
         className={
-          portrait || (scene.contentType === 'film' && coverDisplay.kind !== 'backup')
+          portraitInWideFrame || (scene.contentType === 'film' && coverDisplay.kind !== 'backup')
             ? 'h-full w-full object-contain'
             : 'h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02] motion-reduced:transition-none'
         }
@@ -270,7 +273,8 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
     scene.isVr && showProgress ? resume : undefined,
     onPlayVertical
       ? { libraryId: scene.libraryId, renditionId: scene.cardRendition?.id }
-      : undefined
+      : undefined,
+    manualPreviewAllowed ? onWarmDetail : undefined
   );
   const remainingSeconds = showProgress ? resume.durationSeconds - resume.positionSeconds : 0;
   const progressPercentage = showProgress
@@ -341,9 +345,11 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
       <div className="relative">
         <div
           className={
-            verticalPoster || (scene.contentType === 'film' && !wideFilm)
-              ? 'relative aspect-[2/3] overflow-hidden rounded-lg bg-noir-900'
-              : 'relative aspect-video overflow-hidden bg-noir-900'
+            verticalFrame
+              ? 'relative aspect-[9/16] overflow-hidden rounded-lg bg-noir-900'
+              : scene.contentType === 'film' && !wideFilm
+                ? 'relative aspect-[2/3] overflow-hidden rounded-lg bg-noir-900'
+                : 'relative aspect-video overflow-hidden bg-noir-900'
           }
         >
           <Link
@@ -406,7 +412,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             )}
             <div
               data-testid="scene-preview-holder"
-              className={`pointer-events-none absolute inset-0 h-full w-full overflow-hidden${wideFilm || portrait ? ' film-preview' : ''}`}
+              className={`pointer-events-none absolute inset-0 h-full w-full overflow-hidden${wideFilm || portraitInWideFrame ? ' film-preview' : ''}`}
               aria-hidden="true"
             >
               {preview}
@@ -503,6 +509,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
             url={scrubberAllowed ? scrubberUrl : undefined}
             durationMs={scene.durationMs}
             active={scrubbing}
+            verticalFrame={verticalFrame}
             onPositionChange={commitScrubPosition}
             onActiveChange={changeScrubActive}
             // The timeline's own layout: it can come from another version than the preview.

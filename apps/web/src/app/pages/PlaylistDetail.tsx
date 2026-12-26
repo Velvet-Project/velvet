@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { useAccountKey } from '../../platform/query/accountQueries';
 import { useSessionAuth } from '../context/SessionAuthProvider';
+import { posterGridClassName } from '../../components/sceneGridLayout';
 import SceneCard from '../../components/SceneCard';
 import { useSettings } from '../context/SettingsProvider';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
@@ -322,7 +323,9 @@ const PlaylistDetail: React.FC = () => {
     });
   };
 
+  const verticalList = clips.length > 0 && clips.length === playableItems.length;
   const getGridClasses = () => {
+    if (verticalList) return posterGridClassName;
     switch (thumbnailSize) {
       case 'small':
         return 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3';
@@ -555,6 +558,7 @@ const PlaylistDetail: React.FC = () => {
                 {item.sceneId ? (
                   <SceneCard
                     scene={item.scene}
+                    verticalPoster={verticalList}
                     onOpen={() => {
                       const continuation = playlistContinuationQuery.data;
                       const current = continuation?.find(

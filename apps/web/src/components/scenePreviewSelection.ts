@@ -1,5 +1,5 @@
 import type { CanonicalSceneListItem } from '../platform/velvet/canonicalScenesSdk';
-import { GENERATED_CONTENT_URL } from '../platform/velvet/generatedAssetContent';
+import { libraryAssetUrl } from '../platform/velvet/generatedAssetUrl';
 import { packedEye, type PackedEye } from '../platform/velvet/stereoEye';
 
 /** The browse fields that decide which preview clip a scene card plays, and how. */
@@ -27,12 +27,7 @@ export type ScenePreviewSelection =
   | { kind: 'stereo'; url: string; eyeWidth: number; eyeHeight: number };
 
 const readyUrl = (state: string | undefined, url: string | undefined, libraryId: string) =>
-  state === 'ready' &&
-  !!url &&
-  GENERATED_CONTENT_URL.test(url) &&
-  url.startsWith(`/api/v1/libraries/${libraryId}/generated-assets/`)
-    ? url
-    : '';
+  state === 'ready' ? libraryAssetUrl(libraryId, url) : undefined;
 
 /**
  * A stereo display prefers the stereo clip. A flat display prefers the ordinary preview,

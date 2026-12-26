@@ -1,4 +1,5 @@
 import { captureAccount, accountCurrent } from '../modules/user-data/accountState';
+import type { CanonicalScene } from '../platform/velvet/canonicalScenesSdk';
 import type { PlaybackProgress } from './playbackProgressStore';
 import { useCallback, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -28,7 +29,8 @@ export function restoreClipFocus(dialog: HTMLDialogElement, opener: Element | nu
 export function usePlaybackWarmIntent(
   sceneId: string,
   resume?: PlaybackProgress,
-  clip?: { libraryId: string; renditionId?: string }
+  clip?: { libraryId: string; renditionId?: string },
+  onWarmDetail?: (scene: CanonicalScene) => void
 ) {
   const queryClient = useQueryClient();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -102,6 +104,7 @@ export function usePlaybackWarmIntent(
           !account.signal.aborted &&
           accountCurrent(account);
         if (!stillWanted()) return;
+        if (onWarmDetail && scene.id === sceneId) onWarmDetail(scene);
         if (clip) {
           if (!account.settled) return;
           const controller = new AbortController();

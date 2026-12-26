@@ -12,6 +12,7 @@ vi.mock('../../velvet/accountCollectionsSdk', () => import('../../../test/accoun
 
 import * as core from '../../../test/accountCollectionsFake';
 import { observeOfflineAccount } from '../../../modules/user-data/accountState';
+import { loadPlaylistScene } from '../playlistScene';
 import { accountSubject } from '../accountSubject';
 import { accountStorageKey } from '../../../modules/user-data/accountBuckets';
 import { resetUserDataHome } from '../../../modules/user-data/userDataHome';
@@ -72,6 +73,56 @@ describe('playlist user-data boundary', () => {
     vi.mocked(getCanonicalScene).mockImplementation(
       async (id) => canonicalScene(id, `Scene ${id}`) as never
     );
+  });
+
+  it('keeps only ready, library-scoped card assets paired to the correct version', async () => {
+    const scene = canonicalScene('mixed', 'Scene');
+    const base = scene.editions[0].presentations[0];
+    const preview = '/api/v1/libraries/library-1/generated-assets/preview/content';
+    const scrubber = '/api/v1/libraries/library-1/generated-assets/timeline/content';
+    vi.mocked(getCanonicalScene).mockResolvedValueOnce({
+      ...scene,
+      editions: [
+        {
+          presentations: [
+            {
+              ...base,
+              renditions: [
+                {
+                  ...base.renditions[0],
+                  seekAssets: [
+                    {
+                      type: 'preview',
+                      status: 'ready',
+                      url: preview.replace('library-1', 'library-2'),
+                    },
+                    { type: 'vtt', status: 'pending', url: preview },
+                    { type: 'vtt', status: 'ready', url: scrubber },
+                  ],
+                },
+              ],
+            },
+            {
+              ...base,
+              stereoLayout: 'top_bottom',
+              renditions: [
+                {
+                  ...base.renditions[0],
+                  seekAssets: [{ type: 'preview', status: 'ready', url: preview }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    } as never);
+    expect(await loadPlaylistScene('mixed')).toMatchObject({
+      paths: { preview, scrubber },
+      vrPreview: {
+        previewSource: { stereoLayout: 'top_bottom' },
+        scrubberSource: { stereoLayout: 'side_by_side' },
+      },
+    });
   });
 
   it('creates a watchlist and its first item together without looking up artwork', async () => {

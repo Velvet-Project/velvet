@@ -6,6 +6,9 @@ import TopResultCard from './TopResultCard';
 import SceneResultsList from './SceneResultsList';
 import SearchResultArtwork from './SearchResultArtwork';
 
+vi.mock('../../../app/context/SettingsProvider', () => ({
+  useSettings: () => ({ videoPreviewEnabled: true, blurImagesEnabled: false }),
+}));
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
 const authority = vi.hoisted(() => ({ imagesAllowed: true }));
@@ -14,6 +17,7 @@ afterEach(() => {
   cleanup();
   navigate.mockClear();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   authority.imagesAllowed = true;
 });
 
@@ -50,6 +54,43 @@ it('opens films directly from both the top hit and ordinary suggestion buttons',
     [{ type: 'route', to: '/film/$id', params: { id: 'first' } }],
     [{ type: 'route', to: '/film/$id', params: { id: 'second' } }],
   ]);
+  client.clear();
+});
+
+it('moves a muted preview between suggestion rows on focus and honors the image policy', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  const client = new QueryClient();
+  const previewUrl = '/api/v1/libraries/library-1/generated-assets/preview/content';
+  const results = () => (
+    <QueryClientProvider client={client}>
+      <TopResultCard
+        item={{ id: 'first', name: 'First', type: 'scene', artworkResolved: true, previewUrl }}
+        isSelected={false}
+        onMouseEnter={() => {}}
+      />
+      <SceneResultsList
+        scenes={[{ id: 'second', title: 'Second', artworkResolved: true, previewUrl }]}
+        selectedIndex={null}
+        baseIndex={1}
+        onMouseEnter={() => {}}
+        onSelect={() => {}}
+      />
+    </QueryClientProvider>
+  );
+  const { container, rerender } = render(results());
+  const [top, row] = screen.getAllByRole('option');
+  fireEvent.focus(top);
+  await waitFor(() => expect(top.querySelector('video')).toHaveAttribute('src', previewUrl));
+  fireEvent.blur(top, { relatedTarget: row });
+  fireEvent.focus(row);
+  await waitFor(() => expect(row.querySelector('video')).toHaveAttribute('src', previewUrl));
+  expect(container.querySelectorAll('video')).toHaveLength(1);
+  expect(row.querySelector('video')?.muted).toBe(true);
+  authority.imagesAllowed = false;
+  rerender(results());
+  expect(container.querySelector('video')).toBeNull();
   client.clear();
 });
 

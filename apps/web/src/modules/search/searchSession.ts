@@ -20,6 +20,7 @@ export interface SearchSessionTopResult {
   image_path?: string;
   artworkResolved?: boolean;
   type: SearchTopSuggestion['kind'];
+  previewUrl?: string;
   contentType?: SearchTopSuggestion['contentType'];
 }
 
