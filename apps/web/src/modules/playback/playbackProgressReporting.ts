@@ -9,7 +9,8 @@ import {
 import { queryClient } from '../../platform/query/client';
 import { queryKeys } from '../../platform/query/keys';
 import { isSessionAuthenticated } from '../../platform/query/sessionAuthQueryOptions';
-import { putSceneResume } from '../../platform/velvet/accountStateSdk';
+import { putSceneResume, type ResumeInput } from '../../platform/velvet/accountStateSdk';
+import { VelvetSdkError } from '../../platform/velvet/sdkTransport';
 import {
   AccountChangedError,
   accountCurrent,
@@ -108,6 +109,24 @@ const preservesCoreResume = (position: number, context: PlaybackTrustRuntimeCont
   context.keepSavedResume === true &&
   position < (context.coreResumeProtection?.earliestPosition ?? Infinity);
 
+// The position of each scene's last save, once the server accepted it. A page that is hidden or
+// left there sends nothing: another device can have gone on, and the scene can have been removed
+// from Continue Watching or cleared meanwhile.
+const acceptedResumes = new Map<string, ResumeInput>();
+// A browser can report a paused position a little differently each time it is asked.
+const SAME_POSITION_MS = 250;
+const isSame = (one: ResumeInput | undefined, other: ResumeInput): boolean =>
+  one?.durationMs === other.durationMs &&
+  Math.abs(one.positionMs - other.positionMs) < SAME_POSITION_MS;
+// The save each scene began last: an older one can be answered after it.
+const lastSaves = new Map<string, ResumeInput>();
+// The saves of each scene that can still reach the server: on their way, or ended without an
+// answer. One of them can be stored after a later save, so that one does not count as accepted.
+interface OpenSave extends ResumeInput {
+  ended?: boolean;
+}
+const openSaves = new Map<string, OpenSave[]>();
+
 // A clear can refuse a write after it was prepared. The dropped position is kept nowhere.
 const upsertCoreSceneResume = async (
   sceneId: string,
@@ -128,18 +147,43 @@ const upsertCoreSceneResume = async (
   }
   const durationMs = Math.max(0, Math.round(durationSeconds * 1000));
   const positionMs = Math.min(Math.max(0, Math.round(positionSeconds * 1000)), durationMs);
+  const body: OpenSave = { positionMs, durationMs };
+  const repeats = isSame(acceptedResumes.get(sceneId), body);
+  if (onDispatch && repeats) {
+    onDispatch();
+    return true;
+  }
+  acceptedResumes.delete(sceneId);
+  const older = openSaves.get(sceneId) ?? [];
+  // Once this one is accepted, a save that ended before it began no longer raises doubt.
+  const lost = older.filter(({ ended }) => ended);
+  openSaves.set(sceneId, [...older, body]);
+  lastSaves.set(sceneId, body);
+  const answered = (saves: OpenSave[]) =>
+    openSaves.set(sceneId, openSaves.get(sceneId)?.filter((save) => !saves.includes(save)) ?? []);
   try {
-    const body = { positionMs, durationMs };
     const bound = accountBoundRequest(account);
     const outcome = await (onDispatch
       ? putSceneResume(libraryId, sceneId, body, bound, onDispatch)
       : putSceneResume(libraryId, sceneId, body, bound));
+    if (accountCurrent(account)) {
+      answered(outcome === 'saved' ? [...lost, body] : [body]);
+      // Refused for a clear, a repeated position brings nothing back either.
+      if (
+        lastSaves.get(sceneId) === body &&
+        older.every((save) => isSame(save, body)) &&
+        (outcome === 'saved' || (outcome === 'dropped' && repeats))
+      )
+        acceptedResumes.set(sceneId, body);
+    }
     return outcome === 'saved' || outcome === 'dropped';
   } catch (error) {
+    body.ended = true;
     if (!accountCurrent(account) || error instanceof AccountChangedError) {
       console.debug('Scene resume write dropped because the account changed.');
       return true;
     }
+    if (error instanceof VelvetSdkError && error.status && error.status < 500) answered([body]);
     if (!isUnavailableUserDataResponse(error)) {
       console.warn('Scene resume could not be synchronized.');
     }
@@ -355,4 +399,9 @@ export function clearPlaybackProgressCache(): void {
 }
 
 // A merged Continue rail and the live progress store are both private to one session.
-subscribeAccountEpoch(clearPlaybackProgressCache);
+subscribeAccountEpoch(() => {
+  clearPlaybackProgressCache();
+  acceptedResumes.clear();
+  openSaves.clear();
+  lastSaves.clear();
+});

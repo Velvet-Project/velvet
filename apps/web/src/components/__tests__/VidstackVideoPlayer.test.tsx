@@ -7,6 +7,7 @@ import VidstackVideoPlayer, { VRProjectionErrorBoundary } from '../VidstackVideo
 import {
   flushPlaybackProgressOnHide,
   reportPlaybackStarted,
+  savePlaybackProgress,
 } from '../../modules/playback/playbackProgressReporting';
 import { readSceneResume } from '../../modules/playback/scenePlayback';
 import { loadLocalPlaybackProgress } from '../../modules/user-data/localPlaybackProgress';
@@ -1646,6 +1647,7 @@ describe('Vidstack resume persistence', () => {
       reads,
       writes,
       resumeWrites,
+      restore: undefined as (() => void) | undefined,
       signIn,
       updatePlayer: (overrides?: typeof props) => view.rerender(player(overrides)),
     };
@@ -2059,7 +2061,7 @@ describe('Vidstack resume persistence', () => {
     await waitFor(() => expect(hiddenWrites()).toHaveLength(1));
   });
 
-  it('flushes the same position again after a back/forward cache restore', async () => {
+  it('saves again after a back/forward cache restore once playback went on', async () => {
     const { video, metadata, resumeWrites } = setup(false, 120);
     metadata();
     fireEvent.play(video);
@@ -2067,14 +2069,264 @@ describe('Vidstack resume persistence', () => {
       expect(resumeWrites().some(({ body }) => body.positionMs === 120_000)).toBe(true)
     );
     video.currentTime = 129;
-    const hiddenWrites = () =>
-      resumeWrites().filter(
-        ({ request, body }) => request.keepalive && body.positionMs === 129_000
-      );
-    fireEvent(window, new Event('pagehide'));
-    await waitFor(() => expect(hiddenWrites()).toHaveLength(1));
+    const hiddenWrites = () => resumeWrites().filter(({ request }) => request.keepalive);
+    const left = async () => {
+      fireEvent(window, new Event('pagehide'));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    };
+    await left();
+    expect(hiddenWrites()).toHaveLength(1);
     fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }));
-    fireEvent(window, new Event('pagehide'));
-    await waitFor(() => expect(hiddenWrites()).toHaveLength(2));
+    await left();
+    expect(hiddenWrites()).toHaveLength(1);
+    fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }));
+    video.currentTime = 131;
+    await left();
+    expect(hiddenWrites().map(({ body }) => body.positionMs)).toEqual([129_000, 131_000]);
+  });
+
+  describe('leaving a scene whose position is saved', () => {
+    const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+    // Plays to `position`, pauses there and lets that save be answered.
+    const pausedAt = async (position: number, { refused = false } = {}) => {
+      const view = setup(false, 120);
+      view.metadata();
+      fireEvent.play(view.video);
+      await waitFor(() => expect(view.resumeWrites().length).toBeGreaterThan(0));
+      await settle();
+      if (refused) {
+        const answer = vi.mocked(fetch).getMockImplementation()!;
+        vi.mocked(fetch).mockImplementation(async (input, init) =>
+          input instanceof Request && input.method === 'PUT' && input.url.includes('/resume')
+            ? Response.json({ error: { code: 'busy', message: 'Busy' } }, { status: 503 })
+            : answer(input, init)
+        );
+        view.restore = () => void vi.mocked(fetch).mockImplementation(answer);
+      }
+      view.video.currentTime = position;
+      fireEvent.timeUpdate(view.video);
+      fireEvent.pause(view.video);
+      await settle();
+      if (!refused) expect(view.state.resume).toBeCloseTo(position, 1);
+      view.restore?.();
+      const before = view.resumeWrites().length;
+      return {
+        ...view,
+        sent: () =>
+          view
+            .resumeWrites()
+            .slice(before)
+            .map(({ body }) => body.positionMs),
+      };
+    };
+    const hide = async () => {
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      fireEvent(document, new Event('visibilitychange'));
+      await settle();
+      fireEvent(window, new Event('pagehide'));
+      await settle();
+    };
+
+    it('sends nothing, so a later position of another device stays', async () => {
+      const { state, sent, unmount } = await pausedAt(160);
+      state.resume = 200;
+      await hide();
+      unmount();
+      await settle();
+      expect(sent()).toEqual([]);
+      expect(state.resume).toBe(200);
+    });
+
+    it('sends nothing when the scene is left inside the app', async () => {
+      const { state, sent, unmount } = await pausedAt(160);
+      state.resume = 200;
+      unmount();
+      await settle();
+      expect(sent()).toEqual([]);
+      expect(state.resume).toBe(200);
+    });
+
+    it('sends nothing when it was paused at the very end', async () => {
+      const { sent } = await pausedAt(3600);
+      await hide();
+      expect(sent()).toEqual([]);
+    });
+
+    it('sends nothing when the browser rounds the paused position differently', async () => {
+      const { video, sent } = await pausedAt(160.0004);
+      video.currentTime = 160.021;
+      await hide();
+      expect(sent()).toEqual([]);
+    });
+
+    it('sends two more seconds of playback', async () => {
+      const { video, state, sent } = await pausedAt(160);
+      video.currentTime = 162;
+      await hide();
+      expect(sent()).toEqual([162_000]);
+      expect(state.resume).toBe(162);
+    });
+
+    it('sends the position when its last save was refused', async () => {
+      const { state, sent } = await pausedAt(160, { refused: true });
+      await hide();
+      expect(sent()).toEqual([160_000]);
+      expect(state.resume).toBe(160);
+    });
+
+    it('sends the position of another version of the scene', async () => {
+      const { sent } = await pausedAt(160);
+      await flushPlaybackProgressOnHide('scene-1', 160, 3000, { libraryId: 'library-1' });
+      await settle();
+      expect(sent()).toEqual([160_000]);
+    });
+
+    // The save at 45 s is still on its way, or lost, when the one at 60 s begins.
+    describe('with an older save on its way', () => {
+      const overlapping = async () => {
+        const view = setup(false, 120);
+        const context = { libraryId: 'library-1' };
+        await readUserDataCapability();
+        const save = (seconds: number) => savePlaybackProgress('scene-1', seconds, 3600, context);
+        await save(20);
+        const serve = vi.mocked(fetch).getMockImplementation()!;
+        let arrive!: () => Promise<Response>;
+        let end!: (answer: Response | Error) => void;
+        vi.mocked(fetch).mockImplementation(async (input, init) => {
+          if (!(input instanceof Request) || input.method !== 'PUT') return serve(input, init);
+          const { positionMs } = await input.clone().json();
+          if (positionMs !== 45_000) return serve(input, init);
+          arrive = () => serve(input, init);
+          const answer = await new Promise<Response | Error>((resolve) => (end = resolve));
+          if (answer instanceof Error) throw answer;
+          return answer;
+        });
+        const older = save(45);
+        await settle();
+        const leave = async (seconds: number) => {
+          const before = view.resumeWrites().length;
+          await flushPlaybackProgressOnHide('scene-1', seconds, 3600, context);
+          await settle();
+          return view.resumeWrites().length - before;
+        };
+        const lost = new TypeError('Failed to fetch');
+        return {
+          ...view,
+          save,
+          older,
+          leave,
+          lost,
+          arrive: () => arrive(),
+          end: (answer: Response | Error) => end(answer),
+        };
+      };
+      type Overlap = Awaited<ReturnType<typeof overlapping>>;
+      const orders: [string, (view: Overlap) => Promise<void>][] = [
+        [
+          'stored after the newer one, and answered',
+          async ({ save, older, arrive, end }) => {
+            await save(60);
+            end(await arrive());
+            await older;
+          },
+        ],
+        [
+          'stored after the newer one, its answer lost',
+          async ({ save, older, arrive, end, lost }) => {
+            await save(60);
+            await arrive();
+            end(lost);
+            await older;
+          },
+        ],
+        [
+          'given up first, and stored after the newer one',
+          async ({ save, older, arrive, end, lost }) => {
+            end(lost);
+            await older;
+            await save(60);
+            await arrive();
+          },
+        ],
+        [
+          'still without an answer',
+          async ({ save, arrive }) => {
+            await save(60);
+            await arrive();
+          },
+        ],
+      ];
+      it.each(orders)('sends the newer position again: %s', async (_name, play) => {
+        const view = await overlapping();
+        await play(view);
+        expect(view.state.resume).toBe(45);
+        expect(await view.leave(60)).toBe(1);
+        expect(view.state.resume).toBe(60);
+      });
+      it.each(orders.slice(0, 3))('is over after the next clean save: %s', async (_name, play) => {
+        const view = await overlapping();
+        await play(view);
+        await view.save(75);
+        await view.save(90);
+        view.state.resume = 100;
+        expect(await view.leave(90)).toBe(0);
+        expect(view.state.resume).toBe(100);
+      });
+      it('does not count an older save that is answered last', async () => {
+        const view = await overlapping();
+        await view.save(60);
+        view.end(await view.arrive());
+        await view.older;
+        view.state.resume = 60;
+        // The same position to the app; the held connection takes only the exact one.
+        expect(await view.leave(45.1)).toBe(1);
+      });
+      it('does not matter when it was refused', async () => {
+        const view = await overlapping();
+        view.end(Response.json({ error: { code: 'busy', message: 'Busy' } }, { status: 429 }));
+        await view.older;
+        await view.save(60);
+        view.state.resume = 100;
+        expect(await view.leave(60)).toBe(0);
+      });
+    });
+
+    it('does not bring a cleared scene back', async () => {
+      const { state, sent, clearGenerations } = await pausedAt(160);
+      const serve = vi.mocked(fetch).getMockImplementation()!;
+      vi.mocked(fetch).mockImplementation(async (input, init) =>
+        input instanceof Request &&
+        input.method === 'PUT' &&
+        input.url.includes('clearGeneration=3')
+          ? Response.json(
+              {
+                error: {
+                  code: 'user_data_erased',
+                  message: 'Cleared',
+                  details: { category: 'resume', clearGenerations: { resume: 5, history: 5 } },
+                },
+              },
+              { status: 409 }
+            )
+          : serve(input, init)
+      );
+      Object.assign(clearGenerations, { resume: 5, history: 5 });
+      state.resume = null;
+      // Nothing was watched since the accepted save: this one only repeats it.
+      await savePlaybackProgress('scene-1', 160.1, 3600, { libraryId: 'library-1' });
+      await flushPlaybackProgressOnHide('scene-1', 160.1, 3600, { libraryId: 'library-1' });
+      await settle();
+      expect(sent()).toEqual([]);
+      expect(state.resume).toBeNull();
+    });
+
+    it('still records the history', async () => {
+      const { writes } = await pausedAt(160);
+      const history = () =>
+        writes.filter(({ request }) => request.url.includes('/history/')).length;
+      const before = history();
+      await hide();
+      expect(history()).toBeGreaterThan(before);
+    });
   });
 });
