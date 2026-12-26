@@ -281,14 +281,22 @@ func TestEntityFilteredScenePagesLeaveNoSessionSettings(t *testing.T) {
 	if !strings.Contains(want, "plan_cache_mode=auto") {
 		t.Fatalf("unexpected settings %s", want)
 	}
+	// The page cost stays the server's: an operator tunes it for the disk, and a low one makes a
+	// cold disk read a tag's scenes one by one.
+	if _, err := database.sql.ExecContext(ctx, `SET random_page_cost = 3.5`); err != nil {
+		t.Fatal(err)
+	}
 	tx, err := database.sceneFilterTx(ctx, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var workers, pageCost string
 	err = tx.QueryRowContext(ctx, `SELECT current_setting('max_parallel_workers_per_gather'),current_setting('random_page_cost')`).Scan(&workers, &pageCost)
-	if rollbackErr := tx.Rollback(); err != nil || rollbackErr != nil || workers != "0" || pageCost != "1.1" {
+	if rollbackErr := tx.Rollback(); err != nil || rollbackErr != nil || workers != "0" || pageCost != "3.5" {
 		t.Fatalf("filtered page settings: %s workers, page cost %s, %v, %v", workers, pageCost, err, rollbackErr)
+	}
+	if _, err := database.sql.ExecContext(ctx, `RESET random_page_cost`); err != nil {
+		t.Fatal(err)
 	}
 	for _, kind := range []string{"", "scene", "unclassified"} {
 		params := ListScenesPageParams{LibraryID: defaultLibraryID, ContentType: kind, TagIDs: []string{"common"}, Limit: 50}

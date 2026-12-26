@@ -28,12 +28,11 @@ func plansSceneFilters(config *pgx.ConnConfig) bool {
 }
 
 // A plan for a popular entity can hash the library in parallel, and a few of those at once exhaust
-// the 64 MiB of shared memory a default container has. The index cost is that of directoryRead:
-// at the default, a tag on 1% of a large library reads every scene.
-const sceneFilterSettingsSQL = `SET LOCAL max_parallel_workers_per_gather = 0; SET LOCAL random_page_cost = 1.1`
+// the 64 MiB of shared memory a default container has.
+const sceneFilterSettingsSQL = `SET LOCAL max_parallel_workers_per_gather = 0`
 
-// sceneFilterTx applies those settings to a filtered page's transaction, or to a new one. They end
-// with it, so no later user of the connection sees them.
+// sceneFilterTx applies that setting to a filtered page's transaction, or to a new one. It ends
+// with it, so no later user of the connection sees it.
 func (database *Database) sceneFilterTx(ctx context.Context, tx *sql.Tx) (*sql.Tx, error) {
 	if tx == nil {
 		var err error
