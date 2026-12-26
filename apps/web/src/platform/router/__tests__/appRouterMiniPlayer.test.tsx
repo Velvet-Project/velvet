@@ -112,7 +112,7 @@ vi.mock('@vidstack/react', () => {
     const canPlay = React.useRef(false);
     React.useImperativeHandle(ref, () => ({
       get state() {
-        return { canPlay: canPlay.current };
+        return { canPlay: canPlay.current, clipStartTime: 0 };
       },
       get currentTime() {
         return videoRef.current?.currentTime ?? 0;
