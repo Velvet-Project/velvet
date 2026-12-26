@@ -203,6 +203,22 @@ func (f *packageFlight) sessionIDs() []string {
 	return ids
 }
 
+// limitOpening ends the flight and returns both slots of its copy when it still
+// holds its start slot after copyOpeningLimit. It does not wait for the
+// producer, which may be blocked in a call on the source.
+func (f *packageFlight) limitOpening(opening, slot *encoderSlot) (stop func() bool) {
+	return time.AfterFunc(copyOpeningLimit, func() {
+		if !opening.release() {
+			return
+		}
+		slog.Warn("stream copy published nothing in time", "session", opening.session, "limit", copyOpeningLimit.String())
+		f.finish(fmt.Errorf("stream copy published nothing within %s: %w", copyOpeningLimit, context.DeadlineExceeded))
+		// Canceled first, so a late producer takes no slot again.
+		f.cancel()
+		slot.release()
+	}).Stop
+}
+
 func (f *packageFlight) resetUnpublished() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -270,6 +286,11 @@ func (f *packageFlight) publish(ctx context.Context, producer *packagePublisher,
 			}
 		}
 		producer.started = producer.started || p.started
+		if producer.started {
+			// A viewer can play: the next copy may open, and limitOpening
+			// no longer applies.
+			producer.opening.release()
+		}
 		if err != nil || final {
 			finish(id, client, err)
 		}

@@ -985,7 +985,7 @@ segments, so its slow-request warnings while playback starts are expected.
 
 ## Playback encoder slots
 
-Core packages at most two playback sessions at once; the others wait for a slot. A session whose
+Core encodes at most two playback sessions at once; the others wait for a slot. A session whose
 on-demand encode has run ahead of its viewer gives its slot back until the viewer catches up, so a
 paused or abandoned play does not keep others from starting; when its viewer catches up it waits
 for a slot again, however long that takes. A new session that finds no free slot within 45 seconds
@@ -998,6 +998,14 @@ encode it joined` for a joining session), and `playback waits for another holder
 when one waits behind another encode of the same package. A session that joins an on-demand
 encode paused ahead of its first viewer gets the segments made so far at once (`a viewer joined a
 paused on-demand run`). Packages already cached start without a slot.
+
+Direct play and remuxes copy the video without an encoder, and have slots of their own. At most two
+copies open at once: a copy gives its start slot back as soon as its viewer has the first segments. One
+that publishes nothing within five minutes, for example because its source hangs, ends as failed and
+gives its slots back. At most four copies run at once; each is one FFmpeg process that reads its
+source and writes a package of about the same size, and it keeps its slot until its whole source was
+read again and matched its checksum. A viewer who finds no free slot of either kind within 45 seconds
+gets `503 playback_busy`. A copy may take up to two hours in total.
 
 `VELVET_PLAYBACK_PAUSED_IDLE_TIMEOUT` (default `10m`, range `1m`–`2h`) ends an on-demand
 encode paused ahead of its viewers when none of its sessions requests a segment or media

@@ -41,10 +41,18 @@ const (
 	defaultPlaybackTimeout       = 45 * time.Minute
 	defaultPlaybackQueueCapacity = 1000
 	playbackCleanupInterval      = 2 * time.Minute
-	// downloadPackagingTimeout bounds a device download's conversion, which
-	// may take longer than a viewer's.
+	// downloadPackagingTimeout bounds a device download's conversion and a
+	// stream copy, which may take longer than a viewer's encode.
 	downloadPackagingTimeout = 2 * time.Hour
+	// maxRunningCopies bounds the stream copies that share the storage. Each
+	// is an FFmpeg process that reads a source and writes a package.
+	maxRunningCopies = 4
 )
+
+// copyOpeningLimit bounds how long a stream copy may take to publish its first
+// segments, so a source that hangs does not keep its start slot. A variable so
+// tests can shorten it.
+var copyOpeningLimit = 5 * time.Minute
 
 var hlsMapURI = regexp.MustCompile(`URI="([^"]+)"`)
 
@@ -146,7 +154,10 @@ type DeliveryService struct {
 	active     map[string]context.CancelFunc
 	flights    map[string]*packageFlight
 	encoders   chan struct{}
-	remuxers   chan struct{}
+	// remuxers are stream copies' start slots, held until the first segments
+	// are published; copyRuns are their run slots, held to the end.
+	remuxers chan struct{}
+	copyRuns chan struct{}
 	// Interactive sessions waiting for a video encoder, excluding remuxes.
 	encoderQueue    encoderQueue
 	encoderWaiters  atomic.Int32
@@ -205,6 +216,7 @@ func NewDeliveryService(repository DeliveryRepository, config DeliveryConfig) (*
 		queue: make(chan string, defaultPlaybackQueueCapacity), active: map[string]context.CancelFunc{},
 		flights: map[string]*packageFlight{}, encoders: make(chan struct{}, config.Concurrency),
 		remuxers:         make(chan struct{}, config.Concurrency),
+		copyRuns:         make(chan struct{}, maxRunningCopies),
 		downloadEncoders: make(chan struct{}, max(1, config.Concurrency/2)),
 		subscribers:      make(chan struct{}, defaultPlaybackQueueCapacity)}
 	service.resumeIndexes.root = filepath.Join(config.PersistentRoot, "playback-indexes", "v1")
@@ -498,9 +510,16 @@ func (service *DeliveryService) packageSession(ctx context.Context, sessionID st
 	return service.packageWork(ctx, work, nil)
 }
 
+// streamCopy reports whether session is an interactive stream copy.
+func (service *DeliveryService) streamCopy(session storage.PlaybackSession) bool {
+	return service.remuxers != nil && service.packagingPool(session, playbackStreamPlan(session)) == service.remuxers
+}
+
 // packagingTimeout bounds one session's packaging.
 func (service *DeliveryService) packagingTimeout(session storage.PlaybackSession) time.Duration {
-	if session.Purpose == storage.PlaybackPurposeDownload {
+	// Stream copies share the storage, so one can take far longer than alone
+	// while every viewer still plays.
+	if session.Purpose == storage.PlaybackPurposeDownload || service.streamCopy(session) {
 		return max(service.config.Timeout, downloadPackagingTimeout)
 	}
 	return service.config.Timeout
@@ -546,8 +565,19 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 	} else {
 		key = flight.packageKey
 	}
+	beforeWait := time.Now()
 	if key != "" {
-		unlock, err := lockPackage(ctx, filepath.Join(service.config.PersistentRoot, "playback-packages", key), sessionID)
+		lockCtx, stopWaiting := ctx, context.CancelFunc(func() {})
+		if service.streamCopy(work.Session) {
+			// A hung source's producer may keep the package. The waits for it
+			// and for both slots share one bound.
+			lockCtx, stopWaiting = context.WithTimeout(ctx, encoderSlotWait)
+		}
+		unlock, err := lockPackage(lockCtx, filepath.Join(service.config.PersistentRoot, "playback-packages", key), sessionID)
+		stopWaiting()
+		if err != nil && ctx.Err() == nil {
+			return ErrEncoderSlotsBusy
+		}
 		if err != nil {
 			return err
 		}
@@ -602,6 +632,14 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 			slot.handoffs = &service.encoderHandoffs
 			slot.starts = &service.encoderStarts
 		}
+		// A stream copy also takes a start slot, only until its viewers have
+		// its first segments.
+		var opening *encoderSlot
+		if service.remuxers != nil && slot.pool == service.remuxers {
+			opening = slot
+			slot = newEncoderSlot(service.copyRuns, sessionID, true)
+			slot.waited = time.Since(beforeWait)
+		}
 		var warmed <-chan os.FileInfo
 		step := service.transcodeStep(plan, work.Session.Executor, SessionImmersive(work.Session))
 		if slot.bounded {
@@ -616,7 +654,13 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 			}
 		}
 		beforeSlot := time.Now()
-		if err := slot.acquire(ctx); err != nil {
+		err := slot.acquire(ctx)
+		if err == nil && opening != nil {
+			opening.waited = time.Since(beforeWait)
+			err = opening.acquire(ctx)
+		}
+		if err != nil {
+			slot.release()
 			releaseSlot()
 			return err
 		}
@@ -625,13 +669,16 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 		service.config.Startup.detail(sessionID, "output_width", plan.ExpectedWidth)
 		service.config.Startup.detail(sessionID, "output_height", plan.ExpectedHeight)
 		releaseDownload := releaseSlot
-		releaseSlot = func() { slot.release(); releaseDownload() }
+		releaseSlot = func() { opening.release(); slot.release(); releaseDownload() }
 		defer releaseSlot()
 		if publisher != nil {
-			publisher.slot = slot
+			publisher.slot, publisher.opening = slot, opening
 		}
 		if flight != nil {
 			flight.markStarted()
+			if opening != nil {
+				defer flight.limitOpening(opening, slot)()
+			}
 		}
 		defer service.config.Streaming.Begin()()
 		pipelineMode := "copy"
