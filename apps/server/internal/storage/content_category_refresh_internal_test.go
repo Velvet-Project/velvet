@@ -24,11 +24,7 @@ type contentRefreshFixture struct {
 func newContentRefreshFixture(t *testing.T) *contentRefreshFixture {
 	t.Helper()
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
+	database := openUpgraded(t)
 	library, err := database.CreateLibrary(ctx, CreateLibraryParams{Name: "Refresh"})
 	if err != nil {
 		t.Fatal(err)
@@ -450,11 +446,13 @@ func TestALargeDrainAnalyzesTheTablesItWrote(t *testing.T) {
 		}
 		return count
 	}
+	// Building the search indexes analyzed scenes; the fixture waited for that.
+	before := analyzed()
 	woman := fixture.entity(CatalogEntityPerformer, "Woman")
 	fixture.claim(woman, "FEMALE")
 	fixture.scene("first", woman)
 	fixture.refresh()
-	if got := analyzed(); got != 0 {
+	if got := analyzed() - before; got != 0 {
 		t.Fatalf("a small drain analyzed %d times; it is autovacuum's", got)
 	}
 	previous := contentCategoryAnalyzeChurn
@@ -464,7 +462,7 @@ func TestALargeDrainAnalyzesTheTablesItWrote(t *testing.T) {
 		fixture.scene(fmt.Sprintf("more %d", index), woman)
 	}
 	fixture.refresh()
-	if got := analyzed(); got != 2 {
+	if got := analyzed() - before; got != 2 {
 		t.Fatalf("after a drain past the bound the two tables were analyzed %d times, want 2", got)
 	}
 }

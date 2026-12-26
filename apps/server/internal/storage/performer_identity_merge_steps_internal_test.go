@@ -15,11 +15,7 @@ type identitySeed struct{ id, name, namespace, externalID string }
 func seedIdentityFixture(t *testing.T, performers []identitySeed, scenes map[string][]string) *Database {
 	t.Helper()
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
+	database := openUpgraded(t)
 	now := formatTime(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
 	run := func(query string, args ...any) {
 		t.Helper()
