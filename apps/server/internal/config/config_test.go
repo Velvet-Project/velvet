@@ -984,8 +984,10 @@ func TestLoadRejectsInvalidPersonalizationPINConfiguration(t *testing.T) {
 			if !strings.Contains(err.Error(), "VELVET_PERSONALIZATION_PIN") {
 				t.Fatalf("the error does not name the setting: %v", err)
 			}
+			// The random digits in the temporary path can match a PIN.
+			message := strings.ReplaceAll(err.Error(), directory, "")
 			for _, secret := range []string{"2468", "1357", "999999", "1111"} {
-				if strings.Contains(err.Error(), secret) {
+				if strings.Contains(message, secret) {
 					t.Fatalf("the error repeats the PIN: %v", err)
 				}
 			}
