@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { t } from '@lingui/core/macro';
+import { clearBeforeSignOut } from '../modules/user-data/accountState';
 import { reloadPage, submitLogout } from '../platform/auth/logout';
 
 const SIGN_OUT_DEADLINE_MS = 10_000;
@@ -42,7 +43,7 @@ const SignOutWatch: React.FC<{ leaving: boolean; children: React.ReactNode }> = 
           type="button"
           onClick={() => {
             setUnfinished(false);
-            submitLogout();
+            void clearBeforeSignOut().then(submitLogout);
           }}
           className="min-h-11 rounded-md bg-crimson-600 px-4 text-sm font-medium text-white hover:bg-crimson-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
         >
