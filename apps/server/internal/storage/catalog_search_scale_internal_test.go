@@ -369,6 +369,10 @@ func TestCatalogSearchMatchesTheUnsplitConditions(t *testing.T) {
 	compare(t, "indexes, stored membership")
 	fixture.run(`UPDATE catalog_galleries SET provider_content_role=CASE id WHEN 'artwork' THEN 'photo_set' ELSE 'artwork' END`)
 	compare(t, "indexes, changed membership")
+	// As a migration leaves it: not ready, with no change pending and wrong rows still stored.
+	fixture.run(`DELETE FROM browse_page_changes`)
+	fixture.run(`DELETE FROM browse_page_ready`)
+	compare(t, "indexes, membership not ready")
 	setting("on")
 	// What a failed concurrent build leaves behind.
 	fixture.run(`UPDATE pg_index SET indisvalid=FALSE WHERE indexrelid IN ('catalog_images_text_trgm_idx'::regclass,'scenes_title_trgm_idx'::regclass)`)
