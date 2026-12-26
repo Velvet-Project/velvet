@@ -80,7 +80,8 @@ func TestPackageIndexHoldsLongTitles(t *testing.T) {
 		storage.MaxPlaybackResources + 1: false} {
 		index := make(map[string]cachedPackageFile, count)
 		for number := range count {
-			index[fmt.Sprintf("segment-%06d.m4s", number)] = cachedPackageFile{SHA256: strings.Repeat("b", 64), Size: 1 << 24}
+			index[fmt.Sprintf("segment-%06d.m4s", number)] = cachedPackageFile{SHA256: strings.Repeat("b", 64),
+				Size: 1 << 24, Keyframe: &[2]int64{1 << 14, 1 << 20}}
 		}
 		body, err := json.Marshal(index)
 		if err != nil {

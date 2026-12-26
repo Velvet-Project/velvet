@@ -167,6 +167,9 @@ type DeliveryService struct {
 	startCommand func(*exec.Cmd) (*hardwarestall.Command, error)
 	// vodSessions maps a viewer's session ID to its on-demand runner.
 	vodSessions sync.Map
+	// cachedSessions maps a viewer's session ID to its cached package's
+	// publication (cached_publish.go).
+	cachedSessions sync.Map
 	// keyframes are copied sources' keyframe indexes (keyframe_index.go).
 	keyframes     keyframeCache
 	resumeIndexes resumeIndexCache
@@ -356,6 +359,7 @@ func (service *DeliveryService) worker() {
 func (service *DeliveryService) run(sessionID string) {
 	// Last: master waiters read the session as its delivery left it.
 	defer service.notifyMaster(sessionID)
+	defer service.endCachedPublication(sessionID)
 	defer func() {
 		service.mu.Lock()
 		delete(service.active, sessionID)
@@ -557,6 +561,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 	cached := cachedRoot != ""
 	if cached && publisher != nil {
 		publisher.raw = cachedRoot
+		publisher.cached = true
 		publisher.checksums = cachedChecksums(cachedRoot)
 	} else if cached {
 		cached = service.loadCachedPackage(ctx, key, stageRoot)
@@ -1961,18 +1966,43 @@ func rewritePlaybackSnapshot(ctx context.Context, sessionID, root string, expect
 	// What the produced segments measure; unmeasurable media keeps the
 	// expected rate.
 	measured, _ := measureHLSSegments(root)
-	file, err := os.Open(playlistPath)
+	listed, err := namePlaybackPlaylist(sessionID, playlistPath, startMS, named)
 	if err != nil {
-		return nil, fmt.Errorf("open generated media manifest: %w", err)
+		return nil, err
+	}
+	lines := listed.lines
+	// Built before the renames below, from the stage names. A failure only
+	// omits it: the master never lists a playlist that is not published.
+	iframeVariant, iframeErr := buildIFramePlaylist(root, lines, listed.inits, listed.segments, iframes)
+	attrs := streamAttributes(root, listed.inits, iframes)
+	if err := os.Remove(playlistPath); err != nil {
+		return nil, fmt.Errorf("remove internal media manifest: %w", err)
+	}
+	rate := masterBandwidth(expected, measured, slices.Contains(lines, "#EXT-X-ENDLIST"))
+	return finishPlaybackSnapshot(ctx, sessionID, root, rate, named, lines, listed.resources, iframeVariant, iframeErr,
+		attrs, checksums, listed.seconds, durationMS)
+}
+
+// namedPlaylist is a stage's media playlist with its files under one
+// session's opaque names. inits and segments are stage names by line.
+type namedPlaylist struct {
+	lines           []string
+	inits, segments map[int]string
+	resources       map[string]namedPlaybackResource
+	seconds         float64
+}
+
+// namePlaybackPlaylist rewrites the media playlist at path for sessionID.
+func namePlaybackPlaylist(sessionID, path string, startMS int64,
+	named func(string, int, string) (namedPlaybackResource, error)) (listed namedPlaylist, err error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return listed, fmt.Errorf("open generated media manifest: %w", err)
 	}
 	defer file.Close()
-	type namedResource = namedPlaybackResource
-	resourcesByName := map[string]namedResource{}
-	lines := []string{}
-	// Stage names by line, for the I-frame playlist.
-	initLines, segmentLines := map[int]string{}, map[int]string{}
+	listed.resources = map[string]namedPlaybackResource{}
+	listed.inits, listed.segments = map[int]string{}, map[int]string{}
 	sequence, inits := 0, 0
-	totalDuration := 0.0
 	// A session that starts later covers 0 to its start with gap segments
 	// before its first real one, so the playlist stays on scene time.
 	gapsPending := startMS > 0
@@ -1980,63 +2010,54 @@ func rewritePlaybackSnapshot(ctx context.Context, sessionID, root string, expect
 	for scanner.Scan() {
 		line := scanner.Text()
 		if line == "#EXTM3U" {
-			lines = append(lines, line, startTag(startMS))
+			listed.lines = append(listed.lines, line, startTag(startMS))
 			continue
 		}
 		if strings.HasPrefix(line, "#EXTINF:") && gapsPending {
-			lines = append(lines, gapSegments(sessionID, startMS)...)
+			listed.lines = append(listed.lines, gapSegments(sessionID, startMS)...)
 			gapsPending = false
 		}
 		if strings.HasPrefix(line, "#EXTINF:") {
 			duration, err := hlsSegmentDuration(line)
 			if err != nil {
-				return nil, err
+				return listed, err
 			}
-			totalDuration += duration
+			listed.seconds += duration
 		}
 		if strings.HasPrefix(line, "#EXT-X-MAP:") {
 			match := hlsMapURI.FindStringSubmatch(line)
 			if len(match) != 2 {
-				return nil, errors.New("generated HLS map is invalid")
+				return listed, errors.New("generated HLS map is invalid")
 			}
 			// A playlist can name more than one map (after a
 			// discontinuity): each init keeps its own sequence number.
 			resource, err := named("init", inits, match[1])
 			if err != nil {
-				return nil, err
+				return listed, err
 			}
 			inits++
-			resourcesByName[match[1]] = resource
-			initLines[len(lines)] = match[1]
+			listed.resources[match[1]] = resource
+			listed.inits[len(listed.lines)] = match[1]
 			line = hlsMapURI.ReplaceAllString(line, `URI="/api/v1/playback-sessions/`+sessionID+`/resources/`+resource.id+`"`)
 		} else if line != "" && !strings.HasPrefix(line, "#") {
 			sequence++
 			resource, err := named("segment", sequence, line)
 			if err != nil {
-				return nil, err
+				return listed, err
 			}
-			resourcesByName[line] = resource
-			segmentLines[len(lines)] = line
+			listed.resources[line] = resource
+			listed.segments[len(listed.lines)] = line
 			line = "/api/v1/playback-sessions/" + sessionID + "/resources/" + resource.id
 		}
-		lines = append(lines, line)
+		listed.lines = append(listed.lines, line)
 	}
 	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("read generated media manifest: %w", err)
+		return listed, fmt.Errorf("read generated media manifest: %w", err)
 	}
 	if sequence == 0 {
-		return nil, errors.New("generated media manifest has no segments")
+		return listed, errors.New("generated media manifest has no segments")
 	}
-	// Built before the renames below, from the stage names. A failure only
-	// omits it: the master never lists a playlist that is not published.
-	iframeVariant, iframeErr := buildIFramePlaylist(root, lines, initLines, segmentLines, iframes)
-	attrs := streamAttributes(root, initLines, iframes)
-	if err := os.Remove(playlistPath); err != nil {
-		return nil, fmt.Errorf("remove internal media manifest: %w", err)
-	}
-	rate := masterBandwidth(expected, measured, slices.Contains(lines, "#EXT-X-ENDLIST"))
-	return finishPlaybackSnapshot(ctx, sessionID, root, rate, named, lines, resourcesByName, iframeVariant, iframeErr,
-		attrs, checksums, totalDuration, durationMS)
+	return listed, nil
 }
 
 // finishPlaybackSnapshot renames a snapshot's init and segments to their

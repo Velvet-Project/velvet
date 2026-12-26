@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -468,6 +469,20 @@ func TestOffsetPlanUsesACachedPackageFromZero(t *testing.T) {
 	awaitPackage(t, repository.stallRepository, 30*time.Second)
 	_, before := fixture.runs(t)
 
+	// The delivery knows where the viewer resumes, though the session starts at 0.
+	var resumed atomic.Bool
+	testHookCachedFile = func() {
+		packageLocks.Lock()
+		defer packageLocks.Unlock()
+		for _, leases := range packageLocks.leases {
+			for lease := range leases {
+				if lease.resumeMS == 4_000 {
+					resumed.Store(true)
+				}
+			}
+		}
+	}
+	t.Cleanup(func() { _ = delivery.Close(); testHookCachedFile = nil })
 	plan := resolve(4_000)
 	if plan.StartPositionMS != 0 || catalog.created.StartPositionMS != 0 {
 		t.Fatalf("start = plan %d, session row %d; want 0 (the cached package from the beginning is served)",
@@ -478,6 +493,9 @@ func TestOffsetPlanUsesACachedPackageFromZero(t *testing.T) {
 		t.Fatalf("reason codes %v; want %s", plan.ReasonCodes, ReasonCompletePackageCached)
 	}
 	final := awaitPackage(t, repository.stallRepository, 30*time.Second)
+	if !resumed.Load() {
+		t.Fatal("the plan did not pass its resume position to the delivery")
+	}
 	if _, after := fixture.runs(t); after != before {
 		t.Fatalf("the resume re-encoded (%d runs, was %d) instead of using the complete package", after, before)
 	}

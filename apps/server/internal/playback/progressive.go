@@ -57,6 +57,8 @@ type packagePublisher struct {
 	// an attempt reset starts it again.
 	progressMu sync.Mutex
 	progress   producerProgress
+	// cached is set while raw is a complete cached package (cached_publish.go).
+	cached bool
 	// vod, when set, publishes the on-demand package (vod.go); vodLines is
 	// this viewer's static media playlist.
 	vod      *vodRunner
@@ -174,6 +176,9 @@ func (p *packagePublisher) publish(ctx context.Context, final bool) error {
 	}
 	if p.vod != nil {
 		return p.publishVOD(ctx, final)
+	}
+	if p.cached {
+		return p.publishCached(ctx)
 	}
 	body, err := os.ReadFile(filepath.Join(p.raw, "media.m3u8"))
 	if os.IsNotExist(err) && !final {

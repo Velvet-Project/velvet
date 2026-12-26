@@ -51,6 +51,7 @@ type PackageLease struct {
 	path      string
 	sessionID string
 	until     time.Time
+	resumeMS  int64
 }
 
 // testHookAfterPackageCheck runs between a planner's cache check and its
@@ -110,6 +111,28 @@ func (lease *PackageLease) Bind(sessionID string) {
 	packageLocks.Lock()
 	defer packageLocks.Unlock()
 	lease.sessionID = sessionID
+}
+
+// ResumeAt records where the viewer starts in the package, so its delivery
+// publishes that part first. It is a hint only.
+func (lease *PackageLease) ResumeAt(positionMS int64) {
+	packageLocks.Lock()
+	defer packageLocks.Unlock()
+	lease.resumeMS = positionMS
+}
+
+// sessionResumeMS is where sessionID's plan resumes in its cached package, or 0.
+func sessionResumeMS(sessionID string) int64 {
+	packageLocks.Lock()
+	defer packageLocks.Unlock()
+	for _, leases := range packageLocks.leases {
+		for lease := range leases {
+			if lease.sessionID == sessionID {
+				return lease.resumeMS
+			}
+		}
+	}
+	return 0
 }
 
 // Release ends the lease (a plan that created no session).
@@ -268,8 +291,11 @@ func copyPackage(ctx context.Context, source, target string) (int64, error) {
 	return size, nil
 }
 
+// linkFile is os.Link; tests replace it to stand for storage without hard links.
+var linkFile = os.Link
+
 func linkOrCopy(ctx context.Context, from, to string) error {
-	if err := os.Link(from, to); err == nil {
+	if err := linkFile(from, to); err == nil {
 		return nil
 	}
 	input, err := os.Open(from)
@@ -337,6 +363,9 @@ func (service *DeliveryService) cachedPackageRoot(key string) string {
 type cachedPackageFile struct {
 	SHA256 string
 	Size   int64
+	// Keyframe is the offset and length of a segment's leading keyframe, so a
+	// replay lists I-frames without reading every segment.
+	Keyframe *[2]int64 `json:",omitempty"`
 }
 
 func readPackageIndex(root string) map[string]cachedPackageFile {
@@ -432,6 +461,7 @@ func (service *DeliveryService) cacheCompletedPackage(ctx context.Context, key, 
 	if err != nil {
 		return err
 	}
+	keyframes := packageKeyframes(temp)
 	for _, file := range files {
 		digest := known[file.Name()]
 		if digest == "" {
@@ -444,7 +474,7 @@ func (service *DeliveryService) cacheCompletedPackage(ctx context.Context, key, 
 		if err != nil {
 			return err
 		}
-		checksums[file.Name()] = cachedPackageFile{SHA256: digest, Size: info.Size()}
+		checksums[file.Name()] = cachedPackageFile{SHA256: digest, Size: info.Size(), Keyframe: keyframes[file.Name()]}
 	}
 	index, err := json.Marshal(checksums)
 	if err != nil {
@@ -463,6 +493,27 @@ func (service *DeliveryService) cacheCompletedPackage(ctx context.Context, key, 
 	}
 	service.prunePackageCache()
 	return nil
+}
+
+// packageKeyframes finds each segment's leading keyframe. It is empty for a
+// package without an I-frame playlist.
+func packageKeyframes(root string) map[string]*[2]int64 {
+	keyframes := map[string]*[2]int64{}
+	unnamed := func(_ string, _ int, name string) (namedPlaybackResource, error) {
+		return namedPlaybackResource{id: name}, nil
+	}
+	listed, err := namePlaybackPlaylist("", filepath.Join(root, "media.m3u8"), 0, unnamed)
+	if err != nil {
+		return keyframes
+	}
+	index := newIFrameIndex()
+	if _, err := buildIFramePlaylist(root, listed.lines, listed.inits, listed.segments, index); err != nil {
+		return keyframes
+	}
+	for name, span := range index.segments {
+		keyframes[name] = &[2]int64{span.offset, span.length}
+	}
+	return keyframes
 }
 
 func (service *DeliveryService) prunePackageCache() {

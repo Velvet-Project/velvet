@@ -228,10 +228,20 @@ func (f *packageFlight) publish(ctx context.Context, producer *packagePublisher,
 		f.closed = true
 	}
 	f.mu.Unlock()
-	finished := make(map[string]error)
+	// A viewer's outcome is its own: it does not wait for the others.
+	finish := func(id string, client *packageClient, err error) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		// A viewer that left meanwhile was already removed.
+		if current, ok := f.clients[id]; ok && current == client {
+			client.done <- err
+			delete(f.clients, id)
+		}
+	}
 	for id, client := range clients {
 		p := client.publisher
 		p.raw, p.input, p.sourceInfo = producer.raw, producer.input, producer.sourceInfo
+		p.cached = producer.cached
 		p.encodeCtx = ctx // output checks run on the producer's context
 		// Once any viewer received the encode, later ones join a
 		// validated playlist: no first-fragment rules, no encoder memory.
@@ -261,18 +271,11 @@ func (f *packageFlight) publish(ctx context.Context, producer *packagePublisher,
 		}
 		producer.started = producer.started || p.started
 		if err != nil || final {
-			finished[id] = err
+			finish(id, client, err)
 		}
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	for id, err := range finished {
-		// A viewer that left meanwhile was already removed.
-		if current, ok := f.clients[id]; ok && current == clients[id] {
-			current.done <- err
-			delete(f.clients, id)
-		}
-	}
 	if final || len(f.clients) == 0 {
 		f.closed = true
 	}

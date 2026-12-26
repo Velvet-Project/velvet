@@ -90,6 +90,14 @@ func CheckMediaSpace(root string) error {
 	return nil
 }
 
+// CheckMediaFits fails when the filesystem holding dir has no room for size bytes.
+func CheckMediaFits(dir string, size uint64) error {
+	if available, _, err := statfsSpace(dir); err == nil && available < size {
+		return fmt.Errorf("media volume is too full (%d bytes free, %d needed)", available, size)
+	}
+	return nil
+}
+
 func mediaSpaceLow(available, total uint64) bool {
 	return available < min(total/20, 16<<30)
 }
