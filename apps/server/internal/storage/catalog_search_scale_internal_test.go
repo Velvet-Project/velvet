@@ -490,7 +490,7 @@ func TestSearchPatternsWithATrigram(t *testing.T) {
 		indexed     bool
 	}{
 		{"summer", "contains", true}, {"東京都", "contains", true}, {"at sea", "contains", true}, {"o z", "contains", true},
-		{"ab", "contains", false}, {"é", "contains", false}, {"東京", "contains", false}, {"_a%", "contains", false}, {"!?", "contains", false},
+		{"ab", "contains", false}, {"é", "contains", false}, {"東京", "contains", false}, {"_a%", "contains", true}, {"-th", "contains", true}, {"!?", "contains", false},
 		{"ab", "prefix", true}, {"a", "equals", true}, {"!", "equals", false},
 	} {
 		params := SearchCatalogParams{LibraryID: defaultLibraryID, Query: search.query, QueryMode: search.mode, DescriptionState: "any",

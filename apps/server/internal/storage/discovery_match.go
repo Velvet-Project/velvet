@@ -275,13 +275,13 @@ func (match discoveryMatch) unlessIndexed(condition string) string {
 }
 
 // hasTrigram reports whether the pattern holds a trigram: three letters or digits in a row, or a word whose
-// start it fixes. Only the first word after a leading wildcard may start earlier.
+// start it fixes. Only a word right after a leading wildcard may start earlier.
 func (match discoveryMatch) hasTrigram() bool {
 	words := strings.FieldsFunc(match.pattern, func(char rune) bool { return !unicode.IsLetter(char) && !unicode.IsDigit(char) })
 	if len(words) == 0 {
 		return false
 	}
-	return len(words) > 1 || !strings.HasPrefix(match.pattern, "%") || utf8.RuneCountInString(words[0]) > 2
+	return len(words) > 1 || !strings.HasPrefix(match.pattern, "%"+words[0]) || utf8.RuneCountInString(words[0]) > 2
 }
 
 // imageHashKeySQL is the identity key of a scanned image: its SHA-256. Those keys are left out of
