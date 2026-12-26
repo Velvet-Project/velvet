@@ -23,8 +23,9 @@ server logs why once and matching stays substring-only.
 
 With `pg_trgm`, Core also builds trigram indexes on image titles, descriptions and identity keys, and on
 marker and scene titles, in the background after startup. They change how fast a search is, never what it
-finds: until they are ready, and for words of one or two letters, a search reads those tables once.
-SHA-256 identity keys are left out, so a query of only hex digits reads the images table too.
+finds: until they are ready, and for words of one or two letters, a search reads those tables in full, once
+by relevance and twice in another order. SHA-256 identity keys are left out, so a query of only hex digits
+reads the images table too.
 
 `qMode` `prefix` and `equals` keep the literal per-column matching. `description` distinguishes
 `any`, `present`, and `missing`; kinds without descriptions are always missing. `parentId` restricts
