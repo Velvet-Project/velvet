@@ -84,7 +84,9 @@ export const parseEffectiveClientPolicy = (value: unknown): EffectiveClientPolic
   if (
     input.version !== 'v1' ||
     (input.environment !== 'production' && input.environment !== 'demo') ||
-    !Number.isSafeInteger(input.revision) ||
+    // Core's clock in nanoseconds, above Number.MAX_SAFE_INTEGER.
+    !Number.isInteger(input.revision) ||
+    Number(input.revision) < 0 ||
     typeof input.expiresAt !== 'string' ||
     !Number.isSafeInteger(input.cacheTtlSeconds) ||
     Number(input.cacheTtlSeconds) < 1 ||

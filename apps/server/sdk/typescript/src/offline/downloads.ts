@@ -29,7 +29,7 @@ const contextKey = (context: OfflineAuthorizationContext | null): string => JSON
 const received = (job: Job): number => job.chunks.reduce((sum,chunk)=>sum+chunk.size,0);
 const fresh = (policy: EffectiveClientPolicy | null, scope: OfflineScope, now: number): policy is EffectiveClientPolicy => !!policy && policy.version === 'v1' &&
   policy.environment === scope.environment && Number.isFinite(Date.parse(policy.expiresAt)) && Date.parse(policy.expiresAt)>now &&
-  Number.isSafeInteger(policy.revision) && policy.revision>=0 && Number.isInteger(policy.cacheTtlSeconds) && policy.cacheTtlSeconds>=1 && policy.cacheTtlSeconds<=300;
+  Number.isInteger(policy.revision) && policy.revision>=0 && Number.isInteger(policy.cacheTtlSeconds) && policy.cacheTtlSeconds>=1 && policy.cacheTtlSeconds<=300;
 const permitted = (policy: EffectiveClientPolicy): boolean => policy.rules?.downloadsAllowed === true && policy.rules.offlineStorageAllowed === true && policy.rules.originalMediaAllowed === true &&
   policy.rules.allowedRenditionClasses?.includes('original') && policy.rules.allowedRenditionClasses?.includes('offline') && policy.rules.downloadRetentionHours>0 && policy.rules.downloadRetentionHours<=8760;
 const modeAllowed = (mode: OfflinePlaybackMode, permissions: OfflinePlaybackPermissions): boolean => mode === 'theater' || permissions[mode] === true;

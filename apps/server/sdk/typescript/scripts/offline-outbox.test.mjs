@@ -470,6 +470,8 @@ try {
   assert.deepEqual(await restarted.pending(authority, now), [], 'obsolete lease completion replaced the newer acknowledgment');
 
   await assert.rejects(restarted.enqueue(favorite, { favorite: true }, rev('1'), { ...authority, policy: { ...policy, expiresAt: 'invalid-date' } }, 36000, 0), error => error.code === 'denied');
+  for (const revision of [undefined, null, '1', 1.5, -1, Infinity])
+    await assert.rejects(restarted.enqueue(favorite, { favorite: true }, rev('1'), { ...authority, policy: { ...policy, revision } }, 36000, 0), error => error.code === 'denied', `revision ${revision}`);
   // A wall-clock snapshot taken before an asynchronous read is not a clock
   // rollback merely because a newer operation commits before that read resumes.
   let releaseRead;

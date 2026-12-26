@@ -40,6 +40,9 @@ while imagery is disabled. A restrictive policy change purges client image
 caches. Playback resources re-check policy and revoke sessions that are no
 longer allowed.
 
+A revision is a number above JavaScript's `Number.MAX_SAFE_INTEGER` (nanoseconds). Core uses whole
+microseconds, so it survives JSON parsing in a browser; clients must not require a safe integer.
+
 Administrative writes use optimistic revisions, are audited without customer
 paths or subject identifiers, and can be previewed before publication. Demo and
 production policy rows are isolated by environment.

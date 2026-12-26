@@ -151,7 +151,9 @@ export async function verifyOfflineAuthorization(
   )
     reject('identity');
   if (
-    ![grant.iat, grant.exp, grant.policyRevision].every((x) => Number.isSafeInteger(x) && x >= 0) ||
+    ![grant.iat, grant.exp].every((x) => Number.isSafeInteger(x) && x >= 0) ||
+    !Number.isInteger(grant.policyRevision) ||
+    grant.policyRevision < 0 ||
     grant.exp <= grant.iat ||
     grant.exp - grant.iat > trusted.maximumLifetimeSeconds ||
     !grant.permissions ||

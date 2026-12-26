@@ -657,7 +657,7 @@ export class AccountSyncOutbox {
     const policy = authority?.policy;
     const expiresAt = Date.parse(policy?.expiresAt);
     if (policy?.version !== 'v1' || policy.environment !== this.scope.environment || !Number.isFinite(expiresAt) || expiresAt <= now ||
-        !Number.isSafeInteger(policy.revision) || policy.revision < 0 || !Number.isSafeInteger(policy.cacheTtlSeconds) || policy.cacheTtlSeconds < 1 || policy.cacheTtlSeconds > 300 || policy.rules?.offlineStorageAllowed !== true) throw new AccountSyncError('denied');
+        !Number.isInteger(policy.revision) || policy.revision < 0 || !Number.isSafeInteger(policy.cacheTtlSeconds) || policy.cacheTtlSeconds < 1 || policy.cacheTtlSeconds > 300 || policy.rules?.offlineStorageAllowed !== true) throw new AccountSyncError('denied');
   }
   /** Learns a change's token for a category the sidecar does not hold yet (no change, nothing dropped). */
   private async learnToken(target: AccountSyncTarget, clearGeneration: number): Promise<void> {

@@ -104,7 +104,7 @@ const fresh = (
   policy.environment === scope.environment &&
   Number.isFinite(Date.parse(policy.expiresAt)) &&
   Date.parse(policy.expiresAt) > now &&
-  Number.isSafeInteger(policy.revision) &&
+  Number.isInteger(policy.revision) &&
   policy.revision >= 0 &&
   Number.isInteger(policy.cacheTtlSeconds) &&
   policy.cacheTtlSeconds >= 1 &&

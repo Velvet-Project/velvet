@@ -275,7 +275,7 @@ export class OfflineCache {
     return (
       policy?.version === 'v1' &&
       policy.environment === this.scope.environment &&
-      Number.isSafeInteger(policy.revision) &&
+      Number.isInteger(policy.revision) &&
       policy.revision >= 0 &&
       Number.isSafeInteger(policy.cacheTtlSeconds) &&
       policy.cacheTtlSeconds >= 1 &&

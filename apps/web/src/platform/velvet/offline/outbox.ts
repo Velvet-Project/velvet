@@ -1221,7 +1221,7 @@ export class AccountSyncOutbox {
       policy.environment !== this.scope.environment ||
       !Number.isFinite(expiresAt) ||
       expiresAt <= now ||
-      !Number.isSafeInteger(policy.revision) ||
+      !Number.isInteger(policy.revision) ||
       policy.revision < 0 ||
       !Number.isSafeInteger(policy.cacheTtlSeconds) ||
       policy.cacheTtlSeconds < 1 ||
