@@ -365,7 +365,15 @@ describe('SessionAuthProvider retirement', () => {
     await act(() => vi.advanceTimersByTimeAsync(1_000));
     expect(screen.getByRole('alert')).toHaveTextContent('You may still be signed in.');
 
+    // Another tab may have saved something since, so private copies are deleted again first.
+    const deleted = Promise.withResolvers<unknown>();
+    const { beforeSignOut } = await import('../../../modules/user-data/accountState');
+    beforeSignOut(() => deleted.promise);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(submitLogout).toHaveBeenCalledTimes(1);
+    deleted.resolve(undefined);
+    await act(() => vi.advanceTimersByTimeAsync(0));
     expect(submitLogout).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await act(() => vi.advanceTimersByTimeAsync(10_000));
