@@ -14,7 +14,7 @@ describe('client app mounts', () => {
     const stack = at('const clientApps = Router();');
     expect(source.slice(stack, stack + 500)).toContain('buildClientAppContentSecurityDirectives');
     const mount = at("app.use('/apps',");
-    expect(stack).toBeGreaterThan(at('app.use(\n  helmet(buildHelmetOptions('));
+    expect(stack).toBeGreaterThan(at('helmet(buildHelmetOptions('));
     expect(mount).toBeGreaterThan(stack);
     expect(mount).toBeLessThan(at('app.use(staticFileMiddleware);'));
     expect(source.search(/app\.get\(\s*'\/api\/client-apps'/)).toBeLessThan(
