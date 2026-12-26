@@ -7,7 +7,7 @@ export const MINI_PLAYER_SHELL_CLASSES =
 
 // Above page content (sticky toolbars and card controls reach z-40), below the app chrome:
 // the header, the mobile tab bar, menus and modal dialogs (z-50) paint over a dock.
-const DOCK_LAYER = 'fixed z-[45] w-[min(360px,calc(100vw-2rem))]';
+const DOCK_LAYER = 'fixed z-[45]';
 // Clear of the header's bottom edge (about 60px; 72px from lg).
 const DOCK_TOP = 'top-[4.5rem] lg:top-[5.5rem]';
 // Clear of the mobile tab bar (about 67px plus the safe area) while it shows, below lg.

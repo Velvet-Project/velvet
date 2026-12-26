@@ -130,7 +130,7 @@ function Clip({
           onClick={dock}
           aria-label={t`Go to mini player`}
           title={t`Go to mini player`}
-          className="absolute end-2 top-2 z-20 grid size-11 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80 focus-visible:ring-2 focus-visible:ring-white"
+          className="absolute end-2 top-2 z-20 grid size-11 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80 focus-visible:ring-2 focus-visible:ring-white/70"
         >
           <ArrowsPointingInIcon aria-hidden="true" className="size-5" />
         </button>
