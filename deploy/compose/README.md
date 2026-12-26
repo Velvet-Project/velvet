@@ -282,7 +282,8 @@ request budgets"). The protocol sets the session cookie's `Secure` flag
 
 **Do not set `Referrer-Policy: no-referrer` at the proxy.** Web sends `same-origin`, which gives other
 sites no referrer. With `no-referrer`, browsers hide the origin of the sign-out form too, and the
-same-origin check then refuses to sign out.
+same-origin check then refuses to sign out. A proxy that logs `Referer` now records Velvet page
+addresses, including search words.
 
 **The host is not taken from the proxy** for sign-in or the same-origin check. The same-origin
 check accepts `PUBLIC_URL`'s origin, or the request's protocol with its own `Host` header. The OIDC
