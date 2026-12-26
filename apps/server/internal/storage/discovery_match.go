@@ -496,7 +496,10 @@ func discoveryBranches(params SearchCatalogParams, match discoveryMatch, shareIm
 	// Images and galleries match their title, description and identity key as written.
 	score, scoreArgs := match.titleScoreSQL("ci.title")
 	source, values := visibleCatalogImages, []any{library}
-	if match.query != "" {
+	if match.query != "" && params.TargetID != "" {
+		// One image is read by its ID, which must reach the table.
+		source, values = like(source, values, "ci.title", "ci.description", "ci.identity_key")
+	} else if match.query != "" {
 		condition, conditionArgs := match.imageSQL()
 		source, values = matchedCatalogImages(condition), append(values, conditionArgs...)
 	}

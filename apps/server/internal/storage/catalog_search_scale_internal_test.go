@@ -182,6 +182,25 @@ func TestCatalogSearchReadsLittleOfALargeLibrary(t *testing.T) {
 		t.Errorf("all kinds read %.0f buffers, want at most %.0f", scan.buffers, total)
 	}
 
+	// A search within one item reads that item, whatever else the text matches.
+	for _, target := range []struct {
+		kind  DiscoveryKind
+		table string
+		id    string
+	}{{DiscoveryImage, "catalog_images", "i7"}, {DiscoveryMarker, "scene_markers", "m7"}} {
+		for _, text := range []string{"lantern", "la"} {
+			one := params
+			one.Query, one.TargetID, one.Kinds = text, target.id, []DiscoveryKind{target.kind}
+			base, args := discoveryUnion(branches(one), false)
+			query, args := discoveryRelevancePage(one, base, ` WHERE id=?`, append(args, one.TargetID))
+			scan := explainSearch(t, database, query, args)
+			if scan.matches != 1 || scan.rows[target.table] > 2 || scan.buffers > 60 {
+				t.Errorf("%q in one %s: %.0f results, %.0f rows of %s, %.0f buffers", text, target.kind, scan.matches, scan.rows[target.table],
+					target.table, scan.buffers)
+			}
+		}
+	}
+
 	// A cached plan does not know the text it runs for, so the statement decides: a text with a trigram uses the
 	// indexes, and one without never reads a whole index.
 	for text, indexed := range map[string]bool{"lantern": true, "la": false} {
