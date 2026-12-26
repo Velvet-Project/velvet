@@ -4,6 +4,7 @@ import { PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { plural, t } from '@lingui/core/macro';
 
 import AdminErrorNotice from './AdminErrorNotice';
+import LibrarySelect from './LibrarySelect';
 
 import type { CatalogEntityKind } from '../../../platform/admin/catalogEntitiesApi';
 import { useAdminMutation } from '../../../platform/admin/adminMutation';
@@ -112,24 +113,15 @@ const CatalogEntitiesAdmin: React.FC = () => {
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-medium text-pearl-400">
-              {t`Library`}
-              <select
-                value={libraryId}
-                onChange={(event) => {
-                  setLibraryId(event.target.value);
-                  setSelectedId(null);
-                  setParentId('');
-                }}
-                className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-850 px-3 text-sm text-pearl-100"
-              >
-                {(libraries.data ?? []).map((library) => (
-                  <option key={library.id} value={library.id}>
-                    {library.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <LibrarySelect
+              libraries={libraries.data}
+              value={libraryId}
+              onChange={(id) => {
+                setLibraryId(id);
+                setSelectedId(null);
+                setParentId('');
+              }}
+            />
             <label className="text-xs font-medium text-pearl-400">
               {t`Entity type`}
               <select

@@ -176,6 +176,74 @@ describe('canonical catalog search', () => {
     expect(lastRequest()).not.toHaveProperty('direction');
   });
 
+  describe('library picker', () => {
+    const two = [
+      { id: 'library-1', name: 'Main Library' },
+      { id: 'library-2', name: 'Archive' },
+    ];
+    const picker = () => screen.queryByRole('combobox', { name: 'Library' });
+    const searched = async () => {
+      await screen.findByText('Scene One');
+      return searchVelvetCatalog.mock.calls.map(([library]) => library as string);
+    };
+
+    it('is absent with one library, also when the address names it', async () => {
+      renderSearch('/search?q=Scene&library=library-1');
+      expect(new Set(await searched())).toEqual(new Set(['library-1']));
+      expect(picker()).toBeNull();
+    });
+
+    it('offers two libraries and follows the address and the choice', async () => {
+      listVelvetLibraries.mockResolvedValue(two);
+      renderSearch('/search?q=Scene&library=library-2');
+      expect(new Set(await searched())).toEqual(new Set(['library-2']));
+      expect(picker()).toHaveValue('library-2');
+      fireEvent.change(picker()!, { target: { value: 'library-1' } });
+      await waitFor(() => expect(locationSearch()).toMatchObject({ library: 'library-1' }));
+      await waitFor(() => expect(searchVelvetCatalog.mock.calls.at(-1)?.[0]).toBe('library-1'));
+      expect(picker()).toHaveValue('library-1');
+    });
+
+    it.each([
+      ['one library', two.slice(0, 1)],
+      ['two libraries', two],
+    ])('searches an existing library when the address names a gone one (%s)', async (_n, list) => {
+      listVelvetLibraries.mockResolvedValue(list);
+      searchVelvetCatalog.mockImplementation(async (library: string) => {
+        if (library === 'gone') throw new Error('not found');
+        return page([hit('scene', 'scene-1', 'Scene One')]);
+      });
+      renderSearch('/search?q=Scene&library=gone');
+      expect((await searched()).at(-1)).toBe('library-1');
+      expect(screen.queryByRole('alert')).toBeNull();
+      if (list.length > 1) expect(picker()).toHaveValue('library-1');
+      else expect(picker()).toBeNull();
+      // The next search writes the library it really used.
+      fireEvent.click(screen.getByRole('button', { name: /Scenes/ }));
+      await waitFor(() => expect(locationSearch()).toMatchObject({ library: 'library-1' }));
+    });
+
+    it('claims nothing about several libraries while the list loads', async () => {
+      let resolve!: (value: unknown) => void;
+      listVelvetLibraries.mockReturnValue(new Promise((done) => (resolve = done)));
+      renderSearch('/search?q=Scene&library=library-1');
+      expect(await screen.findByText('Loading library…')).toBeTruthy();
+      expect(picker()).toBeNull();
+      await act(async () => resolve(two.slice(0, 1)));
+      await screen.findByText('Scene One');
+      expect(picker()).toBeNull();
+    });
+
+    it('says the library could not be loaded', async () => {
+      listVelvetLibraries.mockRejectedValue(new Error('offline'));
+      renderSearch('/search?q=Scene');
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'The library could not be loaded. Check your connection and try again.'
+      );
+      expect(picker()).toBeNull();
+    });
+  });
+
   it('waits for explicit browse intent on an empty search and withholds pending counts', async () => {
     let resolve!: (value: unknown) => void;
     searchVelvetCatalog.mockImplementationOnce(

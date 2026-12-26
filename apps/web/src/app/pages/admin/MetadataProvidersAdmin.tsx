@@ -39,6 +39,7 @@ import {
   testSavedMetadataProviderMutation,
 } from '../../../platform/admin/metadataQueries';
 import { availablePluginsQuery } from '../../../platform/admin/pluginSourcesQueries';
+import { useMultipleLibraries } from '../../../platform/admin/useMultipleLibraries';
 import { librariesQueryOptions } from '../../../platform/velvet/librarySelection';
 import MetadataLookupBacklog, { ConnectionStatus } from './MetadataLookupBacklog';
 import PluginConnectionSetup from './PluginConnectionSetup';
@@ -446,6 +447,7 @@ const SearchExistingScenesDialog: React.FC<{
   onCancel: () => void;
 }> = ({ films, providerName, connected, onAnswer, onCancel }) => {
   const { containerRef } = useFocusTrap(true, onCancel);
+  const multipleLibraries = useMultipleLibraries();
   useModalBackdrop();
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-noir-950/90 p-3 sm:p-6">
@@ -466,9 +468,13 @@ const SearchExistingScenesDialog: React.FC<{
         >
           {connected ? (
             <p>
-              {films
-                ? t`Queue a metadata search with ${providerName} for unmatched films in all enabled libraries using this provider. This can send many requests.`
-                : t`Queue a metadata search with ${providerName} for unmatched scenes in all enabled libraries using this provider. This can send many requests.`}
+              {!multipleLibraries
+                ? films
+                  ? t`Queue a metadata search with ${providerName} for unmatched films. This can send many requests.`
+                  : t`Queue a metadata search with ${providerName} for unmatched scenes. This can send many requests.`
+                : films
+                  ? t`Queue a metadata search with ${providerName} for unmatched films in all enabled libraries using this provider. This can send many requests.`
+                  : t`Queue a metadata search with ${providerName} for unmatched scenes in all enabled libraries using this provider. This can send many requests.`}
             </p>
           ) : films ? (
             <p>{t`${providerName} searches films only. Search unmatched films now or wait for future scans.`}</p>
@@ -481,11 +487,18 @@ const SearchExistingScenesDialog: React.FC<{
                 </Trans>
               </p>
               <p className="text-xs text-pearl-500">
-                <Trans>
-                  New scenes are searched as they are scanned either way. Searching now sends a
-                  request for each unmatched scene in every library. You can start it later from the
-                  provider.
-                </Trans>
+                {multipleLibraries ? (
+                  <Trans>
+                    New scenes are searched as they are scanned either way. Searching now sends a
+                    request for each unmatched scene in every library. You can start it later from
+                    the provider.
+                  </Trans>
+                ) : (
+                  <Trans>
+                    New scenes are searched as they are scanned either way. Searching now sends a
+                    request for each unmatched scene. You can start it later from the provider.
+                  </Trans>
+                )}
               </p>
             </>
           )}
@@ -1152,7 +1165,11 @@ const MetadataProvidersAdmin: React.FC = () => {
           <Trans>Metadata providers</Trans>
         </h2>
         <p className="mt-1 text-sm text-pearl-400">
-          <Trans>Connect a service once. Velvet uses it for every library.</Trans>
+          {multipleLibraries ? (
+            <Trans>Connect a service once. Velvet uses it for every library.</Trans>
+          ) : (
+            <Trans>Connect each service once.</Trans>
+          )}
         </p>
       </header>
       {error ? (

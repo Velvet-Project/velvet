@@ -170,6 +170,19 @@ describe('PeopleIdentificationAdmin', () => {
     expect(screen.queryByText(/\[0\.\d+,/i)).not.toBeInTheDocument();
   });
 
+  it('asks for a library only when there are two', async () => {
+    const { unmount } = renderPage();
+    await screen.findByRole('button', { name: /confirm proposal/i });
+    expect(screen.queryByRole('combobox', { name: 'Library' })).toBeNull();
+    unmount();
+    api.listCatalogLibraries.mockResolvedValue([
+      { id: 'library-1', name: 'Main library' },
+      { id: 'library-2', name: 'Archive' },
+    ]);
+    renderPage();
+    expect(await screen.findByRole('combobox', { name: 'Library' })).toHaveValue('library-1');
+  });
+
   it('updates policy and supports reviewed relationship decisions', async () => {
     renderPage();
     const toggle = await screen.findByRole('switch', { name: /automatic tagging/i });

@@ -45,7 +45,7 @@ describe('HomepageFeed', () => {
     renderFeed({ loadError: true, onRetry });
 
     const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent('Your libraries could not be loaded.');
+    expect(alert).toHaveTextContent('The library could not be loaded.');
     expect(screen.queryByText('Nothing matches your current filters')).toBeNull();
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
@@ -54,9 +54,9 @@ describe('HomepageFeed', () => {
   it('offers library setup only to administrators when there are no libraries yet', () => {
     const { rerender } = renderFeed({ noLibraries: true, isAdmin: true });
 
-    expect(screen.getByText('No libraries yet')).toBeInTheDocument();
+    expect(screen.getByText('No library yet')).toBeInTheDocument();
     expect(screen.queryByText('Nothing matches your current filters')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Administration → Libraries' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Administration → Library' })).toHaveAttribute(
       'href',
       '/admin#libraries'
     );
@@ -70,7 +70,7 @@ describe('HomepageFeed', () => {
         isAdmin={false}
       />
     );
-    expect(screen.getByText('No libraries yet')).toBeInTheDocument();
+    expect(screen.getByText('No library yet')).toBeInTheDocument();
     expect(screen.queryByRole('link')).toBeNull();
   });
 

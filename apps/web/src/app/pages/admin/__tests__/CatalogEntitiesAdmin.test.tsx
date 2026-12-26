@@ -88,7 +88,6 @@ describe('CatalogEntitiesAdmin', () => {
       'open'
     );
     fireEvent.click(screen.getByText('Manual catalog corrections'));
-    await screen.findByRole('option', { name: 'Main Collection' });
     fireEvent.change(screen.getByLabelText('Entity type'), { target: { value: 'tag' } });
     expect(await screen.findByText('No tags yet.')).toBeTruthy();
 

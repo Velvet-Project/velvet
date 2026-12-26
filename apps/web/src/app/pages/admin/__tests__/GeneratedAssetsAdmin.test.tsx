@@ -121,7 +121,6 @@ describe('GeneratedAssetsAdmin', () => {
       </QueryClientProvider>
     );
 
-    expect(await screen.findByRole('option', { name: 'Main' })).toBeTruthy();
     expect(await screen.findByRole('cell', { name: 'software' })).toBeTruthy();
     expect(await screen.findByRole('cell', { name: 'Failed' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));

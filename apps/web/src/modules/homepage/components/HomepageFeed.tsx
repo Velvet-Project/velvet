@@ -97,7 +97,7 @@ const HomepageFeed: React.FC<{
   if (loadError) {
     return (
       <LoadErrorState
-        title={t`Your libraries could not be loaded.`}
+        title={t`The library could not be loaded.`}
         description={t`Check your connection and try again.`}
         retryLabel={t`Try again`}
         onRetry={() => onRetry?.()}
@@ -113,7 +113,7 @@ const HomepageFeed: React.FC<{
   if (noLibraries) {
     return (
       <div className="text-center py-24 text-pearl-400">
-        <p className="text-lg">{t`No libraries yet`}</p>
+        <p className="text-lg">{t`No library yet`}</p>
         {isAdmin ? (
           <p className="text-sm mt-2">
             {t`Add a library in`}{' '}
@@ -121,7 +121,7 @@ const HomepageFeed: React.FC<{
               href="/admin#libraries"
               className="text-pearl-100 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
             >
-              {t`Administration → Libraries`}
+              {t`Administration → Library`}
             </InternalLink>
           </p>
         ) : (

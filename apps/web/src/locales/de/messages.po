@@ -39,9 +39,37 @@ msgstr ", zu {time} springen"
 msgid ", View on {providerName}, opens in a new tab"
 msgstr ", Auf {providerName} ansehen, öffnet in einem neuen Tab"
 
+#: src/modules/homepage/components/HomepageFeed.tsx:124
+msgid "Administration → Library"
+msgstr ""
+
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:1171
+msgid "Connect each service once."
+msgstr ""
+
+#: src/app/pages/admin/PluginConnectionSetup.tsx:154
+msgid "Existing connections stay unchanged."
+msgstr ""
+
 #: src/app/pages/admin/LibraryScanAdmin.tsx:369
 msgid "First skipped file"
 msgstr "Erste übersprungene Datei"
+
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:497
+msgid "New scenes are searched as they are scanned either way. Searching now sends a request for each unmatched scene. You can start it later from the provider."
+msgstr ""
+
+#: src/modules/homepage/components/HomepageFeed.tsx:116
+msgid "No library yet"
+msgstr ""
+
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:473
+msgid "Queue a metadata search with {providerName} for unmatched films. This can send many requests."
+msgstr ""
+
+#: src/app/pages/admin/MetadataProvidersAdmin.tsx:474
+msgid "Queue a metadata search with {providerName} for unmatched scenes. This can send many requests."
+msgstr ""
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:374
 msgid "Scan again once the files contain data."
@@ -1332,10 +1360,6 @@ msgstr "Verwaltung → Plugins"
 #: src/components/QuickSettingsPanel.tsx:121
 msgid "Administration"
 msgstr "Administration"
-
-#: src/modules/homepage/components/HomepageFeed.tsx:123
-msgid "Administration → Libraries"
-msgstr "Administration → Bibliotheken"
 
 #: src/app/pages/Admin.tsx:331
 msgid "Administration content"
@@ -6224,11 +6248,6 @@ msgstr "Das Gerät lädt es von diesem Server"
 msgid "Let the trickle use the GPU"
 msgstr "Tröpfchenweise Verarbeitung darf die GPU nutzen"
 
-#: src/app/pages/admin/CatalogTransferAdmin.tsx:974
-#: src/app/pages/admin/StorageLifecycleAdmin.tsx:72
-msgid "Libraries could not be loaded."
-msgstr "Bibliotheken konnten nicht geladen werden."
-
 #: src/app/pages/Admin.tsx:50
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:116
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:984
@@ -6485,13 +6504,6 @@ msgstr "Bilder werden geladen…"
 #: src/app/pages/admin/PerformanceAdmin.tsx:143
 msgid "Loading journey timings…"
 msgstr "Ablaufzeiten werden geladen…"
-
-#: src/app/pages/admin/CatalogTransferAdmin.tsx:970
-#: src/app/pages/admin/LibrarySourcesAdmin.tsx:232
-#: src/app/pages/admin/StorageLifecycleAdmin.tsx:68
-#: src/app/pages/Search.tsx:226
-msgid "Loading libraries…"
-msgstr "Bibliotheken werden geladen…"
 
 #: src/app/pages/CanonicalScenes.tsx:492
 #: src/app/pages/Galleries.tsx:131
@@ -7839,10 +7851,6 @@ msgstr "Keine inventarisierten Dateien."
 #: src/app/pages/admin/PerformanceAdmin.tsx:165
 msgid "No journeys were recorded in this window."
 msgstr "In diesem Zeitfenster wurden keine Abläufe erfasst."
-
-#: src/modules/homepage/components/HomepageFeed.tsx:115
-msgid "No libraries yet"
-msgstr "Noch keine Bibliotheken"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:63
 msgid "No limit"
@@ -11279,11 +11287,6 @@ msgstr "{name} auswählen"
 msgid "Select {source} artwork {number}"
 msgstr "{source}-Artwork {number} auswählen"
 
-#: src/app/pages/Admin.tsx:372
-#: src/app/pages/Admin.tsx:420
-msgid "Select a library in Library first."
-msgstr "Wählen Sie zuerst unter Bibliothek eine Bibliothek aus."
-
 #: src/app/pages/SceneMediaDetails.tsx:303
 msgid "Select a script"
 msgstr "Skript auswählen"
@@ -12634,10 +12637,6 @@ msgstr "Die letzte Berechnung ist fehlgeschlagen. Die Seite zeigt das vorherige 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:53
 msgid "The last run did not finish. Start it again to continue."
 msgstr "Der letzte Lauf wurde nicht abgeschlossen. Starte ihn erneut, um fortzufahren."
-
-#: src/app/pages/AdminPerformerReview.tsx:74
-msgid "The libraries could not be loaded."
-msgstr "Die Bibliotheken konnten nicht geladen werden."
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:330
 msgid "The library could not be deleted."
@@ -14483,10 +14482,6 @@ msgstr "Die Suche konnte nicht abgeschlossen werden. Versuchen Sie es erneut."
 msgid "We couldn’t load server activity."
 msgstr "Wir konnten die Serveraktivität nicht laden."
 
-#: src/app/pages/Search.tsx:232
-msgid "We couldn’t load the available libraries. Try again."
-msgstr "Die verfügbaren Bibliotheken konnten nicht geladen werden. Versuchen Sie es erneut."
-
 #: src/components/ErrorBoundary.tsx:38
 #: src/components/RouteBoundaryStates.tsx:28
 msgid "We couldn't open this page"
@@ -14645,10 +14640,6 @@ msgstr "Ihr Geräte-Token"
 #: src/modules/jellyfin/pages/JellyfinLogin.tsx:176
 msgid "Your device token:"
 msgstr "Ihr Geräte-Token:"
-
-#: src/modules/homepage/components/HomepageFeed.tsx:99
-msgid "Your libraries could not be loaded."
-msgstr "Ihre Bibliotheken konnten nicht geladen werden."
 
 #: src/app/pages/Playlists.tsx:110
 msgid "Your lists are synced with your account across devices."

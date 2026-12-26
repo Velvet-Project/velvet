@@ -112,7 +112,12 @@ const SearchCatalogStatistics = React.lazy(
 
 const Search: React.FC = () => {
   const route = useCatalogBrowseRoute(parseCatalogSearchRouteSearch);
-  const { libraryId, libraries, setSearch } = route;
+  const { libraries, setSearch } = route;
+  // An address can name a library that is gone: search one that exists, as the picker shows.
+  const libraryId =
+    !libraries.length || libraries.some(({ id }) => id === route.libraryId)
+      ? route.libraryId
+      : libraries[0].id;
   const { user } = useSessionAuth();
   const isAdmin = hasAdminAccess(user);
   const scope = useSearchScope();
@@ -223,13 +228,13 @@ const Search: React.FC = () => {
       <div
         role="status"
         className="px-4 py-12 text-center text-sm text-pearl-500"
-      >{t`Loading libraries…`}</div>
+      >{t`Loading library…`}</div>
     );
   }
   if (route.isError) {
     return (
       <div role="alert" className="px-4 py-12 text-center text-sm text-crimson-300">
-        {t`We couldn’t load the available libraries. Try again.`}
+        {t`The library could not be loaded.`} {t`Check your connection and try again.`}
       </div>
     );
   }
@@ -239,20 +244,22 @@ const Search: React.FC = () => {
       <header className="border-b border-noir-700 pb-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <h1 className="text-2xl font-semibold tracking-tight text-pearl-50">{t`Search`}</h1>
-          <label className="text-sm text-pearl-400">
-            {t`Library`}
-            <select
-              value={libraryId}
-              onChange={(event) => route.selectLibrary(event.target.value)}
-              className="ms-3 min-h-[44px] rounded-md border border-noir-600 bg-noir-850 px-3 text-pearl-100"
-            >
-              {libraries.map((library) => (
-                <option key={library.id} value={library.id}>
-                  {library.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {libraries.length > 1 ? (
+            <label className="text-sm text-pearl-400">
+              {t`Library`}
+              <select
+                value={libraryId}
+                onChange={(event) => route.selectLibrary(event.target.value)}
+                className="ms-3 min-h-[44px] rounded-md border border-noir-600 bg-noir-850 px-3 text-pearl-100"
+              >
+                {libraries.map((library) => (
+                  <option key={library.id} value={library.id}>
+                    {library.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
         </div>
         <SearchQueryInput
           query={query}

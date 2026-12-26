@@ -28,8 +28,7 @@ common parent of the media folders. Compose fails instead of creating an empty s
 when that path is missing. For
 example, mounting `/srv/library` produces `/media/movies`, `/media/scenes`, and `/media/vr`
 inside the container without flattening their directory hierarchy. Register those child paths as
-independent sources in one or more logical Velvet libraries. Velvet does not scan `/media`
-implicitly.
+separate locations in your Velvet library. Velvet does not scan `/media` implicitly.
 
 The API is published on port `8080` by default. Set `VELVET_PORT` before starting Compose to choose
 a different host port. Restrict that port with the host firewall or a trusted reverse proxy. Every

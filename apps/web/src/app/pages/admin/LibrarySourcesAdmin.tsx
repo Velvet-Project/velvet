@@ -231,7 +231,7 @@ const LibrarySourcesAdmin: React.FC<LibrarySourcesAdminProps> = ({
   if (librariesQuery.isPending) {
     return (
       <div className="flex min-h-40 items-center justify-center rounded-lg border border-noir-700 bg-noir-850 text-sm text-pearl-500">
-        {t`Loading libraries…`}
+        {t`Loading library…`}
       </div>
     );
   }

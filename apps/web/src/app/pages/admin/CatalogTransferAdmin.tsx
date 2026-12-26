@@ -5,6 +5,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { getFormattingLocale } from '../../../i18n/formattingLocale';
 import AdminErrorNotice from './AdminErrorNotice';
+import LibrarySelect from './LibrarySelect';
 import {
   exportCatalog,
   type CatalogImportReceipt,
@@ -967,11 +968,11 @@ const CatalogTransferAdmin: React.FC<CatalogTransferAdminProps> = ({
       <h2 className="text-lg font-semibold text-pearl-50">{t`Import / export`}</h2>
       <p className="mt-1 max-w-3xl text-sm text-pearl-500">{t`Download a catalog backup or import one into a library. Video files are not included.`}</p>
       {libraries.isPending ? (
-        <p role="status" className="mt-5 text-sm text-pearl-500">{t`Loading libraries…`}</p>
+        <p role="status" className="mt-5 text-sm text-pearl-500">{t`Loading library…`}</p>
       ) : null}
       {libraries.isError ? (
         <div role="alert" className="mt-5 text-sm text-crimson-300">
-          {t`Libraries could not be loaded.`}{' '}
+          {t`The library could not be loaded.`}{' '}
           <button type="button" className="underline" onClick={() => void libraries.refetch()}>
             {t`Try again`}
           </button>
@@ -980,25 +981,17 @@ const CatalogTransferAdmin: React.FC<CatalogTransferAdminProps> = ({
       {libraries.isSuccess && libraries.data.length === 0 ? (
         <p className="mt-5 text-sm text-pearl-500">{t`Create a library before transferring a catalog.`}</p>
       ) : null}
-      <label className="mt-5 block text-xs font-medium text-pearl-400">
-        {t`Library`}
-        <select
-          value={libraryId}
-          disabled={importing.isPending}
-          onChange={(event) => {
-            setLibraryId(event.target.value);
-            setSnapshot(null);
-            invalidatePreview();
-          }}
-          className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-850 px-3 text-sm text-pearl-100"
-        >
-          {libraries.data?.map((library) => (
-            <option key={library.id} value={library.id}>
-              {library.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <LibrarySelect
+        libraries={libraries.data}
+        value={libraryId}
+        disabled={importing.isPending}
+        className="mt-5 block"
+        onChange={(id) => {
+          setLibraryId(id);
+          setSnapshot(null);
+          invalidatePreview();
+        }}
+      />
       <button
         type="button"
         disabled={!libraryId || exporting.isPending || importing.isPending}

@@ -536,7 +536,7 @@ describe('MetadataProvidersAdmin', () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Metadata providers' });
     expect(
-      screen.queryByText('Connect a service once. Velvet uses it for every library.')
+      await screen.findByText('Connect a service once. Velvet uses it for every library.')
     ).toBeTruthy();
     expect(screen.queryByLabelText('Library')).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Add provider' }));
@@ -1351,6 +1351,11 @@ describe('MetadataProvidersAdmin', () => {
 
         const dialog = await screen.findByRole('dialog', { name: 'Search existing scenes?' });
         expect(dialog).toHaveAttribute('aria-modal', 'true');
+        expect(
+          within(dialog).getByText(/for each unmatched scene\. You can start it later/)
+        ).toBeTruthy();
+        expect(screen.getByText('Connect each service once.')).toBeTruthy();
+        expect(screen.queryByText(/every library/)).toBeNull();
         expect(within(dialog).getByText(/StashDB can search your existing scenes/)).toBeTruthy();
         expect(setupBodies).toHaveLength(0);
         fireEvent.click(within(dialog).getByRole('button', { name: answer }));

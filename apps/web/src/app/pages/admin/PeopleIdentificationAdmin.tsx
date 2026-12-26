@@ -6,6 +6,7 @@ import { useLingui } from '@lingui/react';
 
 import { getFormattingLocale } from '../../../i18n/formattingLocale';
 import AdminErrorNotice from './AdminErrorNotice';
+import LibrarySelect from './LibrarySelect';
 import { useSessionAuth } from '../../context/SessionAuthProvider';
 import { hasAdminAccess } from '../../../platform/admin/access';
 import HomeRedirect from '../../../components/HomeRedirect';
@@ -424,20 +425,12 @@ const PeopleIdentificationAdmin: React.FC = () => {
                   title={t`Relationship review`}
                   description={t`Confirming adds a Core image-to-performer relationship. Rejecting records durable evidence so the plugin does not repeat the same suggestion.`}
                 >
-                  <label className="block text-sm text-pearl-300">
-                    <span>{t`Library`}</span>
-                    <select
-                      value={libraryId}
-                      onChange={(event) => setLibraryId(event.target.value)}
-                      className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3"
-                    >
-                      {(librariesQuery.data ?? []).map((library) => (
-                        <option key={library.id} value={library.id}>
-                          {library.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <LibrarySelect
+                    libraries={librariesQuery.data}
+                    value={libraryId}
+                    className="block"
+                    onChange={setLibraryId}
+                  />
                   {proposals.length === 0 ? (
                     <p className="text-sm text-pearl-500">{t`No proposals need review.`}</p>
                   ) : (

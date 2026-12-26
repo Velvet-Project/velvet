@@ -26,8 +26,7 @@ describe('CatalogTransferAdmin', () => {
 
   // The first library is selected in an effect after the list renders, and that remounts the
   // Stash panel (keyed by library). Wait for the selection so later clicks reach the final panel.
-  const waitForLibrarySelection = async (name = 'Main') => {
-    await screen.findByRole('option', { name });
+  const waitForLibrarySelection = async () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Download catalog backup' })).toBeEnabled()
     );
@@ -589,7 +588,7 @@ describe('CatalogTransferAdmin', () => {
         <CatalogTransferAdmin />
       </QueryClientProvider>
     );
-    await waitForLibrarySelection('One');
+    await waitForLibrarySelection();
     uploadCatalog({ manifest: {}, scenes: [] });
     await screen.findByText('catalog.json');
     await waitFor(() =>

@@ -132,6 +132,8 @@ describe('PluginConnectionSetup', () => {
         </QueryClientProvider>
       );
       const plugin = await screen.findByLabelText('Metadata plugin');
+      expect(screen.getByText('Existing connections stay unchanged.')).toBeTruthy();
+      expect(screen.queryByText(/all libraries/)).toBeNull();
       fireEvent.change(plugin, { target: { value: id } });
       fireEvent.change(screen.getByLabelText('API key'), { target: { value: 'fixture-key' } });
       fireEvent.click(screen.getByRole('button', { name: 'Check plugin' }));
@@ -200,6 +202,7 @@ describe('PluginConnectionSetup', () => {
       </QueryClientProvider>
     );
     await screen.findByLabelText('Metadata plugin');
+    expect(screen.getByText(/^Connect across all libraries\./)).toBeTruthy();
     expect(screen.queryByLabelText('Library')).toBeNull();
     expect(screen.queryByRole('option', { name: 'Self Hosted' })).toBeNull();
     expect(screen.queryByRole('option', { name: 'TMDB' })).toBeNull();

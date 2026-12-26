@@ -71,7 +71,7 @@ const AdminPerformerReview: React.FC = () => {
       <div className="py-5">
         {libraries.isError ? (
           <p role="alert" className="text-sm text-crimson-300">
-            {t`The libraries could not be loaded.`}
+            {t`The library could not be loaded.`}
           </p>
         ) : libraryId ? (
           <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>

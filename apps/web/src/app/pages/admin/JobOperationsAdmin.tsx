@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ArrowPathIcon, StopIcon } from '@heroicons/react/24/outline';
 
 import { getFormattingLocale } from '../../../i18n/formattingLocale';
+import LibrarySelect from './LibrarySelect';
 import { metadataProvidersQuery } from '../../../platform/admin/metadataQueries';
 import { jobTiming } from '../../../platform/admin/jobTiming';
 import {
@@ -213,23 +214,14 @@ const JobOperationsAdmin: React.FC = () => {
       </div>
 
       <div className="mt-5 grid gap-3 md:grid-cols-3">
-        <label className="text-xs font-medium text-pearl-400">
-          {t`Library`}
-          <select
-            value={libraryId}
-            onChange={(event) => {
-              setLibraryId(event.target.value);
-              setSelectedId('');
-            }}
-            className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-850 px-3 text-sm text-pearl-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
-          >
-            {(libraries.data ?? []).map((library) => (
-              <option key={library.id} value={library.id}>
-                {library.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <LibrarySelect
+          libraries={libraries.data}
+          value={libraryId}
+          onChange={(id) => {
+            setLibraryId(id);
+            setSelectedId('');
+          }}
+        />
         <label className="text-xs font-medium text-pearl-400">
           {t`Status`}
           <select

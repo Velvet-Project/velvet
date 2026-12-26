@@ -29,6 +29,7 @@ import JobOperationsAdmin from './admin/JobOperationsAdmin';
 import AssistedCurationAdmin from './admin/AssistedCurationAdmin';
 import CatalogTransferAdmin from './admin/CatalogTransferAdmin';
 import AdminHeaderActions from './admin/AdminHeaderActions';
+import NoSelectedLibrary from './admin/NoSelectedLibrary';
 import ReviewInboxAdmin from './admin/ReviewInboxAdmin';
 import GpuQuarantineAdmin from './admin/GpuQuarantineAdmin';
 import { countPerformerProposals } from '../../platform/admin/performerProposalsApi';
@@ -372,7 +373,7 @@ const Admin: React.FC = () => {
               {activeSection === 'media-processing' && selectedLibraryId ? (
                 <LibraryProcessingAdmin key={selectedLibraryId} libraryId={selectedLibraryId} />
               ) : (
-                <p className="text-sm text-pearl-400">{t`Select a library in Library first.`}</p>
+                <NoSelectedLibrary />
               )}
               {activeSection === 'media-processing' ? (
                 <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
@@ -420,7 +421,7 @@ const Admin: React.FC = () => {
                   <FeaturedCategoriesAdmin key={selectedLibraryId} libraryId={selectedLibraryId} />
                 </React.Suspense>
               ) : (
-                <p className="text-sm text-pearl-400">{t`Select a library in Library first.`}</p>
+                <NoSelectedLibrary />
               )}
             </div>
             <div

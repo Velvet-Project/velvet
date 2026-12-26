@@ -3,6 +3,7 @@ import { t } from '@lingui/core/macro';
 import { useQuery } from '@tanstack/react-query';
 import { getFormattingLocale } from '../../../i18n/formattingLocale';
 import { processingMonitorQuery } from '../../../platform/admin/processingControl';
+import { useMultipleLibraries } from '../../../platform/admin/useMultipleLibraries';
 import LibraryFingerprintsAdmin from './LibraryFingerprintsAdmin';
 import BackgroundProcessorAdmin from './BackgroundProcessorAdmin';
 import PreviewGenerationAdmin from './PreviewGenerationAdmin';
@@ -14,11 +15,12 @@ export default function MediaProcessingTools({ libraryId }: { libraryId: string 
   // The controls below already poll this monitor.
   const monitor = useQuery({ ...processingMonitorQuery(), enabled: false });
   const data = monitor.isSuccess ? monitor.data : undefined;
+  const heading = useMultipleLibraries() ? t`All libraries` : t`Background work`;
   return (
     <>
       {data && (
-        <section className="my-5 space-y-2" aria-label={t`All libraries`}>
-          <h3 className="text-sm font-medium text-pearl-200">{t`All libraries`}</h3>
+        <section className="my-5 space-y-2" aria-label={heading}>
+          <h3 className="text-sm font-medium text-pearl-200">{heading}</h3>
           <dl className="grid grid-cols-2 gap-3 rounded-lg border border-noir-700 px-4 py-3 sm:grid-cols-4">
             {(
               [

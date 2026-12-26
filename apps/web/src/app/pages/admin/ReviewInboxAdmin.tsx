@@ -10,6 +10,7 @@ import {
 import LocationConflictReview from './LocationConflictReview';
 import EntityMetadataRefresh from '../../../components/EntityMetadataRefresh';
 import type { CanonicalSceneListItem } from '../../../platform/velvet/canonicalScenesSdk';
+import NoSelectedLibrary from './NoSelectedLibrary';
 import { randomUUID } from '../../../utils/randomUUID';
 const control =
   'min-h-[44px] rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-200 focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:opacity-50';
@@ -248,11 +249,7 @@ export default function ReviewInboxAdmin({ libraryId }: { libraryId: string | nu
       aria-label="Review inbox"
     >
       <h2 className="text-lg font-semibold text-pearl-100">Review inbox</h2>
-      {libraryId ? (
-        <Inbox key={libraryId} libraryId={libraryId} />
-      ) : (
-        <p className="mt-2 text-sm text-pearl-400">Select a library above to review its scenes.</p>
-      )}
+      {libraryId ? <Inbox key={libraryId} libraryId={libraryId} /> : <NoSelectedLibrary />}
     </section>
   );
 }

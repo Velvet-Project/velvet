@@ -4,7 +4,7 @@ Run `psql -X -v ON_ERROR_STOP=1 -f apps/server/scripts/catalog-health.sql` again
 
 ## Film review
 
-In Administration → Advanced → Duplicate review, select a library and choose Compare films. The scan filters for films before applying the 5,000-scene and 10,000-pair limits. A truncated scan is incomplete. Discovery creates review candidates and never deletes files. A shared title alone requires review. For a known TMDB movie ID, a measured runtime spread greater than 30 seconds also requires review. Unknown runtime cannot establish a different cut. Resolution alone is insufficient to establish identity.
+In Administration → Advanced → Duplicate review, choose Compare films. The scan filters for films before applying the 5,000-scene and 10,000-pair limits. A truncated scan is incomplete. Discovery creates review candidates and never deletes files. A shared title alone requires review. For a known TMDB movie ID, a measured runtime spread greater than 30 seconds also requires review. Unknown runtime cannot establish a different cut. Resolution alone is insufficient to establish identity.
 
 The card counts catalogued renditions. The detail selector offers playable choices. Check that a retained version plays at the intended point, that the old link resolves, and that the same account sees its favorites, history and lists. The server resolves original keys without copying personal data. The Continue page suppresses repeats within the page. Check page boundaries separately when a provider returns many old keys.
 

@@ -13,7 +13,50 @@ vi.mock('../../context/SessionAuthProvider', () => ({
 }));
 
 describe('Admin Velvet cutover trace', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it.each([
+    ['is loading', () => new Promise<Response>(() => {}), 'Loading library…'],
+    ['failed', async () => new Response('{}', { status: 503 }), 'The library could not be loaded.'],
+    [
+      'is empty',
+      async () => new Response(JSON.stringify({ items: [], nextCursor: null })),
+      'Add a library in Administration first.',
+    ],
+  ])('never asks to select a library while the list %s', async (_state, answer, text) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) =>
+        new URL((input as Request).url).pathname === '/api/v1/libraries'
+          ? answer()
+          : Promise.resolve(new Response('{}', { status: 503 }))
+      )
+    );
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <I18nProvider i18n={i18n}>
+          <TanStackRouterTestProvider initialEntries={['/admin']}>
+            <Admin />
+          </TanStackRouterTestProvider>
+        </I18nProvider>
+      </QueryClientProvider>
+    );
+    fireEvent.click(await screen.findByRole('link', { name: 'Processing' }));
+    await waitFor(() =>
+      expect(screen.getAllByText(text).some((node) => !node.closest('[hidden]'))).toBe(true)
+    );
+    fireEvent.click(screen.getAllByRole('link', { name: 'Review inbox' })[0]);
+    const inbox = (await screen.findByRole('heading', { name: 'Review inbox' })).closest(
+      'section'
+    )!;
+    expect(await within(inbox).findByText(text)).toBeVisible();
+    expect(screen.queryByText(/^Select a library/)).toBeNull();
+  });
 
   it('assembles operations without issuing a Stash route, ID, path, or credential request', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
@@ -63,15 +106,15 @@ describe('Admin Velvet cutover trace', () => {
     );
 
     fireEvent.click(await screen.findByRole('link', { name: 'Import / export' }));
-    // Several admin sections render their own library picker. Wait for the
-    // Import / export picker to select the library, which is what enables
-    // Preview import, instead of racing the other pickers' renders.
+    // Wait for Import / export to select the library, which is what enables Preview import.
     const transfer = within(
       (await screen.findByRole('heading', { name: 'Import / export' })).closest('section')!
     );
     await waitFor(() =>
-      expect(transfer.getByRole('combobox', { name: 'Library' })).toHaveValue('library-1')
+      expect(transfer.getByRole('button', { name: 'Download catalog backup' })).toBeEnabled()
     );
+    // With one library, no section offers a choice of library.
+    expect(screen.queryByRole('combobox', { name: 'Library', hidden: true })).toBeNull();
     expect(screen.getByRole('link', { name: 'Plugins' })).toHaveAttribute('href', '#plugins');
     fireEvent.click(screen.getByRole('link', { name: 'Plugins' }));
     expect(await screen.findByRole('heading', { name: 'Plugins' })).toBeInTheDocument();

@@ -74,7 +74,13 @@ const PluginConnectionSetup: React.FC<PluginConnectionSetupProps> = ({
   const [pluginId, setPluginId] = useState('');
   const plugin = plugins.find((candidate) => candidate.id === pluginId) ?? plugins[0];
   return plugin ? (
-    <PluginForm key={plugin.id} plugins={plugins} plugin={plugin} setPluginId={setPluginId} />
+    <PluginForm
+      key={plugin.id}
+      plugins={plugins}
+      plugin={plugin}
+      setPluginId={setPluginId}
+      multipleLibraries={libraries.length > 1}
+    />
   ) : null;
 };
 
@@ -85,10 +91,12 @@ const PluginForm = ({
   plugin,
   plugins,
   setPluginId,
+  multipleLibraries,
 }: {
   plugin: Connection;
   plugins: Connection[];
   setPluginId: (id: string) => void;
+  multipleLibraries: boolean;
 }) => {
   const [apiKey, setAPIKey] = useState('');
   const [baseURL, setBaseURL] = useState('');
@@ -140,7 +148,11 @@ const PluginForm = ({
         <Trans>Connect a plugin</Trans>
       </h3>
       <p className="mt-1 text-sm text-pearl-400">
-        <Trans>Connect across all libraries. Existing connections stay unchanged.</Trans>
+        {multipleLibraries ? (
+          <Trans>Connect across all libraries. Existing connections stay unchanged.</Trans>
+        ) : (
+          <Trans>Existing connections stay unchanged.</Trans>
+        )}
       </p>
       {error ? (
         <p

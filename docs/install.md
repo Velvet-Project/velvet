@@ -225,8 +225,8 @@ their logs. Run every `docker compose` command from `deploy/compose`.
 2. Velvet offers its **first-run plugin setup**: the recommended plugins (including the metadata
    providers) are preselected, and nothing is installed until you confirm. You can also choose
    **Later** and install them from **Administration → Plugins**.
-3. Open **Administration** from the **Quick Settings** menu. Velvet starts with one library,
-   **Main Library**; **Create library** adds more.
+3. Open **Administration** from the **Quick Settings** menu. Velvet has one library,
+   **Main Library**. Each media folder you add becomes a location in it.
 4. Under **Library**, open **Add a location**, give it a name, and choose a folder under `/media`
    (your media folder as Velvet sees it; **Browse server** lists them). Check the location type
    and VR setting, then press **Add source**.
@@ -244,7 +244,7 @@ Add both kinds of locations to **Main Library**. Choose **Films** for `/media/mo
 **Scenes** for `/media/scenes/hd`, and **Scenes** with VR detection for `/media/vr/scenes`.
 VR detection is independent of type. **Mixed** and **Galleries** leave videos without a default type.
 
-**Scenes** and **Films** are separate views of the selected library. Each page shows only
+**Scenes** and **Films** are separate views of your library. Each page shows only
 titles of its type. Changing the display name of a location does not reclassify its titles.
 Review unclassified titles in **Administration → Review inbox**.
 

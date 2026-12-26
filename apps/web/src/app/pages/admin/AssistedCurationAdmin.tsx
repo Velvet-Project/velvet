@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { DocumentCheckIcon } from '@heroicons/react/24/outline';
 
 import AdminErrorNotice from './AdminErrorNotice';
+import LibrarySelect from './LibrarySelect';
 
 import type { AssistedPreview, AssistedTargetKind } from '../../../platform/admin/assistedApi';
 import type { OperationalJob } from '../../../platform/admin/jobsApi';
@@ -125,23 +126,14 @@ const AssistedCurationAdmin: React.FC = () => {
       </div>
 
       <div className="mt-5 grid gap-4 rounded-lg border border-noir-700 bg-noir-900 p-4 lg:grid-cols-2">
-        <label className="text-xs font-medium text-pearl-400">
-          Library
-          <select
-            value={libraryId}
-            onChange={(event) => {
-              setLibraryId(event.target.value);
-              resetPreview();
-            }}
-            className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-850 px-3 text-sm text-pearl-100"
-          >
-            {(libraries.data ?? []).map((library) => (
-              <option key={library.id} value={library.id}>
-                {library.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <LibrarySelect
+          libraries={libraries.data}
+          value={libraryId}
+          onChange={(id) => {
+            setLibraryId(id);
+            resetPreview();
+          }}
+        />
         <label className="text-xs font-medium text-pearl-400">
           Workflow
           <select
