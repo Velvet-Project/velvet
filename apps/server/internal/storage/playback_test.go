@@ -333,8 +333,9 @@ func TestInterruptedProgressiveSessionsFailClosedInsteadOfReplacingPublishedSegm
 				t.Fatal(err)
 			}
 			current, err := database.GetPlaybackSession(ctx, session.ID, owner, false)
-			if err != nil || current.Status != "failed" {
-				t.Fatalf("interrupted published session reopened: %#v %v", current, err)
+			// The code tells the client to continue in a new session.
+			if err != nil || current.Status != "failed" || current.FailureCode != "playback_restart_required" {
+				t.Fatalf("interrupted published session = %q %q, %v", current.Status, current.FailureCode, err)
 			}
 			if _, err := database.ClaimPlaybackSession(ctx, session.ID); err == nil {
 				t.Fatal("a published interrupted session was reclaimable")

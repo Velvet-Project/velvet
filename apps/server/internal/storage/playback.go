@@ -730,9 +730,15 @@ func (database *Database) SetPlaybackSessionStreamPlan(ctx context.Context, sess
 	return nil
 }
 
+// interruptedPlaybackSQL returns a session the server stopped packaging to the
+// queue. One with published resources cannot be packaged again under the same
+// names: its code tells the client to continue in a new session.
+const interruptedPlaybackSQL = `(status,failure_code)=(SELECT CASE WHEN published THEN 'failed' ELSE 'pending' END,
+	CASE WHEN published THEN 'playback_restart_required' ELSE '' END
+	FROM (SELECT EXISTS(SELECT 1 FROM playback_resources WHERE session_id=playback_sessions.id) AS published) interrupted)`
+
 func (database *Database) ResetPlaybackSession(ctx context.Context, sessionID string) error {
-	result, err := database.sql.ExecContext(ctx, database.bind(`UPDATE playback_sessions SET status=
-		CASE WHEN EXISTS(SELECT 1 FROM playback_resources WHERE session_id=playback_sessions.id) THEN 'failed' ELSE 'pending' END,updated_at=?
+	result, err := database.sql.ExecContext(ctx, database.bind(`UPDATE playback_sessions SET `+interruptedPlaybackSQL+`,updated_at=?
 		WHERE id=? AND status='running'`), formatTime(time.Now().UTC()), sessionID)
 	if err != nil {
 		return fmt.Errorf("reset interrupted playback session: %w", err)
@@ -854,8 +860,7 @@ func (database *Database) RecoverPlaybackSessions(ctx context.Context, after str
 	}
 	now := time.Now().UTC()
 	if after == "" {
-		if _, err := database.sql.ExecContext(ctx, database.bind(`UPDATE playback_sessions SET status=
-		CASE WHEN EXISTS(SELECT 1 FROM playback_resources WHERE session_id=playback_sessions.id) THEN 'failed' ELSE 'pending' END,updated_at=?
+		if _, err := database.sql.ExecContext(ctx, database.bind(`UPDATE playback_sessions SET `+interruptedPlaybackSQL+`,updated_at=?
 		WHERE status='running' AND expires_at>?`), formatTime(now), formatTime(now)); err != nil {
 			return nil, fmt.Errorf("reset interrupted playback sessions: %w", err)
 		}

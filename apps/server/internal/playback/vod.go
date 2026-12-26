@@ -1096,6 +1096,9 @@ func (vod *vodRunner) request(sessionID string, index int, now time.Time) (bool,
 // ErrSegmentBusy when another viewer holds the encoder, ErrSegmentBeyondEnd,
 // or ErrSegmentUnknown when the resource is no pending segment.
 func (service *DeliveryService) AwaitSegment(ctx context.Context, sessionID, resourceID string) error {
+	if value, ok := service.cachedSessions.Load(sessionID); ok {
+		return value.(*cachedPublication).await(ctx, resourceID)
+	}
 	value, ok := service.vodSessions.Load(sessionID)
 	if !ok {
 		return ErrSegmentUnknown

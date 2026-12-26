@@ -573,6 +573,7 @@ func (service *Service) Resolve(ctx context.Context, sceneID string, request Req
 		}
 		if lease != nil {
 			// The lease keeps the package until this session's delivery takes it.
+			lease.ResumeAt(request.StartPositionMS)
 			lease.Bind(session.ID)
 		}
 		if !download {
