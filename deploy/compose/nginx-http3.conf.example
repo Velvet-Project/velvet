@@ -24,6 +24,9 @@ server {
     add_header Alt-Svc 'h3=":443"; ma=300' always;
     access_log off;
     client_max_body_size 96m;
+    # Lists name each hidden scene, performer, studio and tag in the address. nginx's default
+    # of 8k refuses more than about 150 of them (210 over HTTP/2).
+    large_client_header_buffers 4 32k;
 
     location / {
         proxy_pass http://127.0.0.1:13000;

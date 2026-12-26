@@ -150,6 +150,10 @@ For either proxy setup also set `VELVET_WEB_BEHIND_PROXY=true`, so Velvet trusts
 HTTPS information your proxy passes on. The proxy handles HTTPS; between the proxy and Velvet the
 traffic is plain HTTP. `docker network ls` lists the network names.
 
+**With nginx**, also put `large_client_header_buffers 4 32k;` in the `server` block. Without it, scene
+lists and search fail for anyone who hides more than about 150 items (210 over HTTP/2), blocked and
+watched ones together.
+
 With the Docker option, keep only the proxy on that network: anything on it can reach the web app
 directly.
 [Reverse proxies and client addresses](../deploy/compose/README.md#client-addresses-behind-a-proxy-or-cdn)

@@ -127,6 +127,7 @@ import {
 import { configureGatewayQueryParsing } from './query-parsing.js';
 import { mountRetiredMediaGateway } from './retired-media-gateway.js';
 import { listenHost } from './listen-address.js';
+import { listenerOptions } from './listener-options.js';
 
 // Feature flags for optional integrations
 const VR_ENABLED = process.env.VR_ENABLED === 'true';
@@ -1492,17 +1493,12 @@ process.on('uncaughtException', (err) => {
   process.exit(1);
 });
 
-// Keep the proxy's upstream connection available between page visits. Direct
-// installations retain Node's default idle timeout. Request deadlines are unchanged.
-const listenerOptions =
-  WEB_TRUST.behindProxy || WEB_TRUST.rangeCount || WEB_TRUST.proxySecret
-    ? { keepAliveTimeout: 95_000 }
-    : {};
-http.createServer(listenerOptions, app).listen(PORT, HOST);
+const listening = listenerOptions(WEB_TRUST);
+http.createServer(listening, app).listen(PORT, HOST);
 
 const httpsConfig = resolveHttpsServerConfig({ cwd: __dirname });
 if (httpsConfig.enabled) {
-  https.createServer({ ...httpsConfig.options, ...listenerOptions }, app).listen(httpsConfig.port);
+  https.createServer({ ...httpsConfig.options, ...listening }, app).listen(httpsConfig.port);
 } else if (process.env.HTTPS_PORT) {
   logger.error(`⚠️  HTTPS server disabled: ${httpsConfig.reason}`);
 }
