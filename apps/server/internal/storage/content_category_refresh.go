@@ -552,13 +552,14 @@ type storedScene struct {
 	categories, flags, formats int64
 }
 
-// readStoredScenes reads and, with lock, locks the scenes ids' rows.
+// readStoredScenes reads and, with lock, locks the scenes ids' rows: FOR NO KEY UPDATE, so the
+// refresh never blocks a write that references a scene, nor a search refreshing its document.
 func (database *Database) readStoredScenes(ctx context.Context, tx *sql.Tx, ids []string, lock bool) (map[string]storedScene, error) {
 	placeholders, arguments := idPlaceholders(ids)
 	query := `SELECT id,library_id,content_categories,content_category_flags,video_formats FROM scenes
 		WHERE id IN (` + placeholders + `) ORDER BY id`
 	if lock {
-		query += ` FOR UPDATE`
+		query += ` FOR NO KEY UPDATE`
 	}
 	rows, err := tx.QueryContext(ctx, database.bind(query), arguments...)
 	if err != nil {

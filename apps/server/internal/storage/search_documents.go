@@ -908,6 +908,24 @@ func (database *Database) drainQueuedSearchDocuments(ctx context.Context) error 
 	return err
 }
 
+var (
+	searchEntityBatchSQL = searchBatchSQL("entity_search_dirty", "entity_id", "catalog_entities", "velvet_search_refresh_entities")
+	searchSceneBatchSQL  = searchBatchSQL("scene_search_dirty", "scene_id", "scenes", "velvet_search_refresh_scenes")
+)
+
+// searchBatchSQL takes up to $1 rows from a queue, refreshes their documents and counts the rows. It holds the lock a
+// document's foreign key needs before it reads the row, so a delete cannot commit in between and fail the refresh. A row
+// another transaction is deleting stays queued: waiting for it could deadlock with that delete. Rows already gone are dropped.
+func searchBatchSQL(queue, column, target, refresh string) string {
+	return `WITH batch AS MATERIALIZED (SELECT dirty.ctid AS position, held.id FROM ` + queue + ` dirty
+			LEFT JOIN LATERAL (SELECT id FROM ` + target + ` WHERE id = dirty.` + column + ` FOR KEY SHARE SKIP LOCKED) held ON TRUE
+			WHERE held.id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM ` + target + ` gone WHERE gone.id = dirty.` + column + `)
+			LIMIT $1),
+		taken AS (DELETE FROM ` + queue + ` WHERE ctid IN (SELECT position FROM batch)),
+		refreshed AS (SELECT ` + refresh + `(ARRAY(SELECT DISTINCT id FROM batch WHERE id IS NOT NULL)))
+		SELECT (SELECT COUNT(*) FROM batch) FROM refreshed`
+}
+
 // refreshSearchBatch refreshes one batch of the queues. With wait it waits for the drainer lock, up
 // to searchReadDrainLockTimeout for each lock in the batch; without, it takes nothing when another drainer runs.
 func (database *Database) refreshSearchBatch(ctx context.Context, wait bool) (int64, error) {
@@ -933,16 +951,10 @@ func (database *Database) refreshSearchBatch(ctx context.Context, wait bool) (in
 		}
 	}
 	var entities, scenes int64
-	if err := tx.QueryRowContext(ctx, `WITH batch AS (DELETE FROM entity_search_dirty WHERE ctid IN
-			(SELECT ctid FROM entity_search_dirty LIMIT $1) RETURNING entity_id),
-		refreshed AS (SELECT velvet_search_refresh_entities(ARRAY(SELECT DISTINCT entity_id FROM batch)))
-		SELECT (SELECT COUNT(*) FROM batch) FROM refreshed`, searchDirtyBatch).Scan(&entities); err != nil {
+	if err := tx.QueryRowContext(ctx, searchEntityBatchSQL, searchDirtyBatch).Scan(&entities); err != nil {
 		return 0, fmt.Errorf("refresh queued entity search names: %w", err)
 	}
-	if err := tx.QueryRowContext(ctx, `WITH batch AS (DELETE FROM scene_search_dirty WHERE ctid IN
-			(SELECT ctid FROM scene_search_dirty LIMIT $1) RETURNING scene_id),
-		refreshed AS (SELECT velvet_search_refresh_scenes(ARRAY(SELECT DISTINCT scene_id FROM batch)))
-		SELECT (SELECT COUNT(*) FROM batch) FROM refreshed`, searchDirtyBatch).Scan(&scenes); err != nil {
+	if err := tx.QueryRowContext(ctx, searchSceneBatchSQL, searchDirtyBatch).Scan(&scenes); err != nil {
 		return 0, fmt.Errorf("refresh queued scene search documents: %w", err)
 	}
 	return entities + scenes, tx.Commit()
