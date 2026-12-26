@@ -17,6 +17,21 @@ func upgradeTestConfig(t *testing.T) Config {
 	return Config{DSN: emptyTestDSN(t)}
 }
 
+// openUpgraded opens a new database through every migration and waits for the search indexes Open builds in
+// the background: their lock waits and ANALYZE would otherwise show up in what a test observes.
+func openUpgraded(t *testing.T) *Database {
+	t.Helper()
+	database, err := Open(context.Background(), upgradeTestConfig(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	if err := database.AwaitSearchMatching(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	return database
+}
+
 // builtInProviderRow is a provider as an install before the cutover stored it.
 type builtInProviderRow struct {
 	params    CreateMetadataProviderParams

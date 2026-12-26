@@ -27,6 +27,10 @@ func newProvenanceFixture(t *testing.T, config Config) provenanceFixture {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
+	// waitForLockWaiter must not see the search index build wait.
+	if err := database.AwaitSearchMatching(ctx); err != nil {
+		t.Fatal(err)
+	}
 	library, err := database.CreateLibrary(ctx, CreateLibraryParams{Name: "Provenance contention"})
 	if err != nil {
 		t.Fatal(err)
