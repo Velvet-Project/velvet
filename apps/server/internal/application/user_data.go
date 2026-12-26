@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sort"
 
 	"github.com/Velvet-Project/velvet-server/internal/config"
@@ -24,6 +25,26 @@ type userDataProvider interface {
 	Available(context.Context) error
 	Capabilities(context.Context) userdata.Capabilities
 	Invoke(context.Context, string, string, userdata.Request) (userdata.Result, error)
+}
+
+// configureUserDataPrivacy unlocks personal storage. Without its key sync stays off, and the log says why.
+func configureUserDataPrivacy(ctx context.Context, registry *extensions.Registry, configuration config.Config) {
+	if err := registry.ConfigureUserDataPrivacy(ctx, configuration.UserDataKey, configuration.PreviousUserDataKey); err != nil {
+		slog.Warn("User Data sync disabled", "reason", extensions.UserDataFailureReason(err))
+		return
+	}
+	if len(configuration.UserDataKey) != 0 || configuration.UserDataKeyRefused {
+		return
+	}
+	installed, err := registry.List(ctx)
+	if err != nil || !slices.ContainsFunc(installed, func(item extensions.Installation) bool {
+		return item.Manifest.ID == extensions.UserDataPluginID
+	}) {
+		return
+	}
+	slog.Warn("User Data sync is off: VELVET_USER_DATA_KEY is not set. Data already stored is unchanged. " +
+		"Set the key (openssl rand -base64 32), keep a copy and restart. " +
+		"See apps/server/docs/user-data-privacy.md.")
 }
 
 func exportUserData(ctx context.Context, provider userDataProvider, configuration config.Config, handoff storage.UserDataHandoff) error {

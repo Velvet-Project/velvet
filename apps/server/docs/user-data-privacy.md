@@ -11,7 +11,7 @@ It grants no access by itself.
 1. The operator provisions a Core key. The administrator enables User Data, selects server storage
    and accepts the warning. Existing server grants require a fresh review under **Data storage**.
    The Plugins page reports a missing review or unavailable storage. Check Core's startup
-   log for the reason if storage is unavailable.
+   log for the reason if storage is unavailable, including a key that was never set.
 2. Each person opts in under **Settings → Privacy → Sync across devices**. Sign in with the same
    account on another browser to use that choice. No pairing code or second password is required.
 3. **Turn off sync** stops further synchronization for this account across devices. **Erase server

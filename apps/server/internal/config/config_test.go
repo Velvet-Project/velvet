@@ -1235,7 +1235,7 @@ func TestInvalidUserDataKeyOnlyDisablesSync(t *testing.T) {
 	for _, key := range []string{"malformed", backup} {
 		t.Setenv("VELVET_USER_DATA_KEY", key)
 		config, err := Load()
-		if err != nil || len(config.UserDataKey) != 0 || len(config.BackupEncryptionKey) != 32 {
+		if err != nil || len(config.UserDataKey) != 0 || !config.UserDataKeyRefused || len(config.BackupEncryptionKey) != 32 {
 			t.Fatalf("unexpected key handling: %v", err)
 		}
 	}
