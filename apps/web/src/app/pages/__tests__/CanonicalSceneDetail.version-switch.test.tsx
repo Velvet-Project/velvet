@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useLayoutEffect } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -33,8 +33,11 @@ const player = vi.hoisted(() => ({
 
 vi.mock('../../../components/VidstackVideoPlayer', () => ({
   default: function MockPlayer(props: PlayerProps) {
-    player.latest = props;
-    useEffect(() => {
+    // Both in the commit, so that a test never sees the source before the mount is counted.
+    useLayoutEffect(() => {
+      player.latest = props;
+    });
+    useLayoutEffect(() => {
       player.mounts += 1;
     }, []);
     return <video aria-label={props.title} src={props.src} />;
