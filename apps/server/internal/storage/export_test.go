@@ -861,6 +861,20 @@ func HoldJobRowForTest(database *Database, jobID string, hold time.Duration) (<-
 	return released, nil
 }
 
+// HoldMetadataRefreshTargetsForTest locks entityID's metadata refresh targets until release is called.
+func HoldMetadataRefreshTargetsForTest(database *Database, entityID string) (release func(), err error) {
+	tx, err := database.sql.BeginTx(context.Background(), nil)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := tx.ExecContext(context.Background(), `SELECT 1 FROM metadata_provider_refresh_targets
+		WHERE entity_id=$1 FOR UPDATE`, entityID); err != nil {
+		_ = tx.Rollback()
+		return nil, err
+	}
+	return func() { _ = tx.Rollback() }, nil
+}
+
 // JobClaimBackoffForTest reads jobID's claim backoff: how many claims in a
 // row were deferred, and the time before which it is not listed again.
 func JobClaimBackoffForTest(database *Database, jobID string) (int64, time.Time, error) {

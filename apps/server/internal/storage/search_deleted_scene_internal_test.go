@@ -165,7 +165,8 @@ func TestSearchRefreshPassesManyScenesBeingDeleted(t *testing.T) {
 	fixture.wantSearch("after the delete", "scene-kept")
 }
 
-// A transaction deletes two scenes, the second one while the refresh runs: neither side deadlocks.
+// A transaction deletes two scenes it did not update, the second one while the refresh runs: the refresh
+// skips the first, so neither side deadlocks.
 func TestSearchRefreshDoesNotDeadlockWithADelete(t *testing.T) {
 	t.Parallel()
 	fixture := newSearchInternalFixture(t)
@@ -195,6 +196,140 @@ func TestSearchRefreshDoesNotDeadlockWithADelete(t *testing.T) {
 		t.Errorf("search: %v", err)
 	}
 	fixture.wantSearch("after the delete", "scene-c")
+}
+
+// A row that its transaction updated and then deleted is waited for, not skipped, so the refresh can
+// lose a deadlock with that delete: it runs again. The delete never looks for a deadlock itself here.
+func TestSearchRefreshRunsAgainAfterADeadlock(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	for _, reader := range []struct {
+		name string
+		read func() error
+	}{
+		{"search", func() error { _, err := fixture.scenePage("harbor"); return err }},
+		{"background refresh", func() error { _, err := fixture.database.RefreshSearchDocuments(fixture.ctx, 25); return err }},
+	} {
+		fixture.run(`DELETE FROM scenes`)
+		fixture.documents()
+		fixture.scene("scene-a", "Harbor one")
+		fixture.scene("scene-b", "Harbor two")
+		fixture.scene("scene-c", "Harbor three")
+		tx, err := fixture.database.sql.BeginTx(fixture.ctx, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = tx.Rollback() }()
+		for _, statement := range []string{`SET LOCAL deadlock_timeout='1h'`, `UPDATE scenes SET updated_at=updated_at WHERE id='scene-b'`,
+			`DELETE FROM scenes WHERE id='scene-b'`} {
+			if _, err := tx.ExecContext(fixture.ctx, statement); err != nil {
+				t.Fatal(err)
+			}
+		}
+		read := make(chan error, 1)
+		go func() { read <- reader.read() }()
+		fixture.awaitLockWait()
+		if err := fixture.deleting("scenes", "scene-a")(tx); err != nil {
+			t.Fatalf("%s: delete: %v", reader.name, err)
+		}
+		if err := tx.Commit(); err != nil {
+			t.Fatal(err)
+		}
+		if err := <-read; err != nil {
+			t.Errorf("%s: %v", reader.name, err)
+		}
+		fixture.wantSearch(reader.name, "scene-c")
+	}
+}
+
+// The lock limit also covers a search's second batch, here the one that reaches the row being deleted.
+func TestSearchBoundsEveryBatchItRefreshes(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	fixture.run(`INSERT INTO scenes (id,library_id,title,created_at,updated_at)
+		SELECT 'scene-'||n, ?, 'Lantern', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z' FROM generate_series(1,?::int) n`,
+		defaultLibraryID, searchDirtyBatch)
+	fixture.scene("scene-last", "Harbor")
+	tx, err := fixture.database.sql.BeginTx(fixture.ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(fixture.ctx, `UPDATE scenes SET updated_at=updated_at WHERE id='scene-last'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := fixture.deleting("scenes", "scene-last")(tx); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(fixture.ctx, 20*time.Second)
+	defer cancel()
+	page, err := fixture.database.ListScenesPage(ctx, ListScenesPageParams{LibraryID: defaultLibraryID, Query: "lantern", Limit: 10})
+	if err != nil || len(page.Items) != 10 {
+		t.Errorf("search found %d scenes: %v", len(page.Items), err)
+	}
+}
+
+// awaitLockWait returns once a connection of the test's database waits on a lock.
+func (fixture *searchInternalFixture) awaitLockWait() {
+	fixture.t.Helper()
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
+		var waiting bool
+		if err := fixture.database.sql.QueryRowContext(fixture.ctx, `SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+			WHERE datname=current_database() AND wait_event_type='Lock')`).Scan(&waiting); err != nil {
+			fixture.t.Fatal(err)
+		}
+		if waiting {
+			return
+		}
+	}
+	fixture.t.Fatal("nothing waited on a lock")
+}
+
+// A refresh that keeps losing deadlocks stops after a few attempts: the search reads what is indexed
+// and the queue is kept. Another error is not tried again and still fails the search.
+func TestSearchRefreshAttemptsAreBounded(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	fixture.scene("scene-a", "Harbor one")
+	fixture.documents()
+	fixture.run(`UPDATE scenes SET title='Lantern' WHERE id='scene-a'`)
+	fixture.run(`CREATE SEQUENCE refresh_attempts`)
+	attempts := func(code string, search func() error) int {
+		t.Helper()
+		fixture.run(`ALTER SEQUENCE refresh_attempts RESTART`)
+		// A sequence keeps counting when its transaction rolls back.
+		fixture.run(`CREATE OR REPLACE FUNCTION velvet_search_refresh_scenes(ids VARCHAR[]) RETURNS void LANGUAGE plpgsql AS $$
+			BEGIN PERFORM nextval('refresh_attempts'); RAISE EXCEPTION 'refused' USING ERRCODE='` + code + `'; END $$`)
+		err := search()
+		if failed := err != nil; failed != (code != "40P01") {
+			t.Errorf("search with %s: %v", code, err)
+		}
+		var count int
+		if err := fixture.database.sql.QueryRowContext(fixture.ctx, `SELECT nextval('refresh_attempts')-1`).Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		return count
+	}
+	search := func() error {
+		got, err := fixture.scenePage("harbor")
+		if err == nil && !slices.Equal(got, []string{"scene-a"}) {
+			t.Errorf("search read %v, want the document as it was", got)
+		}
+		return err
+	}
+	if got := attempts("40P01", search); got != 1+searchDeadlockRetries {
+		t.Errorf("a deadlock ran the batch %d times", got)
+	}
+	if got := attempts("23503", search); got != 1 {
+		t.Errorf("another error ran the batch %d times", got)
+	}
+	if _, err := fixture.database.RefreshSearchDocuments(fixture.ctx, 25); err == nil {
+		t.Error("the background refresh hid its error")
+	}
+	var queued int
+	if err := fixture.database.sql.QueryRowContext(fixture.ctx, `SELECT COUNT(*) FROM scene_search_dirty`).Scan(&queued); err != nil || queued == 0 {
+		t.Errorf("%d scenes queued (%v), want the renamed one", queued, err)
+	}
 }
 
 func TestSearchRefreshKeepsWhatADeleteLeaves(t *testing.T) {
@@ -279,7 +414,8 @@ func TestSearchReadsAWriteWhileTheSceneIsCategorized(t *testing.T) {
 }
 
 // Searches, the background refresh, renames and deletes run at once: nothing fails, and a scene
-// that stays is in every search.
+// that stays is in every search. A delete of several scenes can still lose a deadlock with a refresh
+// that waits for a scene updated after its snapshot; it is then repeated.
 func TestSearchWhileScenesAreDeleted(t *testing.T) {
 	t.Parallel()
 	fixture := newSearchInternalFixture(t)
@@ -287,7 +423,7 @@ func TestSearchWhileScenesAreDeleted(t *testing.T) {
 	ctx, cancel := context.WithTimeout(fixture.ctx, 3*time.Second)
 	defer cancel()
 	var group sync.WaitGroup
-	var searches, deletes atomic.Int64
+	var searches, deletes, canceled atomic.Int64
 	loop := func(name string, run func(round int) error) {
 		group.Go(func() {
 			for round := 0; ctx.Err() == nil; round++ {
@@ -318,7 +454,11 @@ func TestSearchWhileScenesAreDeleted(t *testing.T) {
 			if err := exec(`UPDATE scenes SET title=title||' dusk' WHERE id LIKE $1||'%'`, prefix); err != nil {
 				return err
 			}
-			if err := exec(`DELETE FROM scenes WHERE id LIKE $1||'%'`, prefix); err != nil {
+			err := exec(`DELETE FROM scenes WHERE id LIKE $1||'%'`, prefix)
+			for ; deadlockDetected(err); err = exec(`DELETE FROM scenes WHERE id LIKE $1||'%'`, prefix) {
+				canceled.Add(1)
+			}
+			if err != nil {
 				return err
 			}
 			deletes.Add(1)
@@ -338,6 +478,6 @@ func TestSearchWhileScenesAreDeleted(t *testing.T) {
 		return err
 	})
 	group.Wait()
-	t.Logf("%d searches, %d rounds of deletes", searches.Load(), deletes.Load())
+	t.Logf("%d searches, %d rounds of deletes, %d deletes repeated after a deadlock", searches.Load(), deletes.Load(), canceled.Load())
 	fixture.wantSearch("after the run", "scene-kept")
 }

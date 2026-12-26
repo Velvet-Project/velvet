@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -852,9 +853,12 @@ const searchDirtyBatch = 2000
 // is drained whole; a bulk import's is left to the background refresh.
 const searchReadDrainBatches = 2
 
-// searchReadDrainLockTimeout bounds each lock wait of a search's drain (its first batch): past it the search reads the
+// searchReadDrainLockTimeout bounds each lock wait of a search's drain: past it the search reads the
 // documents as they are rather than wait on a long batch.
 const searchReadDrainLockTimeout = "3s"
+
+// searchDeadlockRetries is how many times a refresh batch that lost a deadlock runs again.
+const searchDeadlockRetries = 3
 
 // RefreshSearchDocuments refreshes the queued entities, then the queued scenes (which an entity's
 // new name queues), in batches of their own transactions, up to maxBatches. It reports how many
@@ -864,11 +868,15 @@ func (database *Database) RefreshSearchDocuments(ctx context.Context, maxBatches
 }
 
 // refreshSearchDocuments drains up to maxBatches. With wait the first batch waits for a drainer
-// already running; the later ones, like the background refresh, leave the queues to it.
+// already running; the later ones, like the background refresh, leave the queues to it. A batch that
+// lost a deadlock rolled back whole and its rows are still queued, so it runs again.
 func (database *Database) refreshSearchDocuments(ctx context.Context, maxBatches int, wait bool) (int64, error) {
 	var total int64
 	for batch := range maxBatches {
-		taken, err := database.refreshSearchBatch(ctx, wait && batch == 0)
+		taken, err := database.refreshSearchBatch(ctx, wait, wait && batch == 0)
+		for retry := 0; retry < searchDeadlockRetries && deadlockDetected(err) && ctx.Err() == nil; retry++ {
+			taken, err = database.refreshSearchBatch(ctx, wait, wait && batch == 0)
+		}
 		total += taken
 		if err != nil || taken == 0 {
 			return total, err
@@ -895,13 +903,14 @@ func (database *Database) drainSearchDocumentsForRead(ctx context.Context) error
 // committed, so the search drains what it left.
 func (database *Database) drainQueuedSearchDocuments(ctx context.Context) error {
 	_, err := database.refreshSearchDocuments(ctx, searchReadDrainBatches, true)
-	if lockNotAvailable(err) {
-		// A lock wait that ran out leaves the rest to the background refresh; the search reads the
-		// documents as they are. A bulk import times out many searches, so this logs once a minute.
+	if lockNotAvailable(err) || deadlockDetected(err) {
+		// A lock wait that ran out, or a batch that lost every retry to a deadlock, leaves the rest to
+		// the background refresh; the search reads the documents as they are. A bulk import times out
+		// many searches, so this logs once a minute.
 		now := time.Now().UnixNano()
 		if last := database.searchDrainWaitLogged.Load(); now-last >= int64(time.Minute) &&
 			database.searchDrainWaitLogged.CompareAndSwap(last, now) {
-			slog.Warn("searches read their documents before a long search document refresh finished", "error", err)
+			slog.Warn("searches read their documents before their refresh finished", "error", err)
 		}
 		return nil
 	}
@@ -915,7 +924,8 @@ var (
 
 // searchBatchSQL takes up to $1 rows from a queue, refreshes their documents and counts the rows. It holds the lock a
 // document's foreign key needs before it reads the row, so a delete cannot commit in between and fail the refresh. A row
-// another transaction is deleting stays queued: waiting for it could deadlock with that delete. Rows already gone are dropped.
+// another transaction is deleting is skipped and stays queued; rows already gone are dropped. SKIP LOCKED still waits for a
+// row that was updated after this statement's snapshot, or by the transaction deleting it, so a batch can lose a deadlock.
 func searchBatchSQL(queue, column, target, refresh string) string {
 	return `WITH batch AS MATERIALIZED (SELECT dirty.ctid AS position, held.id FROM ` + queue + ` dirty
 			LEFT JOIN LATERAL (SELECT id FROM ` + target + ` WHERE id = dirty.` + column + ` FOR KEY SHARE SKIP LOCKED) held ON TRUE
@@ -926,18 +936,27 @@ func searchBatchSQL(queue, column, target, refresh string) string {
 		SELECT (SELECT COUNT(*) FROM batch) FROM refreshed`
 }
 
-// refreshSearchBatch refreshes one batch of the queues. With wait it waits for the drainer lock, up
-// to searchReadDrainLockTimeout for each lock in the batch; without, it takes nothing when another drainer runs.
-func (database *Database) refreshSearchBatch(ctx context.Context, wait bool) (int64, error) {
+// deadlockDetected reports a transaction PostgreSQL canceled to end a deadlock (40P01).
+func deadlockDetected(err error) bool {
+	var pgError *pgconn.PgError
+	return errors.As(err, &pgError) && pgError.Code == "40P01"
+}
+
+// refreshSearchBatch refreshes one batch of the queues. With bounded, each lock wait in the batch ends
+// after searchReadDrainLockTimeout. With wait it waits for the drainer lock; without, it takes nothing
+// when another drainer runs.
+func (database *Database) refreshSearchBatch(ctx context.Context, bounded, wait bool) (int64, error) {
 	tx, err := database.sql.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, fmt.Errorf("begin search document refresh: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	if wait {
+	if bounded {
 		if _, err := tx.ExecContext(ctx, `SET LOCAL lock_timeout = '`+searchReadDrainLockTimeout+`'`); err != nil {
 			return 0, fmt.Errorf("bound search document refresh lock wait: %w", err)
 		}
+	}
+	if wait {
 		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1)`, searchDirtyLockKey); err != nil {
 			return 0, fmt.Errorf("lock search document refresh: %w", err)
 		}
