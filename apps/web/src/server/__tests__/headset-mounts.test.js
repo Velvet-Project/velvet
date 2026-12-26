@@ -44,7 +44,7 @@ describe('headset protocol mounts', () => {
   it('parses headset API bodies with their own small parser before the global one', () => {
     const own = source.indexOf("app.use('/api/headset/v1', ...createHeadsetApiBodyParser());");
     expect(own).toBeGreaterThan(-1);
-    expect(own).toBeLessThan(source.indexOf("app.use(express.json({ limit: '10mb' }));"));
+    expect(own).toBeLessThan(source.indexOf("app.use(express.json({ limit: '10mb'"));
   });
 
   it('serves the Hub only when its API can mount: the grant key and the protocol token', () => {

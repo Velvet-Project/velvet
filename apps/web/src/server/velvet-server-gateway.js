@@ -61,6 +61,26 @@ const forwardedRoute = (request) => {
 };
 const isTransfer = (route) => route.timeout === 'transfer';
 
+// The parser reads an empty JSON body as {}; its raw length tells that from a {} that was sent.
+const emptyJsonBodies = new WeakSet();
+export const noteEmptyJsonBody = (request, _response, raw) => {
+  if (raw.length === 0) emptyJsonBodies.add(request);
+};
+
+const forwardsBody = (request) =>
+  request.method === 'POST' ||
+  request.method === 'PUT' ||
+  request.method === 'PATCH' ||
+  (request.method === 'DELETE' && request.originalUrl.endsWith('/bulk'));
+
+// The parser leaves the body undefined when the client left before it was read, or when it is not
+// JSON. Core would take a made-up {} as real values, so such a write must not be forwarded.
+const isBodyMissing = (request) =>
+  emptyJsonBodies.has(request) ||
+  (request.body === undefined &&
+    (request.headers?.['transfer-encoding'] !== undefined ||
+      Number(request.headers?.['content-length']) > 0));
+
 export const getVelvetServerOrigin = (value) => {
   if (typeof value !== 'string' || value.trim() === '') return null;
 
@@ -113,18 +133,14 @@ export const createVelvetServerGatewayRequest = (
   }
   if (serverAuthorization) headers.set('Authorization', serverAuthorization);
 
-  const hasBody =
-    request.method === 'POST' ||
-    request.method === 'PUT' ||
-    request.method === 'PATCH' ||
-    (request.method === 'DELETE' && request.originalUrl.endsWith('/bulk'));
+  const hasBody = forwardsBody(request) && (transfer || request.body !== undefined);
   if (hasBody) {
     headers.set(
       'Content-Type',
       transfer ? request.headers?.['content-type'] || 'application/zip' : 'application/json'
     );
   }
-  const body = hasBody ? (transfer ? request : JSON.stringify(request.body ?? {})) : undefined;
+  const body = hasBody ? (transfer ? request : JSON.stringify(request.body)) : undefined;
 
   return new Request(new URL(request.originalUrl, origin), {
     method: request.method,
@@ -279,6 +295,15 @@ export const createVelvetServerGateway = ({
     // createUpstreamRequest succeeded, so the request matched a forwarded table entry.
     const route = forwardedRoute(request);
     const transfer = isTransfer(route);
+    if (!transfer && forwardsBody(request) && isBodyMissing(request)) {
+      return sendGatewayError(
+        response,
+        400,
+        'request_body_missing',
+        'The request body is missing or is not JSON. Nothing was changed.',
+        request.requestId
+      );
+    }
     const controller = new AbortController();
     let timedOut = false;
     let disconnected = false;

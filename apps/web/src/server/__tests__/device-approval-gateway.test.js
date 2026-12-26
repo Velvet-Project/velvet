@@ -28,6 +28,7 @@ const startGateway = async ({ attempts = 3 } = {}) => {
   );
   const app = express();
   app.set('trust proxy', 1);
+  app.use(express.json());
   app.use((req, _res, next) => {
     req.session = { user: { id: 'viewer', roles: ['user'] }, tokens: { access_token: 'v' } };
     next();

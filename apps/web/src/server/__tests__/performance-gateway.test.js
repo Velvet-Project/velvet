@@ -103,7 +103,7 @@ describe('performance routes through the Velvet Server gateway', () => {
     // parser is mounted ahead of it (own-body-parsers.test.js covers the aliases).
     const ownParsers = serverSource.indexOf('mountOwnBodyParsers(app)');
     expect(ownParsers).toBeGreaterThan(-1);
-    expect(ownParsers).toBeLessThan(serverSource.indexOf("express.json({ limit: '10mb' })"));
+    expect(ownParsers).toBeLessThan(serverSource.indexOf("express.json({ limit: '10mb'"));
   });
 
   it('enforces auth, admin tier, the 16 KiB body cap and no-store end to end', async () => {

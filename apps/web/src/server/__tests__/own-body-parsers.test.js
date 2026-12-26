@@ -180,7 +180,7 @@ describe('own body parsers ahead of the global parser', () => {
   it('mounts them before the global parser in server.js, with no exact-path exemption left', () => {
     const source = fs.readFileSync(path.resolve(__dirname, '../server.js'), 'utf8');
     const mounted = source.indexOf('mountOwnBodyParsers(app)');
-    const globalParser = source.indexOf("express.json({ limit: '10mb' })");
+    const globalParser = source.indexOf("express.json({ limit: '10mb'");
 
     expect(mounted).toBeGreaterThan(-1);
     expect(mounted).toBeLessThan(globalParser);

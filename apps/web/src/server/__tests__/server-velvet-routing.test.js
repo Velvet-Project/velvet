@@ -18,7 +18,7 @@ describe('Velvet Server route composition', () => {
     expect(nativeMount).toBeLessThan(
       serverSource.indexOf('return sessionMiddleware(req, res, next)')
     );
-    expect(nativeMount).toBeLessThan(serverSource.indexOf("express.json({ limit: '10mb' })"));
+    expect(nativeMount).toBeLessThan(serverSource.indexOf("express.json({ limit: '10mb'"));
   });
 
   it('admits native passthrough through the API limiter and invalidates the catalog cache', () => {
