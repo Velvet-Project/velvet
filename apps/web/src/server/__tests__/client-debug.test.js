@@ -187,7 +187,7 @@ describe('viewport beacon in the gateway chain', () => {
   it('is mounted before the global JSON parser in server.js, with no exact-path exemption', () => {
     const source = fs.readFileSync(path.resolve(__dirname, '../server.js'), 'utf8');
     const mounted = source.indexOf('mountViewportBeacon(app');
-    const globalParser = source.indexOf("express.json({ limit: '10mb' })");
+    const globalParser = source.indexOf("express.json({ limit: '10mb'");
 
     expect(mounted).toBeGreaterThan(-1);
     expect(mounted).toBeLessThan(globalParser);

@@ -101,7 +101,11 @@ import { addressRateLimit } from './address-rate-limit.js';
 import { mountOwnBodyParsers } from './own-body-parsers.js';
 import { buildRuntimeConfig } from './runtime-config.js';
 import { CUSTOM_LOGO_ROUTE, createCustomLogoRoute, loadCustomLogo } from './custom-logo.js';
-import { createVelvetServerGateway, isVelvetAdministrator } from './velvet-server-gateway.js';
+import {
+  createVelvetServerGateway,
+  isVelvetAdministrator,
+  noteEmptyJsonBody,
+} from './velvet-server-gateway.js';
 import { createBrowserGatewayRoutes } from './velvet-gateway-routes.js';
 import { createJourneyTimingsBodyParser } from './performance-routes.js';
 import {
@@ -996,7 +1000,7 @@ if (headsetGrantKey) {
 
 // Parse JSON bodies for caching middleware. Every route with a smaller cap is mounted above, so
 // none of them depends on an exemption from this parser.
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '10mb', verify: noteEmptyJsonBody }));
 
 // Enable gzip/brotli compression for responses
 app.use(
