@@ -26,31 +26,44 @@ func (fixture *searchInternalFixture) duringRefresh(change func(*sql.Tx) error, 
 	}
 	done := make(chan error, 1)
 	go func() { done <- read() }()
-	end := func() {
-		fixture.t.Helper()
-		finish := tx.Rollback
-		if commit {
-			finish = tx.Commit
-		}
-		if err := finish(); err != nil {
-			fixture.t.Fatal(err)
-		}
+	fixture.returnedOrBlocked(tx, done)
+	finish := tx.Rollback
+	if commit {
+		finish = tx.Commit
 	}
+	if err := finish(); err != nil {
+		fixture.t.Fatal(err)
+	}
+	return <-done
+}
+
+// returnedOrBlocked waits until the operation behind done returns (true), or waits on a lock holder
+// has (false). It leaves the result in done, which needs room for it.
+func (fixture *searchInternalFixture) returnedOrBlocked(holder *sql.Tx, done chan error) bool {
+	fixture.t.Helper()
+	ctx := fixture.t.Context()
+	var pid int
+	if err := holder.QueryRowContext(ctx, `SELECT pg_backend_pid()`).Scan(&pid); err != nil {
+		fixture.t.Fatal(err)
+	}
+	ticker := time.NewTicker(5 * time.Millisecond)
+	defer ticker.Stop()
 	for {
 		select {
 		case err := <-done:
-			end()
-			return err
-		case <-time.After(5 * time.Millisecond):
-		}
-		var waiting bool
-		if err := fixture.database.sql.QueryRowContext(fixture.ctx, `SELECT EXISTS (SELECT 1 FROM pg_stat_activity
-			WHERE datname=current_database() AND wait_event_type='Lock')`).Scan(&waiting); err != nil {
-			fixture.t.Fatal(err)
-		}
-		if waiting {
-			end()
-			return <-done
+			done <- err
+			return true
+		case <-ctx.Done():
+			fixture.t.Fatal(ctx.Err())
+		case <-ticker.C:
+			var blocked bool
+			if err := fixture.database.sql.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+				WHERE datname=current_database() AND wait_event_type='Lock' AND $1=ANY(pg_blocking_pids(pid)))`, pid).Scan(&blocked); err != nil {
+				fixture.t.Fatal(err)
+			}
+			if blocked {
+				return false
+			}
 		}
 	}
 }
@@ -185,8 +198,8 @@ func TestSearchRefreshDoesNotDeadlockWithADelete(t *testing.T) {
 	}
 	read := make(chan error, 1)
 	go func() { _, err := fixture.scenePage("harbor"); read <- err }()
-	// Without the fix the search now holds scene-a's document and waits for scene-b.
-	time.Sleep(200 * time.Millisecond)
+	// The search skips scene-b and returns. One that waited for it would hold scene-a's document now.
+	fixture.returnedOrBlocked(tx, read)
 	if err := fixture.deleting("scenes", "scene-a")(tx); err != nil {
 		t.Errorf("delete: %v", err)
 	} else if err := tx.Commit(); err != nil {
@@ -228,7 +241,9 @@ func TestSearchRefreshRunsAgainAfterADeadlock(t *testing.T) {
 		}
 		read := make(chan error, 1)
 		go func() { read <- reader.read() }()
-		fixture.awaitLockWait()
+		if fixture.returnedOrBlocked(tx, read) {
+			t.Fatalf("%s returned without waiting for the delete: %v", reader.name, <-read)
+		}
 		if err := fixture.deleting("scenes", "scene-a")(tx); err != nil {
 			t.Fatalf("%s: delete: %v", reader.name, err)
 		}
@@ -267,22 +282,6 @@ func TestSearchBoundsEveryBatchItRefreshes(t *testing.T) {
 	if err != nil || len(page.Items) != 10 {
 		t.Errorf("search found %d scenes: %v", len(page.Items), err)
 	}
-}
-
-// awaitLockWait returns once a connection of the test's database waits on a lock.
-func (fixture *searchInternalFixture) awaitLockWait() {
-	fixture.t.Helper()
-	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
-		var waiting bool
-		if err := fixture.database.sql.QueryRowContext(fixture.ctx, `SELECT EXISTS (SELECT 1 FROM pg_stat_activity
-			WHERE datname=current_database() AND wait_event_type='Lock')`).Scan(&waiting); err != nil {
-			fixture.t.Fatal(err)
-		}
-		if waiting {
-			return
-		}
-	}
-	fixture.t.Fatal("nothing waited on a lock")
 }
 
 // A refresh that keeps losing deadlocks stops after a few attempts: the search reads what is indexed
