@@ -1,11 +1,15 @@
 import React from 'react';
 import { i18n } from '@lingui/core';
 import { generateMessageId } from '@lingui/message-utils/generateMessageId';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import LoadErrorState from '../LoadErrorState';
 
 describe('LoadErrorState', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
   it('renders a title, body copy, and retry button', () => {
     render(
       <LoadErrorState
@@ -65,5 +69,38 @@ describe('LoadErrorState', () => {
     );
 
     expect(screen.getByRole('link', { name: 'Back to scenes' })).toBeTruthy();
+  });
+
+  it('enables retry when its timer fires just before the clock reaches the retry time', () => {
+    vi.useFakeTimers();
+    const retryAt = Date.now() + 1000;
+    render(<LoadErrorState title="Failed" retryAt={retryAt} onRetry={vi.fn()} />);
+    const retry = screen.getByRole<HTMLButtonElement>('button', { name: 'Try Again' });
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(retryAt - 1);
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(retry.disabled).toBe(true);
+    clock.mockReturnValue(retryAt);
+    act(() => void vi.advanceTimersByTime(1));
+    expect(retry.disabled).toBe(false);
+  });
+
+  it('enables retry when the clock reaches the retry time between render and effect', () => {
+    vi.useFakeTimers();
+    const retryAt = Date.now() + 1000;
+    vi.spyOn(Date, 'now')
+      .mockReturnValueOnce(retryAt - 1)
+      .mockReturnValue(retryAt);
+    render(<LoadErrorState title="Failed" retryAt={retryAt} onRetry={vi.fn()} />);
+    act(() => void vi.advanceTimersByTime(1));
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Try Again' }).disabled).toBe(
+      false
+    );
+  });
+
+  it('waits quietly for a retry time beyond the longest browser timer', () => {
+    vi.useFakeTimers();
+    const setTimer = vi.spyOn(window, 'setTimeout');
+    render(<LoadErrorState title="Failed" retryAt={Date.now() + 1e10} onRetry={vi.fn()} />);
+    expect(setTimer.mock.calls.map(([, delay]) => delay)).toEqual([1e9]);
   });
 });
