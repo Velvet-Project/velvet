@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   listAccountContinue,
@@ -83,5 +85,17 @@ describe('home rails SDK unavailable-data fallback', () => {
     await expect(
       putSceneResume('library-1', 'scene-1', { positionMs: 1000, durationMs: 60000 })
     ).rejects.toMatchObject({ code: 'service_unavailable', status: 503 });
+  });
+});
+
+describe('a save made while the page is leaving', () => {
+  // Chromium ends a leaving page before an import() resolves, even of a loaded module, so the
+  // save was never sent. Only a real browser shows it; this keeps the import from coming back.
+  it('waits for no import', () => {
+    const source = readFileSync(
+      resolve(process.cwd(), 'src/platform/velvet/accountStateSdk.ts'),
+      'utf8'
+    );
+    expect(source).not.toMatch(/\bimport\(/);
   });
 });

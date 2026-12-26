@@ -24,20 +24,21 @@ import { AccountChangedError, type AccountToken } from '../../modules/user-data/
 import { isUnavailableUserDataResponse } from '../../modules/user-data/userDataAvailability';
 
 import { withUserData } from './userDataCapability';
-import { accountBoundRequest, answeredForAccount } from '../../modules/user-data/clearGenerations';
+import {
+  accountBoundRequest,
+  answeredForAccount,
+  withClearGeneration as sendWithClearGeneration,
+} from '../../modules/user-data/clearGenerations';
 
 // Every write sends its category's clear generation (see modules/user-data/clearGenerations).
 // Every write also names its account (expectedAccount): Core refuses it for another one.
-const withClearGeneration = async <T>(
+// Not loaded on use: a page that is leaving never gets past a dynamic import, so its save was lost.
+const withClearGeneration = <T>(
   category: 'resume' | 'scene_favorites',
   send: (query: { clearGeneration: number; expectedAccount?: string }) => Promise<T>,
   bound?: AccountBoundRequest,
   keepalive = false
-): Promise<T> =>
-  (await import('../../modules/user-data/clearGenerations')).withClearGeneration(category, send, {
-    bound,
-    keepalive,
-  });
+): Promise<T> => sendWithClearGeneration(category, send, { bound, keepalive });
 
 // User-data reads carry Core's account pin in the response. A cookie can switch before the
 // account broadcast arrives, so accepting an answer also requires its pin to match.
