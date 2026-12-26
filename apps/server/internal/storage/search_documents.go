@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -702,21 +701,29 @@ var searchTrigramIndexes = []searchTrigramIndex{
 }
 
 // catalogTrigramIndexes only make search faster on a large library. They are built after
-// searchTrigramIndexes, and each expression is the one likeSQL or imageSQL writes. Each names its table,
-// whose statistics on those expressions are gathered after the build.
-var catalogTrigramIndexes = []struct {
-	searchTrigramIndex
-	table string
-}{
-	{searchTrigramIndex{"catalog_images_text_trgm_idx", `CREATE INDEX CONCURRENTLY catalog_images_text_trgm_idx
-		ON catalog_images USING gin (LOWER(title) gin_trgm_ops, LOWER(description) gin_trgm_ops)`}, "catalog_images"},
-	{searchTrigramIndex{"catalog_images_key_trgm_idx", `CREATE INDEX CONCURRENTLY catalog_images_key_trgm_idx
-		ON catalog_images USING gin (LOWER(identity_key) gin_trgm_ops) WHERE NOT ` + imageHashKeySQL}, "catalog_images"},
-	{searchTrigramIndex{"scene_markers_title_trgm_idx", `CREATE INDEX CONCURRENTLY scene_markers_title_trgm_idx
-		ON scene_markers USING gin (LOWER(title) gin_trgm_ops)`}, "scene_markers"},
-	{searchTrigramIndex{"scenes_title_trgm_idx", `CREATE INDEX CONCURRENTLY scenes_title_trgm_idx
-		ON scenes USING gin (LOWER(title) gin_trgm_ops)`}, "scenes"},
+// searchTrigramIndexes, and each expression is the one likeSQL or imageSQL writes.
+var catalogTrigramIndexes = []searchTrigramIndex{
+	{"catalog_images_text_trgm_idx", `CREATE INDEX CONCURRENTLY catalog_images_text_trgm_idx
+		ON catalog_images USING gin (LOWER(title) gin_trgm_ops, LOWER(description) gin_trgm_ops)`},
+	{"catalog_images_key_trgm_idx", `CREATE INDEX CONCURRENTLY catalog_images_key_trgm_idx
+		ON catalog_images USING gin (LOWER(identity_key) gin_trgm_ops) WHERE NOT ` + imageHashKeySQL},
+	{"scene_markers_title_trgm_idx", `CREATE INDEX CONCURRENTLY scene_markers_title_trgm_idx
+		ON scene_markers USING gin (LOWER(title) gin_trgm_ops)`},
+	{"scenes_title_trgm_idx", `CREATE INDEX CONCURRENTLY scenes_title_trgm_idx
+		ON scenes USING gin (LOWER(title) gin_trgm_ops)`},
 }
+
+// catalogTrigramStaleSQL selects the tables of catalogTrigramIndexes to analyze: PostgreSQL gathers statistics
+// on an index's expressions only then, not when it builds the index. An empty index has none.
+var catalogTrigramStaleSQL = func() string {
+	names := make([]string, 0, len(catalogTrigramIndexes))
+	for _, index := range catalogTrigramIndexes {
+		names = append(names, `to_regclass('`+index.name+`')`)
+	}
+	return `SELECT DISTINCT held.indrelid::regclass::text FROM pg_index held JOIN pg_class index ON index.oid = held.indexrelid
+		WHERE held.indexrelid IN (` + strings.Join(names, ",") + `) AND index.reltuples > 0
+		AND NOT EXISTS (SELECT 1 FROM pg_stats WHERE schemaname = index.relnamespace::regnamespace::text AND tablename = index.relname)`
+}()
 
 // searchWordsLockKey keeps one drainer of the search word inbox at a time ("velvetsw").
 const searchWordsLockKey int64 = 0x76656c7665747377
@@ -781,7 +788,7 @@ func (database *Database) startSearchMatching(ctx context.Context) {
 }
 
 // searchTrigramReadySQL reports whether pg_trgm and every searchTrigramIndexes index are in place, and
-// whether every catalogTrigramIndexes index is too.
+// whether every catalogTrigramIndexes index is too, with its statistics.
 var searchTrigramReadySQL = func() string {
 	names := make([]string, 0, len(searchTrigramIndexes)+len(catalogTrigramIndexes))
 	for _, index := range searchTrigramIndexes {
@@ -795,7 +802,7 @@ var searchTrigramReadySQL = func() string {
 	for _, index := range catalogTrigramIndexes {
 		names = append(names, `'`+index.name+`'`)
 	}
-	return `SELECT ` + ready + `, ` + valid()
+	return `SELECT ` + ready + `, ` + valid() + ` AND NOT EXISTS (` + catalogTrigramStaleSQL + `)`
 }()
 
 // AwaitSearchMatching waits until the background preparation of trigram matching ends, for a tool
@@ -853,7 +860,7 @@ func (database *Database) prepareSearchMatching(ctx context.Context) error {
 		}
 	}
 	for _, index := range searchTrigramIndexes {
-		if _, err := buildSearchTrigramIndex(ctx, conn, index); err != nil {
+		if err := buildSearchTrigramIndex(ctx, conn, index); err != nil {
 			database.disableSearchTrigram("a trigram index could not be built", err)
 			return nil
 		}
@@ -862,47 +869,48 @@ func (database *Database) prepareSearchMatching(ctx context.Context) error {
 	return prepareCatalogTrigrams(ctx, conn)
 }
 
-// prepareCatalogTrigrams builds the missing catalogTrigramIndexes. A table that gained one is analyzed:
-// PostgreSQL gathers statistics on an index's expressions only then.
+// prepareCatalogTrigrams builds the missing catalogTrigramIndexes and analyzes the tables whose indexes have
+// no statistics, from this build or from one that stopped before it analyzed.
 func prepareCatalogTrigrams(ctx context.Context, conn *sql.Conn) error {
-	stale := []string{}
 	for _, index := range catalogTrigramIndexes {
-		built, err := buildSearchTrigramIndex(ctx, conn, index.searchTrigramIndex)
-		if err != nil {
+		if err := buildSearchTrigramIndex(ctx, conn, index); err != nil {
 			return err
 		}
-		if built && !slices.Contains(stale, index.table) {
-			stale = append(stale, index.table)
-		}
 	}
-	for _, table := range stale {
-		if _, err := conn.ExecContext(ctx, `ANALYZE `+table); err != nil {
-			return fmt.Errorf("analyze %s: %w", table, err)
-		}
+	var tables string
+	if err := conn.QueryRowContext(ctx, `SELECT COALESCE(string_agg(stale.name, ', '), '') FROM (`+catalogTrigramStaleSQL+`) stale(name)`).
+		Scan(&tables); err != nil {
+		return fmt.Errorf("find search indexes without statistics: %w", err)
+	}
+	if tables == "" {
+		return nil
+	}
+	if _, err := conn.ExecContext(ctx, `ANALYZE `+tables); err != nil {
+		return fmt.Errorf("analyze %s: %w", tables, err)
 	}
 	return nil
 }
 
-// buildSearchTrigramIndex builds an index that is missing or invalid, and reports whether it did.
-func buildSearchTrigramIndex(ctx context.Context, conn *sql.Conn, index searchTrigramIndex) (bool, error) {
+// buildSearchTrigramIndex builds an index that is missing or invalid.
+func buildSearchTrigramIndex(ctx context.Context, conn *sql.Conn, index searchTrigramIndex) error {
 	var valid bool
 	err := conn.QueryRowContext(ctx, `SELECT indisvalid FROM pg_index WHERE indexrelid = to_regclass($1)`,
 		index.name).Scan(&valid)
 	if valid {
-		return false, nil
+		return nil
 	}
 	if err == nil {
 		// A failed concurrent build leaves an invalid index behind.
 		if _, err := conn.ExecContext(ctx, `DROP INDEX CONCURRENTLY IF EXISTS `+index.name); err != nil {
-			return false, fmt.Errorf("remove invalid index %s: %w", index.name, err)
+			return fmt.Errorf("remove invalid index %s: %w", index.name, err)
 		}
 	} else if !errors.Is(err, sql.ErrNoRows) {
-		return false, fmt.Errorf("inspect index %s: %w", index.name, err)
+		return fmt.Errorf("inspect index %s: %w", index.name, err)
 	}
 	if _, err := conn.ExecContext(ctx, index.statement); err != nil {
-		return false, fmt.Errorf("build index %s: %w", index.name, err)
+		return fmt.Errorf("build index %s: %w", index.name, err)
 	}
-	return true, nil
+	return nil
 }
 
 // searchDirtyLockKey keeps one drainer of the queued search documents at a time ("velvetsd").
