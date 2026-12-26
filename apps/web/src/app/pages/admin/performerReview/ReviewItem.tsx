@@ -39,6 +39,7 @@ import {
   repeatsReason,
 } from './reviewLabels';
 import { isShortcutSuppressed } from './reviewKeys';
+import { copyText } from '../../../../utils/copyText';
 
 const control =
   'min-h-[44px] rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 disabled:opacity-50';
@@ -72,14 +73,10 @@ function CopyIdButton({ id }: { id: ReviewProviderId }) {
       className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded px-2 text-xs text-pearl-400 hover:text-pearl-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
       aria-label={t`Copy the ${provider} ID ${externalId}`}
       onClick={() => {
-        try {
-          void navigator.clipboard
-            ?.writeText(id.externalId)
-            .then(() => setCopied(true))
-            .catch(() => undefined);
-        } catch {
-          // Clipboard unavailable: the ID stays visible in its link.
-        }
+        // When the browser refuses, the ID stays visible in its link.
+        void copyText(id.externalId)
+          .then(() => setCopied(true))
+          .catch(() => undefined);
       }}
     >
       {copied ? t`Copied` : t`Copy`}

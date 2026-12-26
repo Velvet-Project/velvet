@@ -45,8 +45,10 @@ export default tseslint.config([
     // Browsers offer these only over HTTPS or on the same machine; Web also runs over plain HTTP.
     files: ['src/**/*.{ts,tsx}'],
     ignores: [
-      'src/utils/crypto.ts',
+      'src/utils/{copyText,crypto}.ts',
       'src/modules/user-data/accountBuckets.ts',
+      // Has its own copy fallback.
+      'src/modules/jellyfin/pages/JellyfinLogin.tsx',
       // SDK copy: signed offline grants stay off without crypto.subtle.
       'src/platform/velvet/offline/**',
       'src/test/**',
@@ -58,6 +60,7 @@ export default tseslint.config([
         'error',
         { property: 'randomUUID', message: 'Use randomUUID from src/utils/randomUUID.ts.' },
         { property: 'subtle', message: 'Use sha256Hex from accountBuckets.ts.' },
+        { property: 'writeText', message: 'Use copyText from src/utils/copyText.ts.' },
       ],
     },
   },

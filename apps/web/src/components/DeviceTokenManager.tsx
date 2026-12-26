@@ -23,6 +23,7 @@ import {
 import { queryKeys } from '../platform/query/keys';
 
 import { t } from '@lingui/core/macro';
+import { copyText } from '../utils/copyText';
 
 interface DeviceTokenManagerProps {
   onClose?: () => void;
@@ -36,24 +37,22 @@ function HereSphereConnection() {
       <p>{t`Open this address in HereSphere. Enter the device username and use the code as the password.`}</p>
       <div className="flex items-center gap-2">
         <code className="min-w-0 select-all break-all text-pearl-100">{url}</code>
-        {navigator.clipboard?.writeText && (
-          <button
-            type="button"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 px-2 text-crimson-300"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(url);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 2000);
-              } catch {
-                setCopied(false);
-              }
-            }}
-          >
-            <ClipboardDocumentIcon aria-hidden="true" className="h-4 w-4" />
-            {copied ? t`Copied` : t`Copy address`}
-          </button>
-        )}
+        <button
+          type="button"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 px-2 text-crimson-300"
+          onClick={async () => {
+            try {
+              await copyText(url);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            } catch {
+              setCopied(false);
+            }
+          }}
+        >
+          <ClipboardDocumentIcon aria-hidden="true" className="h-4 w-4" />
+          {copied ? t`Copied` : t`Copy address`}
+        </button>
       </div>
     </div>
   );
@@ -136,7 +135,7 @@ const DeviceTokenManager: React.FC<DeviceTokenManagerProps> = ({ onClose }) => {
 
     try {
       const text = `Username: ${generatedToken.username}\nCode: ${generatedToken.code}`;
-      await navigator.clipboard.writeText(text);
+      await copyText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {

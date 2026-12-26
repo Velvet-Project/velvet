@@ -10,6 +10,7 @@ import { isRetiredProviderAlias, type SavedProviderAlias } from '../utils/provid
 import ModalDialogShell from './ModalDialogShell';
 import PolicyImage from './PolicyImage';
 import { useClientPolicy } from '../app/context/ClientPolicyProvider';
+import { copyText } from '../utils/copyText';
 
 const statusOrder: Record<string, number> = { current: 0, merged: 1, deleted: 2, unknown: 3 };
 
@@ -207,7 +208,7 @@ const ProviderIdDetails: React.FC<ProviderIdDetailsProps> = ({
   const current = shown.filter((alias) => alias.status === 'current');
   const copy = async (externalId: string) => {
     try {
-      await navigator.clipboard.writeText(externalId);
+      await copyText(externalId);
       setCopyState({ externalId, failed: false });
     } catch {
       setCopyState({ externalId, failed: true });

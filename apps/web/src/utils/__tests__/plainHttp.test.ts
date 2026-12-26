@@ -1,4 +1,4 @@
-// A page over plain HTTP from another device: no crypto.randomUUID or crypto.subtle.
+// A page over plain HTTP from another device: no crypto.randomUUID, crypto.subtle or clipboard.
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,6 +6,7 @@ import { sha256Hex, subjectDigest } from '../../modules/user-data/accountBuckets
 import { createNormalizedPlaybackEvent } from '../../modules/playback/playbackLifecycle';
 import { newClipId } from '../../platform/velvet/clipsSdk';
 import { newSavedSearchId } from '../../platform/velvet/savedSearchesSdk';
+import { copyText } from '../copyText';
 import { createPlaybackTrustRuntime } from '../playbackTrust';
 import { randomUUID } from '../randomUUID';
 
@@ -15,6 +16,7 @@ beforeEach(() => {
   vi.stubGlobal('crypto', {
     getRandomValues: secureCrypto.getRandomValues.bind(secureCrypto),
   });
+  vi.stubGlobal('navigator', { userAgent: navigator.userAgent });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -51,5 +53,22 @@ describe('on a plain HTTP page', () => {
     expect(newClipId()).not.toBe(newSavedSearchId());
     // Storage keeps the name it has over HTTPS: the first 16 bytes of the digest.
     expect(await subjectDigest('abc')).toBe('ba7816bf8f01cfea414140de5dae2223');
+  });
+
+  it('copies without the clipboard API, and says when the browser refuses', async () => {
+    const setData = vi.fn();
+    // The copy command asks the page for the text through a copy event.
+    const execCommand = vi.fn(() =>
+      document.dispatchEvent(Object.assign(new Event('copy'), { clipboardData: { setData } }))
+    );
+    Object.defineProperty(document, 'execCommand', { value: execCommand, configurable: true });
+    await copyText('scene-id');
+    expect(setData).toHaveBeenCalledExactlyOnceWith('text/plain', 'scene-id');
+
+    execCommand.mockReturnValue(false);
+    await expect(copyText('scene-id')).rejects.toThrow();
+    // A later copy by the person is theirs again.
+    document.dispatchEvent(Object.assign(new Event('copy'), { clipboardData: { setData } }));
+    expect(setData).toHaveBeenCalledTimes(1);
   });
 });

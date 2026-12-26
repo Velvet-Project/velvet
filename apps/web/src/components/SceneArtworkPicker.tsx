@@ -163,24 +163,27 @@ export default function SceneArtworkPicker({
               }}
             />
           </label>
-          <button
-            type="button"
-            disabled={upload.isPending || typeof navigator.clipboard?.read !== 'function'}
-            onClick={() => {
-              void (async () => {
-                const items = await navigator.clipboard.read();
-                const item = items.find((candidate) =>
-                  candidate.types.some((type) => type.startsWith('image/'))
-                );
-                const type = item?.types.find((candidate) => candidate.startsWith('image/'));
-                if (!item || !type) throw new Error('clipboard_image_missing');
-                const blob = await item.getType(type);
-                const extension = type === 'image/jpeg' ? 'jpg' : type.split('/')[1] || 'png';
-                await uploadFile(blob, `clipboard.${extension}`);
-              })().catch(() => undefined);
-            }}
-            className="min-h-[44px] rounded-md border border-noir-600 px-3 text-sm text-pearl-200 hover:bg-noir-800 disabled:cursor-not-allowed disabled:opacity-50"
-          >{t`Paste image`}</button>
+          {/* Browsers read the clipboard only over HTTPS or on this machine. */}
+          {typeof navigator.clipboard?.read === 'function' && (
+            <button
+              type="button"
+              disabled={upload.isPending}
+              onClick={() => {
+                void (async () => {
+                  const items = await navigator.clipboard.read();
+                  const item = items.find((candidate) =>
+                    candidate.types.some((type) => type.startsWith('image/'))
+                  );
+                  const type = item?.types.find((candidate) => candidate.startsWith('image/'));
+                  if (!item || !type) throw new Error('clipboard_image_missing');
+                  const blob = await item.getType(type);
+                  const extension = type === 'image/jpeg' ? 'jpg' : type.split('/')[1] || 'png';
+                  await uploadFile(blob, `clipboard.${extension}`);
+                })().catch(() => undefined);
+              }}
+              className="min-h-[44px] rounded-md border border-noir-600 px-3 text-sm text-pearl-200 hover:bg-noir-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >{t`Paste image`}</button>
+          )}
         </div>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           <input

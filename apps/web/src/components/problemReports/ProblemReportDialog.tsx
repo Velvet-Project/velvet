@@ -33,6 +33,7 @@ import {
   type TextPartName,
 } from '../../modules/diagnostics/reportParts';
 import type { ScreenshotResult } from '../../modules/diagnostics/screenshot';
+import { copyText } from '../../utils/copyText';
 
 const MAX_DESCRIPTION = 2000;
 
@@ -258,8 +259,7 @@ const ProblemReportDialog: React.FC<ProblemReportDialogProps> = ({ origin, accou
             <button
               type="button"
               onClick={() => {
-                void navigator.clipboard
-                  ?.writeText(receipt.referenceCode)
+                void copyText(receipt.referenceCode)
                   .then(() => setCopied(true))
                   .catch(() => undefined);
               }}

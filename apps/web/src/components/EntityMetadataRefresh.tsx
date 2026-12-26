@@ -60,6 +60,7 @@ import type { MetadataRefreshProblem } from '../platform/admin/metadataQueries';
 import { activityLink, metadataRefreshReason } from '../platform/admin/metadataRefreshReasons';
 import { MetadataImportError } from '../platform/admin/metadataJobOutcome';
 import { randomUUID } from '../utils/randomUUID';
+import { copyText } from '../utils/copyText';
 
 interface EntityMetadataRefreshProps {
   libraryId: string;
@@ -1172,8 +1173,7 @@ const FolderPathLine: React.FC<{ path: string }> = ({ path }) => {
         type="button"
         title={t`Copy file path`}
         onClick={() => {
-          void navigator.clipboard
-            .writeText(path)
+          void copyText(path)
             .then(() => setCopy('copied'))
             .catch(() => setCopy('failed'));
         }}
