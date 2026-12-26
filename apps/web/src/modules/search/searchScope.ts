@@ -1,7 +1,11 @@
 import { useMemo } from 'react';
 
 import { useSettings } from '../../app/context/SettingsProvider';
-import type { ExcludedEntities } from '../../platform/settings/entityExclusions';
+import {
+  EXCLUDED_ENTITY_LIMITS,
+  type ExcludedEntities,
+  type ExcludedEntityType,
+} from '../../platform/settings/entityExclusions';
 import type { CatalogDiscoveryRequest } from '../../platform/velvet/catalogDiscoverySdk';
 import type { ContentFilter } from '../../types/filters';
 import { contentCategoryParameter } from '../../utils/browseFilters';
@@ -12,12 +16,8 @@ export type SearchScope = Pick<
   'category' | 'excludeSceneId' | 'excludePerformerId' | 'excludeStudioId' | 'excludeTagId'
 >;
 
-// Server bounds per list (the scene list takes the most).
-const MAX_EXCLUDED_SCENES = 200;
-const MAX_EXCLUDED_ENTITIES = 50;
-
-const ids = (list: { id: string }[] | undefined, max: number): string[] =>
-  (list ?? []).slice(0, max).map((item) => item.id);
+const ids = (excluded: Partial<ExcludedEntities> | undefined, type: ExcludedEntityType): string[] =>
+  (excluded?.[type] ?? []).slice(0, EXCLUDED_ENTITY_LIMITS[type]).map((item) => item.id);
 
 /** The same category and exclusions the scene browse lists send. */
 export const searchScope = (
@@ -27,10 +27,10 @@ export const searchScope = (
   const scope: SearchScope = {};
   const category = contentCategoryParameter(contentCategory);
   if (category) scope.category = category;
-  const scenes = ids(excluded?.scenes, MAX_EXCLUDED_SCENES);
-  const performers = ids(excluded?.performers, MAX_EXCLUDED_ENTITIES);
-  const studios = ids(excluded?.studios, MAX_EXCLUDED_ENTITIES);
-  const tags = ids(excluded?.tags, MAX_EXCLUDED_ENTITIES);
+  const scenes = ids(excluded, 'scenes');
+  const performers = ids(excluded, 'performers');
+  const studios = ids(excluded, 'studios');
+  const tags = ids(excluded, 'tags');
   if (scenes.length) scope.excludeSceneId = scenes;
   if (performers.length) scope.excludePerformerId = performers;
   if (studios.length) scope.excludeStudioId = studios;

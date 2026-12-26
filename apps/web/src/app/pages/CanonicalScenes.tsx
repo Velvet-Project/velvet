@@ -31,6 +31,8 @@ import { useSceneGridColumnCount } from '../../components/virtualSceneGridLayout
 import LoadErrorState from '../../components/LoadErrorState';
 import { posterGridClassName, sceneGridClassName } from '../../components/sceneGridLayout';
 import { useSessionHistory } from '../../hooks/useSessionHistory';
+import { EXCLUDED_ENTITY_LIMITS } from '../../platform/settings/entityExclusions';
+import BlockLimitNote from '../../components/BlockLimitNote';
 import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
 import { useSessionAuth } from '../context/SessionAuthProvider';
 import { useSettings } from '../context/SettingsProvider';
@@ -715,27 +717,25 @@ const CanonicalScenes: React.FC = () => {
               <div className="border-t border-noir-700 pt-3">
                 <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-pearl-400">{t`Exclusions`}</h2>
                 <div className="space-y-3">
-                  <CanonicalEntityPicker
-                    label={t`Hide performer`}
-                    libraryId={libraryId}
-                    kind="performer"
-                    selectedIds={excludedEntities.performers.map((item) => item.id)}
-                    onSelect={(entity) => addExcludedEntity('performers', entity)}
-                  />
-                  <CanonicalEntityPicker
-                    label={t`Hide studio`}
-                    libraryId={libraryId}
-                    kind="studio"
-                    selectedIds={excludedEntities.studios.map((item) => item.id)}
-                    onSelect={(entity) => addExcludedEntity('studios', entity)}
-                  />
-                  <CanonicalEntityPicker
-                    label={t`Hide tag`}
-                    libraryId={libraryId}
-                    kind="tag"
-                    selectedIds={excludedEntities.tags.map((item) => item.id)}
-                    onSelect={(entity) => addExcludedEntity('tags', entity)}
-                  />
+                  {(
+                    [
+                      ['performers', 'performer', t`Hide performer`, t`Performers`],
+                      ['studios', 'studio', t`Hide studio`, t`Studios`],
+                      ['tags', 'tag', t`Hide tag`, t`Tags`],
+                    ] as const
+                  ).map(([type, kind, label, name]) => (
+                    <React.Fragment key={type}>
+                      <CanonicalEntityPicker
+                        label={label}
+                        libraryId={libraryId}
+                        kind={kind}
+                        selectedIds={excludedEntities[type].map((item) => item.id)}
+                        onSelect={(entity) => addExcludedEntity(type, entity)}
+                        disabled={excludedEntities[type].length >= EXCLUDED_ENTITY_LIMITS[type]}
+                      />
+                      <BlockLimitNote type={type} label={name} blocked={excludedEntities[type]} />
+                    </React.Fragment>
+                  ))}
                 </div>
                 {(excludedEntities.performers.length > 0 ||
                   excludedEntities.studios.length > 0 ||

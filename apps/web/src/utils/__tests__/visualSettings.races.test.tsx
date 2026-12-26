@@ -1012,6 +1012,39 @@ describe('exclusion edits are membership edits, and the display belongs to its a
     expect(tagsOf(alice.id).sort()).toEqual(['a', 'b', 'x']);
   });
 
+  it('refuses a block over the limit, but keeps what two tabs added past it', async () => {
+    const stored = Array.from({ length: 49 }, (_, index) => `t${index}`);
+    core.write(alice.id, withTags(...stored));
+    await signIn(alice, { journal: true });
+    vi.resetModules();
+    const otherTab = await loadPage();
+    pages.push(otherTab);
+    await signIn(alice, { journal: true, tab: otherTab });
+    meetInJournal([page, otherTab]);
+    const first = render(<ControlTree tab={page} />);
+    const second = render(<ControlTree tab={otherTab} />);
+    const tags = (tab: typeof first) =>
+      within(tab.container).getByTestId('tags').textContent!.split(',');
+    await eventually(() => expect([tags(first), tags(second)]).toEqual([stored, stored]));
+
+    // Each tab has room for one; the account then holds 51.
+    fireEvent.click(within(first.container).getByRole('button', { name: 'exclude a' }));
+    fireEvent.click(within(second.container).getByRole('button', { name: 'exclude b' }));
+    await eventually(async () => {
+      await page.sync.flushAccountSync();
+      await otherTab.sync.flushAccountSync();
+      expect(tagsOf(alice.id).sort()).toEqual([...stored, 'a', 'b'].sort());
+    });
+    await eventually(() => expect(tags(first)).toHaveLength(51));
+
+    fireEvent.click(within(first.container).getByRole('button', { name: 'exclude n' }));
+    await page.sync.flushAccountSync();
+    await core.idle();
+    expect(tags(first)).not.toContain('n');
+    expect(tagsOf(alice.id)).not.toContain('n');
+    expect(tagsOf(alice.id)).toHaveLength(51);
+  });
+
   it('a removal queued over a stale list keeps an entity added elsewhere', async () => {
     core.write(alice.id, withTags('a'));
     await signIn(alice, { journal: true });

@@ -3,9 +3,14 @@ import { XMarkIcon } from '@heroicons/react/24/outline';
 import { t } from '@lingui/core/macro';
 
 import { useSettings } from '../../app/context/SettingsProvider';
-import type { ExcludedEntity, ExcludedEntityType } from '../../platform/settings/entityExclusions';
+import {
+  EXCLUDED_ENTITY_LIMITS,
+  type ExcludedEntity,
+  type ExcludedEntityType,
+} from '../../platform/settings/entityExclusions';
 import { searchVelvetCatalog, type DiscoveryKind } from '../../platform/velvet/catalogDiscoverySdk';
 import { getDefaultVelvetLibraryId } from '../../platform/velvet/catalogViewModels';
+import BlockLimitNote from '../BlockLimitNote';
 import { SettingsRow } from './SettingsControls';
 
 type BlockedSearchType = 'scenes' | 'performers' | 'tags';
@@ -101,6 +106,9 @@ const BlockedContentSettings: React.FC = () => {
     { type: 'performers', label: t`Performers`, entities: excludedPerformers },
     { type: 'tags', label: t`Tags`, entities: excludedTags },
   ];
+  const limitNote = ({ type, label, entities }: (typeof hiddenEntityGroups)[number]) => (
+    <BlockLimitNote key={type} type={type} label={label} blocked={entities} />
+  );
   const hasHiddenContent = hiddenEntityGroups.some((group) => group.entities.length > 0);
 
   useEffect(() => {
@@ -211,12 +219,14 @@ const BlockedContentSettings: React.FC = () => {
                 id={`blocked-${type}`}
                 type="text"
                 value={blockedQueries[type]}
+                disabled={excludedEntities[type].length >= EXCLUDED_ENTITY_LIMITS[type]}
                 onChange={(event) =>
                   setBlockedQueries((current) => ({ ...current, [type]: event.target.value }))
                 }
                 placeholder={copy.placeholder}
-                className="min-h-[44px] w-full rounded-lg border border-noir-700 bg-noir-900 px-3 py-2.5 text-sm text-pearl-100 placeholder:text-pearl-500 focus:border-crimson-500 focus:outline-none"
+                className="min-h-[44px] w-full rounded-lg border border-noir-700 bg-noir-900 px-3 py-2.5 text-sm text-pearl-100 placeholder:text-pearl-500 focus:border-crimson-500 focus:outline-none disabled:opacity-50"
               />
+              {hiddenEntityGroups.filter((group) => group.type === type).map(limitNote)}
               {blockedLoading[type] ? (
                 <p className="text-xs text-pearl-500">{t`Searching...`}</p>
               ) : null}
@@ -248,6 +258,7 @@ const BlockedContentSettings: React.FC = () => {
                 <p className="text-xs font-medium uppercase tracking-[0.16em] text-pearl-500">
                   {group.label}
                 </p>
+                {group.type === 'studios' && limitNote(group)}
                 <div className="flex flex-wrap gap-2">
                   {group.entities.map((entity) => (
                     <span

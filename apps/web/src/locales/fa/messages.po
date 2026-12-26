@@ -76,6 +76,14 @@ msgstr "{0, plural, one {از # فایل خالی صرف‌نظر شد} other {�
 msgid "{administration} → {section}"
 msgstr "{administration} ← {section}"
 
+#: src/components/BlockLimitNote.tsx:30
+msgid "{label}: you can block up to {max}. Unblock one to block another."
+msgstr "{label}: حداکثر {max} مورد را می‌توانید مسدود کنید. برای افزودن مورد دیگر، یکی را از مسدودی درآورید."
+
+#: src/components/BlockLimitNote.tsx:29
+msgid "{label}: {count} blocked, but only the first {max} work on Scenes and in search. Not working: {idle}. Unblock some you no longer need."
+msgstr "{label}: {count} مورد مسدود است، اما فقط {max} مورد اول در صحنه‌ها و جستجو کار می‌کند. بی‌اثر: {idle}. مواردی را که دیگر لازم ندارید از مسدودی درآورید."
+
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
 msgstr "· ب:"

@@ -4,6 +4,17 @@ export const EXCLUDED_ENTITY_TYPES = ['scenes', 'studios', 'performers', 'tags']
 
 export type ExcludedEntityType = (typeof EXCLUDED_ENTITY_TYPES)[number];
 
+/**
+ * How many blocks of each type a catalog read takes (Core's bounds). An account can hold more:
+ * from an earlier version, or from two browsers that synced. Then the first ones are sent.
+ */
+export const EXCLUDED_ENTITY_LIMITS: Record<ExcludedEntityType, number> = {
+  scenes: 200,
+  studios: 50,
+  performers: 50,
+  tags: 50,
+};
+
 export interface ExcludedEntity {
   id: string;
   name: string;

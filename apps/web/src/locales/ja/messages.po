@@ -76,6 +76,14 @@ msgstr "{0, plural, other {空のファイルを # 件スキップしました}}
 msgid "{administration} → {section}"
 msgstr "{administration} → {section}"
 
+#: src/components/BlockLimitNote.tsx:30
+msgid "{label}: you can block up to {max}. Unblock one to block another."
+msgstr "{label}：ブロックできるのは{max}件までです。別のものをブロックするには、1件解除してください。"
+
+#: src/components/BlockLimitNote.tsx:29
+msgid "{label}: {count} blocked, but only the first {max} work on Scenes and in search. Not working: {idle}. Unblock some you no longer need."
+msgstr "{label}：{count}件ブロック中ですが、シーン一覧と検索で有効なのは最初の{max}件だけです。無効：{idle}。不要なブロックを解除してください。"
+
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
 msgstr "・B："

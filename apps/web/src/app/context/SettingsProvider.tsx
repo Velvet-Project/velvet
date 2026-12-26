@@ -76,6 +76,7 @@ import {
 } from '../../platform/velvet/webMotionPolicy';
 import { useVisualSettingsEffects } from '../../hooks/useVisualSettingsEffects';
 import {
+  EXCLUDED_ENTITY_LIMITS,
   type ExcludedEntities,
   type ExcludedEntity,
   type ExcludedEntityType,
@@ -322,6 +323,10 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
     videoPlayerType,
     excludedEntities,
   } = visual;
+  const excludedRef = useRef(excludedEntities);
+  useLayoutEffect(() => {
+    excludedRef.current = excludedEntities;
+  });
   const reducedMotion = useWebMotionPolicy(motionPreference);
 
   // Only the session a completion belongs to is updated: the same account, in the same
@@ -586,8 +591,13 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
     [startEdit]
   );
 
+  // A full list takes no new block: catalog reads would leave it out. Only the person's own
+  // action is refused; blocks synced from elsewhere are kept, and shown as not working.
   const addExcludedEntity = useCallback(
-    (type: ExcludedEntityType, entity: ExcludedEntity) => editExclusions({ type, add: entity }),
+    (type: ExcludedEntityType, entity: ExcludedEntity) => {
+      if (excludedRef.current[type].length < EXCLUDED_ENTITY_LIMITS[type])
+        editExclusions({ type, add: entity });
+    },
     [editExclusions]
   );
 
