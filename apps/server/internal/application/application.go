@@ -127,9 +127,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		if _, err := extensionRegistry.MigrateLegacyIDs(ctx); err != nil {
 			return nil, fmt.Errorf("move plugins to their current IDs: %w", err)
 		}
-		if err := extensionRegistry.ConfigureUserDataPrivacy(ctx, configuration.UserDataKey, configuration.PreviousUserDataKey); err != nil {
-			slog.Warn("User Data sync disabled", "reason", extensions.UserDataFailureReason(err))
-		}
+		configureUserDataPrivacy(ctx, extensionRegistry, configuration)
 	}
 	// The user-data catalog forwards Home Rails and account collections to the
 	// plugin through the registry. It exists before storage opens because the

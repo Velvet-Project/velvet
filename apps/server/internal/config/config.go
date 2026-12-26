@@ -243,6 +243,7 @@ type Config struct {
 	BackupEncryptionKey   []byte
 	UserDataKey           []byte
 	PreviousUserDataKey   []byte
+	UserDataKeyRefused    bool // a configured key is unusable; Load logged why
 	MetadataCredentialKey []byte
 	BootstrapDeviceToken  string
 	BootstrapDeviceScopes []string
@@ -534,8 +535,9 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	if keyErr != nil || previousErr != nil || (len(previousUserDataKey) > 0 && len(userDataKey) == 0) ||
-		(len(backupKey) != 0 && (slices.Equal(backupKey, userDataKey) || slices.Equal(backupKey, previousUserDataKey))) {
+	userDataKeyRefused := keyErr != nil || previousErr != nil || (len(previousUserDataKey) > 0 && len(userDataKey) == 0) ||
+		(len(backupKey) != 0 && (slices.Equal(backupKey, userDataKey) || slices.Equal(backupKey, previousUserDataKey)))
+	if userDataKeyRefused {
 		slog.Warn("User Data sync disabled. Configure valid, independent storage and backup keys.")
 		userDataKey, previousUserDataKey = nil, nil
 	}
@@ -638,6 +640,7 @@ func Load() (Config, error) {
 		BackupEncryptionKey:            backupKey,
 		UserDataKey:                    userDataKey,
 		PreviousUserDataKey:            previousUserDataKey,
+		UserDataKeyRefused:             userDataKeyRefused,
 		MetadataCredentialKey:          metadataCredentialKey,
 		BootstrapDeviceToken:           stringFromEnv("VELVET_BOOTSTRAP_DEVICE_TOKEN", ""),
 		Administrator:                  administrator,
