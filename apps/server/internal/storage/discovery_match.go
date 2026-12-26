@@ -3,7 +3,9 @@ package storage
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/Velvet-Project/velvet-server/internal/contentcategory"
@@ -258,6 +260,46 @@ func (match discoveryMatch) likeSQL(columns ...string) (string, []any) {
 	return builder.String(), args
 }
 
+// indexedLikeSQL is likeSQL for columns with a trigram index. A text without a trigram would read the whole
+// index, and a cached plan does not know the text, so its condition is written so that no index matches it.
+func (match discoveryMatch) indexedLikeSQL(columns ...string) (string, []any) {
+	condition, args := match.likeSQL(columns...)
+	return match.unlessIndexed(condition), args
+}
+
+func (match discoveryMatch) unlessIndexed(condition string) string {
+	if match.hasTrigram() {
+		return condition
+	}
+	return `(` + condition + ` IS TRUE)`
+}
+
+// hasTrigram reports whether the pattern holds a trigram: three letters or digits in a row, or a word whose
+// start it fixes. Only the first word after a leading wildcard may start earlier.
+func (match discoveryMatch) hasTrigram() bool {
+	words := strings.FieldsFunc(match.pattern, func(char rune) bool { return !unicode.IsLetter(char) && !unicode.IsDigit(char) })
+	if len(words) == 0 {
+		return false
+	}
+	return len(words) > 1 || !strings.HasPrefix(match.pattern, "%") || utf8.RuneCountInString(words[0]) > 2
+}
+
+// imageHashKeySQL is the identity key of a scanned image: its SHA-256. Those keys are left out of
+// catalog_images_key_trgm_idx, where they would take most of the space and write time.
+const imageHashKeySQL = `identity_key ~ '^[0-9A-Fa-f]{64}$'`
+
+// imageSQL matches an image's title, description or identity key. A pattern with anything but hex digits
+// cannot match a hash, and saying so lets every part use a trigram index. The hash test is slow, so it runs
+// only on a key that matches.
+func (match discoveryMatch) imageSQL() (string, []any) {
+	condition, args := match.likeSQL("title", "description", "identity_key")
+	if strings.Trim(match.pattern, "%0123456789abcdef") == "" {
+		return condition, args
+	}
+	condition, _ = match.likeSQL("title", "description")
+	return match.unlessIndexed(`(` + condition + ` OR (LOWER(identity_key) LIKE ? ESCAPE '!' AND NOT ` + imageHashKeySQL + `))`), args
+}
+
 // weightedField is a folded document column and its weight in percent. A contains field (a
 // description) scores only a substring match, and only for a term no other field matches: its text
 // is long, and its weight too low to change a better match's score.
@@ -453,7 +495,11 @@ func discoveryBranches(params SearchCatalogParams, match discoveryMatch, shareIm
 
 	// Images and galleries match their title, description and identity key as written.
 	score, scoreArgs := match.titleScoreSQL("ci.title")
-	source, values := like(visibleCatalogImages, []any{library}, "ci.title", "ci.description", "ci.identity_key")
+	source, values := visibleCatalogImages, []any{library}
+	if match.query != "" {
+		condition, conditionArgs := match.imageSQL()
+		source, values = matchedCatalogImages(condition), append(values, conditionArgs...)
+	}
 	imageSort := "LOWER(ci.title)"
 	if shareImages {
 		imageSort = "ci.image_name"
@@ -532,10 +578,21 @@ func discoveryBranches(params SearchCatalogParams, match discoveryMatch, shareIm
 	// Markers follow their scene's category and exclusions.
 	markerFilter, markerFilterArgs := sceneFilterSQL(params, "scene")
 	score, scoreArgs = match.titleScoreSQL("marker.title")
-	source, values = like(`FROM scene_markers marker JOIN scenes scene ON scene.id=marker.scene_id WHERE scene.library_id=?`+
-		markerFilter, append([]any{library}, markerFilterArgs...), "marker.title", "scene.title")
-	add(DiscoveryMarker, `'marker' AS kind,marker.id,marker.title,scene.title AS subtitle,marker.created_at,marker.updated_at,
-		LOWER(marker.title) AS sort_name,false AS description_present`, score, scoreArgs, source, values...)
+	const markerColumns = `'marker' AS kind,marker.id,marker.title,scene.title AS subtitle,marker.created_at,marker.updated_at,
+		LOWER(marker.title) AS sort_name,false AS description_present`
+	source = `FROM scene_markers marker JOIN scenes scene ON scene.id=marker.scene_id WHERE scene.library_id=?` + markerFilter
+	markerValues := append([]any{library}, markerFilterArgs...)
+	if match.query == "" {
+		add(DiscoveryMarker, markerColumns, score, scoreArgs, source, markerValues...)
+	} else {
+		// By its own title, then by its scene's: no index serves an OR over two tables.
+		own, ownArgs := match.indexedLikeSQL("marker.title")
+		scenes, sceneArgs := match.indexedLikeSQL("scene.title")
+		add(DiscoveryMarker, markerColumns, score, scoreArgs, source+` AND `+own,
+			slices.Concat(markerValues, ownArgs)...)
+		add(DiscoveryMarker, markerColumns, score, scoreArgs, source+` AND `+scenes+` AND NOT `+own,
+			slices.Concat(markerValues, sceneArgs, ownArgs)...)
+	}
 
 	// Files and folders (administrators only).
 	score, scoreArgs = match.titleScoreSQL("location.relative_path")

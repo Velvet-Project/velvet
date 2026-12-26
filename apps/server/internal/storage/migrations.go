@@ -193,7 +193,8 @@ func (index concurrentMigrationIndex) build(ctx context.Context, conn *sql.Conn)
 }
 
 // MigrationDigest identifies the migration registry: every migration's
-// version, name and SQL, including concurrent index changes. Test harnesses
+// version, name and SQL, including concurrent index changes, and the trigram
+// indexes a prepared database holds. Test harnesses
 // key template databases on it so edited SQL gets a new template.
 // Repairs are code and are not part of the digest.
 func MigrationDigest() string {
@@ -207,6 +208,12 @@ func MigrationDigest() string {
 		for _, index := range item.concurrentIndexes() {
 			fmt.Fprintf(hash, "%s\x00%s\x00", index.name, index.statement())
 		}
+	}
+	for _, index := range searchTrigramIndexes {
+		fmt.Fprintf(hash, "%s\x00", index.statement)
+	}
+	for _, index := range catalogTrigramIndexes {
+		fmt.Fprintf(hash, "%s\x00", index.statement)
 	}
 	return hex.EncodeToString(hash.Sum(nil))
 }

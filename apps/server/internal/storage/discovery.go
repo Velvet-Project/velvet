@@ -223,10 +223,10 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 			where = " WHERE " + strings.Join(conditions, " AND ")
 		}
 		if relevance {
-			return database.searchCatalogByRelevance(ctx, params, match, base, where, args)
+			query, pageArgs = discoveryRelevancePage(params, base, where, args)
+		} else {
+			query, pageArgs = discoverySortedPage(params, base, where, args)
 		}
-
-		query, pageArgs = discoverySortedPage(params, base, where, args)
 	}
 	page, err := database.readDiscoveryPage(ctx, reader, params, match, query, pageArgs)
 	if err == nil && tx != nil {
@@ -263,10 +263,9 @@ func discoverySortedPage(params SearchCatalogParams, base, where string, args []
 	return query, pageArgs
 }
 
-// searchCatalogByRelevance reads a relevance page and the per-kind totals in one statement: both
+// discoveryRelevancePage reads a relevance page and the per-kind totals in one statement: both
 // read the matches once, so no second count query runs.
-func (database *Database) searchCatalogByRelevance(ctx context.Context, params SearchCatalogParams, match discoveryMatch,
-	base, where string, args []any) (DiscoveryPage, error) {
+func discoveryRelevancePage(params SearchCatalogParams, base, where string, args []any) (string, []any) {
 	rank := ""
 	if params.PerKindLimit > 0 {
 		rank = `,ROW_NUMBER() OVER (PARTITION BY kind ORDER BY score DESC,sort_name,id) AS kind_rank`
@@ -297,7 +296,7 @@ func (database *Database) searchCatalogByRelevance(ctx context.Context, params S
 		LEFT JOIN LATERAL (SELECT * FROM ranked` + pageWhere + `
 			ORDER BY score DESC,sort_name ASC,kind ASC,id ASC LIMIT ?) page ON TRUE
 		ORDER BY page.score DESC,page.sort_name ASC,page.kind ASC,page.id ASC`
-	return database.readDiscoveryPage(ctx, database.sql, params, match, query, pageArgs)
+	return query, pageArgs
 }
 
 func (database *Database) readDiscoveryPage(ctx context.Context, reader queryer, params SearchCatalogParams, match discoveryMatch, query string, pageArgs []any) (DiscoveryPage, error) {
