@@ -393,6 +393,11 @@ func TestDropPerformerProposalPageIndexPreservesQueryPlans(t *testing.T) {
 	if exists() {
 		t.Fatal("superseded index survived upgrade")
 	}
+	// Open builds the search indexes in the background. A migration that alters the same table meanwhile
+	// waits for that build while the build waits for its snapshot: a deadlock.
+	if err := db.AwaitSearchMatching(ctx); err != nil {
+		t.Fatal(err)
+	}
 	// A crash may land after the concurrent drop and before its history
 	// write. Rewind the history to that point, before any later migration
 	// could be recorded, and apply again with no index to remove.

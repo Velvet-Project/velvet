@@ -170,6 +170,11 @@ func TestVRBackfillBindsMultiRenditionCorrections(t *testing.T) {
 	source := createVRSource(t, database, library.ID, "scenes", false)
 	a, _, selected := twoRenditionPresentation(t, database, library.ID, source.ID)
 	correctToFisheye(t, database, library.ID, a.presentationID)
+	// Dropping a table that refers to scenes locks scenes, where Open still builds a search index in the
+	// background: the two could deadlock.
+	if err := database.AwaitSearchMatching(ctx); err != nil {
+		t.Fatal(err)
+	}
 	for _, statement := range []string{
 		`ALTER TABLE projection_evidence DROP COLUMN evidence_source`,
 		`DROP TABLE vr_reevaluation_queue`,
