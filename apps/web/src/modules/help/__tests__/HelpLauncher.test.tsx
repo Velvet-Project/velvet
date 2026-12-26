@@ -39,4 +39,21 @@ describe('HelpLauncher', () => {
       expect(startHelpTour).toHaveBeenCalledWith({ enabled: true });
     });
   });
+
+  it('makes the button usable again when the tour cannot load', async () => {
+    getConfigSync.mockReturnValue({ VITE_ENABLE_HELP: true });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.mocked(startHelpTour).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    render(<HelpLauncher />);
+    const button = screen.getByRole('button', { name: 'Start help tour' });
+    fireEvent.click(button);
+    expect(button).toBeDisabled();
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(warn).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(button);
+    await waitFor(() => expect(startHelpTour).toHaveBeenCalledTimes(2));
+    warn.mockRestore();
+  });
 });

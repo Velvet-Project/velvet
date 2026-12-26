@@ -14,6 +14,23 @@ interface PreloadErrorRecoveryOptions {
   storage?: PreloadErrorStorage;
 }
 
+// Loads whose caller shows its own message when the file is missing.
+let ownLoads = 0;
+const ownFailures = new WeakSet<object>();
+
+/** Runs a dynamic import that rejects when its file cannot load, instead of reloading the page. */
+export async function loadWithoutReload<T>(load: () => Promise<T>): Promise<T> {
+  ownLoads += 1;
+  try {
+    return await load();
+  } catch (error) {
+    if (typeof error === 'object' && error) ownFailures.add(error);
+    throw error;
+  } finally {
+    ownLoads -= 1;
+  }
+}
+
 const PRELOAD_RELOAD_KEY_PREFIX = 'velvet:vite-preload-reloaded';
 
 export function installVitePreloadErrorRecovery({
@@ -26,9 +43,7 @@ export function installVitePreloadErrorRecovery({
 }: PreloadErrorRecoveryOptions = {}): () => void {
   const reloadKey = `${PRELOAD_RELOAD_KEY_PREFIX}:${appVersion}`;
 
-  const handlePreloadError = (event: Event): void => {
-    event.preventDefault();
-
+  const recover = (): void => {
     // Leaving the page fails the chunks it was loading; a reload now would cancel the sign-out.
     if (leaving()) return;
 
@@ -38,6 +53,20 @@ export function installVitePreloadErrorRecovery({
 
     storage.setItem(reloadKey, 'true');
     reload();
+  };
+
+  const handlePreloadError = (event: Event): void => {
+    if (ownLoads === 0) {
+      event.preventDefault();
+      recover();
+      return;
+    }
+    // The event does not say which file failed. Let the import reject, then see who caught it:
+    // the failure of any other file still reloads the page.
+    const { payload } = event as Event & { payload?: object };
+    setTimeout(() => {
+      if (!payload || !ownFailures.has(payload)) recover();
+    });
   };
 
   addEventListener('vite:preloadError', handlePreloadError);
