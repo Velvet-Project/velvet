@@ -5,6 +5,7 @@ import { useLocation, useRouter } from '@tanstack/react-router';
 import { TanStackRouterTestProvider } from '../../../test/TanStackRouterTestProvider';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { queryKeys } from '../../../platform/query/keys';
 import Search from '../Search';
 
 const searchVelvetCatalog = vi.fn();
@@ -98,8 +99,10 @@ const LocationProbe = () => {
   return <output data-testid="location">{location.searchStr}</output>;
 };
 
-const renderSearch = (initialEntry = '/search') => {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const renderSearch = (
+  initialEntry = '/search',
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+) => {
   return render(
     <QueryClientProvider client={queryClient}>
       <TanStackRouterTestProvider initialEntries={[initialEntry]}>
@@ -221,6 +224,19 @@ describe('canonical catalog search', () => {
       // The next search writes the library it really used.
       fireEvent.click(screen.getByRole('button', { name: /Scenes/ }));
       await waitFor(() => expect(locationSearch()).toMatchObject({ library: 'library-1' }));
+    });
+
+    it.each([
+      ['stale', 0],
+      ['saved a moment ago', Date.now()],
+    ])('keeps a library that is newer than the saved list (%s)', async (_age, updatedAt) => {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      client.setQueryData(queryKeys.libraries(), two.slice(0, 1), { updatedAt });
+      listVelvetLibraries.mockResolvedValue(two);
+      renderSearch('/search?q=Scene&library=library-2', client);
+      expect(screen.queryByText('Scene One')).toBeNull();
+      expect(new Set(await searched())).toEqual(new Set(['library-2']));
+      expect(picker()).toHaveValue('library-2');
     });
 
     it('claims nothing about several libraries while the list loads', async () => {

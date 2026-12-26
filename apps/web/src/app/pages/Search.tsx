@@ -13,6 +13,7 @@ import {
   type CatalogDiscoveryRequest,
   type DiscoveryKind,
 } from '../../platform/velvet/catalogDiscoverySdk';
+import { useLibraryPresence } from '../../platform/velvet/useLibraryPresence';
 import { useSearchScope } from '../../modules/search/searchScope';
 import { searchKindLabel } from '../../modules/search/searchKindLabel';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
@@ -114,10 +115,8 @@ const Search: React.FC = () => {
   const route = useCatalogBrowseRoute(parseCatalogSearchRouteSearch);
   const { libraries, setSearch } = route;
   // An address can name a library that is gone: search one that exists, as the picker shows.
-  const libraryId =
-    !libraries.length || libraries.some(({ id }) => id === route.libraryId)
-      ? route.libraryId
-      : libraries[0].id;
+  const presence = useLibraryPresence(route.libraryId);
+  const libraryId = (presence === 'gone' && libraries[0]?.id) || route.libraryId;
   const { user } = useSessionAuth();
   const isAdmin = hasAdminAccess(user);
   const scope = useSearchScope();
@@ -223,7 +222,7 @@ const Search: React.FC = () => {
 
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = results;
 
-  if (route.isLoading) {
+  if (route.isLoading || presence === 'checking') {
     return (
       <div
         role="status"

@@ -1354,7 +1354,7 @@ describe('MetadataProvidersAdmin', () => {
         expect(
           within(dialog).getByText(/for each unmatched scene\. You can start it later/)
         ).toBeTruthy();
-        expect(screen.getByText('Connect each service once.')).toBeTruthy();
+        expect(screen.getByText('Connect a service once.')).toBeTruthy();
         expect(screen.queryByText(/every library/)).toBeNull();
         expect(within(dialog).getByText(/StashDB can search your existing scenes/)).toBeTruthy();
         expect(setupBodies).toHaveLength(0);

@@ -39,13 +39,9 @@ msgstr "، الانتقال إلى {time}"
 msgid ", View on {providerName}, opens in a new tab"
 msgstr "، عرض على {providerName}، يفتح في علامة تبويب جديدة"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:124
-msgid "Administration → Library"
-msgstr ""
-
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1171
-msgid "Connect each service once."
-msgstr ""
+msgid "Connect a service once."
+msgstr "اربط خدمة مرة واحدة."
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:154
 msgid "Existing connections stay unchanged."
@@ -57,11 +53,7 @@ msgstr "أول ملف تم تخطيه"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:497
 msgid "New scenes are searched as they are scanned either way. Searching now sends a request for each unmatched scene. You can start it later from the provider."
-msgstr ""
-
-#: src/modules/homepage/components/HomepageFeed.tsx:116
-msgid "No library yet"
-msgstr ""
+msgstr "يبحث عن المشاهد الجديدة أثناء فحصها في كل الأحوال. البحث الآن يرسل طلبا لكل مشهد غير متطابق. يمكنك بدؤه لاحقا من المزود."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:473
 msgid "Queue a metadata search with {providerName} for unmatched films. This can send many requests."
@@ -79,6 +71,10 @@ msgstr "أعد الفحص عندما تحتوي الملفات على بيانا
 #: src/app/pages/admin/LibraryScanAdmin.tsx:363
 msgid "{0, plural, one {Skipped # empty file} other {Skipped # empty files}}"
 msgstr "{0, plural, zero {لم يتم تخطي أي ملف فارغ} one {تم تخطي ملف فارغ واحد} two {تم تخطي ملفين فارغين} few {تم تخطي # ملفات فارغة} many {تم تخطي # ملفًا فارغًا} other {تم تخطي # ملف فارغ}}"
+
+#: src/modules/homepage/components/HomepageFeed.tsx:56
+msgid "{administration} → {section}"
+msgstr "{administration} ← {section}"
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
@@ -6248,6 +6244,11 @@ msgstr "دع الجهاز يجلبه من هذا الخادم"
 msgid "Let the trickle use the GPU"
 msgstr "السماح للتقطير باستخدام GPU"
 
+#: src/app/pages/admin/CatalogTransferAdmin.tsx:974
+#: src/app/pages/admin/StorageLifecycleAdmin.tsx:72
+msgid "Libraries could not be loaded."
+msgstr "تعذر تحميل المكتبات."
+
 #: src/app/pages/Admin.tsx:50
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:116
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:984
@@ -6504,6 +6505,13 @@ msgstr "جار تحميل الصور…"
 #: src/app/pages/admin/PerformanceAdmin.tsx:143
 msgid "Loading journey timings…"
 msgstr "جار تحميل مواعيد الرحلات…"
+
+#: src/app/pages/admin/CatalogTransferAdmin.tsx:970
+#: src/app/pages/admin/LibrarySourcesAdmin.tsx:232
+#: src/app/pages/admin/StorageLifecycleAdmin.tsx:68
+#: src/app/pages/Search.tsx:226
+msgid "Loading libraries…"
+msgstr "جار تحميل المكتبات…"
 
 #: src/app/pages/CanonicalScenes.tsx:492
 #: src/app/pages/Galleries.tsx:131

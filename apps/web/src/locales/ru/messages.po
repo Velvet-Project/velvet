@@ -39,13 +39,9 @@ msgstr ", перейти к {time}"
 msgid ", View on {providerName}, opens in a new tab"
 msgstr ", Открыть в {providerName}, откроется в новой вкладке"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:124
-msgid "Administration → Library"
-msgstr ""
-
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1171
-msgid "Connect each service once."
-msgstr ""
+msgid "Connect a service once."
+msgstr "Подключите сервис один раз."
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:154
 msgid "Existing connections stay unchanged."
@@ -57,11 +53,7 @@ msgstr "Первый пропущенный файл"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:497
 msgid "New scenes are searched as they are scanned either way. Searching now sends a request for each unmatched scene. You can start it later from the provider."
-msgstr ""
-
-#: src/modules/homepage/components/HomepageFeed.tsx:116
-msgid "No library yet"
-msgstr ""
+msgstr "Новые сцены в любом случае ищутся при сканировании. Поиск сейчас отправит запрос для каждой несопоставленной сцены. Его можно запустить позже из раздела поставщика."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:473
 msgid "Queue a metadata search with {providerName} for unmatched films. This can send many requests."
@@ -79,6 +71,10 @@ msgstr "Повторите сканирование, когда в файлах 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:363
 msgid "{0, plural, one {Skipped # empty file} other {Skipped # empty files}}"
 msgstr "{0, plural, one {Пропущен # пустой файл} few {Пропущено # пустых файла} many {Пропущено # пустых файлов} other {Пропущено # пустого файла}}"
+
+#: src/modules/homepage/components/HomepageFeed.tsx:56
+msgid "{administration} → {section}"
+msgstr "{administration} → {section}"
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
@@ -6248,6 +6244,11 @@ msgstr "Устройство загрузит его с этого сервер�
 msgid "Let the trickle use the GPU"
 msgstr "Разрешить обработке понемногу использовать GPU"
 
+#: src/app/pages/admin/CatalogTransferAdmin.tsx:974
+#: src/app/pages/admin/StorageLifecycleAdmin.tsx:72
+msgid "Libraries could not be loaded."
+msgstr "Не удалось загрузить библиотеки."
+
 #: src/app/pages/Admin.tsx:50
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:116
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:984
@@ -6504,6 +6505,13 @@ msgstr "Загрузка изображений…"
 #: src/app/pages/admin/PerformanceAdmin.tsx:143
 msgid "Loading journey timings…"
 msgstr "Загрузка времени пользовательских сценариев…"
+
+#: src/app/pages/admin/CatalogTransferAdmin.tsx:970
+#: src/app/pages/admin/LibrarySourcesAdmin.tsx:232
+#: src/app/pages/admin/StorageLifecycleAdmin.tsx:68
+#: src/app/pages/Search.tsx:226
+msgid "Loading libraries…"
+msgstr "Загрузка библиотек…"
 
 #: src/app/pages/CanonicalScenes.tsx:492
 #: src/app/pages/Galleries.tsx:131

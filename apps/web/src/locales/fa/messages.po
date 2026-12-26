@@ -39,13 +39,9 @@ msgstr "، پرش به {time}"
 msgid ", View on {providerName}, opens in a new tab"
 msgstr "، مشاهده در {providerName}، در زبانهٔ جدید باز می‌شود"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:124
-msgid "Administration → Library"
-msgstr ""
-
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1171
-msgid "Connect each service once."
-msgstr ""
+msgid "Connect a service once."
+msgstr "یک سرویس را یک بار متصل کنید."
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:154
 msgid "Existing connections stay unchanged."
@@ -57,11 +53,7 @@ msgstr "اولین فایل نادیده‌گرفته‌شده"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:497
 msgid "New scenes are searched as they are scanned either way. Searching now sends a request for each unmatched scene. You can start it later from the provider."
-msgstr ""
-
-#: src/modules/homepage/components/HomepageFeed.tsx:116
-msgid "No library yet"
-msgstr ""
+msgstr "صحنه‌های جدید در هر صورت هنگام اسکن جستجو می‌شوند. جستجوی اکنون برای هر صحنهٔ تطبیق‌نیافته یک درخواست می‌فرستد. می‌توانید بعداً آن را از ارائه‌دهنده شروع کنید."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:473
 msgid "Queue a metadata search with {providerName} for unmatched films. This can send many requests."
@@ -79,6 +71,10 @@ msgstr "وقتی فایل‌ها حاوی داده شدند، دوباره اس�
 #: src/app/pages/admin/LibraryScanAdmin.tsx:363
 msgid "{0, plural, one {Skipped # empty file} other {Skipped # empty files}}"
 msgstr "{0, plural, one {از # فایل خالی صرف‌نظر شد} other {از # فایل خالی صرف‌نظر شد}}"
+
+#: src/modules/homepage/components/HomepageFeed.tsx:56
+msgid "{administration} → {section}"
+msgstr "{administration} ← {section}"
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
@@ -6248,6 +6244,11 @@ msgstr "دستگاه آن را از این سرور دریافت کند"
 msgid "Let the trickle use the GPU"
 msgstr "اجازهٔ استفادهٔ حالت قطره‌قطره از GPU"
 
+#: src/app/pages/admin/CatalogTransferAdmin.tsx:974
+#: src/app/pages/admin/StorageLifecycleAdmin.tsx:72
+msgid "Libraries could not be loaded."
+msgstr "کتابخانه‌ها بارگیری نشدند."
+
 #: src/app/pages/Admin.tsx:50
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:116
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:984
@@ -6504,6 +6505,13 @@ msgstr "در حال بارگیری تصاویر…"
 #: src/app/pages/admin/PerformanceAdmin.tsx:143
 msgid "Loading journey timings…"
 msgstr "در حال بارگیری زمان‌بندی سفر…"
+
+#: src/app/pages/admin/CatalogTransferAdmin.tsx:970
+#: src/app/pages/admin/LibrarySourcesAdmin.tsx:232
+#: src/app/pages/admin/StorageLifecycleAdmin.tsx:68
+#: src/app/pages/Search.tsx:226
+msgid "Loading libraries…"
+msgstr "در حال بارگیری کتابخانه‌ها…"
 
 #: src/app/pages/CanonicalScenes.tsx:492
 #: src/app/pages/Galleries.tsx:131

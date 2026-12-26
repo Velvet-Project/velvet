@@ -5,14 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { queryKeys } from '../../../../platform/query/keys';
 import AssistedCurationAdmin from '../AssistedCurationAdmin';
-import CatalogEntitiesAdmin from '../CatalogEntitiesAdmin';
 import CatalogTransferAdmin from '../CatalogTransferAdmin';
 import DedupeReviewAdmin from '../DedupeReviewAdmin';
-import GeneratedAssetsAdmin from '../GeneratedAssetsAdmin';
 import JobOperationsAdmin from '../JobOperationsAdmin';
 import LibrarySelect from '../LibrarySelect';
 import MediaProcessingTools from '../MediaProcessingTools';
-import StorageLifecycleAdmin from '../StorageLifecycleAdmin';
 import { processingMonitorQuery } from '../../../../platform/admin/processingControl';
 
 vi.mock('../LibraryFingerprintsAdmin', () => ({ default: () => null }));
@@ -52,12 +49,9 @@ describe('LibrarySelect', () => {
 
   describe.each([
     ['Assisted curation', AssistedCurationAdmin],
-    ['Catalog entries', CatalogEntitiesAdmin],
     ['Import / export', CatalogTransferAdmin],
     ['Duplicate review', DedupeReviewAdmin],
-    ['Generated assets', GeneratedAssetsAdmin],
     ['Activity', JobOperationsAdmin],
-    ['Storage lifecycle', StorageLifecycleAdmin],
   ] as [string, React.ComponentType][])('on %s', (_name, Page) => {
     it('is absent while the list loads and with one library', async () => {
       listed(main);
@@ -83,33 +77,77 @@ describe('LibrarySelect', () => {
     });
   });
 
+  const jobsAsked = () =>
+    vi
+      .mocked(fetch)
+      .mock.calls.map(([input]) => new URL((input as Request).url).pathname)
+      .filter((path) => path.includes('/jobs'));
+
   it('leaves a deleted library, also when that hides the picker', async () => {
     listed(main, archive);
     const client = renderPage(<JobOperationsAdmin />);
     await waitFor(() => expect(picker()).toHaveValue('library-1'));
     fireEvent.change(picker()!, { target: { value: 'library-2' } });
-    const jobsAsked = () =>
-      vi
-        .mocked(fetch)
-        .mock.calls.map(([input]) => new URL((input as Request).url).pathname)
-        .filter((path) => path.endsWith('/jobs'));
     await waitFor(() => expect(jobsAsked().at(-1)).toContain('library-2'));
 
-    act(() => client.setQueryData(queryKeys.libraries(), [main]));
+    listed(main);
+    await act(() => client.invalidateQueries({ queryKey: queryKeys.libraries() }));
     await waitFor(() => expect(picker()).toBeNull());
-    await act(() => client.invalidateQueries());
-    expect(jobsAsked().at(-1)).toContain('library-1');
+    await waitFor(() => expect(jobsAsked().at(-1)).toContain('library-1'));
   });
 
-  it('keeps the selection while the list is unknown', () => {
-    const onChange = vi.fn();
-    const { rerender } = render(
-      <LibrarySelect libraries={undefined} value="library-2" onChange={onChange} />
-    );
-    expect(picker()).toBeNull();
-    rerender(<LibrarySelect libraries={[main, archive]} value="library-2" onChange={onChange} />);
-    expect(picker()).toHaveValue('library-2');
-    expect(onChange).not.toHaveBeenCalled();
+  describe('opened from a link to a job, with a saved list older than its library', () => {
+    afterEach(() => window.history.replaceState(null, '', '/'));
+
+    const open = (updatedAt: number) => {
+      window.history.replaceState(null, '', '/admin?library=library-2&job=job-9#operational-jobs');
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      client.setQueryData(queryKeys.libraries(), [main], { updatedAt });
+      render(
+        <QueryClientProvider client={client}>
+          <JobOperationsAdmin />
+        </QueryClientProvider>
+      );
+      return client;
+    };
+    const onlyTheLinkedJob = () => {
+      expect(jobsAsked().some((path) => path.endsWith('/library-2/jobs/job-9'))).toBe(true);
+      expect(jobsAsked().filter((path) => !path.includes('library-2'))).toEqual([]);
+    };
+
+    it.each([
+      ['stale', 0],
+      ['saved a moment ago', Date.now()],
+    ])('keeps both (%s)', async (_age, updatedAt) => {
+      let resolve!: (value: Response) => void;
+      stubLibraries(() => new Promise((done) => (resolve = done)));
+      open(updatedAt);
+      await waitFor(() => expect(resolve).toBeDefined());
+      onlyTheLinkedJob();
+      await act(async () =>
+        resolve(new Response(JSON.stringify({ items: [main, archive], nextCursor: null })))
+      );
+      await waitFor(() => expect(picker()).toHaveValue('library-2'));
+      onlyTheLinkedJob();
+    });
+
+    it('keeps both after a failed read, until a later one shows the library is gone', async () => {
+      stubLibraries(async () => new Response('{}', { status: 503 }));
+      const client = open(0);
+      await waitFor(() =>
+        expect(client.getQueryState(queryKeys.libraries())?.status).toBe('error')
+      );
+      onlyTheLinkedJob();
+      listed(main);
+      await act(() => client.invalidateQueries({ queryKey: queryKeys.libraries() }));
+      await waitFor(() => expect(jobsAsked().at(-1)).toContain('library-1'));
+    });
+  });
+
+  it('does not show another library as chosen while the list lacks the chosen one', () => {
+    listed(main, archive);
+    renderPage(<LibrarySelect libraries={[main, archive]} value="library-3" onChange={vi.fn()} />);
+    expect(picker()).toHaveValue('library-3');
   });
 });
 

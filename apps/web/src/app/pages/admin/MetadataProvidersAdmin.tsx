@@ -1168,7 +1168,7 @@ const MetadataProvidersAdmin: React.FC = () => {
           {multipleLibraries ? (
             <Trans>Connect a service once. Velvet uses it for every library.</Trans>
           ) : (
-            <Trans>Connect each service once.</Trans>
+            <Trans>Connect a service once.</Trans>
           )}
         </p>
       </header>

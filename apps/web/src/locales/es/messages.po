@@ -39,13 +39,9 @@ msgstr ", saltar a {time}"
 msgid ", View on {providerName}, opens in a new tab"
 msgstr ", Ver en {providerName}, se abre en una pestaña nueva"
 
-#: src/modules/homepage/components/HomepageFeed.tsx:124
-msgid "Administration → Library"
-msgstr ""
-
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1171
-msgid "Connect each service once."
-msgstr ""
+msgid "Connect a service once."
+msgstr "Conecte un servicio una vez."
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:154
 msgid "Existing connections stay unchanged."
@@ -57,11 +53,7 @@ msgstr "Primer archivo omitido"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:497
 msgid "New scenes are searched as they are scanned either way. Searching now sends a request for each unmatched scene. You can start it later from the provider."
-msgstr ""
-
-#: src/modules/homepage/components/HomepageFeed.tsx:116
-msgid "No library yet"
-msgstr ""
+msgstr "Las escenas nuevas se buscan igualmente al analizarse. Buscar ahora envía una solicitud por cada escena sin coincidencia. Puede iniciarla más tarde desde el proveedor."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:473
 msgid "Queue a metadata search with {providerName} for unmatched films. This can send many requests."
@@ -79,6 +71,10 @@ msgstr "Vuelve a escanear cuando los archivos contengan datos."
 #: src/app/pages/admin/LibraryScanAdmin.tsx:363
 msgid "{0, plural, one {Skipped # empty file} other {Skipped # empty files}}"
 msgstr "{0, plural, one {Se omitió # archivo vacío} many {Se omitieron # de archivos vacíos} other {Se omitieron # archivos vacíos}}"
+
+#: src/modules/homepage/components/HomepageFeed.tsx:56
+msgid "{administration} → {section}"
+msgstr "{administration} → {section}"
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
@@ -6248,6 +6244,11 @@ msgstr "Dejar que el dispositivo lo descargue de este servidor"
 msgid "Let the trickle use the GPU"
 msgstr "Permitir que el goteo use la GPU"
 
+#: src/app/pages/admin/CatalogTransferAdmin.tsx:974
+#: src/app/pages/admin/StorageLifecycleAdmin.tsx:72
+msgid "Libraries could not be loaded."
+msgstr "No se pudieron cargar las bibliotecas."
+
 #: src/app/pages/Admin.tsx:50
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:116
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:984
@@ -6504,6 +6505,13 @@ msgstr "Cargando imágenes…"
 #: src/app/pages/admin/PerformanceAdmin.tsx:143
 msgid "Loading journey timings…"
 msgstr "Cargando horarios de viaje…"
+
+#: src/app/pages/admin/CatalogTransferAdmin.tsx:970
+#: src/app/pages/admin/LibrarySourcesAdmin.tsx:232
+#: src/app/pages/admin/StorageLifecycleAdmin.tsx:68
+#: src/app/pages/Search.tsx:226
+msgid "Loading libraries…"
+msgstr "Cargando bibliotecas…"
 
 #: src/app/pages/CanonicalScenes.tsx:492
 #: src/app/pages/Galleries.tsx:131

@@ -10,7 +10,6 @@ import {
 } from '../../../platform/admin/storageOperationsQueries';
 import type { PhysicalFileOperation } from '../../../platform/velvet/generated';
 import { librariesQueryOptions } from '../../../platform/velvet/librarySelection';
-import LibrarySelect from './LibrarySelect';
 
 const ACTION_LABELS: Record<StorageAction, string> = {
   move: t`Move or rename`,
@@ -66,11 +65,11 @@ const StorageLifecycleAdmin: React.FC = () => {
       </p>
 
       {libraries.isPending ? (
-        <p role="status" className="mt-5 text-sm text-pearl-500">{t`Loading library…`}</p>
+        <p role="status" className="mt-5 text-sm text-pearl-500">{t`Loading libraries…`}</p>
       ) : null}
       {libraries.isError ? (
         <div role="alert" className="mt-5 text-sm text-crimson-300">
-          {t`The library could not be loaded.`}{' '}
+          {t`Libraries could not be loaded.`}{' '}
           <button type="button" className="underline" onClick={() => void libraries.refetch()}>
             {t`Try again`}
           </button>
@@ -81,16 +80,26 @@ const StorageLifecycleAdmin: React.FC = () => {
       ) : null}
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        <LibrarySelect
-          libraries={libraries.data}
-          value={libraryId}
-          onChange={(id) => {
-            setLibraryId(id);
-            setLocationId('');
-            setConfirmed(false);
-            setLastOperation(null);
-          }}
-        />
+        <label className="text-xs font-medium text-pearl-400">
+          {t`Library`}
+          <select
+            value={libraryId}
+            disabled={!libraries.data?.length}
+            onChange={(event) => {
+              setLibraryId(event.target.value);
+              setLocationId('');
+              setConfirmed(false);
+              setLastOperation(null);
+            }}
+            className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-850 px-3 text-sm text-pearl-100"
+          >
+            {libraries.data?.map((library) => (
+              <option key={library.id} value={library.id}>
+                {library.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="text-xs font-medium text-pearl-400">
           {t`Operation`}
           <select

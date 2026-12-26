@@ -24,7 +24,7 @@ describe('Admin Velvet cutover trace', () => {
     [
       'is empty',
       async () => new Response(JSON.stringify({ items: [], nextCursor: null })),
-      'Add a library in Administration first.',
+      /^Add a library in/,
     ],
   ])('never asks to select a library while the list %s', async (_state, answer, text) => {
     vi.stubGlobal(
@@ -56,6 +56,31 @@ describe('Admin Velvet cutover trace', () => {
     )!;
     expect(await within(inbox).findByText(text)).toBeVisible();
     expect(screen.queryByText(/^Select a library/)).toBeNull();
+    if (_state === 'is empty')
+      expect(within(inbox).getByRole('link', { name: 'Library' })).toHaveAttribute(
+        'href',
+        '#libraries'
+      );
+    if (_state !== 'failed') return;
+    // Try again selects the library, and the section goes on by itself.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) =>
+        new URL((input as Request).url).pathname === '/api/v1/libraries'
+          ? new Response(
+              JSON.stringify({
+                items: [{ id: 'library-1', name: 'Library', createdAt: 'now', updatedAt: 'now' }],
+                nextCursor: null,
+              })
+            )
+          : new Response('{}', { status: 503 })
+      )
+    );
+    fireEvent.click(await within(inbox).findByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(within(inbox).queryByText(text)).toBeNull());
+    expect(
+      await within(inbox).findByRole('combobox', { name: /filter|show|status/i })
+    ).toBeVisible();
   });
 
   it('assembles operations without issuing a Stash route, ID, path, or credential request', async () => {

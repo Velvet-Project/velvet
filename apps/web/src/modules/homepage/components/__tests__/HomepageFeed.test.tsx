@@ -54,7 +54,7 @@ describe('HomepageFeed', () => {
   it('offers library setup only to administrators when there are no libraries yet', () => {
     const { rerender } = renderFeed({ noLibraries: true, isAdmin: true });
 
-    expect(screen.getByText('No library yet')).toBeInTheDocument();
+    expect(screen.getByText('No scenes yet')).toBeInTheDocument();
     expect(screen.queryByText('Nothing matches your current filters')).toBeNull();
     expect(screen.getByRole('link', { name: 'Administration → Library' })).toHaveAttribute(
       'href',
@@ -70,7 +70,7 @@ describe('HomepageFeed', () => {
         isAdmin={false}
       />
     );
-    expect(screen.getByText('No library yet')).toBeInTheDocument();
+    expect(screen.getByText('No scenes yet')).toBeInTheDocument();
     expect(screen.queryByRole('link')).toBeNull();
   });
 

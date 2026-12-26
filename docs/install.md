@@ -225,7 +225,7 @@ their logs. Run every `docker compose` command from `deploy/compose`.
 2. Velvet offers its **first-run plugin setup**: the recommended plugins (including the metadata
    providers) are preselected, and nothing is installed until you confirm. You can also choose
    **Later** and install them from **Administration → Plugins**.
-3. Open **Administration** from the **Quick Settings** menu. Velvet has one library,
+3. Open **Administration** from the **Quick Settings** menu. A new server has one library,
    **Main Library**. Each media folder you add becomes a location in it.
 4. Under **Library**, open **Add a location**, give it a name, and choose a folder under `/media`
    (your media folder as Velvet sees it; **Browse server** lists them). Check the location type

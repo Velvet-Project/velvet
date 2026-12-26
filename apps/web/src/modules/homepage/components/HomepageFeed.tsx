@@ -52,6 +52,9 @@ const translateSectionLabel = (label: string | undefined): string | undefined =>
   return staticLabels[label] ?? label;
 };
 
+const administrationSection = (administration: string, section: string): string =>
+  t`${administration} → ${section}`;
+
 const HomepageFeed: React.FC<{
   onRecommendationFeedback?: (command: RecommendationFeedbackCommand) => void;
   recommendationFeedback?: readonly RecommendationFeedback[];
@@ -113,7 +116,7 @@ const HomepageFeed: React.FC<{
   if (noLibraries) {
     return (
       <div className="text-center py-24 text-pearl-400">
-        <p className="text-lg">{t`No library yet`}</p>
+        <p className="text-lg">{t`No scenes yet`}</p>
         {isAdmin ? (
           <p className="text-sm mt-2">
             {t`Add a library in`}{' '}
@@ -121,7 +124,7 @@ const HomepageFeed: React.FC<{
               href="/admin#libraries"
               className="text-pearl-100 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
             >
-              {t`Administration → Library`}
+              {administrationSection(t`Administration`, t`Library`)}
             </InternalLink>
           </p>
         ) : (
