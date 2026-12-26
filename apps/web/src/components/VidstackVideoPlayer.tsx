@@ -19,6 +19,7 @@ import {
   isHLSProvider,
   type HLSLevelUpdatedEvent,
   type MediaKeyShortcuts,
+  type MediaPauseRequestEvent,
   type MediaSeekRequestEvent,
   type MediaProviderAdapter,
   type MediaPlayerInstance,
@@ -1206,6 +1207,8 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       });
     };
 
+    // A loop near the end is where the viewer wants to be, not a scene to start over.
+    const keepTail = preservePosition || hasABLoop;
     const handlePlay = () => {
       if (!video) return;
 
@@ -1224,7 +1227,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
         position === undefined &&
         !pendingSeek() &&
         !holdAutoplay &&
-        !preservePosition &&
+        !keepTail &&
         duration &&
         video.currentTime > 0 &&
         normalizeResumeTime(video.currentTime, duration) === 0
@@ -1234,7 +1237,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
         type: 'play',
         time: position ?? 0,
         duration: position === undefined ? undefined : duration,
-        preservePosition,
+        preservePosition: keepTail,
         source: 'vidstack',
       });
 
@@ -1315,8 +1318,21 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     window.addEventListener('pageshow', handlePageShow);
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
+    // Vidstack ends each lap of the A-B loop with a pause and a seek to its start. Neither is the
+    // viewer's, so neither is saved: a loop saves its position as often as other playback does.
+    let lapEnding = false;
+    const handlePauseRequest = (event: Event) => {
+      // Only the end of the loop asks for a pause because the time changed.
+      if ((event as MediaPauseRequestEvent).trigger?.type === 'time-change' && !video?.paused)
+        lapEnding = true;
+    };
+    container.addEventListener('media-pause-request', handlePauseRequest, true);
+
     const handlePause = () => {
       if (!video) return;
+      // A loop up to the end of the media has no such request.
+      if (hasABLoop && video.ended) lapEnding = true;
+      if (lapEnding) return;
 
       stopResumeRetry?.();
       stopResumeRetry = undefined;
@@ -1335,7 +1351,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     };
 
     const handleEnded = () => {
-      if (!video) return;
+      if (!video || lapEnding) return;
 
       stopResumeRetry?.();
       stopResumeRetry = undefined;
@@ -1406,13 +1422,20 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     // play. A position placed before then (a resume or mini-player hand-over, applied on
     // loadedmetadata) would be sent back to 0, which a progressive (MP4) source reaches before it
     // can play. Each early seek replaces that queued request, so Vidstack keeps the position.
+    // Vidstack counts it from the start of its clip range, the A-B loop.
     const keepEarlyPosition = () => {
       const player = mediaPlayerRef.current;
       if (!video || !player || player.state.canPlay) return;
-      player.currentTime = video.currentTime;
+      player.currentTime = video.currentTime - player.state.clipStartTime;
     };
     const handleSeeked = () => {
       confirmChosenPosition();
+      if (lapEnding) {
+        lapEnding = false;
+        // Paused by the viewer in between: that pause is theirs.
+        if (video?.paused) handlePause();
+        return;
+      }
       const position = getReportablePosition();
       if (position === undefined) return;
       dispatchPlaybackTrust({
@@ -1550,6 +1573,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       resetHiddenProgress();
       container.removeEventListener('media-seek-request', handleSeekRequest, true);
+      container.removeEventListener('media-pause-request', handlePauseRequest, true);
       if (finishPlaybackRef.current === finishPlayback) finishPlaybackRef.current = undefined;
       playbackTrustRuntime.stopProgressTicker();
       cleanupVideo();
