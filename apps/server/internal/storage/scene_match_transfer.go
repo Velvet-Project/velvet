@@ -208,7 +208,9 @@ func (database *Database) undoSceneMatchTransferChangeTx(ctx context.Context, tx
 	change sceneMatchTransferChange) error {
 	action := change.Action
 	var revision int64
-	err := tx.QueryRowContext(ctx, database.bind(`SELECT manual_identity_revision FROM scenes WHERE id=? AND library_id=? FOR UPDATE`),
+	// Not FOR UPDATE: a search would skip the scene and miss an edit committed before the undo. The
+	// undo changes no key, and provider writes wait for the library identity lock its caller holds.
+	err := tx.QueryRowContext(ctx, database.bind(`SELECT manual_identity_revision FROM scenes WHERE id=? AND library_id=? FOR NO KEY UPDATE`),
 		action.TargetSceneID, target).Scan(&revision)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && revision != change.IdentityRevision) {
 		return ErrSceneMatchTransferUndo

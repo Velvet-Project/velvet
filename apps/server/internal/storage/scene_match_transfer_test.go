@@ -385,6 +385,82 @@ func TestSceneMatchTransferUndoAfterRefreshProgress(t *testing.T) {
 	}
 }
 
+// While an undo holds its scene, a search still finds an edit committed before it, and a provider
+// result for the transfer waits for the undo and is then refused.
+func TestSceneMatchTransferUndoLeavesSearchAndRefusesProviderWrites(t *testing.T) {
+	t.Parallel()
+	ctx, database, source, target := createSceneMatchTransferPair(t)
+	provider := createSceneMatchTransferProvider(t, database, target.LibraryID, "stashdb")
+	preview, err := database.PreviewSceneMatchTransfer(ctx, source.LibraryID, target.LibraryID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := database.ApplySceneMatchTransfer(ctx, preview)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.RefreshSearchDocuments(ctx, 25); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.ExecForTest(ctx, `UPDATE scenes SET title='Zephyrine' WHERE id=?`, target.ID); err != nil {
+		t.Fatal(err)
+	}
+	// The undo locks the scene, then waits here for its refresh target.
+	release, err := storage.HoldMetadataRefreshTargetsForTest(database, target.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	// blocked returns once count connections wait on a lock; the operation behind done is to be the last of them.
+	blocked := func(count int, name string, done <-chan error) {
+		t.Helper()
+		ticker := time.NewTicker(5 * time.Millisecond)
+		defer ticker.Stop()
+		for {
+			select {
+			case err := <-done:
+				t.Fatalf("%s returned without waiting: %v", name, err)
+			case <-t.Context().Done():
+				t.Fatal(t.Context().Err())
+			case <-ticker.C:
+				var waiting int
+				if err := database.QueryRowForTest(ctx, `SELECT COUNT(*) FROM pg_stat_activity
+					WHERE datname=current_database() AND wait_event_type='Lock'`, nil, &waiting); err != nil {
+					t.Fatal(err)
+				}
+				if waiting >= count {
+					return
+				}
+			}
+		}
+	}
+	undone := make(chan error, 1)
+	go func() { _, err := database.UndoSceneMatchTransfer(ctx, result.EventID); undone <- err }()
+	blocked(1, "undo", undone)
+	page, err := database.ListScenesPage(ctx, storage.ListScenesPageParams{LibraryID: target.LibraryID, Query: "zephyrine", Limit: 10})
+	if err != nil || len(page.Items) != 1 {
+		t.Errorf("search during the undo found %d scenes (%v), want the renamed one", len(page.Items), err)
+	}
+	applied := make(chan error, 1)
+	go func() {
+		applied <- database.AccumulateSceneMetadataClaims(storage.WithSceneMatchTransferRefresh(ctx, result.EventID), provider.ID, target.ID,
+			[]storage.ProviderMetadataClaim{{Field: "urls", ValueJSON: json.RawMessage(`["https://catalog.invalid/scene"]`),
+				EvidenceJSON: json.RawMessage(`{"providerId":"shared-match"}`), Authority: 80, Confidence: 1, ObservedAt: time.Now().UTC()}})
+	}()
+	blocked(2, "provider result", applied)
+	release()
+	if err := <-undone; err != nil {
+		t.Errorf("undo: %v", err)
+	}
+	if err := <-applied; !errors.Is(err, storage.ErrMetadataMatchStale) {
+		t.Errorf("provider result during the undo: %v", err)
+	}
+	graph, err := database.GetCanonicalSceneGraph(ctx, target.ID)
+	if err != nil || len(graph.Aliases) != 0 || len(graph.Scene.URLs) != 0 {
+		t.Errorf("undo left %+v, %v (%v)", graph.Aliases, graph.Scene.URLs, err)
+	}
+}
+
 func TestSceneMatchTransferRefreshSurvivesJobRecovery(t *testing.T) {
 	t.Parallel()
 	ctx, database, source, target := createSceneMatchTransferPair(t)
