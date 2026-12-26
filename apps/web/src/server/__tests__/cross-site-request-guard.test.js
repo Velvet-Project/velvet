@@ -2,9 +2,11 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import express from 'express';
+import helmet from 'helmet';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createCrossSiteRequestGuard } from '../cross-site-request-guard.js';
+import { buildHelmetOptions } from '../server-security.js';
 
 const COOKIE = 'velvet.session=s%3Afixture';
 const handled = vi.fn();
@@ -193,6 +195,99 @@ describe('cross-site request guard with authentication disabled', () => {
     } finally {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});
+
+// The Origin a browser sends with a form POST (Fetch, "append a request Origin header"): unlike
+// fetch(), a form submission is a navigation, and the page's own Referrer-Policy can hide it.
+function formOrigin(referrerPolicy, page, target) {
+  const sameOrigin = new URL(page).origin === new URL(target).origin;
+  const downgrade = page.startsWith('https:') && target.startsWith('http:');
+  if (referrerPolicy === 'no-referrer') return 'null';
+  if (referrerPolicy === 'same-origin') return sameOrigin ? new URL(page).origin : 'null';
+  if (/^(strict-origin|no-referrer-when-downgrade)/.test(referrerPolicy) && downgrade)
+    return 'null';
+  return new URL(page).origin;
+}
+
+describe('sign-out form behind the headers the gateway sends', () => {
+  let server;
+  beforeAll(async () => {
+    const app = express();
+    app.set('trust proxy', 1);
+    app.use(
+      createCrossSiteRequestGuard({
+        cookieName: 'velvet.session',
+        publicUrl: 'https://velvet.example',
+      })
+    );
+    app.post('/auth/logout', (_req, res) => res.redirect(303, '/'));
+    app.use(
+      helmet(
+        buildHelmetOptions({
+          nodeEnv: 'production',
+          oidcAuthority: 'https://identity.example/',
+        })
+      )
+    );
+    app.get('/scenes', (_req, res) => res.send('<!doctype html>'));
+    server = await listen(app);
+  });
+  afterAll(async () => {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  const pagePolicy = async () => {
+    const page = await fetch(`http://127.0.0.1:${server.address().port}/scenes`);
+    return page.headers.get('referrer-policy');
+  };
+  const submit = (origin, headers) =>
+    send(server, {
+      path: '/auth/logout',
+      headers: {
+        Host: 'velvet.local:3000',
+        Cookie: COOKIE,
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Origin: origin,
+        ...headers,
+      },
+    });
+
+  it.each([
+    ['plain HTTP, which has no Sec-Fetch headers', 'http://velvet.local:3000', {}],
+    [
+      'HTTPS behind a proxy',
+      'https://velvet.local:3000',
+      { 'X-Forwarded-Proto': 'https', 'Sec-Fetch-Site': 'same-origin' },
+    ],
+    [
+      'PUBLIC_URL behind a proxy that rewrites Host',
+      'https://velvet.example',
+      { Host: 'web:3000', 'Sec-Fetch-Site': 'same-origin' },
+    ],
+  ])('signs out over %s', async (_name, page, headers) => {
+    const origin = formOrigin(await pagePolicy(), page, `${page}/auth/logout`);
+    expect(origin).toBe(page);
+    expect((await submit(origin, headers)).status).toBe(303);
+  });
+
+  it('sends no referrer to another site', async () => {
+    expect(['no-referrer', 'same-origin']).toContain(await pagePolicy());
+  });
+
+  it('still refuses a form on another site and a sandboxed page', async () => {
+    const target = 'https://velvet.example/auth/logout';
+    for (const [origin, site] of [
+      [formOrigin('unsafe-url', 'https://attacker.example', target), 'cross-site'],
+      [formOrigin('no-referrer', 'https://attacker.example', target), 'cross-site'],
+      // A sandboxed page has an opaque origin, on plain HTTP without Sec-Fetch-Site.
+      ['null', 'cross-site'],
+      ['null', undefined],
+    ]) {
+      const { status } = await submit(origin, site ? { 'Sec-Fetch-Site': site } : {});
+      expect(status, `${origin} ${site}`).toBe(403);
     }
   });
 });

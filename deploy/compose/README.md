@@ -280,6 +280,10 @@ per signed-in client under a per-address ceiling (`apps/server/docs/deployment.m
 request budgets"). The protocol sets the session cookie's `Secure` flag
 (and the flag logout clears it with) and the protocol half of the same-origin check.
 
+**Do not set `Referrer-Policy: no-referrer` at the proxy.** Web sends `same-origin`, which gives other
+sites no referrer. With `no-referrer`, browsers hide the origin of the sign-out form too, and the
+same-origin check then refuses to sign out.
+
 **The host is not taken from the proxy** for sign-in or the same-origin check. The same-origin
 check accepts `PUBLIC_URL`'s origin, or the request's protocol with its own `Host` header. The OIDC
 callback URL is built from `PUBLIC_URL` alone. The logout redirect uses `PUBLIC_URL` when it is set,

@@ -895,6 +895,8 @@ app.post('/auth/logout', authRateLimiter, async (req, res) => {
       }
 
       if (endSessionUrl) {
+        // Safari would send this site's origin to the provider.
+        res.set('Referrer-Policy', 'no-referrer');
         res.redirect(303, endSessionUrl.href);
       } else {
         res.redirect(303, '/');

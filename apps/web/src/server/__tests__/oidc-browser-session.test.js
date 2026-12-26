@@ -81,6 +81,7 @@ async function requestRoute(
       status: response.status,
       location: response.headers.get('location'),
       setCookie: response.headers.get('set-cookie'),
+      referrerPolicy: response.headers.get('referrer-policy'),
       session,
       oidcClient,
     };
@@ -121,11 +122,12 @@ describe('browser OIDC session lifetime', () => {
   });
 
   it('preserves provider logout for an explicit sign-out from an authenticated session', async () => {
-    const { location, session } = await requestRoute('/auth/logout', {
+    const { location, referrerPolicy, session } = await requestRoute('/auth/logout', {
       method: 'POST',
       user: { id: 'viewer' },
     });
     expect(location).toBe('https://identity.example/logout');
+    expect(referrerPolicy).toBe('no-referrer');
     expect(session.destroy).toHaveBeenCalledOnce();
   });
 
