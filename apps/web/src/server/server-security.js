@@ -46,5 +46,8 @@ export const buildHelmetOptions = ({ nodeEnv = process.env.NODE_ENV, oidcAuthori
     directives: buildContentSecurityDirectives({ nodeEnv, oidcAuthority }),
   },
   crossOriginEmbedderPolicy: false,
+  // Other sites get no referrer. Not no-referrer: with it a browser sends `Origin: null` on the
+  // sign-out form, which the cross-site request guard refuses.
+  referrerPolicy: { policy: 'same-origin' },
   crossOriginResourcePolicy: { policy: 'cross-origin' },
 });
