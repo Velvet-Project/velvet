@@ -75,6 +75,21 @@ describe('buildHelmetOptions', () => {
     }
   });
 
+  it('asks for HTTPS on its own host name only, not on names below it', async () => {
+    const app = express();
+    app.use(helmet(buildHelmetOptions()));
+    app.get('/', (_req, res) => res.send('ok'));
+    const server = http.createServer(app);
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    try {
+      const response = await fetch(`http://127.0.0.1:${server.address().port}/`);
+      expect(response.headers.get('strict-transport-security')).toBe('max-age=31536000');
+    } finally {
+      server.close();
+    }
+  });
+
   it('keeps index.html free of inline scripts', () => {
     const html = fs.readFileSync(path.resolve(__dirname, '../../../index.html'), 'utf8');
     const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];

@@ -46,4 +46,6 @@ export const buildHelmetOptions = ({ oidcAuthority } = {}) => ({
   // sign-out form, which the cross-site request guard refuses.
   referrerPolicy: { policy: 'same-origin' },
   crossOriginResourcePolicy: { policy: 'cross-origin' },
+  // For Web's own host name only (Helmet adds the names below it): other services there may use HTTP.
+  strictTransportSecurity: { includeSubDomains: false },
 });
