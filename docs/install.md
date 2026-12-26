@@ -179,7 +179,7 @@ firewall such as `ufw` blocks it.
 - Browsers keep some features for HTTPS: pasting a cover image from the clipboard, installing
   Velvet as an app, and VR in the browser.
 - If you later open the same host name over HTTPS, browsers remember it and may refuse plain HTTP for
-  that name, and names below it, for a year. An IP address is not affected.
+  that name for a year. Names below it and IP addresses are not affected.
 
 ### Optional external PostgreSQL
 
