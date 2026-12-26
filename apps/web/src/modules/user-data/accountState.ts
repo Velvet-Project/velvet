@@ -249,8 +249,11 @@ const signOutCleanups: (() => Promise<unknown>)[] = [];
 export const beforeSignOut = (cleanup: () => Promise<unknown>): void => {
   signOutCleanups.push(cleanup);
 };
+/** Runs before every submission of a sign-out: other tabs may have saved something since. */
+export const clearBeforeSignOut = (): Promise<unknown> =>
+  Promise.allSettled(signOutCleanups.map((cleanup) => cleanup()));
 export async function finishOfflineAccountRetirement(): Promise<void> {
-  await Promise.allSettled(signOutCleanups.map((cleanup) => cleanup()));
+  await clearBeforeSignOut();
   const results = await Promise.allSettled(
     [...retiring].map(async ([session, pending]) => {
       try {

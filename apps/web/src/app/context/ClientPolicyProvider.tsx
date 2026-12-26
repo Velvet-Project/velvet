@@ -11,7 +11,10 @@ import {
 } from '../../platform/policy/clientPolicy';
 import { effectiveClientPolicyQueryOptions } from '../../platform/query/clientPolicyQueryOptions';
 import { accountSubject } from '../../platform/query/accountSubject';
-import { setQueryPersistenceAllowed } from '../../platform/query/persistence';
+import {
+  revokeQueryPersistence,
+  setQueryPersistenceAllowed,
+} from '../../platform/query/persistence';
 import { appRouter } from '../../platform/router/appRouter';
 import { librariesQueryOptions, resolveLibraryId } from '../../platform/velvet/librarySelection';
 
@@ -109,19 +112,15 @@ export const ClientPolicyProvider: React.FC<{ children: React.ReactNode }> = ({ 
     enabled: isAuthenticated,
   });
   const libraryId = resolveLibraryId(libraryQuery.data);
-  const persistenceScope = `${subject}\u0000${deviceClass}\u0000${libraryId}`;
-  const previousPersistenceScope = React.useRef<string | null>(null);
+  const previousSubject = React.useRef<string | null>(null);
   React.useLayoutEffect(() => {
     if (isSessionLoading) return;
-    if (previousPersistenceScope.current === null) {
-      previousPersistenceScope.current = persistenceScope;
-      return;
-    }
-    if (previousPersistenceScope.current !== persistenceScope) {
-      previousPersistenceScope.current = persistenceScope;
-      void setQueryPersistenceAllowed(false);
-    }
-  }, [isSessionLoading, persistenceScope]);
+    // Another library or device class of the same account deletes nothing here: each saved library
+    // is checked against its own policy, and the effect below acts once the new policy is known.
+    if (previousSubject.current !== null && previousSubject.current !== subject)
+      void revokeQueryPersistence(subject || null);
+    previousSubject.current = subject;
+  }, [isSessionLoading, subject]);
   const query = useQuery({
     ...effectiveClientPolicyQueryOptions(libraryId, deviceClass, subject),
     enabled: isAuthenticated && libraryQuery.isSuccess,
