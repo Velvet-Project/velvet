@@ -1,5 +1,5 @@
 {
-  "version": "v1", "environment": "production", "revision": 1,
+  "version": "v1", "environment": "production", "revision": 1798288354950374123,
   "expiresAt": "1970-01-01T00:01:00Z", "cacheTtlSeconds": 10, "appliedScopes": ["account"],
   "rules": {
     "imagesAllowed": true, "galleriesAllowed": true, "originalMediaAllowed": false,

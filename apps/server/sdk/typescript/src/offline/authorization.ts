@@ -55,7 +55,7 @@ export async function verifyOfflineAuthorization(token: string, trusted: Offline
     if (!text(grant[key]) || grant[key] !== media[key]) reject('identity');
   }
   if (!/^[0-9a-f]{64}$/.test(grant.sha256) || grant.sha256 !== media.sha256 || !Number.isSafeInteger(grant.sizeBytes) || grant.sizeBytes < 1 || grant.sizeBytes !== media.sizeBytes) reject('identity');
-  if (![grant.iat, grant.exp, grant.policyRevision].every(x => Number.isSafeInteger(x) && x >= 0) || grant.exp <= grant.iat || grant.exp - grant.iat > trusted.maximumLifetimeSeconds ||
+  if (![grant.iat, grant.exp].every(x => Number.isSafeInteger(x) && x >= 0) || !Number.isInteger(grant.policyRevision) || grant.policyRevision < 0 || grant.exp <= grant.iat || grant.exp - grant.iat > trusted.maximumLifetimeSeconds ||
       !grant.permissions || !['immersive', 'passthrough', 'mixedReality'].every(key => typeof grant.permissions[key as keyof OfflinePlaybackPermissions] === 'boolean')) reject('invalid');
   if (grant.iat > now) reject('clock');
   if (grant.exp <= now) reject('expired');

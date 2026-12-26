@@ -127,7 +127,7 @@ export class OfflineCache {
   }
   private allowed(policy: EffectiveClientPolicy, kind: OfflineCacheKind, now: number): boolean {
     return policy?.version === 'v1' && policy.environment === this.scope.environment &&
-      Number.isSafeInteger(policy.revision) && policy.revision >= 0 && Number.isSafeInteger(policy.cacheTtlSeconds) && policy.cacheTtlSeconds >= 1 && policy.cacheTtlSeconds <= 300 &&
+      Number.isInteger(policy.revision) && policy.revision >= 0 && Number.isSafeInteger(policy.cacheTtlSeconds) && policy.cacheTtlSeconds >= 1 && policy.cacheTtlSeconds <= 300 &&
       Date.parse(policy.expiresAt) > now && policy.rules?.offlineStorageAllowed === true && (!['artwork','gallery_artwork'].includes(kind) || policy.rules.imagesAllowed === true) && (!kind.startsWith('gallery_') || policy.rules.galleriesAllowed === true);
   }
   private prune(entries: OfflineCacheEntry[], policy: EffectiveClientPolicy, now: number, library: string): void {

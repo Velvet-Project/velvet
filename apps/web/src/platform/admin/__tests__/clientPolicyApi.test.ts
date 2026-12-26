@@ -87,6 +87,26 @@ describe('clientPolicyApi', () => {
     expect(await preview.json()).toEqual({ roles: ['user'], deviceClass: 'xr' });
   });
 
+  it("sends Core's revision back digit for digit", async () => {
+    const revision = '1798288354950374000';
+    const listed = JSON.stringify({ items: [scope] }).replace(
+      '"revision":3',
+      `"revision":${revision}`
+    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(listed, { headers: { 'content-type': 'application/json' } })
+      )
+      .mockResolvedValueOnce(json(scope));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const [read] = await listClientPolicyScopes();
+    await updateClientPolicyScope('installation', 'default', {}, read.revision);
+
+    expect(await requestAt(fetchMock, 1).text()).toContain(`"expectedRevision":${revision}`);
+  });
+
   it('maps server error envelopes to VelvetSdkError', async () => {
     vi.stubGlobal(
       'fetch',

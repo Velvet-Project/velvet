@@ -135,6 +135,17 @@ func SubjectDigest(subject string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// clientPolicyRevisionStep keeps revisions, the clock in nanoseconds, exact in
+// JavaScript: its numbers are 256 apart there, so only whole microseconds come
+// back from a browser unchanged.
+const clientPolicyRevisionStep = int64(time.Microsecond)
+
+// publicClientPolicyRevision is the revision clients see and send back. Rows
+// written by earlier releases hold single nanoseconds.
+func publicClientPolicyRevision(stored int64) int64 {
+	return stored - stored%clientPolicyRevisionStep
+}
+
 func (database *Database) UpsertClientPolicyScope(ctx context.Context, environment, kind, id string,
 	patch ClientPolicyPatch, expectedRevision int64) (ClientPolicyScope, error) {
 	environment, kind, id = normalizePolicyEnvironment(environment), strings.TrimSpace(kind), strings.TrimSpace(id)
@@ -157,7 +168,7 @@ func (database *Database) UpsertClientPolicyScope(ctx context.Context, environme
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return ClientPolicyScope{}, fmt.Errorf("read client policy revision: %w", err)
 	}
-	if (errors.Is(err, sql.ErrNoRows) && expectedRevision != 0) || (!errors.Is(err, sql.ErrNoRows) && current != expectedRevision) {
+	if (errors.Is(err, sql.ErrNoRows) && expectedRevision != 0) || (!errors.Is(err, sql.ErrNoRows) && publicClientPolicyRevision(current) != expectedRevision) {
 		return ClientPolicyScope{}, ErrClientPolicyConflict
 	}
 	now := time.Now().UTC()
@@ -168,21 +179,29 @@ func (database *Database) UpsertClientPolicyScope(ctx context.Context, environme
 			return ClientPolicyScope{}, fmt.Errorf("parse client policy creation: %w", err)
 		}
 	}
-	revision := now.UnixNano()
+	revision := publicClientPolicyRevision(now.UnixNano())
 	if revision <= current {
-		revision = current + 1
+		revision = publicClientPolicyRevision(current) + clientPolicyRevisionStep
 	}
+	var written sql.Result
 	if errors.Is(err, sql.ErrNoRows) {
-		_, err = tx.ExecContext(ctx, database.bind(`INSERT INTO client_policy_scopes
-			(environment,scope_kind,scope_id,policy_json,revision,created_at,updated_at) VALUES (?,?,?,?,?,?,?)`),
+		written, err = tx.ExecContext(ctx, database.bind(`INSERT INTO client_policy_scopes
+			(environment,scope_kind,scope_id,policy_json,revision,created_at,updated_at) VALUES (?,?,?,?,?,?,?)
+			ON CONFLICT DO NOTHING`),
 			environment, kind, id, string(payload), revision, formatTime(now), formatTime(now))
 	} else {
-		_, err = tx.ExecContext(ctx, database.bind(`UPDATE client_policy_scopes SET policy_json=?,revision=?,updated_at=?
+		written, err = tx.ExecContext(ctx, database.bind(`UPDATE client_policy_scopes SET policy_json=?,revision=?,updated_at=?
 			WHERE environment=? AND scope_kind=? AND scope_id=? AND revision=?`), string(payload), revision,
 			formatTime(now), environment, kind, id, current)
 	}
 	if err != nil {
 		return ClientPolicyScope{}, fmt.Errorf("write client policy scope: %w", err)
+	}
+	// Another save committed between the read above and this write.
+	if affected, err := written.RowsAffected(); err != nil {
+		return ClientPolicyScope{}, fmt.Errorf("write client policy scope: %w", err)
+	} else if affected == 0 {
+		return ClientPolicyScope{}, ErrClientPolicyConflict
 	}
 	if err := tx.Commit(); err != nil {
 		return ClientPolicyScope{}, fmt.Errorf("commit client policy scope: %w", err)
@@ -209,6 +228,7 @@ func (database *Database) ListClientPolicyScopes(ctx context.Context, environmen
 		if err := json.Unmarshal([]byte(payload), &item.Patch); err != nil {
 			return nil, fmt.Errorf("decode client policy scope: %w", err)
 		}
+		item.Revision = publicClientPolicyRevision(item.Revision)
 		item.CreatedAt, err = parseTime(createdAt)
 		if err != nil {
 			return nil, err

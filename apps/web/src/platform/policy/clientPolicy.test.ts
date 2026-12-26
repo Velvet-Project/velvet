@@ -60,6 +60,25 @@ describe('server-managed client policy', () => {
     ).toThrow();
   });
 
+  // Core's revision is its clock in nanoseconds, above Number.MAX_SAFE_INTEGER. The second one is
+  // no whole microsecond, so JSON.parse rounds it.
+  it.each(['0', '1798288354950374000', '1798288354950374123'])(
+    'accepts revision %s from Core',
+    (revision) => {
+      const body = JSON.stringify(fixture()).replace('"revision":12', `"revision":${revision}`);
+      const policy = parseEffectiveClientPolicy(JSON.parse(body));
+      expect(policy.revision).toBe(Number(revision));
+      expect(isClientPolicyFresh(policy)).toBe(true);
+    }
+  );
+
+  it.each([undefined, null, '1798288354950374000', 1.5, -1, NaN, Infinity])(
+    'rejects revision %s',
+    (revision) => {
+      expect(() => parseEffectiveClientPolicy(fixture({ revision }))).toThrow();
+    }
+  );
+
   // Web has no TV, /vr or /hub surface; native apps report their own device classes.
   it('reports the web device class for every browser page', () => {
     expect(resolveBrowserDeviceClass()).toBe('web');

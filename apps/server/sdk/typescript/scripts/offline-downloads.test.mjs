@@ -17,7 +17,7 @@ const context = {version:'v1',serverId:digest(der),subject:'a'.repeat(64),enviro
 const media = {libraryId:'11111111-1111-4111-8111-111111111111',sceneId:'22222222-2222-4222-8222-222222222222',editionId:'33333333-3333-4333-8333-333333333333',presentationId:'44444444-4444-4444-8444-444444444444',renditionId:'55555555-5555-4555-8555-555555555555',sha256:digest(bytes),sizeBytes:bytes.length};
 function token(exp=4600) {
  const header = Buffer.from(JSON.stringify({alg:'ES256',typ:'velvet-offline+jwt',kid:context.serverId})).toString('base64url');
- const payload = Buffer.from(JSON.stringify({...media,version:'v1',iss:context.serverId,sub:context.subject,environment:'production',iat:1000,exp,policyRevision:1,permissions:{immersive:true,passthrough:false,mixedReality:false}})).toString('base64url');
+ const payload = Buffer.from(JSON.stringify({...media,version:'v1',iss:context.serverId,sub:context.subject,environment:'production',iat:1000,exp,policyRevision:template.revision,permissions:{immersive:true,passthrough:false,mixedReality:false}})).toString('base64url');
  const input = `${header}.${payload}`;
  return `${input}.${sign('sha256',Buffer.from(input),{key:privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url')}`;
 }
