@@ -42,6 +42,13 @@ under relevance they come from the same statement as the page. `perKindLimit` ke
 best few, for a typeahead. `category` and the `exclude*` lists apply a viewer's content category
 and blocked scenes, performers, studios, and tags as the scene list does.
 
+A write queues the documents it changes, and Core refreshes them within about a second. A search first
+refreshes what is queued itself, so it finds an edit made just before it, when at most 2,000 rows are queued
+and the refresh takes at most half a second in all. Otherwise it searches the documents as they are, and new
+or changed text is found once the background refresh reaches it. That only changes which words match and
+the order of results, and which scenes `description` considers present or missing: names, access,
+categories and blocked items are always read live.
+
 Each result also carries optional card fields, read the way the scene and entity lists read the same
 row, so a client can draw a result without one request per hit:
 

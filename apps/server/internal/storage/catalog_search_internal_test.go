@@ -31,6 +31,8 @@ func newSearchInternalFixture(t *testing.T) *searchInternalFixture {
 	if err := database.AwaitSearchMatching(ctx); err != nil {
 		t.Fatal(err)
 	}
+	// A search on a busy machine still reads its own writes; the tests of the limit set their own.
+	database.searchReads.total = time.Hour
 	return &searchInternalFixture{t: t, ctx: ctx, database: database}
 }
 

@@ -161,6 +161,10 @@ func seedBenchmarkCatalog() benchmarkCatalog {
 			return fail(fmt.Errorf("seed %s policy scope: %w", scope.kind, err))
 		}
 	}
+	// Core's background refresh would have finished the documents of so many writes.
+	if _, err := database.RefreshSearchDocuments(ctx, 100); err != nil {
+		return fail(err)
+	}
 	// Fresh statistics, so timings do not wait on autovacuum's.
 	analyze, err := sql.Open("pgx", dsn)
 	if err != nil {

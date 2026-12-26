@@ -992,7 +992,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		// Every word of the folded query is in the scene's search document (title, performers and
 		// aliases, studio, tags, code and file names), as catalog search matches them; a query that
 		// folds to nothing matches the title.
-		if err := database.drainSearchDocumentsForRead(ctx); err != nil {
+		if err := database.refreshSearchDocumentsForRead(ctx); err != nil {
 			return ScenePage{}, err
 		}
 		if words := foldedWords(searchFold(params.Query)); len(words) > 0 {

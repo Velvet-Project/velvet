@@ -163,7 +163,7 @@ func TestSearchRefreshPassesManyScenesBeingDeleted(t *testing.T) {
 	fixture := newSearchInternalFixture(t)
 	fixture.run(`INSERT INTO scenes (id,library_id,title,created_at,updated_at)
 		SELECT 'gone-'||n, ?, 'Harbor '||n, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z' FROM generate_series(1,?::int) n`,
-		defaultLibraryID, searchReadDrainBatches*searchDirtyBatch+1)
+		defaultLibraryID, 2*defaultSearchReadLimits.batch+1)
 	fixture.scene("scene-kept", "Harbor kept")
 	var got []string
 	if err := fixture.duringRefresh(func(tx *sql.Tx) error {
@@ -257,13 +257,15 @@ func TestSearchRefreshRunsAgainAfterADeadlock(t *testing.T) {
 	}
 }
 
-// The lock limit also covers a search's second batch, here the one that reaches the row being deleted.
+// The time limit also covers a search's second batch, here the one that reaches the row being deleted. What
+// the first batch refreshed is kept.
 func TestSearchBoundsEveryBatchItRefreshes(t *testing.T) {
 	t.Parallel()
 	fixture := newSearchInternalFixture(t)
+	fixture.database.searchReads.total = 3 * time.Second
 	fixture.run(`INSERT INTO scenes (id,library_id,title,created_at,updated_at)
 		SELECT 'scene-'||n, ?, 'Lantern', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z' FROM generate_series(1,?::int) n`,
-		defaultLibraryID, searchDirtyBatch)
+		defaultLibraryID, defaultSearchReadLimits.batch)
 	fixture.scene("scene-last", "Harbor")
 	tx, err := fixture.database.sql.BeginTx(fixture.ctx, nil)
 	if err != nil {
@@ -276,9 +278,7 @@ func TestSearchBoundsEveryBatchItRefreshes(t *testing.T) {
 	if err := fixture.deleting("scenes", "scene-last")(tx); err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(fixture.ctx, 20*time.Second)
-	defer cancel()
-	page, err := fixture.database.ListScenesPage(ctx, ListScenesPageParams{LibraryID: defaultLibraryID, Query: "lantern", Limit: 10})
+	page, err := fixture.database.ListScenesPage(fixture.ctx, ListScenesPageParams{LibraryID: defaultLibraryID, Query: "lantern", Limit: 10})
 	if err != nil || len(page.Items) != 10 {
 		t.Errorf("search found %d scenes: %v", len(page.Items), err)
 	}

@@ -79,18 +79,16 @@ func (database *Database) discoveryMatchFor(ctx context.Context, params SearchCa
 		match.pattern += "%"
 	}
 	if params.QueryMode == "contains" {
-		// One round trip folds the query and says whether writes left documents to refresh.
-		var pending bool
+		// One round trip folds the query and counts the documents writes left to refresh.
+		var queued int
 		if err := database.sql.QueryRowContext(ctx, `SELECT COALESCE(velvet_search_fold($1), ''),
-			EXISTS (SELECT 1 FROM entity_search_dirty) OR EXISTS (SELECT 1 FROM scene_search_dirty)`, params.Query).
-			Scan(&match.phrase, &pending); err != nil {
+			`+queuedSearchDocumentsSQL("$2::bigint"), params.Query, database.searchReads.queue+1).
+			Scan(&match.phrase, &queued); err != nil {
 			return discoveryMatch{}, fmt.Errorf("fold catalog search query: %w", err)
 		}
-		if pending {
-			// A search reads its own writes; a bulk import's queue is left to the background refresh.
-			if err := database.drainQueuedSearchDocuments(ctx); err != nil {
-				return discoveryMatch{}, err
-			}
+		// A search reads its own writes; a bulk import's queue is left to the background refresh.
+		if err := database.refreshQueuedForRead(ctx, queued); err != nil {
+			return discoveryMatch{}, err
 		}
 		match.words = foldedWords(match.phrase)
 		// A query of only punctuation folds to nothing; it matches as literal text.

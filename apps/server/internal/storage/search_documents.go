@@ -919,14 +919,6 @@ const searchDirtyLockKey int64 = 0x76656c7665747364
 // searchDirtyBatch is how many queued rows of each queue one transaction refreshes.
 const searchDirtyBatch = 2000
 
-// searchReadDrainBatches bounds what a search drains before it reads: the queue of a few writes
-// is drained whole; a bulk import's is left to the background refresh.
-const searchReadDrainBatches = 2
-
-// searchReadDrainLockTimeout bounds each lock wait of a search's drain: past it the search reads the
-// documents as they are rather than wait on a long batch.
-const searchReadDrainLockTimeout = "3s"
-
 // searchDeadlockRetries is how many times a refresh batch that lost a deadlock runs again.
 const searchDeadlockRetries = 3
 
@@ -934,19 +926,9 @@ const searchDeadlockRetries = 3
 // new name queues), in batches of their own transactions, up to maxBatches. It reports how many
 // queued rows it took. It leaves the queues to a drainer already running.
 func (database *Database) RefreshSearchDocuments(ctx context.Context, maxBatches int) (int64, error) {
-	return database.refreshSearchDocuments(ctx, maxBatches, false)
-}
-
-// refreshSearchDocuments drains up to maxBatches. With wait the first batch waits for a drainer
-// already running; the later ones, like the background refresh, leave the queues to it. A batch that
-// lost a deadlock rolled back whole and its rows are still queued, so it runs again.
-func (database *Database) refreshSearchDocuments(ctx context.Context, maxBatches int, wait bool) (int64, error) {
 	var total int64
-	for batch := range maxBatches {
-		taken, err := database.refreshSearchBatch(ctx, wait, wait && batch == 0)
-		for retry := 0; retry < searchDeadlockRetries && deadlockDetected(err) && ctx.Err() == nil; retry++ {
-			taken, err = database.refreshSearchBatch(ctx, wait, wait && batch == 0)
-		}
+	for range maxBatches {
+		taken, err := database.refreshSearchBatchRetrying(ctx, searchBatch{size: searchDirtyBatch})
 		total += taken
 		if err != nil || taken == 0 {
 			return total, err
@@ -955,36 +937,21 @@ func (database *Database) refreshSearchDocuments(ctx context.Context, maxBatches
 	return total, nil
 }
 
-// drainSearchDocumentsForRead drains what writes queued, so a search reads its own writes.
-func (database *Database) drainSearchDocumentsForRead(ctx context.Context) error {
-	var pending bool
-	if err := database.sql.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM entity_search_dirty)
-		OR EXISTS (SELECT 1 FROM scene_search_dirty)`).Scan(&pending); err != nil {
-		return fmt.Errorf("read queued search documents: %w", err)
-	}
-	if !pending {
-		return nil
-	}
-	return database.drainQueuedSearchDocuments(ctx)
+// searchBatch is one transaction of a refresh: how many rows of each queue it takes and, for a search, when
+// it stops. A search waits for the drainer lock; the background refresh takes nothing when another drainer runs.
+type searchBatch struct {
+	size  int
+	until time.Time
 }
 
-// drainQueuedSearchDocuments drains up to searchReadDrainBatches for a search. It first waits for a
-// drainer already running instead of skipping: that batch may have begun before the search's write
-// committed, so the search drains what it left.
-func (database *Database) drainQueuedSearchDocuments(ctx context.Context) error {
-	_, err := database.refreshSearchDocuments(ctx, searchReadDrainBatches, true)
-	if lockNotAvailable(err) || deadlockDetected(err) {
-		// A lock wait that ran out, or a batch that lost every retry to a deadlock, leaves the rest to
-		// the background refresh; the search reads the documents as they are. A bulk import times out
-		// many searches, so this logs once a minute.
-		now := time.Now().UnixNano()
-		if last := database.searchDrainWaitLogged.Load(); now-last >= int64(time.Minute) &&
-			database.searchDrainWaitLogged.CompareAndSwap(last, now) {
-			slog.Warn("searches read their documents before their refresh finished", "error", err)
-		}
-		return nil
+// refreshSearchBatchRetrying runs a batch again when it lost a deadlock: it rolled back whole and its rows
+// are still queued.
+func (database *Database) refreshSearchBatchRetrying(ctx context.Context, batch searchBatch) (int64, error) {
+	taken, err := database.refreshSearchBatch(ctx, batch)
+	for retry := 0; retry < searchDeadlockRetries && deadlockDetected(err) && ctx.Err() == nil; retry++ {
+		taken, err = database.refreshSearchBatch(ctx, batch)
 	}
-	return err
+	return taken, err
 }
 
 var (
@@ -1012,21 +979,17 @@ func deadlockDetected(err error) bool {
 	return errors.As(err, &pgError) && pgError.Code == "40P01"
 }
 
-// refreshSearchBatch refreshes one batch of the queues. With bounded, each lock wait in the batch ends
-// after searchReadDrainLockTimeout. With wait it waits for the drainer lock; without, it takes nothing
-// when another drainer runs.
-func (database *Database) refreshSearchBatch(ctx context.Context, bounded, wait bool) (int64, error) {
+// refreshSearchBatch refreshes one batch of the queues.
+func (database *Database) refreshSearchBatch(ctx context.Context, batch searchBatch) (int64, error) {
 	tx, err := database.sql.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, fmt.Errorf("begin search document refresh: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	if bounded {
-		if _, err := tx.ExecContext(ctx, `SET LOCAL lock_timeout = '`+searchReadDrainLockTimeout+`'`); err != nil {
-			return 0, fmt.Errorf("bound search document refresh lock wait: %w", err)
+	if !batch.until.IsZero() {
+		if err := boundSearchStatement(ctx, tx, batch.until); err != nil {
+			return 0, err
 		}
-	}
-	if wait {
 		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1)`, searchDirtyLockKey); err != nil {
 			return 0, fmt.Errorf("lock search document refresh: %w", err)
 		}
@@ -1040,11 +1003,20 @@ func (database *Database) refreshSearchBatch(ctx context.Context, bounded, wait 
 		}
 	}
 	var entities, scenes int64
-	if err := tx.QueryRowContext(ctx, searchEntityBatchSQL, searchDirtyBatch).Scan(&entities); err != nil {
+	if err := boundSearchStatement(ctx, tx, batch.until); err != nil {
+		return 0, err
+	}
+	if err := tx.QueryRowContext(ctx, searchEntityBatchSQL, batch.size).Scan(&entities); err != nil {
 		return 0, fmt.Errorf("refresh queued entity search names: %w", err)
 	}
-	if err := tx.QueryRowContext(ctx, searchSceneBatchSQL, searchDirtyBatch).Scan(&scenes); err != nil {
+	if err := boundSearchStatement(ctx, tx, batch.until); err != nil {
+		return 0, err
+	}
+	if err := tx.QueryRowContext(ctx, searchSceneBatchSQL, batch.size).Scan(&scenes); err != nil {
 		return 0, fmt.Errorf("refresh queued scene search documents: %w", err)
+	}
+	if batch.until.IsZero() && entities+scenes == 0 {
+		database.searchReadRetryAt.Store(0)
 	}
 	return entities + scenes, tx.Commit()
 }

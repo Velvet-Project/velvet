@@ -174,7 +174,7 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 	// The scene description filter reads the search documents; a contains query drains as it folds.
 	if params.DescriptionState != "any" && (params.QueryMode != "contains" || params.Query == "") &&
 		slices.Contains(params.Kinds, DiscoveryScene) {
-		if err := database.drainSearchDocumentsForRead(ctx); err != nil {
+		if err := database.refreshSearchDocumentsForRead(ctx); err != nil {
 			return DiscoveryPage{}, err
 		}
 	}

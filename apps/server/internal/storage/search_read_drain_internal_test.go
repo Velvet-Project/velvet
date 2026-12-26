@@ -126,6 +126,7 @@ func TestSearchReadsItsWritesWhileTheBackgroundRefreshDrains(t *testing.T) {
 func TestSearchStopsWaitingOnALongRefresh(t *testing.T) {
 	t.Parallel()
 	fixture := newSearchInternalFixture(t)
+	fixture.database.searchReads.total = 50 * time.Millisecond
 	fixture.scene("scene-a", "Harbor walk")
 	if _, err := fixture.database.RefreshSearchDocuments(fixture.ctx, 10); err != nil {
 		t.Fatal(err)
