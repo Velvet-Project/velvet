@@ -518,6 +518,9 @@ jobs:
         run: |
           # The generator's bind mounts name host paths (scripts/docker-host-path.sh).
           echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          # Java takes the home folder from the account (/root), not from HOME, where the cache looks.
+          echo "GRADLE_USER_HOME=$HOME/.gradle" >> "$GITHUB_ENV"
+          touch "$RUNNER_TEMP/job-start"
       - name: Install the job's Debian tools
         working-directory: /
         run: |
@@ -528,12 +531,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          # Gradle's wrapper and dependencies, and SwiftPM's, which the generated builds fetch.
+          # Gradle's wrapper and dependencies. The Swift package has none.
           path: |
             ~/.gradle/wrapper
             ~/.gradle/caches
-            ~/.cache/org.swift.swiftpm
-          key: native-sdk-${{ hashFiles('apps/server/scripts/generate-native-sdks.sh', 'apps/server/sdk/generators/*.yaml') }}
+          key: native-sdk-2-${{ hashFiles('apps/server/scripts/generate-native-sdks.sh', 'apps/server/sdk/generators/*.yaml') }}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           # The generator image (Debian's JRE and the pinned jar), built from the script's text.
@@ -547,6 +549,15 @@ jobs:
           fi
       - name: Generate twice, diff, and test the Swift and Kotlin SDKs
         run: ./scripts/check-native-sdk-generation.sh
+      - name: Check that Gradle used the cached folders
+        working-directory: /
+        run: |
+          echo "Gradle home: $GRADLE_USER_HOME"
+          for folder in wrapper caches/modules-2/files-2.1; do
+            test -d "$GRADLE_USER_HOME/$folder" || { echo "::error::Gradle did not use $folder, so its cache stays empty."; exit 1; }
+            new=$(find "$GRADLE_USER_HOME/$folder" -type f -newer "$RUNNER_TEMP/job-start" | wc -l)
+            echo "$folder: $(du -sh "$GRADLE_USER_HOME/$folder" | cut -f1), files downloaded in this run: $new"
+          done
       - name: Keep the generator image for the cache
         working-directory: /
         run: |
