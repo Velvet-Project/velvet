@@ -294,6 +294,21 @@ func (database *Database) createCatalogImageTx(ctx context.Context, tx *sql.Tx, 
 // Keep this predicate shared with discovery and statistics so counts agree.
 const visibleCatalogImages = ` FROM catalog_images ci WHERE ci.library_id=? AND ` + imageVisibilitySQL
 
+// matchedCatalogImages finds the images a condition matches before it checks their visibility: checked
+// together, the visibility subqueries outweigh every scan's own cost, and PostgreSQL may walk the whole
+// table in index order. OFFSET 0 keeps the two steps apart.
+func matchedCatalogImages(condition string) string {
+	return ` FROM (SELECT id,library_id,blob_id,title,description,created_at,updated_at FROM catalog_images
+		WHERE library_id=? AND ` + condition + ` OFFSET 0) ci WHERE ` + currentImageVisibilitySQL
+}
+
+// currentImageVisibilitySQL is imageVisibilitySQL answered from the image browser's stored membership
+// while no change to it is pending.
+const currentImageVisibilitySQL = `CASE WHEN (SELECT EXISTS (SELECT 1 FROM browse_page_ready WHERE kind='image')
+		AND NOT EXISTS (SELECT 1 FROM browse_page_changes WHERE kind='image'))
+	THEN EXISTS (SELECT 1 FROM browse_page_members member WHERE member.kind='image' AND member.id=ci.id)
+	ELSE ` + imageVisibilitySQL + ` END`
+
 const imageVisibilitySQL = `(
 	(NOT EXISTS (SELECT 1 FROM file_locations fl JOIN library_sources ls ON ls.id=fl.source_id
 		WHERE fl.blob_id=ci.blob_id AND fl.library_id=ci.library_id AND ls.system_managed=TRUE)
