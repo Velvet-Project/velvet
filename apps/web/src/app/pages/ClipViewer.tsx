@@ -4,6 +4,7 @@ import type { CoreResumeProtection } from '../../modules/playback/coreResumeProt
 import { accountEpoch } from '../../modules/user-data/accountState';
 import { prefetchPlaybackPlayer } from '../../components/playerChunks';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { t } from '@lingui/core/macro';
 import CanonicalPlaybackPlayer from '../../components/CanonicalPlaybackPlayer';
@@ -34,10 +35,12 @@ function Clip({
   item,
   autoPlay,
   onClose,
+  titleBar,
 }: {
   item: ClipItem;
   autoPlay: boolean;
   onClose: () => void;
+  titleBar: HTMLDivElement | null;
 }) {
   const { activateSession } = usePersistentMiniPlayer();
   const [video, setVideo] = useState<HTMLVideoElement>();
@@ -124,17 +127,21 @@ function Clip({
         initialPosition={resume.startSeconds}
         chapters={resume.chapters}
       />
-      {video && (
-        <button
-          type="button"
-          onClick={dock}
-          aria-label={t`Go to mini player`}
-          title={t`Go to mini player`}
-          className="absolute end-2 top-2 z-20 grid size-11 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80 focus-visible:ring-2 focus-visible:ring-white/70"
-        >
-          <ArrowsPointingInIcon aria-hidden="true" className="size-5" />
-        </button>
-      )}
+      {/* Keep the action with its clip, outside the player's volume and casting controls. */}
+      {video &&
+        titleBar &&
+        createPortal(
+          <button
+            type="button"
+            onClick={dock}
+            aria-label={t`Go to mini player`}
+            title={t`Go to mini player`}
+            className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70"
+          >
+            <ArrowsPointingInIcon aria-hidden="true" className="size-5" />
+          </button>,
+          titleBar
+        )}
     </>
   );
 }
@@ -153,6 +160,7 @@ export default function ClipViewer({
   loadNext,
 }: Props) {
   const closeButton = useRef<HTMLButtonElement>(null);
+  const [titleBar, setTitleBar] = useState<HTMLDivElement | null>(null);
   const controls = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -280,16 +288,24 @@ export default function ClipViewer({
       }}
     >
       <div
-        className="clip-stage relative"
+        className="clip-stage"
         onPlayingCapture={(event) => {
           if (event.target instanceof HTMLVideoElement) setPlayingId(id);
         }}
       >
         {visible && current && (
-          <Clip key={id} item={current} autoPlay={automatic} onClose={onClose} />
+          <Clip
+            key={id}
+            item={current}
+            autoPlay={automatic}
+            onClose={onClose}
+            titleBar={titleBar}
+          />
         )}
       </div>
-      <h2 className="truncate px-3 text-center">{current?.title}</h2>
+      <div ref={setTitleBar} className="flex min-h-11 items-center">
+        <h2 className="flex-1 truncate px-3 text-sm font-medium">{current?.title}</h2>
+      </div>
       <div ref={controls} className="flex justify-around gap-2">
         <button
           type="button"

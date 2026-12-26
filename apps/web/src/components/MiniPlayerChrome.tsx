@@ -84,7 +84,7 @@ export const MiniPlayerWindowBar: React.FC<{
   <div
     role="group"
     aria-label={t`Mini player controls`}
-    className="mini-player-overlay absolute inset-x-0 top-0 z-[81] flex cursor-grab items-center gap-1 rounded-t-xl bg-gradient-to-b from-black/85 to-transparent px-1 pb-4 pt-1 text-white active:cursor-grabbing"
+    className="relative z-[81] flex h-11 cursor-grab items-center gap-1 rounded-t-xl bg-noir-900 px-1 text-white active:cursor-grabbing"
   >
     <MiniPlayerWindowButton label={t`Return to page player`} onClick={onReturn} align="start">
       <ArrowTopRightOnSquareIcon className="h-5 w-5" aria-hidden="true" />

@@ -38,7 +38,8 @@ export function miniPlayerStyle(
   return {
     '--portrait': portraitRatio,
     width: width ? width + 'px' : portraitRatio ? 'min(45vw, 224px)' : 'min(68vw, 360px)',
+    // Reserve the window bar as well as the app header and mobile navigation.
     maxWidth:
-      'min(calc(100vw - 2rem), max(7rem, calc((100dvh - 11rem - env(safe-area-inset-bottom, 0px)) * var(--portrait, 16 / 9))))',
+      'min(calc(100vw - 2rem), max(7rem, calc((100dvh - 13rem - env(safe-area-inset-bottom, 0px)) * var(--portrait, 16 / 9))))',
   } as import('react').CSSProperties;
 }

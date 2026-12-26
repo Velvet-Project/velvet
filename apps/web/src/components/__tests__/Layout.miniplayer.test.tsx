@@ -263,6 +263,9 @@ describe('Layout persistent miniplayer', () => {
 
     expect(overlayMounts).toEqual(['scene-1']);
     const controls = screen.getByRole('group', { name: 'Mini player controls' });
+    // Window controls must occupy their own row above Vidstack's top toolbar.
+    expect(controls).toHaveClass('relative', 'h-11');
+    expect(controls).not.toHaveClass('absolute');
     expect(within(controls).getByRole('button', { name: 'Return to page player' })).toBeVisible();
     expect(within(controls).getByRole('button', { name: 'Close mini player' })).toBeVisible();
     expect(within(controls).getByText('Scene scene-1')).toBeVisible();

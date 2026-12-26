@@ -122,7 +122,10 @@ it('hands just the current vertical clip to the portrait mini player on explicit
   video.currentTime = 27;
   Object.defineProperty(video, 'paused', { value: false });
   expect(activateSession).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Go to mini player' }));
+  const minimize = screen.getByRole('button', { name: 'Go to mini player' });
+  expect(minimize.parentElement).toBe(screen.getByRole('heading', { name: 'two' }).parentElement);
+  expect(minimize.closest('.clip-stage')).toBeNull();
+  fireEvent.click(minimize);
   expect(activateSession).toHaveBeenCalledWith(
     expect.objectContaining({
       sceneId: 'two',
