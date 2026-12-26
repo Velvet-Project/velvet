@@ -521,6 +521,27 @@ describe('saving the query cache', () => {
       expect(await text()).not.toContain('alice');
     });
 
+    it('keeps the accounts apart when the account changes while the page starts', async () => {
+      await signedInAs('bob'); // Another tab, whose grant and data are already stored.
+      const app = await load('b1', 'alice');
+      app.queryClient.setQueryData(app.queryKeys.libraries(), [{ name: 'alice-library' }]);
+      app.set('a', { secret: 'alice-data' });
+      vi.mocked(fetch).mockImplementation(async (input) =>
+        Response.json(
+          String(input) === '/auth/user'
+            ? { authenticated: true, user: { id: 'bob', sub: 'bob', issuer: 'issuer' } }
+            : { id: LIBRARY }
+        )
+      );
+      await app.start();
+      app.signIn('bob');
+      void app.allow('bob');
+      app.set('b', { own: 'bob-data' });
+      await wait();
+      expect(await savedData()).toContainEqual({ own: 'bob-data' });
+      expect(await text()).not.toContain('alice');
+    });
+
     it("saves an account's own data loaded before its first permission", async () => {
       const app = await load();
       await app.start();
@@ -643,6 +664,18 @@ describe('saving the query cache', () => {
         app.set('q', { id: 'q' });
         await wait();
         await expectNothingSaved();
+      });
+
+      it('passes on a denial it hears while asking', async () => {
+        const app = await signedInAs('alice');
+        server.allowed = false;
+        await remove(1);
+        app.set('p', { id: 'p' });
+        await wait();
+        const key = app.queryKeys.clientPolicyEffective('web', LIBRARY, app.subjectOf('alice'));
+        expect(app.queryClient.getQueryData(key)).toMatchObject({
+          rules: { offlineStorageAllowed: false },
+        });
       });
 
       it('does not use an answer from before a later removal', async () => {
