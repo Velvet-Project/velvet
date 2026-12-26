@@ -319,15 +319,27 @@ kbd,
       --video-sm-play-button-size: 36px;
     }
 
+    /* Vidstack overlaps the two bottom rows for its full-height slider.
+       The compact slider needs its entire 24px hit area. */
     .stash-mini-player
       [data-media-player]:not([data-fullscreen])
       .vds-video-layout[data-sm]
-      .vds-controls-group:last-child {
-      margin-bottom: 0;
+      .vds-controls-group:nth-last-child(-n + 2) {
+      margin-block: 0;
     }
 
     .stash-mini-player [data-media-player]:not([data-fullscreen]) .vds-time-slider {
       --media-slider-height: 24px;
+    }
+  }
+
+  /* Keep elapsed time and fullscreen side by side in narrow portrait docks. */
+  @container mini-player (max-width: 12rem) {
+    .stash-mini-player
+      [data-media-player]:not([data-fullscreen])
+      .vds-time-group
+      > :not(:first-child) {
+      display: none;
     }
   }
 
