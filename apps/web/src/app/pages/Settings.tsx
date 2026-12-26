@@ -9,9 +9,14 @@ import { isDownloadsEnabled } from '../../utils/userPreferences';
 import { useCollectionsAvailability } from '../context/CollectionsProvider';
 import { getSettingsCapabilities } from '../../platform/settings/capabilities';
 import type { ContentFilter, VRFilter } from '../../types/filters';
+import { loadWithoutReload } from '../preloadErrorRecovery';
+import LoadErrorState from '../../components/LoadErrorState';
 import DeviceTokenManager from '../../components/DeviceTokenManager';
 import DevicePairingPanel from '../../components/DevicePairingPanel';
-import { usePersonalizationToggle } from '../../hooks/usePersonalizationToggle';
+import {
+  usePersonalizationToggle,
+  type PersonalizationToggle,
+} from '../../hooks/usePersonalizationToggle';
 import TimedActionPluginSettings from '../../modules/interactive/TimedActionPluginSettings';
 import SyncConsentSettings from '../../components/settings/SyncConsentSettings';
 import AccountSyncSettings from '../../components/settings/AccountSyncSettings';
@@ -40,9 +45,31 @@ import { t } from '@lingui/core/macro';
 
 // Settings → Help loads on its own: most visits never need it.
 const HelpSettings = React.lazy(() => import('../../components/settings/HelpSettings'));
-// Shown only while Core asks for the PIN (or after a failed one), so it loads then.
-const PersonalizationPinPrompt = React.lazy(
-  () => import('../../components/PersonalizationPinPrompt')
+// The page draws this itself: a message must not need a download. The open form shows its own.
+const PinError = ({ gate }: { gate: PersonalizationToggle }) =>
+  gate.error ? (
+    <p role="alert" className="text-xs text-pearl-500">
+      {gate.error}
+    </p>
+  ) : null;
+
+const PinFormUnavailable = ({ gate }: { gate: PersonalizationToggle }) => (
+  <>
+    <LoadErrorState
+      title={t`The PIN form could not be loaded.`}
+      retryLabel={t`Reload page`}
+      onRetry={() => window.location.reload()}
+    />
+    <PinError gate={gate} />
+  </>
+);
+
+// Shown only while Core asks for the PIN, so it loads then. A browser can remember a failed
+// file, so only a reload is a sure way to try again.
+const PersonalizationPinPrompt = React.lazy(() =>
+  loadWithoutReload(() => import('../../components/PersonalizationPinPrompt')).catch(() => ({
+    default: PinFormUnavailable,
+  }))
 );
 
 interface SettingsProps {
@@ -279,14 +306,16 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
                     onChange={() => void personalization.toggle()}
                     disabled={personalization.isBusy && !personalization.isPromptOpen}
                   >
-                    {(personalization.isPromptOpen || personalization.error) && (
-                      <React.Suspense fallback={null}>
+                    {personalization.isPromptOpen ? (
+                      <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
                         <PersonalizationPinPrompt
                           gate={personalization}
                           idPrefix="settings"
                           variant="page"
                         />
                       </React.Suspense>
+                    ) : (
+                      <PinError gate={personalization} />
                     )}
                   </SettingsSwitchRow>
                 </SettingsCard>
