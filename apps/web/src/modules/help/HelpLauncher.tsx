@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { QuestionMarkCircleIcon } from '@heroicons/react/24/outline';
 import { t } from '@lingui/core/macro';
 import { configService } from '../../config/runtime';
-import { startHelpTour } from './helpTour';
 
 interface HelpLauncherProps {
   className?: string;
@@ -27,6 +26,8 @@ const HelpLauncher: React.FC<HelpLauncherProps> = ({ className = defaultClassNam
     setIsStarting(true);
 
     try {
+      // Most visits never start the tour, so its code loads with the click.
+      const { startHelpTour } = await import('./helpTour');
       await startHelpTour({ enabled: true });
     } catch (error) {
       console.warn('Failed to start help tour:', error);

@@ -11,7 +11,6 @@ import { getSettingsCapabilities } from '../../platform/settings/capabilities';
 import type { ContentFilter, VRFilter } from '../../types/filters';
 import DeviceTokenManager from '../../components/DeviceTokenManager';
 import DevicePairingPanel from '../../components/DevicePairingPanel';
-import PersonalizationPinPrompt from '../../components/PersonalizationPinPrompt';
 import { usePersonalizationToggle } from '../../hooks/usePersonalizationToggle';
 import TimedActionPluginSettings from '../../modules/interactive/TimedActionPluginSettings';
 import SyncConsentSettings from '../../components/settings/SyncConsentSettings';
@@ -41,6 +40,10 @@ import { t } from '@lingui/core/macro';
 
 // Settings → Help loads on its own: most visits never need it.
 const HelpSettings = React.lazy(() => import('../../components/settings/HelpSettings'));
+// Shown only while Core asks for the PIN (or after a failed one), so it loads then.
+const PersonalizationPinPrompt = React.lazy(
+  () => import('../../components/PersonalizationPinPrompt')
+);
 
 interface SettingsProps {
   showModuleAvailability?: boolean;
@@ -276,11 +279,15 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
                     onChange={() => void personalization.toggle()}
                     disabled={personalization.isBusy && !personalization.isPromptOpen}
                   >
-                    <PersonalizationPinPrompt
-                      gate={personalization}
-                      idPrefix="settings"
-                      variant="page"
-                    />
+                    {(personalization.isPromptOpen || personalization.error) && (
+                      <React.Suspense fallback={null}>
+                        <PersonalizationPinPrompt
+                          gate={personalization}
+                          idPrefix="settings"
+                          variant="page"
+                        />
+                      </React.Suspense>
+                    )}
                   </SettingsSwitchRow>
                 </SettingsCard>
               </SettingsSection>
