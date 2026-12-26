@@ -314,18 +314,18 @@ const askAgain = async ({ removal, final }: Removal): Promise<void> => {
   if ((final && !failed) || !grant || accountSubject(user) !== grant.subject) return;
   const { deviceClass, libraryId, subject } = grant;
   const policy = await fetchEffectiveClientPolicy(libraryId, undefined, deviceClass);
-  if (!allowsOfflineStorage(policy)) return;
-  let granted = false;
+  // A denial is passed on as well.
+  let heard = !allowsOfflineStorage(policy);
   await replace((objects) => {
-    if (at !== revocations) return;
+    if (heard || at !== revocations) return;
     objects.put(
       { ...grant, allowed: true, expiresAt: policy.expiresAt } satisfies QueryPersistenceGrant,
       QUERY_CACHE_POLICY_KEY
     );
-    granted = true;
+    heard = true;
   });
   // Also a cache event, which saves the cache again.
-  if (granted)
+  if (heard)
     queryClient.setQueryData(
       queryKeys.clientPolicyEffective(deviceClass, libraryId, subject),
       policy
@@ -485,7 +485,8 @@ export const createIndexedDbPersister = ({
           grant.subject === queryPersistenceSubject &&
           (await canOpenLibrary(grant.libraryId));
         if (queryPersistenceAllowed && grant) {
-          memoryAccount = grant.subject;
+          // What startup loaded may belong to the account before this one.
+          memoryAccount ??= grant.subject;
           currentGrant = grant;
         }
       }
