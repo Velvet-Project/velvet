@@ -43,8 +43,9 @@ func configureUserDataPrivacy(ctx context.Context, registry *extensions.Registry
 		return
 	}
 	slog.Warn("User Data sync is off: VELVET_USER_DATA_KEY is not set. Data already stored is unchanged. " +
-		"Set the key (openssl rand -base64 32), keep a copy and restart. " +
-		"See apps/server/docs/user-data-privacy.md.")
+		"Back up before you set the key: the next start encrypts that data, and older versions cannot read it. " +
+		"Create the key with openssl rand -base64 32, keep a copy, and recreate the container " +
+		"(docker compose up -d; a restart does not read .env again). See apps/server/docs/user-data-privacy.md.")
 }
 
 func exportUserData(ctx context.Context, provider userDataProvider, configuration config.Config, handoff storage.UserDataHandoff) error {
