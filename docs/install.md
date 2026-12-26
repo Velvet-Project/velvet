@@ -152,7 +152,8 @@ traffic is plain HTTP. `docker network ls` lists the network names.
 
 **With nginx**, also put `large_client_header_buffers 4 32k;` in the `server` block. Without it, scene
 lists and search fail for anyone who hides more than about 150 items (210 over HTTP/2), blocked and
-watched ones together.
+watched ones together. When several sites share an address, nginx may take this value from the default
+server instead: put the line in the `http` block, which covers them all.
 
 With the Docker option, keep only the proxy on that network: anything on it can reach the web app
 directly.

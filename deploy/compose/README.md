@@ -445,7 +445,7 @@ Unsafe Traefik settings (keep the defaults):
 ### nginx
 
 ```nginx
-large_client_header_buffers 4 32k;       # in the server block: long lists of hidden items (8k by default)
+large_client_header_buffers 4 32k;       # in the server or http block: long lists of hidden items (8k by default)
 location / {
     proxy_pass http://velvet-web:3000;   # nginx in Docker on VELVET_PROXY_NETWORK
     # proxy_pass http://127.0.0.1:13000; # nginx on the host, with compose.loopback.yaml

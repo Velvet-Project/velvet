@@ -732,6 +732,7 @@ const CanonicalScenes: React.FC = () => {
                         selectedIds={excludedEntities[type].map((item) => item.id)}
                         onSelect={(entity) => addExcludedEntity(type, entity)}
                         disabled={excludedEntities[type].length >= EXCLUDED_ENTITY_LIMITS[type]}
+                        describedBy={`block-limit-${type}`}
                       />
                       <BlockLimitNote type={type} label={name} blocked={excludedEntities[type]} />
                     </React.Fragment>

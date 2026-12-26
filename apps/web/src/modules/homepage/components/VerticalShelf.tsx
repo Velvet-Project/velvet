@@ -13,6 +13,7 @@ import {
   canonicalScenesQueryOptions,
 } from '../../browse/canonicalSceneBrowseQuery';
 import { verticalVideoCandidates } from '../../browse/verticalVideo';
+import { filterScenesByExcludedEntities } from '../../../platform/settings/entityExclusions';
 import type { RecommendationFeedback } from '../../../platform/velvet/recommendationFeedbackSdk';
 import { homeSection } from './HomeSection';
 
@@ -49,8 +50,13 @@ export default function VerticalShelf({ libraryId, displayed, feed, feedback }: 
     if (row.libraryId === libraryId && row.action === 'dismiss' && row.kind === 'scene')
       omit.add(row.id);
   }
+  // The request leaves out only as many blocked and watched scenes as a read takes.
+  if (watchedSceneVisibility === 'hide') for (const entry of history) omit.add(entry.id);
   const items = verticalVideoCandidates(
-    results.data?.pages.flatMap((page) => page.items) ?? []
+    filterScenesByExcludedEntities(
+      results.data?.pages.flatMap((page) => page.items) ?? [],
+      excludedEntities
+    )
   ).filter((scene) => !omit.has(scene.id));
   if (!items.length) return null;
   return homeSection({

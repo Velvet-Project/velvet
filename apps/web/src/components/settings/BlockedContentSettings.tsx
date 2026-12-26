@@ -207,6 +207,7 @@ const BlockedContentSettings: React.FC = () => {
       <div className="space-y-4">
         {BLOCKED_SEARCH_TYPES.map((type) => {
           const copy = getBlockedSearchCopy(type);
+          const full = excludedEntities[type].length >= EXCLUDED_ENTITY_LIMITS[type];
           return (
             <div key={type} className="space-y-2">
               <label
@@ -219,7 +220,8 @@ const BlockedContentSettings: React.FC = () => {
                 id={`blocked-${type}`}
                 type="text"
                 value={blockedQueries[type]}
-                disabled={excludedEntities[type].length >= EXCLUDED_ENTITY_LIMITS[type]}
+                disabled={full}
+                aria-describedby={`block-limit-${type}`}
                 onChange={(event) =>
                   setBlockedQueries((current) => ({ ...current, [type]: event.target.value }))
                 }
@@ -230,7 +232,7 @@ const BlockedContentSettings: React.FC = () => {
               {blockedLoading[type] ? (
                 <p className="text-xs text-pearl-500">{t`Searching...`}</p>
               ) : null}
-              {blockedResults[type].length > 0 ? (
+              {blockedResults[type].length > 0 && !full ? (
                 <div className="flex flex-wrap gap-2">
                   {blockedResults[type].map((result) => (
                     <button

@@ -76,11 +76,11 @@ msgstr "{0, plural, one {Skipped # empty file} other {Skipped # empty files}}"
 msgid "{administration} → {section}"
 msgstr "{administration} → {section}"
 
-#: src/components/BlockLimitNote.tsx:30
+#: src/components/BlockLimitNote.tsx:40
 msgid "{label}: you can block up to {max}. Unblock one to block another."
 msgstr "{label}: you can block up to {max}. Unblock one to block another."
 
-#: src/components/BlockLimitNote.tsx:29
+#: src/components/BlockLimitNote.tsx:39
 msgid "{label}: {count} blocked, but only the first {max} work on Scenes and in search. Not working: {idle}. Unblock some you no longer need."
 msgstr "{label}: {count} blocked, but only the first {max} work on Scenes and in search. Not working: {idle}. Unblock some you no longer need."
 

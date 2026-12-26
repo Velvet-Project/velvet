@@ -18,6 +18,8 @@ interface CanonicalEntityPickerProps {
   onSelect: (entity: EntityChoice) => void;
   /** Takes no input, because nothing more can be selected. */
   disabled?: boolean;
+  /** The element that says why. */
+  describedBy?: string;
 }
 
 const PICKER_RESULTS = 12;
@@ -34,6 +36,7 @@ const CanonicalEntityPicker: React.FC<CanonicalEntityPickerProps> = ({
   selectedIds,
   onSelect,
   disabled,
+  describedBy,
 }) => {
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -72,12 +75,13 @@ const CanonicalEntityPicker: React.FC<CanonicalEntityPickerProps> = ({
           type="search"
           value={query}
           disabled={disabled}
+          aria-describedby={describedBy}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={t`Search…`}
           className="mt-1 min-h-11 w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-sm text-pearl-100 disabled:opacity-50"
         />
       </label>
-      {query.trim() && (
+      {query.trim() && !disabled && (
         <div className="mt-1 max-h-52 overflow-y-auto rounded-md border border-noir-700 bg-noir-900 p-1">
           {matches.length > 0 ? (
             matches.map((entity) => (

@@ -89,6 +89,9 @@ describe('Scenes for a viewer with more blocks than a read takes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     const panel = await screen.findByRole('dialog', { name: 'Filters' });
     expect(await within(panel).findByLabelText('Hide performer')).toBeDisabled();
+    expect(within(panel).getByLabelText('Hide performer')).toHaveAccessibleDescription(
+      /^Performers: 51 blocked/
+    );
     expect(within(panel).getByLabelText('Hide studio')).toBeDisabled();
     expect(within(panel).getByLabelText('Hide tag')).toBeEnabled();
     // Filtering by a performer is not limited by the blocks.
