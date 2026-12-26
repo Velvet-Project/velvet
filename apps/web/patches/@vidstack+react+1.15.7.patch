@@ -27,7 +27,7 @@ index 04b2c33..ca33585 100644
  Icon.displayName = "VidstackIcon";
  //#endregion
 diff --git a/node_modules/@vidstack/react/dev/chunks/vidstack-BbCcIFs-.js b/node_modules/@vidstack/react/dev/chunks/vidstack-BbCcIFs-.js
-index 98a520d..b9f6b96 100644
+index 98a520d..e40cb26 100644
 --- a/node_modules/@vidstack/react/dev/chunks/vidstack-BbCcIFs-.js
 +++ b/node_modules/@vidstack/react/dev/chunks/vidstack-BbCcIFs-.js
 @@ -2461,7 +2461,9 @@ var MediaLoadController = class extends MediaPlayerController {
@@ -41,7 +41,52 @@ index 98a520d..b9f6b96 100644
  		else if (load === "idle") waitIdlePeriod(this.#callback);
  		else if (load === "visible") {
  			let dispose, observer = new IntersectionObserver((entries) => {
-@@ -5157,15 +5159,17 @@ var MediaProvider = class extends Component {
+@@ -2510,7 +2512,8 @@ var MediaPlayerDelegate = class {
+ 			logger?.infoGroup("-~-~-~-~-~-~- ✅ MEDIA READY -~-~-~-~-~-~-").labelledLog("Media", this.#media).labelledLog("Trigger Event", trigger).dispatch();
+ 			let provider = this.#media.$provider(), { storage, qualities } = this.#media, { muted, volume, clipStartTime, playbackRate } = this.#media.$props;
+ 			await storage?.onLoad?.(source());
+-			const savedPlaybackTime = savedState()?.currentTime, savedPausedState = savedState()?.paused, storageTime = await storage?.getTime(), startTime = savedPlaybackTime ?? storageTime ?? clipStartTime(), shouldAutoPlay = savedPausedState === false || savedPausedState !== true && !started() && autoPlay();
++			// Velvet: media already in its clip stays there.
++			const savedPlaybackTime = savedState()?.currentTime, savedPausedState = savedState()?.paused, storageTime = await storage?.getTime(), startTime = savedPlaybackTime ?? storageTime ?? (provider?.media?.currentTime + .1 >= clipStartTime() ? 0 : clipStartTime()), shouldAutoPlay = savedPausedState === false || savedPausedState !== true && !started() && autoPlay();
+ 			if (provider) {
+ 				provider.setVolume(await storage?.getVolume() ?? volume());
+ 				provider.setMuted(muted() || !!await storage?.getMuted());
+@@ -2970,7 +2973,7 @@ var MediaRequestManager = class extends MediaPlayerController {
+ 			const isConnecting = peek(this.$state.remotePlaybackState) !== "disconnected";
+ 			if (isConnecting) this.$state.savedState.set({
+ 				paused: peek(this.$state.paused),
+-				currentTime: peek(this.$state.currentTime)
++				currentTime: peek(this.$state.realCurrentTime)
+ 			});
+ 			this.$state.remotePlaybackLoader.set(isConnecting ? this.#googleCastLoader : null);
+ 		} catch (error) {
+@@ -3679,10 +3682,13 @@ var MediaStateManager = class extends MediaPlayerController {
+ 	}
+ 	#resetPlaybackIfNeeded(trigger) {
+ 		if (!peek(this.#media.$provider)) return;
+-		const { ended, seekableStart, clipEndTime, currentTime, realCurrentTime, duration } = this.$state;
+-		const shouldReset = ended() || realCurrentTime() < seekableStart() || clipEndTime() > 0 && realCurrentTime() >= clipEndTime() || Math.abs(currentTime() - duration()) < .1;
++		const { ended, seekableStart, clipEndTime, realCurrentTime, duration } = this.$state;
++		// Velvet: where the media is, not where it last was seen, or each lap seeks twice.
++		const time = peek(this.#media.$provider).media?.currentTime ?? realCurrentTime();
++		const shouldReset = ended() || time + .1 < seekableStart() || clipEndTime() > 0 && time >= clipEndTime() || Math.abs(time - this.$state.clipStartTime() - duration()) < .1;
+ 		if (shouldReset) this.dispatch("media-seek-request", {
+-			detail: seekableStart(),
++			// Velvet: seeks count from the clip's start, seekableStart() from the media's.
++			detail: seekableStart() - peek(this.$state.clipStartTime),
+ 			trigger
+ 		});
+ 		return shouldReset;
+@@ -4084,7 +4090,7 @@ var NavigatorMediaSession = class extends MediaPlayerController {
+ 			case "seekforward":
+ 			case "seekbackward":
+ 				this.dispatch("media-seek-request", {
+-					detail: isNumber(details.seekTime) ? details.seekTime : this.$state.currentTime() + (details.seekOffset ?? (details.action === "seekforward" ? 10 : -10)),
++					detail: isNumber(details.seekTime) ? details.seekTime - this.$state.clipStartTime() : this.$state.currentTime() + (details.seekOffset ?? (details.action === "seekforward" ? 10 : -10)),
+ 					trigger
+ 				});
+ 				break;
+@@ -5157,15 +5163,17 @@ var MediaProvider = class extends Component {
  			mutations.disconnect();
  		});
  	}
@@ -63,7 +108,7 @@ index 98a520d..b9f6b96 100644
  		});
  	}
  	#runLoader(target) {
-@@ -7152,6 +7156,7 @@ var SliderPreview = class extends Component {
+@@ -7152,6 +7160,7 @@ var SliderPreview = class extends Component {
  		onDispose(() => resize.disconnect());
  	}
  	#updatePlacement = animationFrameThrottle(() => {
@@ -128,6 +173,23 @@ index b37f3ce..11f170c 100644
  	state.component.$$.detach();
  	state.attached = false;
  	if (state.el && state.listening) {
+diff --git a/node_modules/@vidstack/react/dev/chunks/vidstack-Gsp7JHtY.js b/node_modules/@vidstack/react/dev/chunks/vidstack-Gsp7JHtY.js
+index 5f65ede..94452ed 100644
+--- a/node_modules/@vidstack/react/dev/chunks/vidstack-Gsp7JHtY.js
++++ b/node_modules/@vidstack/react/dev/chunks/vidstack-Gsp7JHtY.js
+@@ -1185,10 +1185,8 @@ var HTMLMediaProvider = class {
+ 		this.media.querySelector("source[data-vds]")?.remove();
+ 	}
+ 	#appendMediaFragment(src) {
+-		const { clipStartTime, clipEndTime } = this.ctx.$state, startTime = clipStartTime(), endTime = clipEndTime();
+-		if (startTime > 0 && endTime > 0) return `${src}#t=${startTime},${endTime}`;
+-		else if (startTime > 0) return `${src}#t=${startTime}`;
+-		else if (endTime > 0) return `${src}#t=0,${endTime}`;
++		// Velvet: no clip range in the URL. WebKit acts on it as well: it pauses at the end, which
++		// stops a loop, and seeks to the start, which can swallow the playing event.
+ 		return src;
+ 	}
+ };
 diff --git a/node_modules/@vidstack/react/prod/chunks/vidstack-B9fTkxQO.js b/node_modules/@vidstack/react/prod/chunks/vidstack-B9fTkxQO.js
 index a3b21b7..dbecb53 100644
 --- a/node_modules/@vidstack/react/prod/chunks/vidstack-B9fTkxQO.js
@@ -213,8 +275,25 @@ index 04b2c33..ca33585 100644
  });
  Icon.displayName = "VidstackIcon";
  //#endregion
+diff --git a/node_modules/@vidstack/react/prod/chunks/vidstack-C7E3mmpz.js b/node_modules/@vidstack/react/prod/chunks/vidstack-C7E3mmpz.js
+index e13ecd0..540ed87 100644
+--- a/node_modules/@vidstack/react/prod/chunks/vidstack-C7E3mmpz.js
++++ b/node_modules/@vidstack/react/prod/chunks/vidstack-C7E3mmpz.js
+@@ -1165,10 +1165,8 @@ var HTMLMediaProvider = class {
+ 		this.media.querySelector("source[data-vds]")?.remove();
+ 	}
+ 	#appendMediaFragment(src) {
+-		const { clipStartTime, clipEndTime } = this.ctx.$state, startTime = clipStartTime(), endTime = clipEndTime();
+-		if (startTime > 0 && endTime > 0) return `${src}#t=${startTime},${endTime}`;
+-		else if (startTime > 0) return `${src}#t=${startTime}`;
+-		else if (endTime > 0) return `${src}#t=0,${endTime}`;
++		// Velvet: no clip range in the URL. WebKit acts on it as well: it pauses at the end, which
++		// stops a loop, and seeks to the start, which can swallow the playing event.
+ 		return src;
+ 	}
+ };
 diff --git a/node_modules/@vidstack/react/prod/chunks/vidstack-CJbb2Kvn.js b/node_modules/@vidstack/react/prod/chunks/vidstack-CJbb2Kvn.js
-index 26792df..d93adc0 100644
+index 26792df..f2b33f2 100644
 --- a/node_modules/@vidstack/react/prod/chunks/vidstack-CJbb2Kvn.js
 +++ b/node_modules/@vidstack/react/prod/chunks/vidstack-CJbb2Kvn.js
 @@ -2376,7 +2376,9 @@ var MediaLoadController = class extends MediaPlayerController {
@@ -228,7 +307,52 @@ index 26792df..d93adc0 100644
  		else if (load === "idle") waitIdlePeriod(this.#callback);
  		else if (load === "visible") {
  			let dispose, observer = new IntersectionObserver((entries) => {
-@@ -4887,15 +4889,17 @@ var MediaProvider = class extends Component {
+@@ -2423,7 +2425,8 @@ var MediaPlayerDelegate = class {
+ 			tick();
+ 			let provider = this.#media.$provider(), { storage, qualities } = this.#media, { muted, volume, clipStartTime, playbackRate } = this.#media.$props;
+ 			await storage?.onLoad?.(source());
+-			const savedPlaybackTime = savedState()?.currentTime, savedPausedState = savedState()?.paused, storageTime = await storage?.getTime(), startTime = savedPlaybackTime ?? storageTime ?? clipStartTime(), shouldAutoPlay = savedPausedState === false || savedPausedState !== true && !started() && autoPlay();
++			// Velvet: media already in its clip stays there.
++			const savedPlaybackTime = savedState()?.currentTime, savedPausedState = savedState()?.paused, storageTime = await storage?.getTime(), startTime = savedPlaybackTime ?? storageTime ?? (provider?.media?.currentTime + .1 >= clipStartTime() ? 0 : clipStartTime()), shouldAutoPlay = savedPausedState === false || savedPausedState !== true && !started() && autoPlay();
+ 			if (provider) {
+ 				provider.setVolume(await storage?.getVolume() ?? volume());
+ 				provider.setMuted(muted() || !!await storage?.getMuted());
+@@ -2868,7 +2871,7 @@ var MediaRequestManager = class extends MediaPlayerController {
+ 			const isConnecting = peek(this.$state.remotePlaybackState) !== "disconnected";
+ 			if (isConnecting) this.$state.savedState.set({
+ 				paused: peek(this.$state.paused),
+-				currentTime: peek(this.$state.currentTime)
++				currentTime: peek(this.$state.realCurrentTime)
+ 			});
+ 			this.$state.remotePlaybackLoader.set(isConnecting ? this.#googleCastLoader : null);
+ 		} catch (error) {
+@@ -3559,10 +3562,13 @@ var MediaStateManager = class extends MediaPlayerController {
+ 	}
+ 	#resetPlaybackIfNeeded(trigger) {
+ 		if (!peek(this.#media.$provider)) return;
+-		const { ended, seekableStart, clipEndTime, currentTime, realCurrentTime, duration } = this.$state;
+-		const shouldReset = ended() || realCurrentTime() < seekableStart() || clipEndTime() > 0 && realCurrentTime() >= clipEndTime() || Math.abs(currentTime() - duration()) < .1;
++		const { ended, seekableStart, clipEndTime, realCurrentTime, duration } = this.$state;
++		// Velvet: where the media is, not where it last was seen, or each lap seeks twice.
++		const time = peek(this.#media.$provider).media?.currentTime ?? realCurrentTime();
++		const shouldReset = ended() || time + .1 < seekableStart() || clipEndTime() > 0 && time >= clipEndTime() || Math.abs(time - this.$state.clipStartTime() - duration()) < .1;
+ 		if (shouldReset) this.dispatch("media-seek-request", {
+-			detail: seekableStart(),
++			// Velvet: seeks count from the clip's start, seekableStart() from the media's.
++			detail: seekableStart() - peek(this.$state.clipStartTime),
+ 			trigger
+ 		});
+ 		return shouldReset;
+@@ -3961,7 +3967,7 @@ var NavigatorMediaSession = class extends MediaPlayerController {
+ 			case "seekforward":
+ 			case "seekbackward":
+ 				this.dispatch("media-seek-request", {
+-					detail: isNumber(details.seekTime) ? details.seekTime : this.$state.currentTime() + (details.seekOffset ?? (details.action === "seekforward" ? 10 : -10)),
++					detail: isNumber(details.seekTime) ? details.seekTime - this.$state.clipStartTime() : this.$state.currentTime() + (details.seekOffset ?? (details.action === "seekforward" ? 10 : -10)),
+ 					trigger
+ 				});
+ 				break;
+@@ -4887,15 +4893,17 @@ var MediaProvider = class extends Component {
  			mutations.disconnect();
  		});
  	}
@@ -250,7 +374,7 @@ index 26792df..d93adc0 100644
  		});
  	}
  	#runLoader(target) {
-@@ -6878,6 +6882,7 @@ var SliderPreview = class extends Component {
+@@ -6878,6 +6886,7 @@ var SliderPreview = class extends Component {
  		onDispose(() => resize.disconnect());
  	}
  	#updatePlacement = animationFrameThrottle(() => {
