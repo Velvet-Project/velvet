@@ -19,6 +19,7 @@ test -f "$SCRIPT_DIR/release.env" && LOCAL_IMAGES=true
 # A subsequent Compose command gives the invoking shell precedence over .env.
 shell_files=${COMPOSE_FILE-}
 shell_dsn=${VELVET_DATABASE_DSN-}
+shell_lan=${VELVET_WEB_LAN_ADDRESS-}
 for file in "$SCRIPT_DIR/.env" "$SCRIPT_DIR/release.env"; do
   test -f "$file" || continue
   # Never execute .env as shell code. Compose loads the original file itself below.
@@ -81,8 +82,12 @@ case ":${COMPOSE_FILE:-}:" in
     case "${VELVET_WEB_LAN_ADDRESS:-}" in
       ''|0.0.0.0|*[!0-9.]*) echo "VELVET_WEB_LAN_ADDRESS must be this host's own IPv4 address on your network, not 0.0.0.0." >&2; exit 1 ;;
     esac
-    test -z "${VELVET_WEB_BEHIND_PROXY:-}" || {
-      echo "With compose.lan.yaml, leave VELVET_WEB_BEHIND_PROXY empty: every device would count as the proxy." >&2
+    test -z "$shell_lan" || test "$shell_lan" = "$VELVET_WEB_LAN_ADDRESS" || {
+      echo "Unset VELVET_WEB_LAN_ADDRESS in your shell: Compose would use it instead of the one in .env." >&2
+      exit 1
+    }
+    test -z "${VELVET_WEB_BEHIND_PROXY:-}${VELVET_WEB_TRUSTED_PROXIES:-}" || {
+      echo "With compose.lan.yaml, leave VELVET_WEB_BEHIND_PROXY and VELVET_WEB_TRUSTED_PROXIES empty: devices could count as the proxy." >&2
       exit 1
     }
     echo "Note: Web is published over plain HTTP on $VELVET_WEB_LAN_ADDRESS. Passwords, sessions and video travel unencrypted." >&2 ;;

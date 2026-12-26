@@ -122,16 +122,18 @@ test("preflight refuses a LAN address on every interface, and devices trusted as
   const dir = mkdtempSync(join(tmpdir(), "velvet-lan-preflight-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const file of ["preflight.sh", "compose.yaml"]) copyFileSync(join(cwd, file), join(dir, file));
-  for (const [settings, expected] of [
+  for (const [settings, expected, shell] of [
     ["", /VELVET_WEB_LAN_ADDRESS must be/],
     ["VELVET_WEB_LAN_ADDRESS=0.0.0.0\n", /VELVET_WEB_LAN_ADDRESS must be/],
-    ["VELVET_WEB_LAN_ADDRESS=192.0.2.10\nVELVET_WEB_BEHIND_PROXY=true\n", /leave VELVET_WEB_BEHIND_PROXY empty/],
+    ["VELVET_WEB_LAN_ADDRESS=192.0.2.10\nVELVET_WEB_BEHIND_PROXY=true\n", /leave VELVET_WEB_BEHIND_PROXY and/],
+    ["VELVET_WEB_LAN_ADDRESS=192.0.2.10\nVELVET_WEB_TRUSTED_PROXIES=192.0.2.0/24\n", /VELVET_WEB_TRUSTED_PROXIES empty/],
+    ["VELVET_WEB_LAN_ADDRESS=192.0.2.10\n", /Unset VELVET_WEB_LAN_ADDRESS/, { VELVET_WEB_LAN_ADDRESS: "0.0.0.0" }],
     ["VELVET_WEB_LAN_ADDRESS=192.0.2.10\n", /plain HTTP on 192\.0\.2\.10/],
   ]) {
     writeFileSync(join(dir, ".env"), "COMPOSE_FILE=compose.yaml:compose.lan.yaml\n" + settings);
     const { VELVET_WEB_LAN_ADDRESS: _, ...rest } = fixture;
     const result = spawnSync("sh", ["preflight.sh"], {
-      cwd: dir, encoding: "utf8", env: { ...rest, PATH: process.env.PATH, VELVET_MEDIA_PATH: dir, VELVET_DATA_PATH: join(dir, "data") },
+      cwd: dir, encoding: "utf8", env: { ...rest, PATH: process.env.PATH, VELVET_MEDIA_PATH: dir, VELVET_DATA_PATH: join(dir, "data"), ...shell },
     });
     assert.equal(result.status, 1);
     assert.match(result.stderr, expected);

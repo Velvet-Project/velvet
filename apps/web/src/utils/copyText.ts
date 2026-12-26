@@ -11,6 +11,7 @@ export const copyText = async (text: string): Promise<void> => {
     copied = true;
   };
   document.addEventListener('copy', answer);
+  // Its result is no use: WebKit returns false although it copies.
   document.execCommand('copy');
   document.removeEventListener('copy', answer);
   if (!copied) throw new Error('Copy refused');

@@ -157,8 +157,9 @@ has ready-made Traefik and nginx settings, and covers CDNs and shared networks.
 
 #### Plain HTTP on your own network
 
-HTTPS is recommended. Without it, browsers on a network you trust can still use Velvet. With
-`192.168.1.20` as the server's own address, set:
+HTTPS is recommended. Without it, browsers on a network you trust can still use Velvet 1.0 or newer.
+Reserve a fixed address for the server in your router: if it changes, Web cannot start. With
+`192.168.1.20` as that address, set:
 
 ```sh
 COMPOSE_FILE=compose.yaml:compose.lan.yaml
@@ -166,7 +167,8 @@ VELVET_WEB_LAN_ADDRESS=192.168.1.20
 VELVET_PUBLIC_URL=http://192.168.1.20:13000
 ```
 
-Leave `VELVET_WEB_BEHIND_PROXY` blank, then open `http://192.168.1.20:13000` on the other device.
+Leave `VELVET_WEB_BEHIND_PROXY` and `VELVET_WEB_TRUSTED_PROXIES` blank, then open `http://192.168.1.20:13000` on the other
+device and on the server itself; `127.0.0.1` no longer works.
 
 **Passwords, sessions and video travel unencrypted**, and anyone on that network can read them. Never
 do this for a server that can be reached from the internet. Docker opens the port even when a host
@@ -177,7 +179,7 @@ firewall such as `ufw` blocks it.
 - Browsers keep some features for HTTPS: pasting a cover image from the clipboard, installing
   Velvet as an app, and VR in the browser.
 - If you later open the same host name over HTTPS, browsers remember it and may refuse plain HTTP for
-  that name for a year. An IP address is not affected.
+  that name, and names below it, for a year. An IP address is not affected.
 
 ### Optional external PostgreSQL
 
@@ -218,7 +220,7 @@ their logs. Run every `docker compose` command from `deploy/compose`.
 
 ### 7. Open Velvet and add your media
 
-1. Open `http://127.0.0.1:13000` on the server, or your public HTTPS address if you use a proxy,
+1. Open the address you set as `VELVET_PUBLIC_URL`, by default `http://127.0.0.1:13000` on the server,
    and sign in as an administrator.
 2. Velvet offers its **first-run plugin setup**: the recommended plugins (including the metadata
    providers) are preselected, and nothing is installed until you confirm. You can also choose
