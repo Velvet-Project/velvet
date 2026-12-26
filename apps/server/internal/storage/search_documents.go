@@ -409,7 +409,7 @@ $$`,
 // searchQueueStatements are migrationSearchDocumentQueues: the trigger functions again, now queueing
 // the scenes and entities a write changes instead of refreshing them in the write, so a bulk
 // statement pays an insert of IDs. RefreshSearchDocuments drains the queues in the background, and a
-// search drains what is pending before it reads.
+// search drains a short queue before it reads.
 func searchQueueStatements() []string {
 	statements := []string{
 		`CREATE TABLE IF NOT EXISTS entity_search_dirty (entity_id VARCHAR(36) NOT NULL)`,
