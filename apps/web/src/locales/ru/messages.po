@@ -207,7 +207,7 @@ msgstr "{0, plural, one {Выбрана #} few {Выбрано #} many {Выбр
 #. placeholder {0}: entity.sceneCount
 #: src/components/SceneLinkReviews.tsx:179
 msgid "{0, plural, one {# title} other {# titles}}"
-msgstr "{0, plural, one {# название} few {# названия} many {# названий} other {# названия}}"
+msgstr "{0, plural, one {# произведение} few {# произведения} many {# произведений} other {# произведения}}"
 
 #. placeholder {0}: retired.length
 #: src/components/ProviderIdDetails.tsx:372
@@ -517,7 +517,7 @@ msgstr "{count, plural, one {# сцена} few {# сцены} many {# сцен} 
 
 #: src/app/pages/admin/LocationConflictReview.tsx:85
 msgid "{count, plural, one {# title has copies with different types.} other {# titles have copies with different types.}}"
-msgstr "{count, plural, one {Количество названий с копиями разных типов: #.} few {Количество названий с копиями разных типов: #.} many {Количество названий с копиями разных типов: #.} other {Количество названий с копиями разных типов: #.}}"
+msgstr "{count, plural, one {Количество произведений с копиями разных типов: #.} few {Количество произведений с копиями разных типов: #.} many {Количество произведений с копиями разных типов: #.} other {Количество произведений с копиями разных типов: #.}}"
 
 #: src/components/EntityMetadataRefresh.tsx:1562
 msgid "{count, plural, one {Also: # retired {providerName} ID, merged on {providerName}} other {Also: # retired {providerName} IDs, merged on {providerName}}}"
@@ -841,7 +841,7 @@ msgstr "Превью-ролик: {title}"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:90
 msgid "{titleCount, plural, one {# eligible title} other {# eligible titles}}"
-msgstr "{titleCount, plural, one {# подходящее название} few {# подходящих названия} many {# подходящих названий} other {# подходящих названия}}"
+msgstr "{titleCount, plural, one {# подходящее произведение} few {# подходящих произведения} many {# подходящих произведений} other {# подходящих произведения}}"
 
 #: src/app/pages/CanonicalScenes.tsx:344
 msgid "{total, plural, one {# film} other {# films}}"
@@ -2653,7 +2653,7 @@ msgstr "Проверка политики сервера…"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:61
 msgid "Checking titles…"
-msgstr "Проверка названий…"
+msgstr "Проверка произведений…"
 
 #: src/app/pages/ProvisionalTitles.tsx:35
 msgid "Checking video format…"
@@ -2683,7 +2683,7 @@ msgstr "Выберите маркер"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:89
 msgid "Choose a title to inspect its copies. Your choice overrides the folders for this title only."
-msgstr "Выберите название, чтобы посмотреть его копии. Ваш выбор важнее папок только для этого названия."
+msgstr "Выберите произведение, чтобы посмотреть его копии. Ваш выбор важнее папок только для этого произведения."
 
 #: src/platform/admin/pluginSourcesApi.ts:44
 msgid "Choose an enabled source before installing."
@@ -4357,7 +4357,7 @@ msgstr "Дополнять профили исполнителей и импор
 
 #: src/app/pages/admin/LocationOrganization.tsx:146
 msgid "Enter a folder relative to this location, such as Archive/Films. The most specific matching folder sets the type for existing and new titles. Manual title overrides take priority."
-msgstr "Введите папку относительно этого расположения, например Archive/Films. Самая точная подходящая папка задаёт тип для существующих и новых названий. Ручные изменения названия имеют приоритет."
+msgstr "Введите папку относительно этого расположения, например Archive/Films. Самая точная подходящая папка задаёт тип для существующих и новых произведений. Изменения, сделанные в произведении вручную, имеют приоритет."
 
 #: src/app/pages/Search.tsx:265
 msgid "Enter a search or choose a result type to browse."
@@ -7405,7 +7405,7 @@ msgstr "Дополнительные возможности навигации"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1612
 msgid "More title actions"
-msgstr "Другие действия с названием"
+msgstr "Другие действия с произведением"
 
 #. placeholder {0}: reason.performerName
 #: src/components/FeedReasonChip.tsx:29
@@ -8167,11 +8167,11 @@ msgstr "Временные метки не найдены"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:78
 msgid "No titles have conflicting types."
-msgstr "Нет названий с противоречивыми типами."
+msgstr "Нет произведений с противоречивыми типами."
 
 #: src/app/pages/admin/LocationConflictReview.tsx:79
 msgid "No unclassified titles."
-msgstr "Нет неклассифицированных названий."
+msgstr "Нет неклассифицированных произведений."
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:97
 msgid "No unique available file matched this path."
@@ -8430,7 +8430,7 @@ msgstr "Отправляются только выбранные загруже�
 
 #: src/app/pages/admin/LocationOrganization.tsx:72
 msgid "Only the selected provider searches new titles when active. Otherwise Velvet uses the library defaults."
-msgstr "Если выбранный поставщик активен, новые названия ищет только он. Иначе Velvet использует значения библиотеки."
+msgstr "Если выбранный поставщик активен, новые произведения ищет только он. Иначе Velvet использует значения библиотеки."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:509
 msgid "Open"
@@ -8461,7 +8461,7 @@ msgstr "Открыть {short} в {provider}"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:92
 msgid "Open a title to choose Scene or Film in its editor."
-msgstr "Откройте название, чтобы выбрать в его редакторе «Сцена» или «Фильм»."
+msgstr "Откройте произведение, чтобы выбрать в его редакторе «Сцена» или «Фильм»."
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:737
 msgid "Open both on StashDB:"
@@ -12489,7 +12489,7 @@ msgstr "Теги"
 
 #: src/app/pages/admin/LocationOrganization.tsx:46
 msgid "Tags and provider preferences apply to newly scanned titles. Existing tags stay in place."
-msgstr "Теги и предпочтения поставщика применяются к вновь отсканированным названиям. Существующие теги сохраняются."
+msgstr "Теги и предпочтения поставщика применяются к вновь отсканированным произведениям. Существующие теги сохраняются."
 
 #: src/app/pages/admin/LocationOrganization.tsx:110
 msgid "Tags could not be loaded."
@@ -12763,7 +12763,7 @@ msgstr "Не удалось запустить сканирование расп
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1524
 msgid "The locations disagree on this title’s type. Choose Scene or Film in the editor."
-msgstr "Расположения указывают разные типы для этого названия. Выберите в редакторе «Сцена» или «Фильм»."
+msgstr "Расположения указывают разные типы для этого произведения. Выберите в редакторе «Сцена» или «Фильм»."
 
 #: src/components/StudioArtworkPicker.tsx:153
 msgid "The logo could not be changed."
@@ -13505,11 +13505,11 @@ msgstr "Заголовок"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1541
 msgid "Title actions"
-msgstr "Действия с названием"
+msgstr "Действия с произведением"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:340
 msgid "Title credits"
-msgstr "Участие в названиях"
+msgstr "Участие в произведениях"
 
 #: src/app/pages/ProvisionalTitles.tsx:158
 msgid "Titles come from filenames. Play prioritizes verification and opens the video when ready."
