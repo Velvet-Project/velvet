@@ -14,6 +14,7 @@ import (
 )
 
 func TestRepairDetachesDisconnectedProviderIDsAndCanUndo(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name                                                                          string
 		overlap, merged, unanchored, connected, manual, attached                      bool
@@ -363,6 +364,7 @@ func TestRepairDetachesDisconnectedProviderIDsAndCanUndo(t *testing.T) {
 // of one-word records detach an ID each and are offered for review against a namesake at the same
 // studio; deciding and recording those suggestions must not cost statements per pair.
 func TestNameOnlyRepairPreviewAtScale(t *testing.T) {
+	t.Parallel()
 	const performers, oneWord, studios = 6000, 2000, 150
 	f, maintenance, dsn := maintenanceFixture(t, func(f *splitFixture) {
 		at := f.now()
@@ -542,6 +544,7 @@ func nameOnlySuggestions(f *splitFixture) []nameOnlySuggestion {
 // record, and undoing an unrelated split of the namesake removed a suggestion whose detached
 // record stays, leaving the pair free to merge automatically.
 func TestUndoingANameOnlyDetachmentRemovesOnlyItsOwnSuggestions(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name                           string
 		mergedHome, unrelated, decided bool

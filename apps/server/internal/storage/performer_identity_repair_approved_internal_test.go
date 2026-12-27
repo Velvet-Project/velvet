@@ -101,6 +101,7 @@ func driftRepairInputs(f *splitFixture) {
 // exact apply refuses it. The approved apply plans again and applies every approved action, each
 // as the fresh plan has it, with an event the undo takes back.
 func TestApprovedRepairAppliesEveryApprovedActionAfterTheLibraryChangedAndUndoes(t *testing.T) {
+	t.Parallel()
 	f, maintenance, _ := maintenanceFixture(t, twoRepairPairs)
 	approved, err := maintenance.PreviewRepair(f.ctx, defaultLibraryID)
 	if err != nil || len(approved.Actions) != 4 {
@@ -158,6 +159,7 @@ func TestApprovedRepairAppliesEveryApprovedActionAfterTheLibraryChangedAndUndoes
 // the held-back preview holds exactly those two, and approving it applies them next time, the
 // actions applied before counting as dropped.
 func TestApprovedRepairHoldsBackANewActionWithTheApprovedActionsLinkedToIt(t *testing.T) {
+	t.Parallel()
 	f, maintenance, _ := maintenanceFixture(t, twoRepairPairs)
 	preview, err := maintenance.PreviewRepair(f.ctx, defaultLibraryID)
 	if err != nil {
@@ -232,6 +234,7 @@ func TestApprovedRepairHoldsBackANewActionWithTheApprovedActionsLinkedToIt(t *te
 // and one re-home moves them), so it changed in substance and is held back as not approved too,
 // its approved version dropped; the approved stale credit after them waits with them.
 func TestApprovedRepairHoldsBackTheApprovedActionsOfAPairThatGainedAMove(t *testing.T) {
+	t.Parallel()
 	f, maintenance, _ := maintenanceFixture(t, twoRepairPairs)
 	approved, err := maintenance.PreviewRepair(f.ctx, defaultLibraryID)
 	if err != nil {
@@ -297,6 +300,7 @@ func resealedPreview(preview PerformerIdentityRepairPreview, change func(*Perfor
 // An action that changed in substance since its review (the same pair, but other provider IDs or
 // other scenes) is held back as not approved, and the approved version is dropped.
 func TestApprovedRepairHoldsBackAChangedAction(t *testing.T) {
+	t.Parallel()
 	t.Run("other provider IDs", func(t *testing.T) {
 		f, maintenance, _ := maintenanceFixture(t, twoRepairPairs)
 		preview, err := maintenance.PreviewRepair(f.ctx, defaultLibraryID)
@@ -367,6 +371,7 @@ func TestApprovedRepairHoldsBackAChangedAction(t *testing.T) {
 
 // Approved actions the library no longer needs are reported as dropped; the rest apply.
 func TestApprovedRepairDropsApprovedActionsThatAreGone(t *testing.T) {
+	t.Parallel()
 	f, maintenance, _ := maintenanceFixture(t, twoRepairPairs)
 	approved, err := maintenance.PreviewRepair(f.ctx, defaultLibraryID)
 	if err != nil {
@@ -390,6 +395,7 @@ func TestApprovedRepairDropsApprovedActionsThatAreGone(t *testing.T) {
 
 // When no fresh action is approved, nothing is applied, and every fresh action is held back.
 func TestApprovedRepairAppliesNothingWhenNothingMatches(t *testing.T) {
+	t.Parallel()
 	f, maintenance, _ := maintenanceFixture(t, twoRepairPairs)
 	preview, err := maintenance.PreviewRepair(f.ctx, defaultLibraryID)
 	if err != nil {
@@ -422,6 +428,7 @@ func TestApprovedRepairAppliesNothingWhenNothingMatches(t *testing.T) {
 
 // A preview the exact apply would refuse is refused before anything is planned or changed.
 func TestApprovedRepairRefusesPreviewsTheApplyWouldRefuse(t *testing.T) {
+	t.Parallel()
 	f, maintenance, _ := maintenanceFixture(t, twoRepairPairs)
 	preview, err := maintenance.PreviewRepair(f.ctx, defaultLibraryID)
 	if err != nil {
@@ -462,6 +469,7 @@ func TestApprovedRepairRefusesPreviewsTheApplyWouldRefuse(t *testing.T) {
 // The rehearsal applies the actions to apply in a transaction it rolls back and finds the first
 // whose own checks fail; the selection then holds back that action's whole group.
 func TestApprovedRepairRehearsalFindsAnActionWhoseChecksFail(t *testing.T) {
+	t.Parallel()
 	f, maintenance, _ := maintenanceFixture(t, twoRepairPairs)
 	fresh, err := maintenance.PreviewRepair(f.ctx, defaultLibraryID)
 	if err != nil {
@@ -754,6 +762,7 @@ func staleCreditPositions(t *testing.T, preview PerformerIdentityRepairPreview, 
 // One pair's stale credits on two scenes are two actions: approved together, both apply; a scene
 // the review did not see is held back, with the rest of its pair.
 func TestApprovedRepairTellsAPairsStaleCreditsApartByScene(t *testing.T) {
+	t.Parallel()
 	setup := func(f *splitFixture) {
 		twoRepairPairs(f)
 		staleCreditScene(f, "p-dana", "dana-", "dana-stale-two")
@@ -827,6 +836,7 @@ func TestApprovedRepairTellsAPairsStaleCreditsApartByScene(t *testing.T) {
 // A re-home approved for another provider's ID of the same external ID, or for credits on other
 // scenes, is not the fresh re-home.
 func TestApprovedRepairHoldsBackARehomeOfAnotherNamespaceOrOtherCredits(t *testing.T) {
+	t.Parallel()
 	for name, change := range map[string]func(*PerformerIdentityCorrection){
 		"another namespace": func(c *PerformerIdentityCorrection) {
 			for i := range c.Aliases {
@@ -927,6 +937,7 @@ func assertApplyFailureReport(t *testing.T, f *splitFixture, fresh PerformerIden
 // When the first batch fails (here the library changed after the plan), nothing is committed, and
 // nothing is reported as applied: every approved action is in the held-back preview.
 func TestApprovedRepairReportsAFirstBatchThatFailedAsNotApplied(t *testing.T) {
+	t.Parallel()
 	f, maintenance, _ := maintenanceFixture(t, twoRepairPairs)
 	fresh, err := maintenance.PreviewRepair(f.ctx, defaultLibraryID)
 	if err != nil {
@@ -955,6 +966,7 @@ func TestApprovedRepairReportsAFirstBatchThatFailedAsNotApplied(t *testing.T) {
 // When a later batch fails, the batches before it stay committed and are reported as applied,
 // with their events; the failed batch's actions are held back for the next review.
 func TestApprovedRepairReportsOnlyTheCommittedBatchesOfAFailedApply(t *testing.T) {
+	t.Parallel()
 	const pairs = performerRepairBatch/2 + 1
 	f, maintenance, _ := maintenanceFixture(t, func(f *splitFixture) {
 		for i := range pairs {
@@ -990,6 +1002,7 @@ func TestApprovedRepairReportsOnlyTheCommittedBatchesOfAFailedApply(t *testing.T
 // An ambiguous record's split proposal has no groups; the StashDB people its Match Review card
 // names tell an approved proposal from one for a record that gained a person since.
 func TestApprovedRepairTellsSplitProposalsApartByTheirPeople(t *testing.T) {
+	t.Parallel()
 	ambiguous := func(f *splitFixture) {
 		f.providerID("stashdb", "s1", "")
 		f.providerID("theporndb", "t1", "")
@@ -1105,6 +1118,7 @@ func failRepairAction(fresh PerformerIdentityRepairPreview, position int) {
 // of 100, a failed second batch would leave 20 re-homes applied without their stale credits. The
 // approved apply's batches keep each pair whole, so a failed later batch leaves no pair split.
 func TestApprovedRepairKeepsLinkedPairsInOneBatch(t *testing.T) {
+	t.Parallel()
 	const pairs = 60
 	f, maintenance, _ := maintenanceFixture(t, func(f *splitFixture) {
 		for i := range pairs {
@@ -1149,6 +1163,7 @@ func TestApprovedRepairKeepsLinkedPairsInOneBatch(t *testing.T) {
 // the actions its earlier batches committed stay applied, and the report names each of them as
 // partly applied, with the group's actions that were not.
 func TestApprovedRepairReportsAGroupLargerThanABatchThatFailedPartway(t *testing.T) {
+	t.Parallel()
 	const extra = performerRepairBatch + 5
 	f, maintenance, _ := maintenanceFixture(t, func(f *splitFixture) {
 		twoRepairPairs(f)

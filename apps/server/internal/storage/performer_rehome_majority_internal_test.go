@@ -137,6 +137,7 @@ func aidaSceneCredits(f *splitFixture, manual, namesake bool) {
 }
 
 func TestSceneRuleRepairPreservesTheAidaIdentitiesAndUndoesTheCredit(t *testing.T) {
+	t.Parallel()
 	f, maintenance, _ := maintenanceFixture(t, func(f *splitFixture) {
 		aidaSceneCredits(f, true, false)
 		if _, err := f.database.ReconcilePerformerIdentity(f.ctx, f.entity, true); err != nil {
@@ -205,6 +206,7 @@ func assertAidaSceneCredits(t *testing.T, f *splitFixture) {
 }
 
 func TestQueuedSceneRuleLeavesManualCreditsAndNamesakes(t *testing.T) {
+	t.Parallel()
 	for _, example := range []struct {
 		name             string
 		manual, namesake bool
@@ -329,6 +331,7 @@ func TestSceneRuleLeavesWholeRecordMergesToIndependentEvidence(t *testing.T) {
 }
 
 func TestSceneRuleClosesProposalsOnlyWhenTheirScenesAreResolved(t *testing.T) {
+	t.Parallel()
 	for _, example := range []struct {
 		name      string
 		contested bool
@@ -487,6 +490,7 @@ func TestSceneRuleResolvesEitherProviderNamespaceSpelling(t *testing.T) {
 }
 
 func TestOperatorSplitKeepsItsSharedSceneCredits(t *testing.T) {
+	t.Parallel()
 	f := newSplitFixture(t)
 	f.providerID("stashdb", "keeper", "")
 	f.providerID("stashdb", "leaving", "")

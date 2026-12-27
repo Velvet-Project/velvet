@@ -243,6 +243,7 @@ func TestPerformerReviewCountsOnlyCompatibleDistinctStashDBPeople(t *testing.T) 
 }
 
 func TestExpiredLatestCastsCannotRehomeProviderIDs(t *testing.T) {
+	t.Parallel()
 	f, maintenance, _ := maintenanceFixture(t, func(f *splitFixture) {
 		f.sql(`UPDATE metadata_providers SET adapter_kind = ? WHERE id = ?`,
 			MetadataProviderAdapterTMDB, f.providers["theporndb"])
@@ -430,6 +431,7 @@ func repairInputsForTest(f *splitFixture) string {
 }
 
 func TestRepairPreviewChangesNothingAndItsReviewedActionsAreApplied(t *testing.T) {
+	t.Parallel()
 	f, maintenance, _ := maintenanceFixture(t, func(f *splitFixture) {
 		rehomeFixture(f, true, 2, false, false, false)
 		f.scene("stale-only", false, "stashdb:right-id")
@@ -476,6 +478,7 @@ func TestRepairPreviewChangesNothingAndItsReviewedActionsAreApplied(t *testing.T
 }
 
 func TestRepairCorrectsACreditLeftOnlyOnTheWrongSplitParticipant(t *testing.T) {
+	t.Parallel()
 	f, maintenance, _ := maintenanceFixture(t, func(f *splitFixture) {
 		f.providerID("stashdb", "wrong", "")
 		f.performer("actual", "Different stage name", "stashdb", "actual-id")

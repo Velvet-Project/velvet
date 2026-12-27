@@ -65,6 +65,7 @@ func correctionEventsInDB(t *testing.T, f *splitFixture) []string {
 // dropped; given the journal, it reports each as already applied, with the events the journal
 // records, and applies the rest.
 func TestApprovedRepairJournalsACommittedBatchAndTheRerunReportsItAsAlreadyApplied(t *testing.T) {
+	t.Parallel()
 	const extra = performerRepairBatch + 5
 	f, maintenance, _ := maintenanceFixture(t, func(f *splitFixture) {
 		twoRepairPairs(f)
@@ -204,6 +205,7 @@ func TestApprovedRepairReportsAnUnrecordedCommitAsDroppedWithItsEvents(t *testin
 // A progress record that fails just before a batch commits rolls the batch back: nothing is in the
 // library, and nothing is reported as applied.
 func TestApprovedRepairStopsWhenItCannotRecordABatchBeforeItsCommit(t *testing.T) {
+	t.Parallel()
 	f, maintenance, _ := maintenanceFixture(t, twoRepairPairs)
 	approved, err := maintenance.PreviewRepair(f.ctx, defaultLibraryID)
 	if err != nil || len(approved.Actions) != 4 {

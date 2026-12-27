@@ -63,6 +63,7 @@ func walkWatchedScenes(t *testing.T, db *Database, params ListScenesPageParams) 
 }
 
 func TestListsWithoutWatchedScenesMatchPlainFiltering(t *testing.T) {
+	t.Parallel()
 	fixture := newLengthFixture(t)
 	fixture.seed(280)
 	db := fixture.db
