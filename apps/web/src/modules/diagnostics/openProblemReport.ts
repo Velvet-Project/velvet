@@ -3,6 +3,10 @@ import type { ProblemReportStatus } from '../../platform/velvet/problemReportsSd
 import { captureAccount, type AccountToken } from '../user-data/accountState';
 import { onProblemReportAccountRetired } from './problemReportAccount';
 
+// Apart from the request below: the build counts `import(file).then(request)` as loading the file,
+// and a file that cannot load reloads the page.
+const loadSdk = () => import('../../platform/velvet/problemReportsSdk');
+
 /**
  * Opening the problem report sheet from anywhere: Settings → Help and the player's
  * error screen. The sheet itself loads only when opened, and belongs to the account signed in
@@ -52,7 +56,7 @@ export function refreshProblemReportStatus(): Promise<void> {
   if (!key) return Promise.resolve();
   if (reading) return reading;
   const started = generation;
-  const current = import('../../platform/velvet/problemReportsSdk')
+  const current = loadSdk()
     .then((sdk) => sdk.readProblemReportStatus(account))
     .then((value) => {
       // An answer for an account that is no longer signed in teaches nothing.

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { VelvetSdkError } from '../../platform/velvet/velvetSdkError';
 import { installVitePreloadErrorRecovery, loadWithoutReload } from '../preloadErrorRecovery';
 
 describe('installVitePreloadErrorRecovery', () => {
@@ -93,6 +94,19 @@ describe('installVitePreloadErrorRecovery', () => {
 
     await failedImport(new TypeError('another file'));
     expect(reload).toHaveBeenCalledTimes(1);
+    cleanup();
+  });
+
+  it('gives a failed server request to its caller, and keeps its one reload', async () => {
+    const reload = vi.fn();
+    const storage = { getItem: () => null, setItem: vi.fn() };
+    const cleanup = installVitePreloadErrorRecovery({ reload, storage, leaving: () => false });
+    const refused = new VelvetSdkError('Not found.');
+    await expect(failedImport(refused)).rejects.toBe(refused);
+    await expect(loadWithoutReload(() => failedImport(refused))).rejects.toBe(refused);
+    await settled();
+    expect(reload).not.toHaveBeenCalled();
+    expect(storage.setItem).not.toHaveBeenCalled();
     cleanup();
   });
 
