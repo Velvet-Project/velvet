@@ -7,6 +7,7 @@ import {
   clearViewingHistory as clearCoreViewingHistory,
   listViewingHistory,
   recordViewingHistory,
+  removeViewingHistoryEntry,
   type ViewingHistoryEntry,
   type ViewingHistoryInput,
 } from '../../platform/velvet/accountCollectionsSdk';
@@ -98,6 +99,15 @@ let historySnapshot: HistorySnapshot | null = null;
 let hydration: HistoryWork | null = null;
 let writes: HistoryWork | null = null;
 let clearVersion = 0;
+let clearing: Promise<unknown> | undefined;
+let changedAt = 0;
+
+/** When a view, a clear or a later read last changed the history shown here; its first read does not. */
+export const viewingHistoryChangedAt = (): number => changedAt;
+
+/** Resolves once the views and clears made here so far have reached their store, or failed to. */
+export const viewingHistorySettled = (): Promise<unknown> =>
+  Promise.allSettled([writes?.promise, clearing]);
 
 const currentHistorySnapshot = (): HistorySnapshot | null => {
   if (!historySnapshot || !accountCurrent(historySnapshot.token)) return null;
@@ -122,7 +132,8 @@ const toMilliseconds = (timestamp: number): number =>
 
 const isGhostSession = (): boolean => getSessionMode() === SESSION_MODES.GHOST;
 
-const notifyViewingHistoryChanged = (): void => {
+const notifyViewingHistoryChanged = (changed = true): void => {
+  if (changed) changedAt = Date.now();
   try {
     window.dispatchEvent(new Event(VIEWING_HISTORY_UPDATED_EVENT));
   } catch (error) {
@@ -529,6 +540,21 @@ export function flushSceneWatchProgress(input: ViewedSceneInput, token: AccountT
   return true;
 }
 
+/** Takes a scene out of the account's history in Core, where it is then unwatched too. */
+export const markUnwatched = async (sceneId: string): Promise<void> => {
+  const token = captureAccount();
+  await writes?.promise;
+  await removeViewingHistoryEntry(sceneId, token);
+  if (!accountCurrent(token)) return;
+  const snapshot = currentHistorySnapshot();
+  if (snapshot?.records)
+    historySnapshot = {
+      ...snapshot,
+      records: snapshot.records.filter((record) => record.sceneId !== sceneId),
+    };
+  notifyViewingHistoryChanged();
+};
+
 /** Clears only this browser's copy of the current account's history. */
 export const clearBrowserViewingHistory = (): void => {
   const collection = currentBrowserHistory();
@@ -568,7 +594,7 @@ export const clearViewingHistoryOf = async (
       ? beginClearing(bucket.token, ['history'])
       : null;
   try {
-    await clearViewingHistoryHeld(bucket, end !== null);
+    await (clearing = clearViewingHistoryHeld(bucket, end !== null));
   } finally {
     end?.();
   }
@@ -637,7 +663,7 @@ export const clearViewingHistory = (): void => {
   if (snapshot?.records) {
     const { digest: account, token } = snapshot;
     historySnapshot = { ...snapshot, records: [] };
-    void inUserDataHome(
+    clearing = inUserDataHome(
       (scope) => {
         if (scope.account !== account || !accountCurrent(token)) throw new AccountChangedError();
         return clearCoreViewingHistory(accountBoundRequest(token));
@@ -684,8 +710,9 @@ export function hydrateViewingHistory(): Promise<void> {
     .then((snapshot) => {
       if (hydration?.promise !== promise) return;
       ensureBucketCurrent(snapshot);
+      const known = currentHistorySnapshot() !== null;
       historySnapshot = snapshot;
-      notifyViewingHistoryChanged();
+      notifyViewingHistoryChanged(known);
     })
     .catch((error: unknown) => {
       if (accountCurrent(token) && !(error instanceof AccountChangedError))

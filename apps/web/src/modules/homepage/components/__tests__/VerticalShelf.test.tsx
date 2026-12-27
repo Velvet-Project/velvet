@@ -9,6 +9,8 @@ import {
   observeOfflineAccount,
   retireOfflineAccount,
 } from '../../../../modules/user-data/accountState';
+import { queryClient } from '../../../../platform/query/client';
+import { queryKeys } from '../../../../platform/query/keys';
 import VerticalShelf from '../VerticalShelf';
 
 const state = vi.hoisted(() => ({
@@ -109,6 +111,15 @@ describe('Verticals on Home for a viewer with more blocks than a read takes', ()
     state.settings.watchedSceneVisibility = 'hide';
     state.history = [{ id: 'watched' }];
     expect(await shown()).toEqual(['allowed']);
+  });
+
+  it('asks Core to leave out watched scenes when User Data can', async () => {
+    state.settings.watchedSceneVisibility = 'hide';
+    const key = queryKeys.userDataStatus();
+    queryClient.setQueryData(key, { available: true, watchedFilterAvailable: true });
+    await shown();
+    queryClient.removeQueries({ queryKey: key });
+    expect(JSON.stringify(state.list.mock.calls)).toContain('"watched":"hide"');
   });
 });
 

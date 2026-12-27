@@ -7006,6 +7006,10 @@ msgstr "QIn laDta' 'e' yIper"
 msgid "Mark as scene"
 msgstr ""
 
+#: src/components/PersonalCardActions.tsx:1
+msgid "Mark as unwatched"
+msgstr ""
+
 #: src/components/StudioArtworkPicker.tsx:197
 msgid "Mark previews"
 msgstr "DeghHom ghantoH machmey"
@@ -14605,6 +14609,10 @@ msgstr "yIbejqa'"
 #: src/components/settings/ModuleAvailabilitySettings.tsx:22
 msgid "Watch history and resume positions"
 msgstr "bejmeH qun 'ej bejqa'meH poHmey"
+
+#: src/app/pages/CanonicalScenes.tsx:1
+msgid "Watched scenes could not be hidden."
+msgstr ""
 
 #: src/app/context/SettingsProvider.tsx:263
 #: src/app/pages/Settings.tsx:256

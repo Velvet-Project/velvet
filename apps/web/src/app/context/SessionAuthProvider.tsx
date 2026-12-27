@@ -15,7 +15,7 @@ import { hydrateViewingHistory } from '../../modules/user-data/viewingHistory';
 import { learnClearGenerationsAtSignIn } from '../../modules/user-data/clearGenerations';
 import { configService } from '../../config/runtime';
 import { ACCOUNT_DATA_QUERY_ROOTS, queryKeys } from '../../platform/query/keys';
-import { retireAccountQueries } from '../../platform/query/accountQueries';
+import { retireAccountQueries, retireUnwatchedScenes } from '../../platform/query/accountQueries';
 import {
   forgetAccountDigest,
   knownSubjectDigest,
@@ -122,6 +122,7 @@ export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
     () =>
       subscribeAccountEpoch(() => {
         for (const root of ACCOUNT_DATA_QUERY_ROOTS) retireAccountQueries(client, root);
+        retireUnwatchedScenes(client);
       }),
     [client]
   );

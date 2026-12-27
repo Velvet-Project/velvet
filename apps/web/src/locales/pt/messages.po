@@ -6975,6 +6975,10 @@ msgstr "Marcar como lido"
 msgid "Mark as scene"
 msgstr "Marcar como cena"
 
+#: src/components/PersonalCardActions.tsx:1
+msgid "Mark as unwatched"
+msgstr "Marcar como não assistida"
+
 #: src/components/StudioArtworkPicker.tsx:197
 msgid "Mark previews"
 msgstr "Prévias do ícone"
@@ -14574,6 +14578,10 @@ msgstr "Assistir de novo"
 #: src/components/settings/ModuleAvailabilitySettings.tsx:22
 msgid "Watch history and resume positions"
 msgstr "Histórico de exibição e posições de retomada"
+
+#: src/app/pages/CanonicalScenes.tsx:1
+msgid "Watched scenes could not be hidden."
+msgstr "Não foi possível ocultar as cenas assistidas."
 
 #: src/app/context/SettingsProvider.tsx:263
 #: src/app/pages/Settings.tsx:256

@@ -6975,6 +6975,10 @@ msgstr "Отметить как прочитанное"
 msgid "Mark as scene"
 msgstr "Отметить как сцену"
 
+#: src/components/PersonalCardActions.tsx:1
+msgid "Mark as unwatched"
+msgstr "Отметить как непросмотренную"
+
 #: src/components/StudioArtworkPicker.tsx:197
 msgid "Mark previews"
 msgstr "Предпросмотр значка"
@@ -14574,6 +14578,10 @@ msgstr "Посмотреть снова"
 #: src/components/settings/ModuleAvailabilitySettings.tsx:22
 msgid "Watch history and resume positions"
 msgstr "История просмотра и позиции продолжения"
+
+#: src/app/pages/CanonicalScenes.tsx:1
+msgid "Watched scenes could not be hidden."
+msgstr "Не удалось скрыть просмотренные сцены."
 
 #: src/app/context/SettingsProvider.tsx:263
 #: src/app/pages/Settings.tsx:256

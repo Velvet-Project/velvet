@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import { ClockIcon, ListBulletIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { ClockIcon, EyeSlashIcon, ListBulletIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { t } from '@lingui/core/macro';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useSettings } from '../app/context/SettingsProvider';
 import { useSessionHistory } from '../hooks/useSessionHistory';
 import { getFormattingLocale } from '../i18n/formattingLocale';
 import { useAppLocale } from '../i18n/LinguiAppProvider';
 import { SESSION_MODES } from '../modules/user-data/sessionMode';
+import { markUnwatched } from '../modules/user-data/viewingHistory';
 import { readAccountQuery, useAccountKey } from '../platform/query/accountQueries';
 import { useQueryPlaylistFolders } from '../platform/query/playlistFoldersQueryOptions';
+import { userDataStatusQueryOptions } from '../platform/velvet/userDataCapability';
 import type { CanonicalSceneListItem } from '../platform/velvet/canonicalScenesSdk';
 import { CardAction } from './CardAction';
 import { isWatchlistName } from './watchlistNames';
@@ -94,6 +96,22 @@ export function ListChoices({ scene, close }: Props) {
   );
 }
 
+/** Offered once the plugin keeps watched marks (home-rails.v13), for a scene in the history. */
+function MarkUnwatched({ id, close }: { id: string; close: () => void }) {
+  const { history } = useSessionHistory();
+  const status = useQuery(userDataStatusQueryOptions(5 * 60_000));
+  if (!status.data?.watchedFilterAvailable || !history.some((entry) => entry.id === id))
+    return null;
+  return (
+    <CardAction
+      label={t`Mark as unwatched`}
+      icon={EyeSlashIcon}
+      close={close}
+      run={() => markUnwatched(id)}
+    />
+  );
+}
+
 export default function PersonalCardActions({ scene, close }: Props) {
   const account = useAccountKey();
   const { sessionMode } = useSettings();
@@ -124,6 +142,7 @@ export default function PersonalCardActions({ scene, close }: Props) {
             run={() => setPanel(panel === 'history' ? null : 'history')}
           />
           {panel === 'history' && <PlayHistory id={scene.id} />}
+          <MarkUnwatched id={scene.id} close={close} />
         </>
       )}
     </>

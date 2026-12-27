@@ -209,6 +209,12 @@ export const recordViewingHistory = vi.fn((sceneId: string, body: ViewingHistory
   })
 );
 
+export const removeViewingHistoryEntry = vi.fn((sceneId: string) =>
+  answer(() => {
+    state.history = state.history.filter((entry) => entry.sceneId !== sceneId);
+  })
+);
+
 export const clearViewingHistory = vi.fn((bound?: AccountBoundRequest) =>
   answer(() => {
     state.history = [];

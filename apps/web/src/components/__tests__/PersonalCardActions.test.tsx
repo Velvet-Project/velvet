@@ -10,9 +10,17 @@ import {
   listPlaylistFolders,
 } from '../../platform/query/playlistQueryOptions';
 import type { CanonicalSceneListItem } from '../../platform/velvet/canonicalScenesSdk';
+import { markUnwatched } from '../../modules/user-data/viewingHistory';
 import PersonalCardActions from '../PersonalCardActions';
 
-const state = vi.hoisted(() => ({ mode: 'local' }));
+const state = vi.hoisted(() => ({ mode: 'local', marks: false as boolean | undefined }));
+vi.mock('../../platform/velvet/userDataCapability', () => ({
+  userDataStatusQueryOptions: () => ({
+    queryKey: ['status'],
+    queryFn: async () => ({ available: true, watchedFilterAvailable: state.marks }),
+  }),
+}));
+vi.mock('../../modules/user-data/viewingHistory', () => ({ markUnwatched: vi.fn() }));
 vi.mock('../../app/context/SettingsProvider', () => ({
   useSettings: () => ({ sessionMode: state.mode }),
 }));
@@ -47,6 +55,7 @@ describe('Personal card actions', () => {
   beforeEach(() => {
     observeOfflineAccount('alice');
     state.mode = 'local';
+    state.marks = false;
     vi.clearAllMocks();
   });
   afterEach(() => {
@@ -60,6 +69,21 @@ describe('Personal card actions', () => {
     expect(screen.queryByText('Plays: 12')).toBeNull();
     expect(listPlaylistFolders).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
+  });
+
+  it('offers Mark as unwatched only once the plugin keeps marks', async () => {
+    state.marks = undefined;
+    open();
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(screen.queryByText('Mark as unwatched')).toBeNull();
+  });
+
+  it('marks a scene of the history as unwatched, and closes', async () => {
+    state.marks = true;
+    const close = open();
+    fireEvent.click(await screen.findByText('Mark as unwatched'));
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(markUnwatched).toHaveBeenCalledWith('film');
   });
 
   it('hides history in ghost mode and hides lists when signed out', () => {

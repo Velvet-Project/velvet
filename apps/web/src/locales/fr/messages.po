@@ -6975,6 +6975,10 @@ msgstr "Marquer comme lu"
 msgid "Mark as scene"
 msgstr "Marquer comme scène"
 
+#: src/components/PersonalCardActions.tsx:1
+msgid "Mark as unwatched"
+msgstr "Marquer comme non regardée"
+
 #: src/components/StudioArtworkPicker.tsx:197
 msgid "Mark previews"
 msgstr "Aperçus de l’icône"
@@ -14574,6 +14578,10 @@ msgstr "Revoir"
 #: src/components/settings/ModuleAvailabilitySettings.tsx:22
 msgid "Watch history and resume positions"
 msgstr "Historique de visionnage et positions de reprise"
+
+#: src/app/pages/CanonicalScenes.tsx:1
+msgid "Watched scenes could not be hidden."
+msgstr "Les scènes regardées n'ont pas pu être masquées."
 
 #: src/app/context/SettingsProvider.tsx:263
 #: src/app/pages/Settings.tsx:256

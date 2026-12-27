@@ -145,6 +145,22 @@ describe('SessionAuthProvider retirement', () => {
     queryClient.clear();
   });
 
+  it('drops the scene lists without what the retired account watched, and keeps the others', async () => {
+    const { sync, queryClient } = await mount();
+    const { accountEpoch } = await import('../../../modules/user-data/accountState');
+    const shared = ['velvet', 'scenes', 'library', '', {}];
+    const personal = [...shared, accountEpoch()];
+    queryClient.setQueryData(shared, 'everyone');
+    queryClient.setQueryData(personal, 'alice');
+    act(() => {
+      window.dispatchEvent(new Event('velvet-account-denied'));
+    });
+    expect(queryClient.getQueryData(personal)).toBeUndefined();
+    expect(queryClient.getQueryData(shared)).toBe('everyone');
+    await waitFor(() => expect(sync.captureAccount().subject).toBe('oidc\0issuer\0alice'));
+    queryClient.clear();
+  });
+
   it('a refetch that answers the same user after a retirement observes the account again', async () => {
     const { sync, queryClient } = await mount();
     act(() => {

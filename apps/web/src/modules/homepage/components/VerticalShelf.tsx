@@ -6,6 +6,7 @@ import { useSettings } from '../../../app/context/SettingsProvider';
 import { useScopedClientPolicy } from '../../../app/context/ClientPolicyProvider';
 import { HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
 import { useOpenClip } from '../../../hooks/useOpenClip';
+import { useRefreshUnwatched } from '../../../hooks/useRefreshUnwatched';
 import { useSessionHistory } from '../../../hooks/useSessionHistory';
 import { useSharedMediaQuery } from '../../../hooks/useSharedMediaQuery';
 import CanonicalSceneCard from '../../../components/CanonicalSceneCard';
@@ -42,13 +43,18 @@ export default function VerticalShelf({ libraryId, feedback, ...shown }: Props) 
       contentCategory,
       watchedSceneVisibility,
       excludedEntities,
-      viewedSceneIds: history.map((entry) => entry.id),
     }
   );
   // What else changes the list, such as a new block, closes the viewer, as on Scenes.
   const scope = JSON.stringify([libraryId, request.sceneOptions]);
   useEffect(closeClip, [scope, closeClip]);
-  const results = useInfiniteQuery(canonicalScenesQueryOptions(libraryId, request));
+  const options = canonicalScenesQueryOptions(libraryId, request);
+  const results = useInfiniteQuery(options);
+  useRefreshUnwatched(
+    request.sceneOptions.watched !== undefined && options.queryKey,
+    clip !== undefined,
+    watched.length === 0
+  );
   const omit = new Set(displayed);
   for (const scene of feed) omit.add(scene.id);
   for (const row of feedback) {

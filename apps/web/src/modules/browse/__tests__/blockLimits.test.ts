@@ -49,20 +49,13 @@ describe('blocks sent with the scene list and with search', () => {
     for (const [, parameter] of LISTS) expect(options).not.toHaveProperty(parameter);
   });
 
-  it('gives the room blocked scenes leave to the scenes watched last', () => {
-    // History is oldest first.
-    const viewer = { watchedSceneVisibility: 'hide' as const, viewedSceneIds: ids('seen', 100) };
-    const sent = (scenes: number) =>
-      browse({ ...viewer, excludedEntities: blocks({ scenes }) }).excludeSceneId ?? [];
-
-    expect(sent(0)).toHaveLength(100);
-    expect(new Set(sent(100))).toEqual(new Set([...ids('scenes', 100), ...ids('seen', 100)]));
-    expect(sent(150)).toHaveLength(200);
-    expect(new Set(sent(150))).toEqual(
-      new Set([...ids('scenes', 150), ...ids('seen', 100).slice(50)])
-    );
-    expect(sent(201)).toEqual(ids('scenes', 200));
-    // The history itself is not reordered.
-    expect(viewer.viewedSceneIds[0]).toBe('seen-0');
+  it('leaves watched scenes to the read, beside every block it takes', () => {
+    const options = browse({
+      watchedSceneVisibility: 'hide',
+      excludedEntities: blocks({ scenes: 201 }),
+    });
+    expect(options.watched).toBe('hide');
+    expect(options.excludeSceneId).toEqual(ids('scenes', 200));
+    expect(browse({ watchedSceneVisibility: 'show' })).not.toHaveProperty('watched');
   });
 });

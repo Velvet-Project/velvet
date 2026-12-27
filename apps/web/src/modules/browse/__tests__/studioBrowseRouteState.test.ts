@@ -16,9 +16,8 @@ describe('Studios browse route state', () => {
         queryFn: vi.fn(),
       });
 
-    const { createStudioRouteQueryOptions, parseStudioRouteSearch } = await import(
-      '../studioBrowseRouteState'
-    );
+    const { createStudioRouteQueryOptions, parseStudioRouteSearch } =
+      await import('../studioBrowseRouteState');
 
     const search = parseStudioRouteSearch({
       q: '  vivid  ',

@@ -16,9 +16,8 @@ describe('Performers browse route state', () => {
         queryFn: vi.fn(),
       });
 
-    const { createPerformerRouteQueryOptions, parsePerformerRouteSearch } = await import(
-      '../performerBrowseRouteState'
-    );
+    const { createPerformerRouteQueryOptions, parsePerformerRouteSearch } =
+      await import('../performerBrowseRouteState');
 
     const search = parsePerformerRouteSearch({
       q: '  alex  ',

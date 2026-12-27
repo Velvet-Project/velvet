@@ -6975,6 +6975,10 @@ msgstr "علامت گذاری به عنوان خوانده شده"
 msgid "Mark as scene"
 msgstr "علامت‌گذاری به‌عنوان صحنه"
 
+#: src/components/PersonalCardActions.tsx:1
+msgid "Mark as unwatched"
+msgstr "علامت‌گذاری به‌عنوان تماشانشده"
+
 #: src/components/StudioArtworkPicker.tsx:197
 msgid "Mark previews"
 msgstr "پیش‌نمایش‌های نشان"
@@ -14574,6 +14578,10 @@ msgstr "تماشای دوباره"
 #: src/components/settings/ModuleAvailabilitySettings.tsx:22
 msgid "Watch history and resume positions"
 msgstr "سابقه تماشا و موقعیت‌های ادامه پخش"
+
+#: src/app/pages/CanonicalScenes.tsx:1
+msgid "Watched scenes could not be hidden."
+msgstr "پنهان کردن صحنه‌های تماشاشده ممکن نشد."
 
 #: src/app/context/SettingsProvider.tsx:263
 #: src/app/pages/Settings.tsx:256

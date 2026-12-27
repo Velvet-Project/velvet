@@ -16,6 +16,7 @@ import {
   putPlaylist as sdkPutPlaylist,
   putUserSettings as sdkPutUserSettings,
   recordViewingHistory as sdkRecordViewingHistory,
+  removeViewingHistoryEntry as sdkRemoveViewingHistoryEntry,
   type EntityFavorite,
   type EntityFavoriteInput,
   type Playlist,
@@ -329,6 +330,14 @@ export const recordViewingHistory = async (
     keepalive
   );
 };
+
+/** Takes a scene out of the history and marks it as unwatched (home-rails.v13). */
+export const removeViewingHistoryEntry = (sceneId: string, account: AccountToken): Promise<void> =>
+  call(() =>
+    writeForAccount('history', account, (query, options) =>
+      sdkRemoveViewingHistoryEntry({ path: { sceneId }, query, ...options, throwOnError: true })
+    )
+  ).then(() => undefined);
 
 // `bound` binds a destructive request to the account it is made for (see AccountBoundRequest).
 export const clearViewingHistory = (bound?: AccountBoundRequest): Promise<void> =>

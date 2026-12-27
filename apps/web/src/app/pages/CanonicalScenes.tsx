@@ -31,6 +31,7 @@ import { useSceneGridColumnCount } from '../../components/virtualSceneGridLayout
 import LoadErrorState from '../../components/LoadErrorState';
 import { posterGridClassName, sceneGridClassName } from '../../components/sceneGridLayout';
 import { useOpenClip } from '../../hooks/useOpenClip';
+import { useRefreshUnwatched } from '../../hooks/useRefreshUnwatched';
 import { useSessionHistory } from '../../hooks/useSessionHistory';
 import { EXCLUDED_ENTITY_LIMITS } from '../../platform/settings/entityExclusions';
 import BlockLimitNote from '../../components/BlockLimitNote';
@@ -143,7 +144,7 @@ const CanonicalScenes: React.FC = () => {
     setWatchedSceneVisibility,
   } = useSettings();
   const { history: watched } = useSessionHistory();
-  const { clip, list, openClip, closeClip } = useOpenClip({ history: watched });
+  const { clip, openClip, closeClip } = useOpenClip({ history: watched });
   const isAdmin = hasAdminAccess(user);
   const filterButton = useRef<HTMLButtonElement>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -154,7 +155,6 @@ const CanonicalScenes: React.FC = () => {
     contentCategory,
     excludedEntities,
     watchedSceneVisibility,
-    viewedSceneIds: list.history.map((entry) => entry.id),
   });
   const { route, query, organization, fingerprint, hasLegacyEntityFilter } = request;
   const librariesQuery = useQuery(librariesQueryOptions());
@@ -180,8 +180,15 @@ const CanonicalScenes: React.FC = () => {
   const scenesQuery = useInfiniteQuery({
     ...browseOptions,
     // Refresh the first page as videos arrive without reloading an entire scroll history.
-    refetchInterval: ({ state }) => (scanning && state.data?.pages.length === 1 ? 30_000 : false),
+    // The clip viewer plays from this list, so nothing leaves it while it is open.
+    refetchInterval: ({ state }) =>
+      scanning && !clip && state.data?.pages.length === 1 ? 30_000 : false,
   });
+  useRefreshUnwatched(
+    request.sceneOptions.watched !== undefined && browseOptions.queryKey,
+    clip !== undefined,
+    watched.length === 0
+  );
   const queryClient = useQueryClient();
   const previousScan = useRef(false);
   useEffect(() => {
@@ -856,6 +863,11 @@ const CanonicalScenes: React.FC = () => {
       )}
 
       {query && <p className="mt-5 text-sm text-pearl-400">{t`Results for “${query}”`}</p>}
+      {scenesQuery.data?.pages.some((page) => page.watchedShown) && (
+        <p role="status" className="mt-5 text-sm text-pearl-400">
+          {t`Watched scenes could not be hidden.`}
+        </p>
+      )}
       {hasLegacyEntityFilter && (
         <div role="alert" className="mt-5 text-sm text-amber-300">
           {t`Legacy Stash filters cannot be applied here. Choose the canonical performer, studio, or tag again.`}

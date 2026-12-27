@@ -3,21 +3,20 @@ import { infiniteQueryOptions } from '@tanstack/react-query';
 import {
   listCanonicalScenes,
   type CanonicalSceneListOptions,
-  type CanonicalScenePage,
 } from '../../platform/velvet/canonicalScenesSdk';
 import { queryKeys } from '../../platform/query/keys';
 import type { ContentFilter, VRFilter } from '../../types/filters';
-import {
-  EXCLUDED_ENTITY_LIMITS,
-  sentExclusions,
-  type ExcludedEntities,
-} from '../../platform/settings/entityExclusions';
+import { sentExclusions, type ExcludedEntities } from '../../platform/settings/entityExclusions';
 import type { WatchedSceneVisibility } from '../../types/filters';
 import { canonicalVideoFilter } from '../../utils/canonicalVideoFilter';
 import { contentCategoryParameter } from '../../utils/browseFilters';
 import { getReleasePeriodDate } from './sceneBrowseQuery';
 import { parseScenesRouteSearch, type ScenesRouteSearch } from './sceneBrowseRouteState';
 import { readScenePage, scenePageWindowOptions } from './scenePageWindow';
+import { accountEpoch } from '../user-data/accountState';
+import { getSessionMode, SESSION_MODES } from '../user-data/sessionMode';
+import { viewingHistoryChangedAt } from '../user-data/viewingHistory';
+import type { UnwatchedScenePage } from './unwatchedScenes';
 
 // The Scenes page and its route loader build the canonical scene list read here, so a
 // preload fills exactly the cache entry the page then renders from.
@@ -60,7 +59,6 @@ export interface CanonicalSceneBrowseViewer {
   contentCategory?: ContentFilter;
   excludedEntities?: ExcludedEntities;
   watchedSceneVisibility?: WatchedSceneVisibility;
-  viewedSceneIds?: string[];
 }
 
 export interface CanonicalSceneBrowseRequest {
@@ -81,7 +79,6 @@ export const canonicalSceneBrowseRequest = (
     contentCategory,
     excludedEntities,
     watchedSceneVisibility,
-    viewedSceneIds,
   }: CanonicalSceneBrowseViewer
 ): CanonicalSceneBrowseRequest => {
   const route = parseScenesRouteSearch(search);
@@ -135,16 +132,9 @@ export const canonicalSceneBrowseRequest = (
       tagId: route.tags,
       ...(route.featuredCategory ? { featuredCategory: route.featuredCategory } : {}),
       ...sentExclusions(excludedEntities),
-      ...(watchedSceneVisibility === 'hide' && viewedSceneIds?.length
-        ? {
-            excludeSceneId: [
-              ...new Set([
-                ...(excludedEntities?.scenes.map((item) => item.id) ?? []),
-                // History is oldest first; the latest views take the room the blocks leave.
-                ...[...viewedSceneIds].reverse(),
-              ]),
-            ].slice(0, EXCLUDED_ENTITY_LIMITS.scenes),
-          }
+      // A private session has no history, so its lists hide nothing and are not personal.
+      ...(watchedSceneVisibility === 'hide' && getSessionMode() !== SESSION_MODES.GHOST
+        ? { watched: 'hide' as const }
         : {}),
       ...(createdAfter ? { createdAfter: `${createdAfter}T00:00:00.000Z` } : {}),
       ...durationBounds(route.length),
@@ -157,19 +147,43 @@ export const canonicalSceneBrowseRequest = (
   };
 };
 
+/**
+ * A list without watched scenes belongs to one person: its key names the account's session, it is
+ * not saved in this browser, and it is read again once the history has changed since.
+ */
 export const canonicalScenesQueryOptions = (
   libraryId: string,
   { query, sceneOptions, hasLegacyEntityFilter }: CanonicalSceneBrowseRequest
-) =>
-  infiniteQueryOptions({
-    queryKey: queryKeys.canonicalScenes(libraryId, query, sceneOptions),
+) => {
+  const key = queryKeys.canonicalScenes(libraryId, query, sceneOptions);
+  const personal = sceneOptions.watched !== undefined;
+  return infiniteQueryOptions({
+    queryKey: personal ? [...key, accountEpoch()] : key,
     queryFn: ({ signal, pageParam }) =>
       readScenePage(
         pageParam,
-        (cursor) =>
-          listCanonicalScenes(libraryId, cursor, query, signal, sceneOptions, { priority: 'high' }),
+        async (cursor): Promise<UnwatchedScenePage> =>
+          personal
+            ? (await import('./unwatchedScenes')).readUnwatchedScenes(
+                libraryId,
+                cursor,
+                query,
+                signal,
+                sceneOptions
+              )
+            : listCanonicalScenes(libraryId, cursor, query, signal, sceneOptions, {
+                priority: 'high',
+              }),
         (page) => page.items.length
       ),
-    ...scenePageWindowOptions<CanonicalScenePage>((page) => page.items.length),
+    ...scenePageWindowOptions<UnwatchedScenePage>((page) => page.items.length),
+    ...(personal
+      ? {
+          gcTime: 5 * 60_000,
+          staleTime: ({ state }: { state: { dataUpdatedAt: number } }) =>
+            state.dataUpdatedAt <= viewingHistoryChangedAt() ? 0 : 30_000,
+        }
+      : {}),
     enabled: Boolean(libraryId && !hasLegacyEntityFilter),
   });
+};

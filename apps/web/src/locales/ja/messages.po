@@ -6975,6 +6975,10 @@ msgstr "既読としてマークする"
 msgid "Mark as scene"
 msgstr "シーンに設定"
 
+#: src/components/PersonalCardActions.tsx:1
+msgid "Mark as unwatched"
+msgstr "未視聴にする"
+
 #: src/components/StudioArtworkPicker.tsx:197
 msgid "Mark previews"
 msgstr "マークのプレビュー"
@@ -14574,6 +14578,10 @@ msgstr "もう一度見る"
 #: src/components/settings/ModuleAvailabilitySettings.tsx:22
 msgid "Watch history and resume positions"
 msgstr "視聴履歴と再開位置"
+
+#: src/app/pages/CanonicalScenes.tsx:1
+msgid "Watched scenes could not be hidden."
+msgstr "視聴したシーンを非表示にできませんでした。"
 
 #: src/app/context/SettingsProvider.tsx:263
 #: src/app/pages/Settings.tsx:256

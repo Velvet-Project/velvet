@@ -39,6 +39,12 @@ vi.mock('../../context/SettingsProvider', async (importOriginal) => {
 vi.mock('../../../hooks/useSessionHistory', () => ({
   useSessionHistory: () => ({ history: state.history }),
 }));
+vi.mock('../../../modules/user-data/viewingHistory', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  readViewingHistory: () => state.history,
+  viewingHistoryChangedAt: () => Date.now(),
+  viewingHistorySettled: async () => undefined,
+}));
 vi.mock('../../../components/VirtualSceneGrid', () => ({
   default: (p: {
     items: { id: string }[];

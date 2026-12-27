@@ -318,4 +318,59 @@ describe('viewing history per account', () => {
     expect(counts).toEqual({ 'scene-a': 2, 'scene-b': 1 });
     expect(browserBucket()).not.toContain('scene-');
   });
+
+  it('takes a scene marked as unwatched out of the history, after its own view', async () => {
+    session.user = { id: 'alice', sub: 'alice-sub' };
+    const { owner, core } = await loadPage();
+    owner.recordSceneView(view('scene-a'));
+    owner.recordSceneView(view('scene-b'));
+
+    await owner.markUnwatched('scene-a');
+
+    expect(core.recordViewingHistory).toHaveBeenCalledTimes(2);
+    expect(core.coreCollections.state.history.map((entry) => entry.sceneId)).toEqual(['scene-b']);
+    expect(owner.readViewingHistory().map((entry) => entry.id)).toEqual(['scene-b']);
+  });
+
+  it('keeps the scene when it could not be marked as unwatched', async () => {
+    session.user = { id: 'alice', sub: 'alice-sub' };
+    const { owner, core } = await loadPage();
+    owner.recordSceneView(view('scene-a'));
+    await owner.viewingHistorySettled();
+    core.coreCollections.failWith('user_data_unavailable');
+
+    await expect(owner.markUnwatched('scene-a')).rejects.toThrow();
+    expect(owner.readViewingHistory().map((entry) => entry.id)).toEqual(['scene-a']);
+  });
+
+  it('settles only once the views and a clear have reached Core, or failed', async () => {
+    session.user = { id: 'alice', sub: 'alice-sub' };
+    const { owner, core } = await loadPage();
+    // The first read is no change: a list that was faster stays as it is.
+    expect(owner.viewingHistoryChangedAt()).toBe(0);
+    owner.recordSceneView(view('scene-a'));
+    expect(owner.viewingHistoryChangedAt()).toBeGreaterThan(0);
+    await owner.viewingHistorySettled();
+    expect(core.coreCollections.state.history.map((entry) => entry.sceneId)).toEqual(['scene-a']);
+
+    let finish = () => {};
+    const clear = vi.mocked(core.clearViewingHistory);
+    const succeed = clear.getMockImplementation()!;
+    clear.mockImplementationOnce(async (bound) => {
+      await new Promise<void>((resolve) => (finish = resolve));
+      return succeed(bound);
+    });
+    owner.clearViewingHistory();
+    let settled = false;
+    const waiting = owner.viewingHistorySettled().then(() => (settled = true));
+    await flush();
+    expect(settled).toBe(false);
+    finish();
+    await waiting;
+    expect(core.coreCollections.state.history).toEqual([]);
+
+    core.coreCollections.failWith('user_data_unavailable');
+    owner.recordSceneView(view('scene-b'));
+    await owner.viewingHistorySettled();
+  });
 });

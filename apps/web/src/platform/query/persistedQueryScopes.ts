@@ -29,8 +29,8 @@ export const PERSISTED_QUERY_SCOPES: readonly PersistedQueryScope[] = [
   { prefix: ['client-policy', 'effective'], libraryIdAt: 3 },
   // Home scene rails.
   { prefix: queryKeys.homepageScenesRoot(), libraryIdAt: 2 },
-  // Scenes page.
-  { prefix: queryKeys.canonicalScenesRoot(), libraryIdAt: 2 },
+  // Scenes page. The key of a list without one person's watched scenes is longer, and never saved.
+  { prefix: queryKeys.canonicalScenesRoot(), libraryIdAt: 2, length: 5 },
   // Performers and Studios directories and their detail pages. The admin provider-match view
   // shares the directory prefix with extra elements, so only the plain directory key is saved.
   { prefix: ['velvet', 'entity-directory'], libraryIdAt: 2, length: 4 },

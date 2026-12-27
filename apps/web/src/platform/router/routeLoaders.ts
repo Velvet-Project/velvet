@@ -7,7 +7,6 @@ import {
   requestedSceneBrowseLibrary,
 } from '../../modules/browse/canonicalSceneBrowseQuery';
 import { getInitialVisualSettings } from '../settings/settingsPersistence';
-import { readViewingHistory } from '../../modules/user-data/viewingHistory';
 import { hasAdminAccess } from '../admin/access';
 import { sessionAuthQueryOptions, type SessionUser } from '../query/sessionAuthQueryOptions';
 import {
@@ -53,7 +52,6 @@ export const loadScenesRoute = async (
       contentCategory: visualSettings.contentCategory,
       excludedEntities: visualSettings.excludedEntities,
       watchedSceneVisibility: visualSettings.watchedSceneVisibility,
-      viewedSceneIds: readViewingHistory().map((entry) => entry.id),
     });
     const options = canonicalScenesQueryOptions(libraryId, request);
     if (!options.enabled) return;

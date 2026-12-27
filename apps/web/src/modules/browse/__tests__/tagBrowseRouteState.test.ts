@@ -16,9 +16,8 @@ describe('Tags browse route state', () => {
         queryFn: vi.fn(),
       });
 
-    const { createTagRouteQueryOptions, parseTagRouteSearch } = await import(
-      '../tagBrowseRouteState'
-    );
+    const { createTagRouteQueryOptions, parseTagRouteSearch } =
+      await import('../tagBrowseRouteState');
 
     const search = parseTagRouteSearch({
       q: '  latex  ',
@@ -47,9 +46,8 @@ describe('Tags browse route state', () => {
   });
 
   it('keeps letter browse intent distinct from query search intent', async () => {
-    const { buildTagBrowseFilter, createTagRouteSearchParams, parseTagRouteSearch } = await import(
-      '../tagBrowseRouteState'
-    );
+    const { buildTagBrowseFilter, createTagRouteSearchParams, parseTagRouteSearch } =
+      await import('../tagBrowseRouteState');
 
     const letterSearch = parseTagRouteSearch({ letter: '#', q: '' });
     expect(buildTagBrowseFilter(letterSearch)).toEqual({

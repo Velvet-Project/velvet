@@ -10,6 +10,7 @@ import {
   subscribeAccountState,
   type AccountToken,
 } from '../../modules/user-data/accountState';
+import { queryKeys } from './keys';
 
 /**
  * Queries of data that belongs to one signed-in account and lives only in Core (saved searches,
@@ -99,6 +100,13 @@ export const watchAccountQueries = (client: QueryClient, root: readonly string[]
   retireAccountQueries(client, root);
   return subscribeAccountEpoch(() => retireAccountQueries(client, root));
 };
+
+/** Drops the scene lists that leave out what another account epoch's person watched. */
+export const retireUnwatchedScenes = (client: QueryClient): void =>
+  client.removeQueries({
+    queryKey: queryKeys.canonicalScenesRoot(),
+    predicate: ({ queryKey }) => queryKey.length === 6 && queryKey[5] !== accountEpoch(),
+  });
 
 /** watchAccountQueries for the query client of the calling component. */
 export const useAccountQueries = (root: readonly string[]): void => {
