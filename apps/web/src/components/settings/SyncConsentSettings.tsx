@@ -38,8 +38,11 @@ export default function SyncConsentSettings() {
       void status.refetch();
     }
   };
-  const button =
-    'min-h-11 rounded-lg border border-noir-600 px-3 py-2 text-sm font-medium text-pearl-100 hover:bg-noir-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson-400 disabled:opacity-50';
+  const base =
+    'min-h-11 rounded-lg border border-noir-600 px-3 py-2 text-sm font-medium text-pearl-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-crimson-400';
+  const button = `${base} hover:bg-noir-700 disabled:opacity-50`;
+  // Its own hover and disabled styles, so it never looks like the other buttons.
+  const eraseButton = `${base} bg-crimson-700 hover:bg-crimson-600 focus-visible:outline-offset-2 disabled:opacity-70`;
   return (
     <section
       aria-labelledby="personal-sync-title"
@@ -68,7 +71,7 @@ export default function SyncConsentSettings() {
             >{t`Cancel`}</button>
             <button
               type="button"
-              className={button + ' bg-crimson-700'}
+              className={eraseButton}
               disabled={busy}
               onClick={() => void save(false, true)}
             >{t`Turn off sync and erase`}</button>

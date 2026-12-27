@@ -72,6 +72,23 @@ it('keeps stopping sync separate from confirmed erasure', async () => {
     throwOnError: true,
   });
 });
+it('keeps the erase button in its warning color on hover and while busy', async () => {
+  mount(state.pin, true);
+  fireEvent.click(await screen.findByRole('button', { name: /Erase server data/ }));
+  const erase = screen.getByRole('button', { name: 'Turn off sync and erase' });
+  const cancel = screen.getByRole('button', { name: 'Cancel' });
+  state.update.mockReturnValue(new Promise(() => {}));
+  const backgrounds = (button: HTMLElement) =>
+    [...button.classList].filter((name) => /(^|:)bg-/.test(name));
+  expect(backgrounds(erase)).toEqual(['bg-crimson-700', 'hover:bg-crimson-600']);
+  expect(backgrounds(cancel)).toEqual(['hover:bg-noir-700']);
+  fireEvent.click(erase);
+  expect(erase).toBeDisabled();
+  expect(backgrounds(erase)).toEqual(['bg-crimson-700', 'hover:bg-crimson-600']);
+  // At half opacity its text would be too faint to read on the warning color.
+  expect(erase).toHaveClass('disabled:opacity-70');
+  expect(erase).not.toHaveClass('disabled:opacity-50');
+});
 it('discards consent returned for a different signed-in account', async () => {
   const client = mount('b'.repeat(64), true);
   await waitFor(() => expect(client.getQueryData(queryKeys.userDataStatus())).toBeNull());
