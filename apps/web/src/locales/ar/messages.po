@@ -207,7 +207,7 @@ msgstr "{0, plural, zero {لا شيء محدد} one {واحد محدد} two {ا�
 #. placeholder {0}: entity.sceneCount
 #: src/components/SceneLinkReviews.tsx:179
 msgid "{0, plural, one {# title} other {# titles}}"
-msgstr "{0, plural, zero {عدد العناوين: #} one {عدد العناوين: #} two {عدد العناوين: #} few {عدد العناوين: #} many {عدد العناوين: #} other {عدد العناوين: #}}"
+msgstr "{0, plural, zero {عدد الأعمال: #} one {عدد الأعمال: #} two {عدد الأعمال: #} few {عدد الأعمال: #} many {عدد الأعمال: #} other {عدد الأعمال: #}}"
 
 #. placeholder {0}: retired.length
 #: src/components/ProviderIdDetails.tsx:372
@@ -517,7 +517,7 @@ msgstr "{count, plural, zero {لا توجد مشاهد} one {مشهد واحد} 
 
 #: src/app/pages/admin/LocationConflictReview.tsx:85
 msgid "{count, plural, one {# title has copies with different types.} other {# titles have copies with different types.}}"
-msgstr "{count, plural, zero {عدد العناوين التي لها نسخ بأنواع مختلفة: #.} one {عدد العناوين التي لها نسخ بأنواع مختلفة: #.} two {عدد العناوين التي لها نسخ بأنواع مختلفة: #.} few {عدد العناوين التي لها نسخ بأنواع مختلفة: #.} many {عدد العناوين التي لها نسخ بأنواع مختلفة: #.} other {عدد العناوين التي لها نسخ بأنواع مختلفة: #.}}"
+msgstr "{count, plural, zero {عدد الأعمال التي لها نسخ بأنواع مختلفة: #.} one {عدد الأعمال التي لها نسخ بأنواع مختلفة: #.} two {عدد الأعمال التي لها نسخ بأنواع مختلفة: #.} few {عدد الأعمال التي لها نسخ بأنواع مختلفة: #.} many {عدد الأعمال التي لها نسخ بأنواع مختلفة: #.} other {عدد الأعمال التي لها نسخ بأنواع مختلفة: #.}}"
 
 #: src/components/EntityMetadataRefresh.tsx:1562
 msgid "{count, plural, one {Also: # retired {providerName} ID, merged on {providerName}} other {Also: # retired {providerName} IDs, merged on {providerName}}}"
@@ -841,7 +841,7 @@ msgstr "مقطع معاينة {title}"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:90
 msgid "{titleCount, plural, one {# eligible title} other {# eligible titles}}"
-msgstr "{titleCount, plural, zero {عدد العناوين المؤهلة: #} one {عدد العناوين المؤهلة: #} two {عدد العناوين المؤهلة: #} few {عدد العناوين المؤهلة: #} many {عدد العناوين المؤهلة: #} other {عدد العناوين المؤهلة: #}}"
+msgstr "{titleCount, plural, zero {عدد الأعمال المؤهلة: #} one {عدد الأعمال المؤهلة: #} two {عدد الأعمال المؤهلة: #} few {عدد الأعمال المؤهلة: #} many {عدد الأعمال المؤهلة: #} other {عدد الأعمال المؤهلة: #}}"
 
 #: src/app/pages/CanonicalScenes.tsx:344
 msgid "{total, plural, one {# film} other {# films}}"

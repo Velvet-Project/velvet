@@ -4763,7 +4763,7 @@ msgstr "فایل‌های پیوست‌شده به این فیلم و ویرای
 
 #: src/app/pages/SceneMediaDetails.tsx:397
 msgid "Files attached to this scene and their editions and renditions."
-msgstr "فایل‌های پیوست‌شده به این صحنه و ویرایش‌ها و نسخه‌های تبدیل‌شدهٔ آن‌ها."
+msgstr "فایل‌های پیوست‌شده به این صحنه و ویرایش‌ها و نسخه‌های آن‌ها."
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:289
 msgid "Files found"
@@ -7762,7 +7762,7 @@ msgstr "در حال حاضر هیچ نسخهٔ در دسترسی به این ف�
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1508
 msgid "No available rendition is currently connected to this scene."
-msgstr "در حال حاضر هیچ نسخهٔ تبدیل‌شدهٔ در دسترسی به این صحنه متصل نیست."
+msgstr "در حال حاضر هیچ نسخهٔ در دسترسی به این صحنه متصل نیست."
 
 #: src/components/BackgroundTaskMonitor.tsx:463
 msgid "No background work queued."

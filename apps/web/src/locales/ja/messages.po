@@ -7064,7 +7064,7 @@ msgstr "一致として登録すると、これらの映画ファイルが統合
 
 #: src/components/EntityMetadataRefresh.tsx:1016
 msgid "Matching will combine these scene files"
-msgstr "照合によってこれらのシーンファイルが統合されます"
+msgstr "一致として登録すると、これらのシーンファイルが統合されます"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:209
 msgid "Maximum bitrate"
@@ -11790,7 +11790,7 @@ msgstr "サインインプロバイダー"
 
 #: src/components/SignOutWatch.tsx:38
 msgid "Sign-out has not finished. You may still be signed in."
-msgstr "ログアウトが完了していません。まだログインしたままの可能性があります。"
+msgstr "サインアウトが完了していません。まだサインインしたままの可能性があります。"
 
 #: src/components/sfw/SFWMailSettings.tsx:150
 msgid "Signature"
@@ -12450,7 +12450,7 @@ msgstr "デバイス間で同期"
 
 #: src/components/settings/SyncConsentSettings.tsx:56
 msgid "Sync is off. Turn it on to use the same history, favorites, saved searches, playlists, settings and resume positions wherever you sign in. Any earlier server data will become visible again."
-msgstr "同期はオフです。オンにすると、どこでログインしても同じ履歴、お気に入り、保存済み検索、プレイリスト、設定、再開位置を使用できます。サーバーに以前のデータがある場合は、再び表示されるようになります。"
+msgstr "同期はオフです。オンにすると、どこでサインインしても同じ履歴、お気に入り、保存済み検索、プレイリスト、設定、再開位置を使用できます。サーバーに以前のデータがある場合は、再び表示されるようになります。"
 
 #: src/components/settings/SyncConsentSettings.tsx:55
 msgid "Sync is on for this account. Turning it off stops sync on all devices and keeps the encrypted server copy. You can erase it while the server offers sync."
@@ -13287,7 +13287,7 @@ msgstr "キューが保持上限に達したため、このプラグインはイ
 
 #: src/components/EntityMetadataRefresh.tsx:1060
 msgid "This provider ID belongs to an existing scene. Matching will add this scene's files to it."
-msgstr "このプロバイダー ID は既存のシーンに属しています。照合すると、このシーンのファイルがそのシーンに追加されます。"
+msgstr "このプロバイダー ID は既存のシーンのものです。一致として登録すると、このシーンのファイルがそのシーンに追加されます。"
 
 #: src/components/EntityMetadataRefresh.tsx:1059
 msgid "This provider ID belongs to another title. Matching will add this film's files to it."

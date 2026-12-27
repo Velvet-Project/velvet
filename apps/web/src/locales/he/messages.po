@@ -4763,7 +4763,7 @@ msgstr "קבצים המצורפים לסרט הזה והמהדורות והגר�
 
 #: src/app/pages/SceneMediaDetails.tsx:397
 msgid "Files attached to this scene and their editions and renditions."
-msgstr "קבצים המצורפים לסצנה זו והמהדורות והעיבודים שלהם."
+msgstr "קבצים המצורפים לסצנה הזו והמהדורות והגרסאות שלהם."
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:289
 msgid "Files found"
@@ -7762,7 +7762,7 @@ msgstr "אין כרגע גרסה זמינה שמחוברת לסרט הזה."
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1508
 msgid "No available rendition is currently connected to this scene."
-msgstr "אין כרגע עיבוד זמין שמחובר לסצנה זו."
+msgstr "אין כרגע גרסה זמינה שמחוברת לסצנה הזו."
 
 #: src/components/BackgroundTaskMonitor.tsx:463
 msgid "No background work queued."
