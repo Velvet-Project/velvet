@@ -510,6 +510,36 @@ func TestAnApprovalThatRanOutOfTimeWorksOnceItIsCompiled(t *testing.T) {
 	}
 }
 
+// The same for an update whose new version brings a setup step.
+func TestAnUpdateThatRanOutOfTimeCanBeRetriedOnceItIsCompiled(t *testing.T) {
+	var count atomic.Int32
+	begun, letGo, compile := heldCompile(&count)
+	registry := startedServer(t, compile)
+	manifest, wasm, digest := compilePlugin(t, "1.1.0")
+	manifest.Migrations = []Migration{{ID: "20261227000000_setup", Task: "rebuild"}}
+	ctx, runsOut := context.WithCancel(t.Context())
+	update := inBackground(func() error {
+		_, err := registry.ApplyUpdate(ctx, uploadOrigin, manifest, wasm, digest, manifest.Permissions)
+		return err
+	})
+	running := <-begun
+	runsOut()
+	if err := <-update; !errors.Is(err, ErrUpdateFailed) {
+		t.Fatal(err)
+	}
+	if items, err := registry.List(t.Context()); err != nil || !failedAtInstalledVersion(items[0]) || running.Err() != nil {
+		t.Fatal(items, err, "compile:", running.Err())
+	}
+	close(letGo)
+	item, err := registry.RetryUpdate(t.Context(), compiledPlugin, digest, manifest.Permissions)
+	if err != nil || item.State != StateEnabled || item.Digest != digest || count.Load() != 1 {
+		t.Fatalf("%v %v, %d compiles", item.State, err, count.Load())
+	}
+	if err := callCompiled(t.Context(), registry); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestAFailedCompileIsTriedAgainAfterAPause(t *testing.T) {
 	var log bytes.Buffer
 	previous := slog.Default()
