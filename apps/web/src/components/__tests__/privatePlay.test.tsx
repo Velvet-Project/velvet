@@ -109,7 +109,15 @@ const stateOf = (media: object) => {
   if (!state) medias.set(media, (state = { time: 0, paused: true }));
   return state;
 };
-const wait = (ms = 80) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+// Until nothing has been on its way for a moment, however slow the machine is.
+let onItsWay = 0;
+let lastAnswer = 0;
+const wait = () =>
+  act(async () => {
+    lastAnswer = performance.now();
+    while (onItsWay || performance.now() - lastAnswer < 60)
+      await new Promise<void>((resolve) => setTimeout(resolve, 10));
+  });
 const later = (ms: number) => vi.setSystemTime(Date.now() + ms);
 /** Another tab turns Personalization off or on: this one gets an event. */
 const setPrivate = (on: boolean) => {
@@ -125,7 +133,18 @@ beforeEach(() => {
   sessionStorage.clear();
   Object.assign(server, { user: true, history: new Map(), resume: undefined, puts: [] });
   Object.assign(server, { activity: { sequence: 0, kind: '', positionMs: 0 }, reports: [] });
-  vi.stubGlobal('fetch', vi.fn(serve));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      onItsWay += 1;
+      try {
+        return await serve(input, init);
+      } finally {
+        onItsWay -= 1;
+        lastAnswer = performance.now();
+      }
+    })
+  );
   vi.stubGlobal('PointerEvent', MouseEvent);
   vi.stubGlobal('VTTCue', class {});
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -662,25 +681,31 @@ it('changes nothing with Personalization on throughout', async () => {
       "progress 9 at 100s",
     ]
   `);
-  expect(server.puts).toMatchInlineSnapshot(`
+  // Each in its own order: they are sent independently of each other.
+  const sent = (kind: string) => server.puts.filter((put) => put.startsWith(kind));
+  expect(sent('resume')).toMatchInlineSnapshot(`
     [
       "resume 2s",
       "resume 15s",
+      "resume 20s",
+      "resume 20s",
+      "resume 35s",
+      "resume 40s",
+      "resume 40s",
+      "resume 40s",
+      "resume 100s",
+    ]
+  `);
+  expect(sent('history')).toMatchInlineSnapshot(`
+    [
       "history plays=1 position=2 watched=2",
       "history plays=0 position=15 watched=15",
-      "resume 20s",
-      "resume 20s",
       "history plays=1 position=20 watched=15",
       "history plays=0 position=20 watched=15",
-      "resume 35s",
       "history plays=0 position=35 watched=29",
-      "resume 40s",
-      "resume 40s",
       "history plays=0 position=40 watched=34",
       "history plays=0 position=40 watched=34",
-      "resume 40s",
       "history plays=0 position=40 watched=34",
-      "resume 100s",
       "history plays=0 position=100 watched=34",
     ]
   `);
