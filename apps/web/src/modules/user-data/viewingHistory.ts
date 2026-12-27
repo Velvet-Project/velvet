@@ -22,6 +22,7 @@ import {
   AccountChangedError,
   accountCurrent,
   captureAccount,
+  subscribeAccountEpoch,
   type AccountToken,
 } from './accountSync';
 import { accountCollections } from './localCollections';
@@ -494,15 +495,40 @@ const writeViewedScene = (
   return true;
 };
 
+// A scene that is unmarked while it is open in a player is held: that player's saves would only mark it
+// again, and so would the mini player that carries it on after the page is left. A play that starts
+// later marks it on purpose, and so does any play of a scene that was not being saved just before.
+const CARRIED_ON_MS = 30_000;
+const savedAt = new Map<string, number>();
+const heldAt = new Map<string, number>();
+subscribeAccountEpoch(() => {
+  savedAt.clear();
+  heldAt.clear();
+});
+const isHeld = (sceneId: string, within = Infinity): boolean => {
+  const last = heldAt.get(sceneId);
+  const held = last !== undefined && Date.now() - last <= within;
+  if (held) heldAt.set(sceneId, Date.now());
+  else heldAt.delete(sceneId);
+  return held;
+};
+const saved = (sceneId: string, accepted: boolean): boolean => {
+  if (accepted) savedAt.set(sceneId, Date.now());
+  return accepted;
+};
+
 /** Counts a play for the account that started the view. Ghost sessions keep no history. */
-export const recordSceneView = (input: ViewedSceneInput, account = captureAccount()): boolean =>
-  writeViewedScene(input, true, account);
+export const recordSceneView = (input: ViewedSceneInput, account = captureAccount()): boolean => {
+  if (isHeld(input.sceneId, CARRIED_ON_MS)) return false;
+  return saved(input.sceneId, writeViewedScene(input, true, account));
+};
 
 /** Record watch progress, creating its history entry if playback start was missed. */
 export const recordSceneWatchProgress = (
   input: ViewedSceneInput,
   account = captureAccount()
-): boolean => writeViewedScene(input, false, account);
+): boolean =>
+  !isHeld(input.sceneId) && saved(input.sceneId, writeViewedScene(input, false, account));
 
 /** Final progress for an already-recorded view can leave with the document. */
 export function flushSceneWatchProgress(input: ViewedSceneInput, token: AccountToken): boolean {
@@ -529,6 +555,7 @@ export function flushSceneWatchProgress(input: ViewedSceneInput, token: AccountT
     ...snapshot,
     records: [next, ...snapshot.records.filter((record) => record.sceneId !== input.sceneId)],
   };
+  savedAt.set(input.sceneId, Date.now());
   notifyViewingHistoryChanged();
   void recordViewingHistory(input.sceneId, coreInput(next, 0, viewedAt), token, true).catch(() => {
     // The document may already be gone. An unconfirmed save must not replace the known snapshot.
@@ -543,15 +570,28 @@ export function flushSceneWatchProgress(input: ViewedSceneInput, token: AccountT
 /** Takes a scene out of the account's history in Core, where it is then unwatched too. */
 export const markUnwatched = async (sceneId: string): Promise<void> => {
   const token = captureAccount();
-  await writes?.promise;
-  await removeViewingHistoryEntry(sceneId, token);
+  if (Date.now() - (savedAt.get(sceneId) ?? -Infinity) <= CARRIED_ON_MS)
+    heldAt.set(sceneId, Date.now());
+  try {
+    await writes?.promise;
+    await removeViewingHistoryEntry(sceneId, token);
+  } catch (error) {
+    heldAt.delete(sceneId);
+    throw error;
+  }
   if (!accountCurrent(token)) return;
   const snapshot = currentHistorySnapshot();
-  if (snapshot?.records)
+  if (snapshot?.records) {
+    // A player that is still open goes on counting. What it counted before is gone with the entry.
+    const counted =
+      snapshot.records.find((record) => record.sceneId === sceneId)?.activeWatchSeconds ?? 0;
+    for (const [key, base] of activeSessions)
+      if (key.includes(`:${sceneId}:`)) activeSessions.set(key, base - counted);
     historySnapshot = {
       ...snapshot,
       records: snapshot.records.filter((record) => record.sceneId !== sceneId),
     };
+  }
   notifyViewingHistoryChanged();
 };
 

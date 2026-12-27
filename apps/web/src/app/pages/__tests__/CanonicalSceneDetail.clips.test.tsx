@@ -106,10 +106,13 @@ const clip = (overrides: Partial<Clip>): Clip => ({
 });
 
 describe('CanonicalSceneDetail saved clips', () => {
-  const renderDetail = (entry = `/scene/${SCENE_ID}`) => {
+  const renderDetail = (entry = `/scene/${SCENE_ID}`, userData?: object) => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     });
+    if (userData)
+      for (const cache of [client, appQueryClient])
+        cache.setQueryData(queryKeys.userDataStatus(), userData);
     return render(
       <QueryClientProvider client={client}>
         <SettingsProvider>
@@ -144,6 +147,50 @@ describe('CanonicalSceneDetail saved clips', () => {
     retireOfflineAccount();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])(
+    'asks for a mark only when the menu opens, and offers the undo: %s',
+    async (watched, offered) => {
+      const network = vi.mocked(globalThis.fetch).getMockImplementation()!;
+      const asked = vi.fn(() => Response.json({ watched }));
+      vi.mocked(globalThis.fetch).mockImplementation(async (input, init) =>
+        (input instanceof Request ? input.url : String(input)).endsWith(
+          `/api/v1/history/${SCENE_ID}/watched`
+        )
+          ? asked()
+          : network(input, init)
+      );
+      renderDetail(undefined, { available: true, watchedFilterAvailable: true });
+      await waitFor(() => expect(player.latest).toBeDefined());
+      const menu = await screen.findByRole('button', { name: 'More title actions' });
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(asked).not.toHaveBeenCalled();
+      const details = menu.closest('details')!;
+      details.open = true;
+      fireEvent(details, new Event('toggle'));
+      await screen.findByRole('button', { name: 'View play history' });
+      await waitFor(() => expect(asked).toHaveBeenCalledOnce());
+      if (offered) await screen.findByRole('button', { name: 'Mark as unwatched' });
+      else expect(screen.queryByRole('button', { name: 'Mark as unwatched' })).toBeNull();
+    }
+  );
+
+  it.each([
+    ['where the plugin keeps no marks', 'local', { available: true }],
+    ['in a private session', 'ghost', { available: true, watchedFilterAvailable: true }],
+  ])('has no such menu %s', async (_name, mode, userData) => {
+    window.localStorage.setItem('sessionMode', mode);
+    renderDetail(undefined, userData);
+    await waitFor(() => expect(player.latest).toBeDefined());
+    expect(screen.queryByRole('button', { name: 'More title actions' })).toBeNull();
+    const urls = vi
+      .mocked(globalThis.fetch)
+      .mock.calls.map(([input]) => (input instanceof Request ? input.url : String(input)));
+    expect(urls.filter((url) => url.endsWith('/watched'))).toEqual([]);
   });
 
   it('opens a clip from its range in the URL: playing from its start, looping its range', async () => {

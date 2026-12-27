@@ -209,6 +209,10 @@ export const recordViewingHistory = vi.fn((sceneId: string, body: ViewingHistory
   })
 );
 
+export const isSceneWatched = vi.fn((sceneId: string) =>
+  answer(() => state.history.some((entry) => entry.sceneId === sceneId))
+);
+
 export const removeViewingHistoryEntry = vi.fn((sceneId: string) =>
   answer(() => {
     state.history = state.history.filter((entry) => entry.sceneId !== sceneId);

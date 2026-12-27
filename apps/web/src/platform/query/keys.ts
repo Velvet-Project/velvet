@@ -57,6 +57,9 @@ export const queryKeys = {
   releaseFollowingRoot: () => ['velvet', 'release-following'] as const,
   recommendationFeedbackRoot: () => ['velvet', 'recommendation-feedback'] as const,
   recommendationCandidatesRoot: () => ['velvet', 'recommendation-candidates'] as const,
+  sceneWatchedRoot: () => ['velvet', 'scene-watched'] as const,
+  sceneWatched: (sceneId: string, account: { subject: string | null; epoch: number }) =>
+    ['velvet', 'scene-watched', 'list', account.subject, account.epoch, sceneId] as const,
   sceneResumeRoot: () => ['velvet', 'scene-resume'] as const,
   playlistContinuationRoot: () => ['velvet', 'playlist-continuation'] as const,
   playlistRoot: () => ['playlist'] as const,
@@ -421,6 +424,7 @@ export const ACCOUNT_DATA_QUERY_ROOTS = [
   queryKeys.playlistRoot(),
   queryKeys.playlistContinuationRoot(),
   queryKeys.sceneResumeRoot(),
+  queryKeys.sceneWatchedRoot(),
   queryKeys.historySceneSummariesRoot(),
   queryKeys.recommendationFeedbackRoot(),
   queryKeys.recommendationCandidatesRoot(),

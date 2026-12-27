@@ -8,6 +8,7 @@ import {
   deleteUserSettings as sdkDeleteUserSettings,
   eraseUserData as sdkEraseUserData,
   getPlaylist as sdkGetPlaylist,
+  getSceneWatched as sdkGetSceneWatched,
   getUserSettings as sdkGetUserSettings,
   listEntityFavorites as sdkListEntityFavorites,
   listPlaylists as sdkListPlaylists,
@@ -330,6 +331,17 @@ export const recordViewingHistory = async (
     keepalive
   );
 };
+
+/** Whether the account has the scene marked as watched, also long after its history entry is gone. */
+export const isSceneWatched = async (
+  sceneId: string,
+  bound: AccountBoundRequest
+): Promise<boolean> =>
+  (
+    await readBound(bound, (options) =>
+      sdkGetSceneWatched({ path: { sceneId }, ...options, throwOnError: true })
+    )
+  ).watched;
 
 /** Takes a scene out of the history and marks it as unwatched (home-rails.v13). */
 export const removeViewingHistoryEntry = (sceneId: string, account: AccountToken): Promise<void> =>

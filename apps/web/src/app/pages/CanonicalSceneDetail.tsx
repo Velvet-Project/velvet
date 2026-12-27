@@ -66,6 +66,8 @@ import {
   stereoPreviewMayWait,
   useScrubberPriorityOnOpen,
 } from '../../modules/scrubber-priority/useScrubberPriority';
+import { getSessionMode, SESSION_MODES } from '../../modules/user-data/sessionMode';
+import { userDataStatusQueryOptions } from '../../platform/velvet/userDataCapability';
 import { listTimedActionCandidates } from '../../platform/velvet/timedActionsSdk';
 import {
   deriveSceneSpecs,
@@ -216,6 +218,9 @@ const sceneSiteIcons: Record<string, string> = {
 
 const ListChoices = React.lazy(() =>
   import('../../components/PersonalCardActions').then((m) => ({ default: m.ListChoices }))
+);
+const HistoryActions = React.lazy(() =>
+  import('../../components/PersonalCardActions').then((m) => ({ default: m.HistoryActions }))
 );
 const ListDialog = React.lazy(() => import('../../components/ModalDialogShell'));
 const SceneLists = React.memo(function SceneLists({ scene }: { scene: CanonicalScene }) {
@@ -537,6 +542,16 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   const [versionPin, setVersionPin] = useState<{ sceneId: string; renditionId: string }>();
   const [autoSelection, setAutoSelection] = useState<{ key: string; option: PlaybackOption }>();
   const { epoch: accountEpoch, subject, settled } = useAccountKey();
+  // Known since the app started; this page asks nothing itself before playback.
+  const { data: userData } = useQuery({ ...userDataStatusQueryOptions(), enabled: false });
+  // A private session has no history to show, and the menu must not open empty.
+  const hasHistoryMenu =
+    settled &&
+    !!subject &&
+    !!userData?.watchedFilterAvailable &&
+    getSessionMode() !== SESSION_MODES.GHOST;
+  const titleMenu = useRef<HTMLDetailsElement>(null);
+  const [titleMenuOpen, setTitleMenuOpen] = useState(false);
   const { available: collectionsAvailable } = useCollectionsAvailability();
   // The player's latest plan, read while rendering. Most plans play the Auto choice already shown,
   // so a plan re-renders the page only when it changes the version the page shows.
@@ -1596,8 +1611,12 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
               {settled && subject && (
                 <SceneLists key={'lists' + accountEpoch + scene.id} scene={scene} />
               )}
-              {(isAdmin || (selectedRenditionCanDownload && selectedPlayback)) && (
+              {(isAdmin ||
+                hasHistoryMenu ||
+                (selectedRenditionCanDownload && selectedPlayback)) && (
                 <details
+                  ref={titleMenu}
+                  onToggle={(event) => setTitleMenuOpen(event.currentTarget.open)}
                   className="group/actions"
                   onBlur={(event) => {
                     if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
@@ -1656,6 +1675,15 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                         <PencilSquareIcon className="h-5 w-5" />
                         <span>{t`Edit`}</span>
                       </button>
+                    )}
+                    {titleMenuOpen && hasHistoryMenu && (
+                      <React.Suspense fallback={null}>
+                        <HistoryActions
+                          key={accountEpoch + scene.id}
+                          id={scene.id}
+                          close={() => titleMenu.current?.removeAttribute('open')}
+                        />
+                      </React.Suspense>
                     )}
                   </div>
                 </details>

@@ -10,6 +10,7 @@ import {
   listPlaylistFolders,
 } from '../../platform/query/playlistQueryOptions';
 import type { CanonicalSceneListItem } from '../../platform/velvet/canonicalScenesSdk';
+import { isSceneWatched } from '../../platform/velvet/accountCollectionsSdk';
 import { markUnwatched } from '../../modules/user-data/viewingHistory';
 import PersonalCardActions from '../PersonalCardActions';
 
@@ -21,6 +22,7 @@ vi.mock('../../platform/velvet/userDataCapability', () => ({
   }),
 }));
 vi.mock('../../modules/user-data/viewingHistory', () => ({ markUnwatched: vi.fn() }));
+vi.mock('../../platform/velvet/accountCollectionsSdk', () => ({ isSceneWatched: vi.fn() }));
 vi.mock('../../app/context/SettingsProvider', () => ({
   useSettings: () => ({ sessionMode: state.mode }),
 }));
@@ -39,13 +41,13 @@ vi.mock('../../platform/query/playlistQueryOptions', () => ({
   invalidatePlaylistCaches: vi.fn(),
 }));
 const scene = { id: 'film', libraryId: 'library', contentType: 'film' } as CanonicalSceneListItem;
-const open = () => {
+const open = (shown = scene) => {
   const close = vi.fn();
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <PersonalCardActions scene={scene} close={close} />
+      <PersonalCardActions scene={shown} close={close} />
     </QueryClientProvider>
   );
   return close;
@@ -84,6 +86,30 @@ describe('Personal card actions', () => {
     fireEvent.click(await screen.findByText('Mark as unwatched'));
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
     expect(markUnwatched).toHaveBeenCalledWith('film');
+  });
+
+  it('offers it for a scene that left the history long ago, until it is unwatched', async () => {
+    state.marks = true;
+    vi.mocked(isSceneWatched).mockResolvedValueOnce(true).mockResolvedValue(false);
+    open({ ...scene, id: 'long ago' });
+    fireEvent.click(await screen.findByText('Mark as unwatched'));
+    await waitFor(() => expect(screen.queryByText('Mark as unwatched')).toBeNull());
+    expect(markUnwatched).toHaveBeenCalledWith('long ago');
+    expect(isSceneWatched).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['never watched', 'local', async () => false, 1],
+    ['unknown to a failing plugin', 'local', async () => Promise.reject(new Error('503')), 1],
+    ['in a private session', 'ghost', async () => true, 0],
+  ])('does not offer it for a scene %s', async (_name, mode, answer, asked) => {
+    state.marks = true;
+    state.mode = mode;
+    vi.mocked(isSceneWatched).mockReset().mockImplementation(answer);
+    open({ ...scene, id: 'other scene' });
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(screen.queryByText('Mark as unwatched')).toBeNull();
+    expect(isSceneWatched).toHaveBeenCalledTimes(asked);
   });
 
   it('hides history in ghost mode and hides lists when signed out', () => {

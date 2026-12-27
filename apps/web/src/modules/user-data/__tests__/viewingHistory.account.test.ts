@@ -332,6 +332,93 @@ describe('viewing history per account', () => {
     expect(owner.readViewingHistory().map((entry) => entry.id)).toEqual(['scene-b']);
   });
 
+  it('stays unwatched while its player saves on, until the next play', async () => {
+    session.user = { id: 'alice', sub: 'alice-sub' };
+    const { owner, core } = await loadPage();
+    const { captureAccount } = await import('../accountState');
+    owner.recordSceneView(view('scene-a'));
+    await owner.markUnwatched('scene-a');
+
+    expect(owner.recordSceneWatchProgress(view('scene-a', 40))).toBe(false);
+    expect(owner.flushSceneWatchProgress(view('scene-a', 41), captureAccount())).toBe(false);
+    // The mini player carries the same playback on.
+    expect(owner.recordSceneView(view('scene-a', 41))).toBe(false);
+    await owner.viewingHistorySettled();
+    expect(core.coreCollections.state.history).toEqual([]);
+
+    const later = Date.now() + 31_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => later);
+    owner.recordSceneView(view('scene-a'));
+    owner.recordSceneWatchProgress(view('scene-a', 50));
+    vi.mocked(Date.now).mockRestore();
+    await owner.viewingHistorySettled();
+    expect(core.coreCollections.state.history).toMatchObject([
+      { sceneId: 'scene-a', watchedSeconds: 50 },
+    ]);
+  });
+
+  it('records a scene that was not playing when it was unmarked, however soon it is played', async () => {
+    session.user = { id: 'alice', sub: 'alice-sub' };
+    const { owner, core } = await loadPage();
+    const start = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => start);
+    owner.recordSceneView(view('scene-a'));
+    clock.mockImplementation(() => start + 60_000);
+    await owner.markUnwatched('scene-a');
+
+    clock.mockImplementation(() => start + 70_000);
+    expect(owner.recordSceneView(view('scene-a', 5))).toBe(true);
+    clock.mockImplementation(() => start + 90_000);
+    expect(owner.recordSceneWatchProgress(view('scene-a', 25))).toBe(true);
+    clock.mockRestore();
+    await owner.viewingHistorySettled();
+    expect(core.coreCollections.state.history).toMatchObject([
+      { sceneId: 'scene-a', watchedSeconds: 25 },
+    ]);
+  });
+
+  it('counts from zero when the same player goes on after a scene was unmarked', async () => {
+    session.user = { id: 'alice', sub: 'alice-sub' };
+    const { owner, core } = await loadPage();
+    const start = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => start);
+    const sent = () => vi.mocked(core.recordViewingHistory).mock.lastCall?.[1].activeWatchSeconds;
+    const watched = (activeWatchSeconds: number, watchSessionId = 'one') => ({
+      ...view('scene-a', activeWatchSeconds),
+      activeWatchSeconds,
+      watchSessionId,
+    });
+    owner.recordSceneView(watched(0, 'earlier'));
+    owner.recordSceneWatchProgress(watched(100, 'earlier'));
+    await owner.viewingHistorySettled();
+    owner.recordSceneView(watched(0));
+    owner.recordSceneWatchProgress(watched(500));
+    await owner.viewingHistorySettled();
+    expect(sent()).toBe(600);
+    // Paused for a while, unmarked, and played on.
+    clock.mockImplementation(() => start + 60_000);
+    await owner.markUnwatched('scene-a');
+    owner.recordSceneWatchProgress(watched(507));
+    clock.mockRestore();
+    await owner.viewingHistorySettled();
+    expect(sent()).toBe(7);
+  });
+
+  it('holds nothing back for the next account in the same tab', async () => {
+    session.user = { id: 'alice', sub: 'alice-sub' };
+    const { owner } = await loadPage();
+    owner.recordSceneView(view('scene-a'));
+    await owner.markUnwatched('scene-a');
+    expect(owner.recordSceneWatchProgress(view('scene-a', 12))).toBe(false);
+
+    const { observeOfflineAccount } = await import('../accountState');
+    const { accountSubject } = await import('../../../platform/query/accountSubject');
+    switchToBob(() => observeOfflineAccount(accountSubject(session.user)));
+    await owner.hydrateViewingHistory();
+    expect(owner.recordSceneView(view('scene-a'))).toBe(true);
+    await owner.viewingHistorySettled();
+  });
+
   it('keeps the scene when it could not be marked as unwatched', async () => {
     session.user = { id: 'alice', sub: 'alice-sub' };
     const { owner, core } = await loadPage();
