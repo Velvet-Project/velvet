@@ -143,6 +143,18 @@ describe('Images page', () => {
     }
   );
 
+  it('keeps a selection and what was typed when a settings sync brings the same list', async () => {
+    settings.excludedEntities = blocked;
+    const changeBlocks = renderImages('/images');
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Select First image' }));
+    await screen.findByText('1 selected');
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Typed' } });
+    changeBlocks(structuredClone(blocked));
+    expect(screen.getByText('1 selected')).toBeInTheDocument();
+    expect(screen.getByLabelText('Description')).toHaveValue('Typed');
+    expect(listCatalogImages).toHaveBeenCalledTimes(1);
+  });
+
   it('browses the Velvet catalog and applies a reviewed image edit', async () => {
     renderImages();
 

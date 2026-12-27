@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useLocation } from '@tanstack/react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -77,6 +77,13 @@ const gallery = {
 
 const CurrentRoute = () => <output aria-label="Current route">{useLocation().href}</output>;
 
+/** What a settings sync does: the page reads the settings again. */
+let readSettingsAgain: () => void;
+const Page = () => {
+  [, readSettingsAgain] = React.useReducer((count: number) => count + 1, 0);
+  return <Galleries />;
+};
+
 const renderGalleries = (cacheLegacyArtwork = false, initialEntry = '/galleries') => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -95,7 +102,7 @@ const renderGalleries = (cacheLegacyArtwork = false, initialEntry = '/galleries'
   return render(
     <QueryClientProvider client={queryClient}>
       <TanStackRouterTestProvider initialEntries={[initialEntry]}>
-        <Galleries />
+        <Page />
         <CurrentRoute />
       </TanStackRouterTestProvider>
     </QueryClientProvider>
@@ -147,6 +154,33 @@ describe('Galleries page', () => {
         ].filter((item) => item.image !== hidden || !sent?.excludePerformerId);
         return { ...gallery, items, itemCount: items.length, chapterCount: 0, chapters: [] };
       });
+    });
+
+    it('keeps selections and drafts when a settings sync brings the same list', async () => {
+      const sync = () =>
+        act(() => {
+          settings.excludedEntities = structuredClone(settings.excludedEntities);
+          readSettingsAgain();
+        });
+      renderGalleries();
+      fireEvent.click(await screen.findByRole('button', { name: 'Select galleries' }));
+      fireEvent.click(await screen.findByRole('checkbox', { name: 'Select Gallery One' }));
+      const panel = await screen.findByRole('region', { name: 'Bulk gallery edit' });
+      fireEvent.change(within(panel).getByLabelText('Description'), { target: { value: 'Typed' } });
+      sync();
+      expect(within(panel).getByLabelText('Description')).toHaveValue('Typed');
+      expect(screen.getByRole('checkbox', { name: 'Select Gallery One' })).toBeChecked();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel selection' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Open Gallery One' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit gallery' }));
+      const name = await screen.findByRole('textbox', { name: 'Gallery name' });
+      await waitFor(() => expect(name).toHaveValue('Gallery One'));
+      fireEvent.change(name, { target: { value: 'Draft name' } });
+      const reads = vi.mocked(getCatalogGallery).mock.calls.length;
+      sync();
+      expect(screen.getByRole('textbox', { name: 'Gallery name' })).toHaveValue('Draft name');
+      expect(getCatalogGallery).toHaveBeenCalledTimes(reads);
     });
 
     it('leaves them out of the gallery, but edits and saves the whole one', async () => {
