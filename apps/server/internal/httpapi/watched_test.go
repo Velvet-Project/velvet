@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"context"
+	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -410,6 +411,28 @@ func TestUnwatchingNamesEveryIDOfTheScene(t *testing.T) {
 	}
 	if got := watched("", fixture.scenes[2]); !strings.HasPrefix(got, "403 ") {
 		t.Fatal(got)
+	}
+	// A scene merged from very many: more IDs than one call to the plugin may name.
+	raw, err := sql.Open("pgx", fixture.dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer raw.Close()
+	raw.SetMaxOpenConns(1)
+	for _, statement := range []string{`SET session_replication_role=replica`, // The merged scenes themselves do not matter here.
+		`INSERT INTO scene_identity_merges (source_scene_id,canonical_scene_id,namespace,external_id,merged_at)
+			SELECT '00000000-0000-4000-9000-'||lpad(n::text,12,'0'),'` + fixture.scenes[1] + `','test',n::text,'2026-01-01T00:00:00Z' FROM generate_series(1,450) n`} {
+		if _, err := raw.ExecContext(t.Context(), statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fixture.plugin.set(func() { fixture.plugin.marks[alice] = []string{"00000000-0000-4000-9000-000000000450"} })
+	fixture.plugin.operations()
+	if response := fixture.serve(fixture.routes, "alice", http.MethodDelete, "/api/v1/history/"+fixture.scenes[1]+"?clearGeneration=0"); response.Code != http.StatusNoContent {
+		t.Fatal(response.Code, response.Body.String())
+	}
+	if calls := fixture.plugin.operations(); len(calls) != 3 || len(fixture.plugin.marks[alice]) != 0 {
+		t.Fatalf("451 IDs in %v, %d marks left", calls, len(fixture.plugin.marks[alice]))
 	}
 	// A scene that is gone, or was never watched, is no error.
 	if response := fixture.serve(fixture.routes, "alice", http.MethodDelete, "/api/v1/history/00000000-0000-4000-8000-0000000000aa?clearGeneration=0"); response.Code != http.StatusNoContent {

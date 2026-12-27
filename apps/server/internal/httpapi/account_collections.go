@@ -346,10 +346,15 @@ func (handler *Handler) removeViewingHistoryEntry(response http.ResponseWriter, 
 	if !ok {
 		return
 	}
-	if _, ok := handler.invokeAccountCollection(response, request, principal, userdata.Request{
-		Operation: userdata.OpRemoveHistory, SceneIDs: ids, ClearGeneration: generation}); ok {
-		response.WriteHeader(http.StatusNoContent)
+	// One call names a limited number of IDs, and a scene can have had more. Removing is idempotent, so a request
+	// that stops between two calls can be sent again.
+	for part := range slices.Chunk(ids, userdata.MaximumSceneIDs) {
+		if _, ok := handler.invokeAccountCollection(response, request, principal, userdata.Request{
+			Operation: userdata.OpRemoveHistory, SceneIDs: part, ClearGeneration: generation}); !ok {
+			return
+		}
 	}
+	response.WriteHeader(http.StatusNoContent)
 }
 
 // everyIDOf lists the IDs the scene in the path has had; for an unknown scene only the one given.
