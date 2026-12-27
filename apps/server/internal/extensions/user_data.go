@@ -240,7 +240,7 @@ func (registry *Registry) readOnlyRail(call *userdata.Call, actor *Actor) bool {
 	switch call.Operation {
 	case userdata.OpListContinue, userdata.OpListFavorites, userdata.OpGetResume:
 		return registry.establishedActor(actor)
-	case userdata.OpListEntityFavorites, userdata.OpGetRecommendationFeedback:
+	case userdata.OpListEntityFavorites, userdata.OpGetRecommendationFeedback, userdata.OpListWatched:
 		// loadCollections writes a projection of legacy state on first use.
 		// A missing document (including after erasure) needs the staged workspace.
 		if !registry.establishedActor(actor) {

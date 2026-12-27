@@ -1,8 +1,11 @@
 package userdata
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"slices"
 )
 
 // envelope is the part of every answer Core reads before the operation's own
@@ -28,11 +31,11 @@ func decodeResult(spec operation, request Request, contract string, payload json
 		return Result{}, errors.New("user-data response is outside the contract")
 	}
 	result := Result{HasMore: answer.HasMore}
-	// Every v6 to v12 answer carries the account's generations. Core's
+	// Every v6 to v13 answer carries the account's generations. Core's
 	// handoff import, under whatever contract, may answer a refusal naming one
 	// of the categories it was prepared under.
 	if contract == ContractV6 || contract == ContractV7 || contract == ContractV8 || contract == ContractV9 ||
-		contract == ContractV10 || contract == ContractV11 || contract == ContractV12 || request.Operation == OpImport {
+		contract == ContractV10 || contract == ContractV11 || contract == ContractV12 || contract == ContractV13 || request.Operation == OpImport {
 		generations, err := decodeClearAnswer(payload, contract, request.Operation != OpImport, refusable(request))
 		if err != nil {
 			return Result{}, err
@@ -89,6 +92,26 @@ func decodeRating(request Request, _ json.RawMessage, answer envelope, result *R
 	}
 	if request.Operation == OpPutRating && (item == nil || item.Value != *request.Rating) {
 		return errors.New("user-data rating put answered another rating")
+	}
+	return nil
+}
+
+// decodeWatched reads the marks as the plugin stores them: 16 bytes a scene, base64.
+func decodeWatched(_ Request, payload json.RawMessage, _ envelope, result *Result) error {
+	invalid := errors.New("user-data watched marks are invalid")
+	var answer struct {
+		Watched *string `json:"watched"`
+	}
+	if json.Unmarshal(payload, &answer) != nil || answer.Watched == nil {
+		return invalid
+	}
+	marks, err := base64.StdEncoding.DecodeString(*answer.Watched)
+	if err != nil || len(marks)%16 != 0 || len(marks)/16 > MaximumWatched {
+		return invalid
+	}
+	result.Watched = make([]string, 0, len(marks)/16)
+	for mark := range slices.Chunk(marks, 16) {
+		result.Watched = append(result.Watched, fmt.Sprintf("%x-%x-%x-%x-%x", mark[:4], mark[4:6], mark[6:8], mark[8:10], mark[10:]))
 	}
 	return nil
 }

@@ -40,7 +40,7 @@ func TestASearchPageSavedSearchNeedsHomeRailsV12(t *testing.T) {
 }
 
 func TestASearchPageTravelsUnderV12AndDecodes(t *testing.T) {
-	catalog, host, _ := newMemoryCatalog(homeRailsProvider(contracts...))
+	catalog, host, _ := newMemoryCatalog(homeRailsProvider(contracts[:sinceV12+1]...))
 	stored := map[string]any{"id": "search-1", "name": "Harbor, newest", "page": "search", "query": "harbor",
 		"filters": json.RawMessage(searchPageInput().Filters), "createdAt": "2026-12-05T12:00:00Z",
 		"updatedAt": "2026-12-05T12:00:00Z"}

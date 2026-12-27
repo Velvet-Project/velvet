@@ -11,6 +11,7 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/userdata"
+	"golang.org/x/sync/singleflight"
 )
 
 type resumeInputRequest struct {
@@ -36,7 +37,8 @@ func (handler *Handler) userDataCapabilities(ctx context.Context) map[string]any
 		"clipsAvailable":                  capabilities.Clips,
 		"timedActionChoicesAvailable":     capabilities.TimedActionChoices,
 		"ratingsAvailable":                capabilities.Ratings,
-		"continueHide":                    capabilities.ContinueHide}
+		"continueHide":                    capabilities.ContinueHide,
+		"watchedFilterAvailable":          capabilities.Watched && handler.keepsPersonalValuesPrivate()}
 }
 
 type sceneResumeResponse struct {
@@ -507,6 +509,11 @@ func (handler *Handler) entityFavoriteRead(ctx context.Context, subject, role, k
 		defer cancel()
 		return handler.homeRails.Invoke(read, subject, role, userdata.Request{Operation: userdata.OpListEntityFavorites, Kind: kind})
 	})
+	return awaitSharedRead(ctx, done)
+}
+
+// awaitSharedRead waits for a read several requests may share, or for this request to end.
+func awaitSharedRead(ctx context.Context, done <-chan singleflight.Result) (userdata.Result, error) {
 	select {
 	case <-ctx.Done():
 		return userdata.Result{}, ctx.Err()
@@ -525,6 +532,10 @@ func (handler *Handler) invokeHomeRails(response http.ResponseWriter, request *h
 		result, err := handler.entityFavoriteRead(request.Context(), subject, role, command.Kind)
 		reportClearGenerations(response, result.ClearGenerations, err)
 		return result, err
+	}
+	if !userdata.ReadsOnly(command.Operation) {
+		// The plugin decides which changes count as watching. One that failed may still have been saved.
+		defer handler.forgetWatchedRead(subject)
 	}
 	ids := []string{command.SceneID}
 	switch command.Operation {

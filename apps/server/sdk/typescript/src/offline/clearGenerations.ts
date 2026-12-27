@@ -42,7 +42,7 @@ const operationCategories: Record<string, AccountSyncCategory | ((operation: Cle
   putEntityFavorite: operation => entityCategory(operation.kind), deleteEntityFavorite: operation => entityCategory(operation.kind),
   putUserSettings: 'settings', deleteUserSettings: 'settings',
   putPlaylist: 'playlists', deletePlaylist: 'playlists',
-  recordViewingHistory: 'history',
+  recordViewingHistory: 'history', removeViewingHistoryEntry: 'history',
   putSavedSearch: 'saved_searches', deleteSavedSearch: 'saved_searches',
   putClip: 'clips', deleteClip: 'clips',
   putSceneRating: 'ratings', deleteSceneRating: 'ratings',

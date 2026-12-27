@@ -52,7 +52,7 @@ public enum AccountSyncCategory: String, Sendable, Codable, CaseIterable {
             }
         case "putUserSettings", "deleteUserSettings": self = .settings
         case "putPlaylist", "deletePlaylist": self = .playlists
-        case "recordViewingHistory": self = .history
+        case "recordViewingHistory", "removeViewingHistoryEntry": self = .history
         case "putSavedSearch", "deleteSavedSearch": self = .savedSearches
         case "putClip", "deleteClip": self = .clips
         case "putSceneRating", "deleteSceneRating": self = .ratings

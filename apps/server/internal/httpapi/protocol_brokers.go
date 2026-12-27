@@ -86,11 +86,13 @@ func protocolCaller(ctx context.Context) (protocolBrokerPrincipal, bool) {
 	return caller, ok && caller.principal.Kind == PrincipalUserDevice && caller.principal.CredentialID != ""
 }
 
-// forward runs one Core route as the caller and answers its result.
+// protocolForward runs one Core route as the caller and answers its result. No call may leave out watched
+// scenes: a list with and without them shows what a person watched, which is user data, to a plugin
+// that may only read the catalog.
 func (handler *Handler) protocolForward(ctx context.Context, call extensions.BrokerCall, method, path string,
 	query url.Values, body json.RawMessage) (protocolBrokerAnswer, error) {
 	caller, ok := protocolCaller(ctx)
-	if !ok || caller.extensionID != call.ExtensionID {
+	if !ok || caller.extensionID != call.ExtensionID || query.Has("watched") {
 		return protocolBrokerAnswer{}, extensions.ErrBrokerDenied
 	}
 	var payload any

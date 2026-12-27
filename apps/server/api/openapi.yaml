@@ -3202,6 +3202,13 @@ paths:
             member tag from the stored calculation, however many. A tag the calculation does not know is its own
             family. A value that is not a UUID answers 400.
           schema: { type: string, format: uuid }
+        - name: watched
+          in: query
+          description: >-
+            hide leaves out every scene the caller has marked as watched, from the page and the total. The answer is
+            then personal and must not be stored. Needs a signed-in account; send it only when
+            capabilities.userData.watchedFilterAvailable is true, else this answers 503. Not with ids.
+          schema: { type: string, enum: [hide] }
         - name: excludeSceneId
           in: query
           style: form
@@ -3287,6 +3294,7 @@ paths:
       responses:
         '200':
           description: Canonical scene summaries ordered by creation time and Velvet ID.
+          headers: { Velvet-Clear-Generations: { $ref: '#/components/headers/VelvetClearGenerations' }, Velvet-Account: { $ref: '#/components/headers/VelvetAccount' } }
           content:
             application/json:
               schema:
@@ -4671,6 +4679,28 @@ paths:
         '503': { $ref: '#/components/responses/UserDataCollectionsUnavailable' }
         '428': { $ref: '#/components/responses/ClearGenerationRequired' }
         '409': { $ref: '#/components/responses/UserDataConflict' }
+    delete:
+      operationId: removeViewingHistoryEntry
+      summary: Take a scene out of the caller's history and mark it as unwatched
+      description: >
+        Requires home-rails.v13; offer it only when capabilities.userData.watchedFilterAvailable is true. Removes the
+        entry with its play count and watched time, and the watched mark, under every ID the scene has had. The resume
+        point stays, and the next viewing counts again. A scene that is in neither is no error.
+      parameters:
+        - $ref: '#/components/parameters/ClearGenerationQuery'
+        - $ref: '#/components/parameters/ExpectedAccountRemovalQuery'
+      responses:
+        '204':
+          description: Scene is in neither the history nor the watched marks
+          headers: { Velvet-Clear-Generations: { $ref: '#/components/headers/VelvetClearGenerations' }, Velvet-Account: { $ref: '#/components/headers/VelvetAccount' } }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '409': { $ref: '#/components/responses/UserDataConflict' }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '428': { $ref: '#/components/responses/ClearGenerationRequired' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/UserDataCollectionsUnavailable' }
   /api/v1/user-data/consent:
     parameters:
       - $ref: '#/components/parameters/APIVersionHeader'
@@ -10852,6 +10882,11 @@ components:
         continueHide:
           type: boolean
           description: Whether the personal provider can hide scenes from Continue Watching (home-rails.v11).
+        watchedFilterAvailable:
+          type: boolean
+          description: >-
+            Whether `watched=hide` works and a scene can be taken out of the history (home-rails.v13, and a database
+            connection that keeps values out of the statement text). Missing or false means send neither.
         syncAvailable:
           type: boolean
           description: Whether the explicitly server-storing user-data provider supports atomic revision/idempotency synchronization (home-rails.v6). Missing means unsupported; never queue device-only data for upload.

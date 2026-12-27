@@ -290,6 +290,18 @@ preserves its resume point for the scene page. The operation also succeeds when 
 already hidden or absent. Any later resume write, including account sync or Undo through
 `putSceneResume`, makes the scene eligible for Continue again.
 
+**Hide watched scenes.** When `SystemInfo.userData.watchedFilterAvailable` is true, `listCanonicalScenes`
+takes `watched=hide` and leaves every scene the caller has watched out of the page and the total, however many.
+Send it for a signed-in account only, and not in a private session or while personalization is off. The answer is
+personal (`private, no-store`): keep it in no shared cache. When the flag is missing or false, or the read answers
+503, fall back to `excludeSceneId` with the newest history entries. A server without the flag ignores the
+parameter and shows every scene. `cursor` works as before when a scene becomes watched between two pages.
+
+**Mark as unwatched.** Offer this action with the same flag. `removeViewingHistoryEntry` sends
+`DELETE /api/v1/history/{sceneId}` with the `history` clear generation and the account pin as `expectedAccount`.
+A 204 means the scene is in neither the history nor the watched marks, under any ID it has had. Its resume point
+stays, and the next viewing counts again.
+
 - Categories (`ClearGenerationCategory`, canonical order): `resume`, `scene_favorites`,
   `entity_favorites.performers`, `entity_favorites.studios`, `entity_favorites.tags`, `playlists`,
   `history`, `settings`, `recommendation_feedback`, `release_following`, `saved_searches` (home-rails.v7),
@@ -298,7 +310,7 @@ already hidden or absent. Any later resume write, including account sync or Undo
 - Required query parameter `clearGeneration` (`ClearGenerationQuery`), the generation of the write's own
   category, on `putSceneResume`, `deleteSceneResume`, `hideContinueItem`, `putSceneFavorite`, `deleteSceneFavorite`,
   `putEntityFavorite`, `deleteEntityFavorite` (category `entity_favorites.<kind>`), `putUserSettings`,
-  `deleteUserSettings`, `putPlaylist`, `deletePlaylist` and `recordViewingHistory`. On
+  `deleteUserSettings`, `putPlaylist`, `deletePlaylist`, `recordViewingHistory` and `removeViewingHistoryEntry`. On
   `putRecommendationFeedback` and `updateReleaseFollowing` (`ClearGenerationChangeQuery`) it is required
   for every change but optional in the schema, because the reset and the erase are clears and take none.
   `AccountSyncMutation.clearGeneration` is required: the generation of the target's category.

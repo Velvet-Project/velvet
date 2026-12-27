@@ -91,12 +91,13 @@ func userDataSystemInfo(t *testing.T, deps httpapi.Dependencies) map[string]any 
 	return body.UserData
 }
 
+// These handlers have no catalog database, so watchedFilterAvailable is false throughout; watched_test.go covers it.
 func TestUserDataCapabilitiesAreCharacterized(t *testing.T) {
 	enabledPlugin := []extensions.Installation{{Manifest: extensions.Manifest{ID: extensions.UserDataPluginID}, State: extensions.StateEnabled}}
 	disabledPlugin := []extensions.Installation{{Manifest: extensions.Manifest{ID: extensions.UserDataPluginID}, State: extensions.StateDisabled}}
 	otherPlugin := []extensions.Installation{{Manifest: extensions.Manifest{ID: "app.velvetproject.other"}, State: extensions.StateEnabled}}
 	all := []string{"home-rails.v1", "home-rails.v2", "home-rails.v3", "home-rails.v4", "home-rails.v5", "home-rails.v6",
-		"home-rails.v7", "home-rails.v8", "home-rails.v9", "home-rails.v10", "home-rails.v11", "home-rails.v12"}
+		"home-rails.v7", "home-rails.v8", "home-rails.v9", "home-rails.v10", "home-rails.v11", "home-rails.v12", "home-rails.v13"}
 	for _, item := range []struct {
 		name      string
 		installed []extensions.Installation
@@ -143,7 +144,7 @@ func TestUserDataCapabilitiesAreCharacterized(t *testing.T) {
 				"ratings=" + jsonBool(flags["ratingsAvailable"]), "continueHide=" + jsonBool(flags["continueHide"]),
 				"searchPage=" + jsonBool(flags["searchSavedSearchesAvailable"]),
 			}, " ")
-			if got != item.want || len(flags) != 11 {
+			if got != item.want || flags["watchedFilterAvailable"] != false || len(flags) != 12 {
 				t.Fatalf("got %s (%#v), want %s", got, flags, item.want)
 			}
 		})

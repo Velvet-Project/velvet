@@ -71,7 +71,7 @@ type Host interface {
 // contracts lists the home-rails contracts oldest first; each is a superset
 // of the one before.
 var contracts = []string{ContractV1, ContractV2, ContractV3, ContractV4, ContractV5, ContractV6, ContractV7, ContractV8, ContractV9,
-	ContractV10, ContractV11, ContractV12}
+	ContractV10, ContractV11, ContractV12, ContractV13}
 
 // resource is one provider resource the catalog forwards to. Gating is per
 // resource: undeclared is the contract a provider that omits the resource
@@ -112,6 +112,7 @@ const (
 	sinceV10
 	sinceV11
 	sinceV12
+	sinceV13
 )
 
 // operation is everything the catalog knows about one operation: the method
@@ -179,6 +180,9 @@ var operations = map[string]operation{
 	OpListRatings:  {http.MethodGet, sinceV10, validRailPage, decodeRatings},
 
 	OpHideContinue: {http.MethodDelete, sinceV11, validRailTarget, nil},
+
+	OpListWatched:   {http.MethodGet, sinceV13, always, decodeWatched},
+	OpRemoveHistory: {http.MethodDelete, sinceV13, validHistoryRemoval, nil},
 }
 
 // Valid reports whether request is a known operation within its bounds,
@@ -188,6 +192,9 @@ func Valid(request Request) bool {
 	spec, known := operations[request.Operation]
 	return known && spec.validate(request) && validClearFields(request)
 }
+
+// ReadsOnly reports whether an operation leaves the account's data as it is.
+func ReadsOnly(operation string) bool { return operations[operation].method == http.MethodGet }
 
 // minimumContract is the index of the oldest contract Core sends request
 // under. Every user operation needs home-rails.v6: the clear-generation
@@ -256,6 +263,7 @@ type Capabilities struct {
 	TimedActionChoices     bool
 	Ratings                bool
 	ContinueHide           bool
+	Watched                bool
 }
 
 // Catalog forwards user-data operations to the provider through its Host.
@@ -314,6 +322,7 @@ func (catalog *Catalog) Capabilities(ctx context.Context) Capabilities {
 	capabilities.TimedActionChoices = provider.serves(OpGetTimedActionChoices, Request{})
 	capabilities.Ratings = provider.serves(OpGetRating, Request{})
 	capabilities.ContinueHide = provider.serves(OpHideContinue, Request{})
+	capabilities.Watched = provider.serves(OpListWatched, Request{})
 	return capabilities
 }
 

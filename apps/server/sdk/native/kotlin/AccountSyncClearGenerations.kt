@@ -42,7 +42,7 @@ enum class AccountSyncCategory(@get:JsonValue val key: String) {
             }
             "putUserSettings","deleteUserSettings" -> SETTINGS
             "putPlaylist","deletePlaylist" -> PLAYLISTS
-            "recordViewingHistory" -> HISTORY
+            "recordViewingHistory","removeViewingHistoryEntry" -> HISTORY
             "putSavedSearch","deleteSavedSearch" -> SAVED_SEARCHES
             "putClip","deleteClip" -> CLIPS
             "putSceneRating","deleteSceneRating" -> RATINGS

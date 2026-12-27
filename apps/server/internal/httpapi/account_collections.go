@@ -331,6 +331,33 @@ func (handler *Handler) recordViewingHistory(response http.ResponseWriter, reque
 	}
 }
 
+// removeViewingHistoryEntry takes one scene out of the history and unmarks it as watched, under every
+// ID the scene has had. A scene the caller can no longer see goes too, and an unknown one is no error.
+func (handler *Handler) removeViewingHistoryEntry(response http.ResponseWriter, request *http.Request) {
+	principal, ok := handler.requireOIDCHomeRails(response, request)
+	if !ok {
+		return
+	}
+	generation, ok := clearGenerationQuery(response, request)
+	if !ok || !requireExpectedAccount(response, request, principal, queryExpectedAccount(request)) {
+		return
+	}
+	ids := []string{request.PathValue("sceneId")}
+	if store, ok := handler.canonicalScenes.(interface {
+		SceneIDsOf(context.Context, string) ([]string, error)
+	}); ok && isSceneUUID(ids[0]) {
+		var err error
+		if ids, err = store.SceneIDsOf(request.Context(), strings.ToLower(ids[0])); err != nil {
+			writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "Catalog items could not be checked.")
+			return
+		}
+	}
+	if _, ok := handler.invokeAccountCollection(response, request, principal, userdata.Request{
+		Operation: userdata.OpRemoveHistory, SceneIDs: ids, ClearGeneration: generation}); ok {
+		response.WriteHeader(http.StatusNoContent)
+	}
+}
+
 func (handler *Handler) clearViewingHistory(response http.ResponseWriter, request *http.Request) {
 	if _, ok := handler.forwardAccountRemoval(response, request, userdata.Request{
 		Operation: userdata.OpClearHistory}); ok {

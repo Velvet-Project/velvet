@@ -370,6 +370,23 @@ describe('Velvet Server gateway', () => {
     expect(invalidatesCatalogReads({ method, originalUrl }, 204)).toBe(false);
   });
 
+  it('caches a scene list, but never one without the caller’s watched scenes', () => {
+    const scenes = '/api/v1/libraries/library-1/scenes';
+    expect(isCacheableCatalogRead({ method: 'GET', originalUrl: scenes + '?limit=50' })).toBe(true);
+    for (const query of [
+      '?watched=hide',
+      '?limit=50&watched=hide',
+      '?watched',
+      '?%77atched=hide',
+    ]) {
+      expect(isCacheableCatalogRead({ method: 'GET', originalUrl: scenes + query }), query).toBe(
+        false
+      );
+    }
+    const removal = { method: 'DELETE', originalUrl: '/api/v1/history/scene-1?clearGeneration=4' };
+    expect(invalidatesCatalogReads(removal, 204)).toBe(false);
+  });
+
   it('never caches per-person rails or lets rail writes invalidate catalog reads', () => {
     for (const originalUrl of ['/api/v1/continue', '/api/v1/favorites?limit=20']) {
       expect(isCacheableCatalogRead({ method: 'GET', originalUrl }), originalUrl).toBe(false);

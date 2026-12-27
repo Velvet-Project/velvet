@@ -79,6 +79,7 @@ type Handler struct {
 	catalog                   *catalogread.Reader
 	homeRails                 HomeRailsStore
 	favoriteReads             singleflight.Group
+	watchedReads              singleflight.Group
 	accountScope              AccountScopeStore
 	timedActions              TimedActionStore
 	catalogDiscovery          CatalogDiscoveryStore

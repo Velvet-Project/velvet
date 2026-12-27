@@ -53,6 +53,7 @@
     { "operationId": "putPlaylist", "category": "playlists" },
     { "operationId": "deletePlaylist", "category": "playlists" },
     { "operationId": "recordViewingHistory", "category": "history" },
+    { "operationId": "removeViewingHistoryEntry", "category": "history" },
     { "operationId": "putSavedSearch", "category": "saved_searches" },
     { "operationId": "deleteSavedSearch", "category": "saved_searches" },
     { "operationId": "putClip", "category": "clips" },

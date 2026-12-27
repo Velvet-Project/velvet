@@ -448,6 +448,9 @@ func (handler *Handler) listCanonicalScenes(response http.ResponseWriter, reques
 	}
 	params.LinksOnly = params.AvailableOnly && params.PageCountOnly && request.Header.Get("Velvet-Scene-Fields") == "id" &&
 		len(params.SceneIDs) == 0 && !params.Before && normalizedSceneSort(params.Sort) == "created_at" && params.ContentType == ""
+	if !handler.leaveOutWatched(response, request, values, &params) {
+		return
+	}
 	page, err := handler.canonicalScenes.ListScenesPage(request.Context(), params)
 	if err != nil {
 		writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "Scenes could not be listed.")

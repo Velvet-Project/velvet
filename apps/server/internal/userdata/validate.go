@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"math"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -15,6 +16,12 @@ import (
 var idPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,63}$`)
 
 var syncRevisionPattern = regexp.MustCompile(`^v1:[a-f0-9]{32}:[a-f0-9]{64}$`)
+
+// validHistoryRemoval takes every ID one scene has had.
+func validHistoryRemoval(request Request) bool {
+	return len(request.SceneIDs) > 0 && len(request.SceneIDs) <= MaximumSceneIDs &&
+		!slices.ContainsFunc(request.SceneIDs, func(id string) bool { return !idPattern.MatchString(id) })
+}
 
 // validRailTarget is the shared shape of a resume or scene-favorite request.
 func validRailTarget(request Request) bool {

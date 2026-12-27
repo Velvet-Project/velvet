@@ -462,6 +462,11 @@ export const GATEWAY_ROUTES = Object.freeze(
       admission: 'playback',
       invalidates: false,
     }),
+    route('DELETE', '/api/v1/history/{sceneId}', {
+      tier: 'read',
+      params: opaque('sceneId'),
+      invalidates: false,
+    }),
     route('GET', '/api/v1/user-data/consent', { tier: 'read', noStore: true }),
     route('PUT', '/api/v1/user-data/consent', { tier: 'read', noStore: true, invalidates: false }),
     route('GET', '/api/v1/user-data', { tier: 'read', noStore: true }),
@@ -495,7 +500,12 @@ export const GATEWAY_ROUTES = Object.freeze(
       query: false,
       invalidates: false,
     }),
-    route('GET', '/api/v1/libraries/{libraryId}/scenes', { tier: 'read', cacheable: true }),
+    // Without the caller's watched scenes the answer is theirs alone, so it is never stored.
+    route('GET', '/api/v1/libraries/{libraryId}/scenes', {
+      tier: 'read',
+      cacheable: true,
+      uncachedWith: ['watched'],
+    }),
     // Scene cards ask for their pending scrubbers first. It only reorders queued work,
     // so no catalog read changes until a scrubber is ready, which the catalog cache's TTL picks up.
     route('POST', '/api/v1/libraries/{libraryId}/scrubber-priority', {

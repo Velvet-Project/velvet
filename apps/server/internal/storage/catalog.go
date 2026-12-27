@@ -496,8 +496,10 @@ type ListScenesPageParams struct {
 	AnyStudioIDs []string
 	// FeaturedCategory keeps scenes of a featured family, named by its
 	// member tag: every member from the stored calculation.
-	FeaturedCategory    string
-	ExcludeSceneIDs     []string
+	FeaturedCategory string
+	ExcludeSceneIDs  []string
+	// WatchedSceneIDs are left out too. They are personal: read for one request, and kept nowhere.
+	WatchedSceneIDs     []string
 	ExcludePerformerIDs []string
 	ExcludeStudioIDs    []string
 	ExcludeTagIDs       []string
@@ -1152,6 +1154,11 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 			AND b.target_id=ent.id AND b.target_kind=ent.kind AND b.role IN ('portrait','logo') AND a.status='ready')))`)
 	}
 	planMode := database.sceneFilterPlanMode(params)
+	watched, err := database.canonicalWatched(ctx, params.WatchedSceneIDs)
+	if err != nil {
+		return ScenePage{}, err
+	}
+	watchedCondition, watchedArguments := watched.condition("scene")
 	var total int64
 	var browseTx *sql.Tx
 	var reader browseReader = database.sql
@@ -1218,6 +1225,21 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		defer pageTx.Rollback()
 		reader = pageTx
 	}
+	if len(watched) > 0 && params.ContentType == "" {
+		if pageTx == nil {
+			if pageTx, err = database.sql.BeginTx(ctx, &sql.TxOptions{ReadOnly: true}); err != nil {
+				return ScenePage{}, fmt.Errorf("begin scene page: %w", err)
+			}
+			defer pageTx.Rollback()
+			reader = pageTx
+		}
+		if err := watched.settings(ctx, pageTx); err != nil {
+			return ScenePage{}, err
+		}
+	}
+	// Kept apart from the conditions until here: it does not take a page off the browse rows.
+	countQuery += watchedCondition
+	countArguments = append(countArguments, watchedArguments...)
 	if params.ContentType == "" && !params.PageCountOnly {
 		values := countArguments
 		if !blocks.Empty() {
@@ -1290,6 +1312,8 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	if simpleScenePage {
 		filtered = `browse_page_members scene WHERE scene.library_id=? AND scene.kind=?` + conditions
 	}
+	// Before the blocks: they look at the next few scenes one by one, and those must not all be watched ones.
+	filtered += watchedCondition
 	pageSource, pageKey, pageOrderBy := filtered+cursorCondition, sortExpression, orderBy
 	var query string
 	arguments := make([]any, 0, len(planMode)+len(keyArguments)+len(countArguments)+len(cursorArguments)+3)
@@ -1359,7 +1383,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 			keyQuery = `SELECT scene.id,` + pageKey + `::text FROM ` + pageSource + pageOrderBy + ` LIMIT ?`
 		}
 		var keyErr error
-		pageOrder, pageSortKeys, keyErr = database.readScenePageKeys(ctx, keyQuery, arguments, params.ContentType != "", &total, sparse, reader)
+		pageOrder, pageSortKeys, keyErr = database.readScenePageKeys(ctx, keyQuery, arguments, params.ContentType != "", &total, sparse, reader, watched)
 		if keyErr == nil && pageTx != nil {
 			keyErr = pageTx.Commit()
 		}
@@ -1451,7 +1475,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 
 // readScenePageKeys returns database-folded keys in page order before the
 // bounded summary read. Only classified pages carry their own total.
-func (database *Database) readScenePageKeys(ctx context.Context, query string, args []any, classified bool, total *int64, sparse *filmPagePlan, reader queryer) ([]string, map[string]string, error) {
+func (database *Database) readScenePageKeys(ctx context.Context, query string, args []any, classified bool, total *int64, sparse *filmPagePlan, reader queryer, watched watchedScenes) ([]string, map[string]string, error) {
 	if classified {
 		// A parallel hash of all renditions can exhaust the 64 MiB shared
 		// memory available in a default container. Keep this one reduction
@@ -1463,6 +1487,9 @@ func (database *Database) readScenePageKeys(ctx context.Context, query string, a
 		defer tx.Rollback()
 		if _, err := tx.ExecContext(ctx, serialClassificationSQL); err != nil {
 			return nil, nil, fmt.Errorf("configure classified page keys: %w", err)
+		}
+		if err := watched.settings(ctx, tx); err != nil {
+			return nil, nil, err
 		}
 		if sparse != nil {
 			ids, err := database.filmCandidates(ctx, tx, sparse.libraryID)

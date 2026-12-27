@@ -154,6 +154,8 @@ func fixtureRequest(operationID, kind, document, action string) (Request, bool) 
 		return Request{Operation: OpDeletePlaylist}, true
 	case "recordViewingHistory":
 		return Request{Operation: OpPutHistory}, true
+	case "removeViewingHistoryEntry":
+		return Request{Operation: OpRemoveHistory}, true
 	case "putSavedSearch":
 		return Request{Operation: OpPutSavedSearch}, true
 	case "deleteSavedSearch":

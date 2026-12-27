@@ -34,13 +34,15 @@ import (
 // V10 adds the account's own scene ratings and their category, CategoryRatings,
 // for 13 total. V11 adds Continue removal under CategoryResume. V12 adds saved
 // searches of the search page (SavedSearchPageSearch); an older contract
-// neither stores nor lists them.
+// neither stores nor lists them. V13 adds the marks of watched scenes
+// (OpListWatched) and taking a scene out of the history (OpRemoveHistory),
+// both under CategoryHistory.
 // Each contract is a superset of the
 // one before, but Core sends every operation except OpImport under ContractV6
 // or newer (the guarantee needs the plugin to check every write), choosing the
 // newest the provider declares; a provider without ContractV6 answers
 // ErrUpgradeRequired, reads included, one without ContractV7 answers it for
-// saved searches, one without v8 for clips, one without v9 for timed-action choices, one without v10 for ratings, one without v11 for Continue removal, and one without v12 for a search page saved search.
+// saved searches, one without v8 for clips, one without v9 for timed-action choices, one without v10 for ratings, one without v11 for Continue removal, one without v12 for a search page saved search, and one without v13 for watched marks and history removal.
 const (
 	PluginID    = "app.velvetproject.user-data"
 	Resource    = "home-rails"
@@ -56,6 +58,7 @@ const (
 	ContractV10 = "home-rails.v10"
 	ContractV11 = "home-rails.v11"
 	ContractV12 = "home-rails.v12"
+	ContractV13 = "home-rails.v13"
 
 	// DefaultTimeout bounds one interactive user-data call, including waiting
 	// for the provider's concurrency slot.
@@ -141,6 +144,9 @@ const (
 	OpListRatings  = "list_ratings"
 	// home-rails.v11
 	OpHideContinue = "hide_continue"
+	// home-rails.v13
+	OpListWatched   = "list_watched"
+	OpRemoveHistory = "remove_history"
 )
 
 // Cursor is the keyset position after which a list continues: time
@@ -180,19 +186,21 @@ type Favorite struct {
 // guest has no trusted clock. Its JSON encoding, with the chosen contract
 // added, is the wire payload the plugin reads.
 type Request struct {
-	Feedback   *FeedbackCommand `json:"feedback,omitempty"`
-	Sync       *SyncCommand     `json:"sync,omitempty"`
-	Operation  string           `json:"operation"`
-	At         time.Time        `json:"at,omitzero"`
-	LibraryID  string           `json:"libraryId,omitempty"`
-	SceneID    string           `json:"sceneId,omitempty"`
-	PositionMS int64            `json:"positionMs,omitempty"`
-	DurationMS int64            `json:"durationMs,omitempty"`
-	LibraryIDs []string         `json:"libraryIds,omitempty"`
-	Limit      int              `json:"limit,omitempty"`
-	After      *Cursor          `json:"after,omitempty"`
-	Resume     []Resume         `json:"resume,omitempty"`
-	Favorites  []Favorite       `json:"favorites,omitempty"`
+	Feedback  *FeedbackCommand `json:"feedback,omitempty"`
+	Sync      *SyncCommand     `json:"sync,omitempty"`
+	Operation string           `json:"operation"`
+	At        time.Time        `json:"at,omitzero"`
+	LibraryID string           `json:"libraryId,omitempty"`
+	SceneID   string           `json:"sceneId,omitempty"`
+	// SceneIDs (home-rails.v13) are every ID one scene has had, for OpRemoveHistory.
+	SceneIDs   []string   `json:"sceneIds,omitempty"`
+	PositionMS int64      `json:"positionMs,omitempty"`
+	DurationMS int64      `json:"durationMs,omitempty"`
+	LibraryIDs []string   `json:"libraryIds,omitempty"`
+	Limit      int        `json:"limit,omitempty"`
+	After      *Cursor    `json:"after,omitempty"`
+	Resume     []Resume   `json:"resume,omitempty"`
+	Favorites  []Favorite `json:"favorites,omitempty"`
 	// home-rails.v3 account collections.
 	Kind       string          `json:"kind,omitempty"`
 	EntityID   string          `json:"entityId,omitempty"`
@@ -249,6 +257,8 @@ type Result struct {
 	// V10 returns a page for a list and one rating (nil when unrated) for a read or put.
 	Ratings    []SceneRating
 	RatingItem *SceneRating
+	// V13 returns the IDs of every scene marked as watched, oldest mark first, as they were when marked.
+	Watched []string
 	// ClearGenerations is the account's full map after the operation, carried
 	// by every home-rails.v6 answer; nil for an import sent under an older
 	// contract.
@@ -296,6 +306,11 @@ const (
 	// MaximumRatings an account.
 	MaximumRating  = 5
 	MaximumRatings = 5000
+
+	// Watched marks (home-rails.v13): 16 bytes each, so the most an account can hold fits one answer.
+	MaximumWatched = 45000
+	// MaximumSceneIDs bounds the IDs one history removal names.
+	MaximumSceneIDs = 200
 )
 
 var TimedActionAxes = []string{"stroke", "surge", "sway", "twist", "roll", "pitch", "vibrate", "valve", "suction",

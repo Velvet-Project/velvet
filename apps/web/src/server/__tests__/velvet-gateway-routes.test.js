@@ -114,6 +114,14 @@ describe('Velvet Server gateway route table', () => {
     expect(route.tier).not.toBe('native');
   });
 
+  it('admits taking one scene out of the history for readers', () => {
+    expect(matchGatewayRoute('DELETE', '/api/v1/history/scene-1')).toMatchObject({
+      tier: 'read',
+      invalidates: false,
+    });
+    expect(matchGatewayRoute('DELETE', '/api/v1/history/scene%2F1')).toBeNull();
+  });
+
   it('admits Continue removal for readers within the playback budget', () => {
     expect(
       matchGatewayRoute('DELETE', '/api/v1/libraries/library-1/continue/scene-1')

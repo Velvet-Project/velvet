@@ -873,6 +873,9 @@ import type {
   RemovePluginSourceData,
   RemovePluginSourceErrors,
   RemovePluginSourceResponses,
+  RemoveViewingHistoryEntryData,
+  RemoveViewingHistoryEntryErrors,
+  RemoveViewingHistoryEntryResponses,
   ReplaceGroupScenesData,
   ReplaceGroupScenesErrors,
   ReplaceGroupScenesResponses,
@@ -4277,6 +4280,29 @@ export const listViewingHistory = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/history',
+    ...options,
+  });
+
+/**
+ * Take a scene out of the caller's history and mark it as unwatched
+ *
+ * Requires home-rails.v13; offer it only when capabilities.userData.watchedFilterAvailable is true. Removes the entry with its play count and watched time, and the watched mark, under every ID the scene has had. The resume point stays, and the next viewing counts again. A scene that is in neither is no error.
+ *
+ */
+export const removeViewingHistoryEntry = <ThrowOnError extends boolean = false>(
+  options: Options<RemoveViewingHistoryEntryData, ThrowOnError>
+): RequestResult<
+  RemoveViewingHistoryEntryResponses,
+  RemoveViewingHistoryEntryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    RemoveViewingHistoryEntryResponses,
+    RemoveViewingHistoryEntryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/history/{sceneId}',
     ...options,
   });
 

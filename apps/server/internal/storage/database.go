@@ -82,6 +82,8 @@ type Database struct {
 	searchReadRetryAt atomic.Int64
 	// planSceneFilters is whether entity-filtered scene pages choose their own plan mode (sceneFilterPlanMode).
 	planSceneFilters bool
+	// separateValues: see KeepsValuesOutOfStatements.
+	separateValues bool
 	// stopSearchMatching cancels the background preparation; searchMatchingPrepared closes when it ends.
 	stopSearchMatching     context.CancelFunc
 	searchMatchingPrepared chan struct{}
@@ -147,7 +149,7 @@ func openDatabase(ctx context.Context, config Config) (*Database, error) {
 	sqlDatabase.SetConnMaxLifetime(30 * time.Minute)
 
 	database := &Database{sql: sqlDatabase, dsn: config.DSN, userDataExporter: config.UserDataExporter,
-		planSceneFilters: plansSceneFilters(connConfig), searchReads: defaultSearchReadLimits}
+		planSceneFilters: plansSceneFilters(connConfig), separateValues: separatesValues(connConfig), searchReads: defaultSearchReadLimits}
 	if err := postgresconn.RetryConnect(ctx, func() error { return sqlDatabase.PingContext(ctx) }); err != nil {
 		_ = sqlDatabase.Close()
 		return nil, fmt.Errorf("connect to postgres database: database unavailable")

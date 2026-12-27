@@ -83,6 +83,7 @@ const operationCategories: Record<
   putPlaylist: 'playlists',
   deletePlaylist: 'playlists',
   recordViewingHistory: 'history',
+  removeViewingHistoryEntry: 'history',
   putSavedSearch: 'saved_searches',
   deleteSavedSearch: 'saved_searches',
   putClip: 'clips',
