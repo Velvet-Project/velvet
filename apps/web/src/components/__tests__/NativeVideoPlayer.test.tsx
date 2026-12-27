@@ -596,6 +596,16 @@ describe('NativeVideoPlayer', () => {
     expect(currentTime).toBe(0);
   });
 
+  it('reports the length of the movie, not of a stream that is still being encoded', () => {
+    const { container } = render(<NativeVideoPlayer src="/video.m3u8" duration={3600} />);
+    const video = container.querySelector('video') as HTMLVideoElement;
+    Object.defineProperty(video, 'duration', { value: 12, configurable: true });
+    for (const type of ['play', 'pause', 'seeked', 'ratechange']) fireEvent(video, new Event(type));
+    expect(trustDispatch.mock.calls.map(([event]) => [event.type, event.duration])).toEqual(
+      ['play', 'pause', 'seek', 'ratechange'].map((type) => [type, 3600])
+    );
+  });
+
   it('positions once per source and target even when autoplay or metadata changes', () => {
     const { container, rerender } = render(
       <NativeVideoPlayer src="/video.mp4" duration={600} initialPosition={92} />
