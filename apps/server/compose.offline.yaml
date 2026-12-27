@@ -3,7 +3,9 @@ services:
     # JIT off for every client of this PostgreSQL, not only Velvet's sessions (which already send
     # jit=off): JIT compilation only slows the short indexed queries Velvet and its tools run. Set on
     # the command line, not with ALTER SYSTEM, so it lives in this file rather than in the data directory.
-    command: ["postgres", "-c", "jit=off"]
+    # log_parameter_max_length=0: a slow-query log, if you turn one on, holds the statements but not their values,
+    # which can name what a person searched for, blocked or watched.
+    command: ["postgres", "-c", "jit=off", "-c", "log_parameter_max_length=0"]
     pull_policy: never
     networks: [velvet-offline]
 

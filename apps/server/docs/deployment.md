@@ -91,6 +91,11 @@ Velvet's short indexed queries. A connection pooler in front of PostgreSQL must 
 startup parameter and pass it to the server. If it drops the parameter instead, Velvet's sessions
 fall back to the server's default.
 
+If you log slow statements (`log_min_duration_statement` or `auto_explain`), PostgreSQL also writes
+their values by default. These can name what a person searched for, blocked or watched. Set
+`log_parameter_max_length = 0`, and `auto_explain.log_parameter_max_length = 0` where you use that
+module. The bundled PostgreSQL already has the first setting.
+
 `VELVET_BOOTSTRAP_DEVICE_TOKEN` optionally enables a temporary device credential. It must contain
 at least 32 characters, must be supplied through an
 operator-owned secret mechanism, and is compared through a one-way digest in constant time. OIDC

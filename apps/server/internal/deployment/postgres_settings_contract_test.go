@@ -11,7 +11,8 @@ import (
 // Velvet's own sessions send jit=off, but other clients of the bundled PostgreSQL (psql,
 // pg_dump, an operator's tools) would still get JIT. Every shipped Compose file that runs
 // PostgreSQL sets it on the server's command line instead, never through ALTER SYSTEM.
-func TestShippedComposePostgresRunsWithJITOff(t *testing.T) {
+// So it does with log_parameter_max_length, which keeps personal values out of a slow-query log.
+func TestShippedComposePostgresSettings(t *testing.T) {
 	services := map[string]string{
 		"../../../../deploy/compose/compose.yaml": "postgres",
 		"../../compose.yaml":                      "postgres",
@@ -37,9 +38,11 @@ func TestShippedComposePostgresRunsWithJITOff(t *testing.T) {
 			t.Errorf("%s: %s must run the postgres server explicitly, got %q", path, service, command)
 			continue
 		}
-		index := slices.Index(command, "jit=off")
-		if index < 1 || command[index-1] != "-c" {
-			t.Errorf("%s: %s must pass -c jit=off on its command line, got %q", path, service, command)
+		for _, setting := range []string{"jit=off", "log_parameter_max_length=0"} {
+			index := slices.Index(command, setting)
+			if index < 1 || command[index-1] != "-c" {
+				t.Errorf("%s: %s must pass -c %s on its command line, got %q", path, service, setting, command)
+			}
 		}
 	}
 }
