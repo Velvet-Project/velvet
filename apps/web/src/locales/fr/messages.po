@@ -399,7 +399,7 @@ msgstr "{0} résultats disponibles pour \"{query}\""
 #. placeholder {2}: names(item)
 #: src/components/SceneLinkReviews.tsx:135
 msgid "{0} says {1}. This film has {2}."
-msgstr ""
+msgstr "{0} indique {1}. Ce film a {2}."
 
 #. placeholder {0}: provider.name
 #. placeholder {1}: item.displayName
@@ -742,7 +742,7 @@ msgstr "{providerName} a renvoyé des données que Velvet n’a pas pu utiliser.
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:474
 msgid "{providerName} searches films only. Search unmatched films now or wait for future scans."
-msgstr ""
+msgstr "{providerName} ne recherche que les films. Recherchez maintenant les films sans correspondance ou attendez les prochaines analyses."
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:51
 msgid "{queued, plural, one {Last run queued # job.} other {Last run queued # jobs.}}"
@@ -1119,7 +1119,7 @@ msgstr "Environ {minutes} min au rythme actuel"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1721
 msgid "About this film"
-msgstr ""
+msgstr "À propos de ce film"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:760
 msgid "About this performer"
@@ -1305,7 +1305,7 @@ msgstr "Ajouter une balise"
 #: src/app/pages/CanonicalSceneDetail.tsx:239
 #: src/components/PersonalCardActions.tsx:107
 msgid "Add to list"
-msgstr ""
+msgstr "Ajouter à la liste"
 
 #: src/components/linkSource.ts:27
 msgid "Added by hand"
@@ -1425,7 +1425,7 @@ msgstr "Tous les fichiers"
 #: src/app/pages/CanonicalScenes.tsx:777
 #: src/modules/browse/savedSearchState.ts:214
 msgid "All films"
-msgstr ""
+msgstr "Tous les films"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:20
 #: src/app/pages/admin/MediaProcessingTools.tsx:21
@@ -1838,7 +1838,7 @@ msgstr "Joindre des sous-titres"
 
 #: src/components/SceneSubtitles.tsx:83
 msgid "Attach UTF-8 SRT or WebVTT files up to 2 MiB. Attachments are saved immediately and available to everyone who can view this film."
-msgstr ""
+msgstr "Joignez des fichiers SRT ou WebVTT en UTF-8 jusqu’à 2 Mio. Les pièces jointes sont enregistrées immédiatement et disponibles pour toute personne pouvant voir ce film."
 
 #: src/components/SceneSubtitles.tsx:84
 msgid "Attach UTF-8 SRT or WebVTT files up to 2 MiB. Attachments are saved immediately and available to everyone who can view this scene."
@@ -1992,13 +1992,13 @@ msgstr "Retour aux favoris"
 #: src/components/SceneEditDialog.tsx:596
 #: src/platform/router/backOriginLabel.ts:40
 msgid "Back to film"
-msgstr ""
+msgstr "Retour au film"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1060
 #: src/app/pages/CanonicalSceneDetail.tsx:1099
 #: src/platform/router/backOriginLabel.ts:14
 msgid "Back to films"
-msgstr ""
+msgstr "Retour aux films"
 
 #: src/app/pages/Galleries.tsx:181
 #: src/app/pages/Galleries.tsx:182
@@ -2831,7 +2831,7 @@ msgstr "Fermer les appareils connectés"
 
 #: src/components/SceneEditDialog.tsx:630
 msgid "Close film editor"
-msgstr ""
+msgstr "Fermer l’éditeur de film"
 
 #: src/components/ProviderIdDetails.tsx:388
 msgid "Close image"
@@ -3254,7 +3254,7 @@ msgstr "Impossible de vérifier les sorties. Nous réessaierons plus tard."
 #: src/app/pages/CanonicalSceneDetail.tsx:288
 #: src/components/CardAction.tsx:51
 msgid "Could not complete this action. Try again."
-msgstr ""
+msgstr "Impossible de terminer cette action. Réessayez."
 
 #: src/components/settings/SyncConsentSettings.tsx:36
 msgid "Could not confirm the change. Check your account and try again."
@@ -4205,7 +4205,7 @@ msgstr "Modifier {providerName} dans {libraryName}"
 
 #: src/components/SceneEditDialog.tsx:99
 msgid "Edit film"
-msgstr ""
+msgstr "Modifier le film"
 
 #: src/app/pages/Galleries.tsx:493
 #: src/app/pages/galleries/GalleryEditor.tsx:72
@@ -4759,7 +4759,7 @@ msgstr "Les fichiers {0} à {1} de la sélection n’ont pas pu être enregistr�
 
 #: src/app/pages/SceneMediaDetails.tsx:396
 msgid "Files attached to this film and their editions and renditions."
-msgstr ""
+msgstr "Fichiers joints à ce film, avec leurs éditions et leurs rendus."
 
 #: src/app/pages/SceneMediaDetails.tsx:397
 msgid "Files attached to this scene and their editions and renditions."
@@ -4795,24 +4795,24 @@ msgstr "Système de fichiers"
 #: src/modules/search/components/SearchResultCard.tsx:77
 #: src/modules/search/components/TopResultCard.tsx:74
 msgid "Film"
-msgstr ""
+msgstr "Film"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1337
 #: src/app/pages/sceneDetailSections.tsx:145
 msgid "Film details"
-msgstr ""
+msgstr "Détails du film"
 
 #: src/components/SceneEditDialog.tsx:284
 msgid "Film editor sections"
-msgstr ""
+msgstr "Sections de l’éditeur de film"
 
 #: src/app/pages/CanonicalScenes.tsx:521
 msgid "Film layout"
-msgstr ""
+msgstr "Présentation des films"
 
 #: src/components/SceneGenerationPanel.tsx:732
 msgid "Film media outputs"
-msgstr ""
+msgstr "Sorties multimédias du film"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:19
 #: src/app/pages/CanonicalEntityDetail.tsx:589
@@ -4825,11 +4825,11 @@ msgstr ""
 #: src/modules/homepage/components/HomepageFeed.tsx:45
 #: src/modules/search/components/SceneResultsList.tsx:101
 msgid "Films"
-msgstr ""
+msgstr "Films"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:1256
 msgid "Films could not be loaded."
-msgstr ""
+msgstr "Les films n’ont pas pu être chargés."
 
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:159
 msgid "Filter by status"
@@ -5224,7 +5224,7 @@ msgstr "Générez des couvertures et des miniatures déterministes à partir de 
 
 #: src/components/SceneGenerationPanel.tsx:410
 msgid "Generate film media"
-msgstr ""
+msgstr "Générer des médias du film"
 
 #: src/components/SceneGenerationPanel.tsx:585
 msgid "Generate fingerprint"
@@ -6498,11 +6498,11 @@ msgstr "Chargement de l'inventaire des fichiers…"
 #: src/app/pages/CanonicalSceneDetail.tsx:1083
 #: src/app/pages/CanonicalSceneDetail.tsx:1088
 msgid "Loading film…"
-msgstr ""
+msgstr "Chargement du film…"
 
 #: src/app/pages/CanonicalScenes.tsx:79
 msgid "Loading films…"
-msgstr ""
+msgstr "Chargement des films…"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:108
 msgid "Loading fingerprint status…"
@@ -6965,7 +6965,7 @@ msgstr "Marquez une plage avec la boucle A-B du lecteur, puis utilisez Enregistr
 
 #: src/app/pages/admin/LocationConflictReview.tsx:132
 msgid "Mark as film"
-msgstr ""
+msgstr "Marquer comme film"
 
 #: src/components/sfw/EmailList.tsx:78
 msgid "Mark as read"
@@ -6973,7 +6973,7 @@ msgstr "Marquer comme lu"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:132
 msgid "Mark as scene"
-msgstr ""
+msgstr "Marquer comme scène"
 
 #: src/components/StudioArtworkPicker.tsx:197
 msgid "Mark previews"
@@ -7060,7 +7060,7 @@ msgstr "Politique de correspondance"
 
 #: src/components/EntityMetadataRefresh.tsx:1015
 msgid "Matching will combine these film files"
-msgstr ""
+msgstr "La correspondance combinera ces fichiers de film"
 
 #: src/components/EntityMetadataRefresh.tsx:1016
 msgid "Matching will combine these scene files"
@@ -7385,7 +7385,7 @@ msgstr "Plus de détails"
 
 #: src/components/RelatedSceneRecommendations.tsx:173
 msgid "More from {name}"
-msgstr ""
+msgstr "Plus de {name}"
 
 #: src/modules/homepage/components/HomepageFeed.tsx:48
 msgid "More From Your Favorite Studios"
@@ -7405,7 +7405,7 @@ msgstr "Plus d'options de navigation"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1612
 msgid "More title actions"
-msgstr ""
+msgstr "Autres actions du titre"
 
 #. placeholder {0}: reason.performerName
 #: src/components/FeedReasonChip.tsx:29
@@ -7414,7 +7414,7 @@ msgstr "Plus avec {0}"
 
 #: src/components/RelatedSceneRecommendations.tsx:173
 msgid "More with {name}"
-msgstr ""
+msgstr "Plus avec {name}"
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:158
 msgid "Most tiles"
@@ -7626,7 +7626,7 @@ msgstr "Nouvelle"
 
 #: src/app/pages/Homepage.tsx:296
 msgid "New Films"
-msgstr ""
+msgstr "Nouveaux films"
 
 #. placeholder {0}: reason.studioName
 #: src/components/FeedReasonChip.tsx:23
@@ -7758,7 +7758,7 @@ msgstr "Aucun événement d'autorisation n'a encore été enregistré."
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1507
 msgid "No available rendition is currently connected to this film."
-msgstr ""
+msgstr "Aucun rendu disponible n’est actuellement connecté à ce film."
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1508
 msgid "No available rendition is currently connected to this scene."
@@ -7843,15 +7843,15 @@ msgstr "Aucun fichier ne correspond à ce filtre."
 
 #: src/app/pages/CanonicalScenes.tsx:933
 msgid "No film metadata providers are enabled."
-msgstr ""
+msgstr "Aucun fournisseur de métadonnées de films n’est activé."
 
 #: src/app/pages/CanonicalScenes.tsx:841
 msgid "No films match this view."
-msgstr ""
+msgstr "Aucun film ne correspond à cette vue."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:424
 msgid "No films to search yet"
-msgstr ""
+msgstr "Aucun film à rechercher pour l’instant"
 
 #: src/app/pages/sfw/SFWFolders.tsx:56
 msgid "No folders yet"
@@ -7970,7 +7970,7 @@ msgstr "Aucun mode n’a réussi :"
 
 #: src/components/LocalMetadataImport.tsx:84
 msgid "No NFO was found beside an available film file."
-msgstr ""
+msgstr "Aucun fichier NFO n’a été trouvé à côté d’un fichier de film disponible."
 
 #: src/components/LocalMetadataImport.tsx:85
 msgid "No NFO was found beside an available scene file."
@@ -8052,7 +8052,7 @@ msgstr "Aucune tâche de plugin récente."
 
 #: src/app/pages/CanonicalEntityDetail.tsx:1311
 msgid "No related films are available."
-msgstr ""
+msgstr "Aucun film associé n’est disponible."
 
 #: src/components/PerformerRecommendations.tsx:96
 #: src/components/RelatedSceneRecommendations.tsx:214
@@ -8249,7 +8249,7 @@ msgstr "Non installé. {reason}"
 
 #: src/components/TitleActions.tsx:64
 msgid "Not interested"
-msgstr ""
+msgstr "Pas intéressé"
 
 #: src/components/NativeVideoPlayer.tsx:691
 #: src/components/PlayConvertedMenuItem.tsx:37
@@ -8414,11 +8414,11 @@ msgstr "Seuls les emplacements du système de fichiers peuvent être analysés."
 
 #: src/app/pages/CanonicalScenes.tsx:900
 msgid "Only selected, loaded films are submitted."
-msgstr ""
+msgstr "Seuls les films sélectionnés et chargés sont envoyés."
 
 #: src/app/pages/CanonicalScenes.tsx:897
 msgid "Only selected, loaded films are submitted. Metadata refreshes after fingerprinting succeeds."
-msgstr ""
+msgstr "Seuls les films sélectionnés et chargés sont envoyés. Les métadonnées sont actualisées une fois l’empreinte réussie."
 
 #: src/app/pages/CanonicalScenes.tsx:901
 msgid "Only selected, loaded scenes are submitted."
@@ -9054,7 +9054,7 @@ msgstr "Lire la version convertie"
 
 #: src/components/SceneGenerationPanel.tsx:790
 msgid "Play film for current frame"
-msgstr ""
+msgstr "Lire le film pour l’image actuelle"
 
 #. placeholder {0}: target.name
 #: src/components/ExternalPlaybackActions.tsx:153
@@ -9075,7 +9075,7 @@ msgstr "Lire la scène pour l'image actuelle"
 
 #: src/components/SceneGenerationPanel.tsx:782
 msgid "Play the film to choose a current frame"
-msgstr ""
+msgstr "Lisez le film pour choisir une image actuelle"
 
 #: src/components/SceneGenerationPanel.tsx:783
 msgid "Play the scene to choose a current frame"
@@ -9259,7 +9259,7 @@ msgstr "Interprètes peut-être identiques"
 
 #: src/app/pages/CanonicalScenes.tsx:528
 msgid "Poster"
-msgstr ""
+msgstr "Affiche"
 
 #: src/components/LocalMetadataImport.tsx:113
 msgid "Poster queued as an artwork candidate."
@@ -9334,7 +9334,7 @@ msgstr "Prévisualiser le NFO local"
 
 #: src/components/LocalMetadataImport.tsx:53
 msgid "Preview metadata and a poster beside the film file. Requires the optional Local NFO Metadata plugin."
-msgstr ""
+msgstr "Prévisualisez les métadonnées et une affiche à côté du fichier du film. Nécessite le plugin facultatif Local NFO Metadata."
 
 #: src/components/LocalMetadataImport.tsx:54
 msgid "Preview metadata and a poster beside the scene file. Requires the optional Local NFO Metadata plugin."
@@ -9818,7 +9818,7 @@ msgstr "Recommandé"
 
 #: src/app/pages/Homepage.tsx:296
 msgid "Recommended Films"
-msgstr ""
+msgstr "Films recommandés"
 
 #: src/modules/homepage/components/HomepageRecommendationRail.tsx:115
 msgid "Recommended Performers"
@@ -9987,7 +9987,7 @@ msgstr "Fichiers associés dans {0}"
 #: src/components/RelatedSceneRecommendations.tsx:190
 #: src/components/RelatedScenesLoader.tsx:34
 msgid "Related films"
-msgstr ""
+msgstr "Films associés"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:332
 msgid "Related markers"
@@ -10045,7 +10045,7 @@ msgstr "Filtres des sorties"
 #: src/app/pages/CanonicalScenes.tsx:464
 #: src/components/BrowseFilterPanel.tsx:165
 msgid "Release year"
-msgstr ""
+msgstr "Année de sortie"
 
 #: src/components/ErrorBoundary.tsx:47
 msgid "Reload page"
@@ -10277,7 +10277,7 @@ msgstr "Requis · toujours activé"
 
 #: src/components/SceneGenerationPanel.tsx:713
 msgid "Rescan film"
-msgstr ""
+msgstr "Nouvelle analyse du film"
 
 #: src/components/SceneGenerationPanel.tsx:713
 msgid "Rescan scene"
@@ -11013,7 +11013,7 @@ msgstr "Scènes"
 
 #: src/modules/search/components/SceneResultsList.tsx:103
 msgid "Scenes and films"
-msgstr ""
+msgstr "Scènes et films"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:1256
 msgid "Scenes could not be loaded."
@@ -11103,19 +11103,19 @@ msgstr "Rechercher du contenu"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:403
 msgid "Search existing films"
-msgstr ""
+msgstr "Rechercher dans les films existants"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:508
 msgid "Search existing films now"
-msgstr ""
+msgstr "Rechercher dans les films existants maintenant"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:394
 msgid "Search existing films with {name}"
-msgstr ""
+msgstr "Rechercher dans les films existants avec {name}"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:461
 msgid "Search existing films?"
-msgstr ""
+msgstr "Rechercher dans les films existants ?"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:404
 msgid "Search existing scenes"
@@ -11139,7 +11139,7 @@ msgstr "Échec de la recherche"
 
 #: src/app/pages/Search.tsx:333
 msgid "Search films"
-msgstr ""
+msgstr "Rechercher des films"
 
 #: src/modules/search/components/SearchFilters.tsx:31
 msgid "Search filters"
@@ -11376,7 +11376,7 @@ msgstr "Sélectionner des galeries"
 
 #: src/app/pages/CanonicalScenes.tsx:866
 msgid "Select loaded films"
-msgstr ""
+msgstr "Sélectionner les films chargés"
 
 #: src/app/pages/CanonicalScenes.tsx:866
 msgid "Select loaded scenes"
@@ -11632,7 +11632,7 @@ msgstr "Tags en commun"
 
 #: src/components/FeedReasonChip.tsx:33
 msgid "Shared with this film"
-msgstr ""
+msgstr "En commun avec ce film"
 
 #: src/components/FeedReasonChip.tsx:35
 msgid "Shared with this performer's scenes"
@@ -11879,7 +11879,7 @@ msgstr "Certaines images n’ont pas pu être récupérées. Consultez Activité
 
 #: src/app/pages/CanonicalScenes.tsx:936
 msgid "Some metadata providers could not be queued. Retry the selected films."
-msgstr ""
+msgstr "Certains fournisseurs de métadonnées n’ont pas pu être mis en file d’attente. Réessayez pour les films sélectionnés."
 
 #: src/app/pages/CanonicalScenes.tsx:937
 msgid "Some metadata providers could not be queued. Retry the selected scenes."
@@ -12670,7 +12670,7 @@ msgstr "Le fichier n'a pas été mappé à un emplacement Velvet."
 
 #: src/components/SceneGenerationPanel.tsx:727
 msgid "The film rescan could not be queued. Check Activity for details."
-msgstr ""
+msgstr "La nouvelle analyse du film n’a pas pu être mise en file d’attente. Vérifiez Activité pour plus de détails."
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:239
 msgid "The fingerprint operation could not be started. Refresh the status and try again."
@@ -12763,7 +12763,7 @@ msgstr "L’analyse de l’emplacement n’a pas pu démarrer."
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1524
 msgid "The locations disagree on this title’s type. Choose Scene or Film in the editor."
-msgstr ""
+msgstr "Les emplacements ne s’accordent pas sur le type de ce titre. Choisissez Scène ou Film dans l’éditeur."
 
 #: src/components/StudioArtworkPicker.tsx:153
 msgid "The logo could not be changed."
@@ -13189,11 +13189,11 @@ msgstr "Ce fichier n’a pas pu être lu."
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1123
 msgid "This film could not be loaded."
-msgstr ""
+msgstr "Ce film n’a pas pu être chargé."
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1112
 msgid "This film is unavailable."
-msgstr ""
+msgstr "Ce film n’est pas disponible."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1044
 msgid "This is an official browser app for signed-in users, with a verified signature. It runs no code on the server and gets no plugin permissions. Like Velvet's own pages, it works with the account of the person who opens it and can read and change everything that person can. If an administrator opens it, that includes administration."
@@ -13415,7 +13415,7 @@ msgstr "Vignette"
 
 #: src/components/SceneGenerationPanel.tsx:517
 msgid "Thumbnail / film cover"
-msgstr ""
+msgstr "Vignette / couverture du film"
 
 #: src/components/SceneGenerationPanel.tsx:517
 msgid "Thumbnail / scene cover"
@@ -13505,7 +13505,7 @@ msgstr "Titre"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1541
 msgid "Title actions"
-msgstr ""
+msgstr "Actions du titre"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:340
 msgid "Title credits"
@@ -13517,11 +13517,11 @@ msgstr "Les titres proviennent des noms de fichiers. Lire donne la priorité à 
 
 #: src/components/SceneArtworkPicker.tsx:85
 msgid "TMDB backdrop"
-msgstr ""
+msgstr "Arrière-plan TMDB"
 
 #: src/components/SceneArtworkPicker.tsx:83
 msgid "TMDB poster"
-msgstr ""
+msgstr "Affiche TMDB"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:99
 msgid "TMDB rejected this key or token. Check it's current and hasn't been revoked."
@@ -14016,7 +14016,7 @@ msgstr "Utiliser les empreintes locales des médias pour l'association des scèn
 
 #: src/components/SceneEditDialog.tsx:390
 msgid "Use location defaults"
-msgstr ""
+msgstr "Utiliser les valeurs de l’emplacement"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:1071
 msgid "Use one old=new mapping per line. Preview validates the exact mappings before apply."
@@ -14364,11 +14364,11 @@ msgstr ""
 
 #: src/components/TitleActions.tsx:40
 msgid "View film"
-msgstr ""
+msgstr "Voir le film"
 
 #: src/app/pages/sceneDetailSections.tsx:111
 msgid "View full cast"
-msgstr ""
+msgstr "Voir toute la distribution"
 
 #: src/app/pages/SceneMediaDetails.tsx:484
 msgid "View in a 2D window"
@@ -14417,7 +14417,7 @@ msgstr "Voir les problèmes d’analyse"
 
 #: src/components/TitleActions.tsx:40
 msgid "View scene"
-msgstr ""
+msgstr "Voir la scène"
 
 #: src/components/EntityMenu.tsx:42
 msgid "View studio"
@@ -14659,7 +14659,7 @@ msgstr "Pourquoi une étape utilise le CPU"
 
 #: src/components/FeedReasonChip.tsx:44
 msgid "Why this film?"
-msgstr ""
+msgstr "Pourquoi ce film ?"
 
 #: src/components/FeedReasonChip.tsx:44
 msgid "Why this scene?"
@@ -14667,7 +14667,7 @@ msgstr "Pourquoi cette scène ?"
 
 #: src/app/pages/CanonicalScenes.tsx:527
 msgid "Wide"
-msgstr ""
+msgstr "Large"
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:344
 #: src/components/SceneAdvancedGeneration.tsx:143
