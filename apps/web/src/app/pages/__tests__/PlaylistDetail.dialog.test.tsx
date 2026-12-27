@@ -164,6 +164,30 @@ describe('PlaylistDetail load errors', () => {
     expect(screen.getByText(/doesn't exist or has been deleted/)).toBeVisible();
   });
 
+  it('replaces a cached list once a refetch finds it gone', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryKey = ['playlists', 'cached'];
+    client.setQueryData(queryKey, playlist);
+    vi.spyOn(playlistQueries, 'playlistQueryOptions').mockReturnValue({
+      queryKey,
+      queryFn: () => Promise.reject(new playlistQueries.PlaylistMissingError('internal')),
+      staleTime: Infinity,
+    } as never);
+    render(
+      <QueryClientProvider client={client}>
+        <TanStackRouterTestProvider initialEntries={['/playlist/weekend']}>
+          <PlaylistDetail />
+        </TanStackRouterTestProvider>
+      </QueryClientProvider>
+    );
+    expect(await screen.findByRole('heading', { name: 'Weekend picks' })).toBeVisible();
+
+    await client.invalidateQueries({ queryKey });
+
+    expect(await screen.findByRole('heading', { name: 'List not found' })).toBeVisible();
+    expect(screen.queryByText('Weekend picks')).toBeNull();
+  });
+
   it('shows no internal message, and does not call the list deleted, when loading fails', async () => {
     expect(await show(new Error('internal'))).toBe('Couldn’t load this list — try refreshing');
     expect(screen.queryByText(/doesn't exist or has been deleted/)).toBeNull();

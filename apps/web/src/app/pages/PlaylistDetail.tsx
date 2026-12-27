@@ -359,7 +359,7 @@ const PlaylistDetail: React.FC = () => {
     );
   }
 
-  if (error || !playlist) {
+  if (error || missing || !playlist) {
     return (
       <div className="min-h-screen bg-noir-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
