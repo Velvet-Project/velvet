@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { t } from '@lingui/core/macro';
 import { useSettings } from '../../../app/context/SettingsProvider';
 import { useScopedClientPolicy } from '../../../app/context/ClientPolicyProvider';
 import { HOMEPAGE_SECTION_ACTION_CLASS } from '../../../app/pages/homepageRail';
+import { useOpenClip } from '../../../hooks/useOpenClip';
 import { useSessionHistory } from '../../../hooks/useSessionHistory';
 import { useSharedMediaQuery } from '../../../hooks/useSharedMediaQuery';
 import CanonicalSceneCard from '../../../components/CanonicalSceneCard';
@@ -26,12 +27,13 @@ interface Props {
   feedback: readonly RecommendationFeedback[];
 }
 
-export default function VerticalShelf({ libraryId, displayed, feed, feedback }: Props) {
+export default function VerticalShelf({ libraryId, feedback, ...shown }: Props) {
   const { contentCategory, watchedSceneVisibility, excludedEntities } = useSettings();
-  const { history } = useSessionHistory();
+  const { history: watched } = useSessionHistory();
+  const { clip, list, openClip, closeClip } = useOpenClip({ ...shown, history: watched });
+  const { displayed, feed, history } = list;
   const { imagesAllowed } = useScopedClientPolicy(libraryId);
   const desktop = useSharedMediaQuery('(min-width: 1024px)');
-  const [start, setStart] = useState<string>();
   const request = canonicalSceneBrowseRequest(
     { orientation: 'portrait' },
     {
@@ -43,6 +45,9 @@ export default function VerticalShelf({ libraryId, displayed, feed, feedback }: 
       viewedSceneIds: history.map((entry) => entry.id),
     }
   );
+  // What else changes the list, such as a new block, closes the viewer, as on Scenes.
+  const scope = JSON.stringify([libraryId, request.sceneOptions]);
+  useEffect(closeClip, [scope, closeClip]);
   const results = useInfiniteQuery(canonicalScenesQueryOptions(libraryId, request));
   const omit = new Set(displayed);
   for (const scene of feed) omit.add(scene.id);
@@ -78,17 +83,17 @@ export default function VerticalShelf({ libraryId, displayed, feed, feedback }: 
                 scene={scene}
                 imagesAllowed={imagesAllowed}
                 compactPoster
-                onPlayVertical={setStart}
+                onPlayVertical={(id) => openClip(id, scope)}
               />
             </li>
           ))}
         </ul>
-        {start && (
+        {clip?.scope === scope && (
           <React.Suspense fallback={<p role="status">{t`Loading player…`}</p>}>
             <ClipViewer
-              initialId={start}
+              initialId={clip.id}
               items={items}
-              onClose={() => setStart(undefined)}
+              onClose={closeClip}
               pending={results.isFetching}
               hasNext={results.hasNextPage}
               nextFailed={results.isFetchNextPageError}

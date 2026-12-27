@@ -30,6 +30,7 @@ import VirtualSceneGrid from '../../components/VirtualSceneGrid';
 import { useSceneGridColumnCount } from '../../components/virtualSceneGridLayout';
 import LoadErrorState from '../../components/LoadErrorState';
 import { posterGridClassName, sceneGridClassName } from '../../components/sceneGridLayout';
+import { useOpenClip } from '../../hooks/useOpenClip';
 import { useSessionHistory } from '../../hooks/useSessionHistory';
 import { EXCLUDED_ENTITY_LIMITS } from '../../platform/settings/entityExclusions';
 import BlockLimitNote from '../../components/BlockLimitNote';
@@ -141,7 +142,8 @@ const CanonicalScenes: React.FC = () => {
     watchedSceneVisibility,
     setWatchedSceneVisibility,
   } = useSettings();
-  const { history } = useSessionHistory();
+  const { history: watched } = useSessionHistory();
+  const { clip, list, openClip, closeClip } = useOpenClip({ history: watched });
   const isAdmin = hasAdminAccess(user);
   const filterButton = useRef<HTMLButtonElement>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -152,7 +154,7 @@ const CanonicalScenes: React.FC = () => {
     contentCategory,
     excludedEntities,
     watchedSceneVisibility,
-    viewedSceneIds: history.map((entry) => entry.id),
+    viewedSceneIds: list.history.map((entry) => entry.id),
   });
   const { route, query, organization, fingerprint, hasLegacyEntityFilter } = request;
   const librariesQuery = useQuery(librariesQueryOptions());
@@ -234,11 +236,10 @@ const CanonicalScenes: React.FC = () => {
       sceneId
     );
   }, []);
-  const [clipScope, setClipScope] = useState<{ scope: string; id: string }>();
   const selectionScope = JSON.stringify([libraryId, query, request.sceneOptions]);
   const playVertical = useCallback(
-    (id: string) => setClipScope({ scope: selectionScope, id }),
-    [selectionScope]
+    (id: string) => openClip(id, selectionScope),
+    [openClip, selectionScope]
   );
   const [selection, setSelection] = useState(emptySelection);
   const canFingerprint = isAdmin && fingerprint === 'missing';
@@ -249,7 +250,7 @@ const CanonicalScenes: React.FC = () => {
   const selectionButton = useRef<HTMLButtonElement>(null);
   const clearSelection = useCallback(() => setSelection(emptySelection), []);
   useEffect(clearSelection, [selectionScope, isAdmin, clearSelection]);
-  useEffect(() => setClipScope(undefined), [selectionScope]);
+  useEffect(closeClip, [selectionScope, closeClip]);
   useEffect(() => {
     if (!selecting && !filtersOpen) return;
     const escape = (event: KeyboardEvent) => {
@@ -1011,14 +1012,14 @@ const CanonicalScenes: React.FC = () => {
           )}
         </div>
       )}
-      {clipScope?.scope === selectionScope && clips.length > 0 && (
+      {clip?.scope === selectionScope && clips.length > 0 && (
         <React.Suspense fallback={<p role="status">{t`Loading player…`}</p>}>
           <ClipViewer
             items={clips}
-            initialId={clipScope.id}
+            initialId={clip.id}
             nextFailed={scenesQuery.isFetchNextPageError}
             previousFailed={scenesQuery.isFetchPreviousPageError}
-            onClose={() => setClipScope(undefined)}
+            onClose={closeClip}
             pending={scenesQuery.isFetching}
             hasNext={!!scenesQuery.hasNextPage}
             loadNext={loadNextScenes}
