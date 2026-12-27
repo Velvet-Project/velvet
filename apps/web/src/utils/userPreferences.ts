@@ -528,15 +528,19 @@ export const resetUserPreferences = () => {
   return DEFAULT_USER_PREFERENCES;
 };
 
+/** Why and when the setting could last not be read, for whoever asks again. */
+export let settingFailure: { error: unknown; at: number } | undefined;
+
 /**
  * Loads the signed-in account's preferences from its home: Velvet Core when Core holds them,
  * else this browser. On completion, for the account it was made for, it says so
  * (`userPreferencesChanged`), so a provider shows what that account holds, whichever home.
+ * `saveWaits`: saves wait for this read (awaitSessionMode); not when it only asks again.
  */
-export const loadPreferencesFromCore = async (): Promise<UserPreferences> => {
+export const loadPreferencesFromCore = async (saveWaits = true): Promise<UserPreferences> => {
   const token = captureAccount();
   const ticket = takeTicket();
-  awaitSessionMode(10_000);
+  if (saveWaits) awaitSessionMode(10_000);
   try {
     // In order with this account's writes: a change made before the load is written before the
     // load reads, so the load never publishes a document older than it.
@@ -560,11 +564,12 @@ export const loadPreferencesFromCore = async (): Promise<UserPreferences> => {
     });
     window.dispatchEvent(new CustomEvent('userPreferencesChanged', { detail: 'loaded' }));
     if (shown) return shown;
-  } catch (e) {
-    console.warn('Failed to load preferences from Velvet Core:', e);
+  } catch (error) {
+    settingFailure = { error, at: Date.now() };
+    console.warn('Failed to load preferences from Velvet Core:', error);
   } finally {
     // Known by now, or it cannot be read: then the stored mode decides.
-    if (accountCurrent(token)) awaitSessionMode(0);
+    if (saveWaits && accountCurrent(token)) awaitSessionMode(0);
   }
   return getUserPreferences();
 };

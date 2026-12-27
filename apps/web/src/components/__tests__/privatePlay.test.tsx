@@ -19,6 +19,8 @@ const server = {
   history: new Map<string, Entry>(),
   resume: undefined as number | undefined,
   puts: [] as string[],
+  /** How often the saved position was asked for. */
+  places: 0,
   // The playback session of the stream, as the server keeps it, and the requests about it.
   activity: { sequence: 0, kind: '', positionMs: 0 },
   reports: [] as string[],
@@ -75,6 +77,12 @@ const serve = async (input: RequestInfo | URL, init?: RequestInit): Promise<Resp
     server.activity = event;
     server.reports.push(`${event.kind} ${event.sequence} at ${event.positionMs / 1000}s`);
     return json(200, event);
+  }
+  if (pathname.endsWith('/resume') && request.method === 'GET') {
+    server.places += 1;
+    return server.resume === undefined
+      ? json(404, { error: { code: 'resume_not_found', message: 'None' } })
+      : json(200, { positionMs: server.resume * 1000, durationMs: 600_000 });
   }
   if (request.method === 'PUT') {
     const body = await request.json();
@@ -210,6 +218,8 @@ interface Opening {
   /** The account's setting is still being read; `isPrivate` is only what the browser has stored. */
   reading?: boolean;
   at?: number;
+  /** The saved position could not be read when the scene was opened. */
+  placeUnknown?: boolean;
 }
 /** Opens the scene on a new page. */
 const open = async ({
@@ -217,6 +227,7 @@ const open = async ({
   isPrivate = true,
   reading = false,
   at,
+  placeUnknown = false,
 }: Opening = {}) => {
   const { observeOfflineAccount, captureAccount } =
     await import('../../modules/user-data/accountState');
@@ -248,6 +259,7 @@ const open = async ({
       sessionId={SESSION}
       initialPosition={position}
       coreResumeProtection={protection}
+      keepSavedResume={placeUnknown}
       onPlaybackStateChange={(_playing: boolean, current?: CoreResumeProtection) => {
         handover = current;
       }}
@@ -653,6 +665,53 @@ describe.each([
     if (left) await nothing(page);
     else isRecorded(12);
   });
+});
+
+describe('a play that began while the setting was refused, before its saved position was read', () => {
+  const began = async (saved?: number) => {
+    const page = await open({ isPrivate: true, reading: true, placeUnknown: true });
+    page.awaitSessionMode(0);
+    server.resume = saved;
+    server.places = 0;
+    await page.play();
+    await page.run(1);
+    return page;
+  };
+  /** The next look at the setting, and the first gap of the read. */
+  const readSoon = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 3_300)));
+
+  it('gets its resume point once the setting is on', async () => {
+    const page = await began();
+    page.setSessionMode('local', false);
+    await readSoon();
+    expect(server.places).toBe(1);
+    await page.run(20);
+    await page.pause();
+    expect(server.resume).toBe(21);
+  }, 15_000);
+
+  it('still does not replace a later position', async () => {
+    const page = await began(300);
+    page.setSessionMode('local', false);
+    await readSoon();
+    expect(server.places).toBe(1);
+    await page.run(20);
+    await page.pause();
+    expect(server.resume).toBe(300);
+  }, 15_000);
+
+  it('asks for nothing when the setting is off, or the play is private', async () => {
+    const page = await began();
+    page.setSessionMode('ghost', false);
+    await readSoon();
+    expect(server.places).toBe(0);
+    page.setSessionMode('local');
+    await readSoon();
+    await page.run(20);
+    await page.pause();
+    expect(server.places).toBe(0);
+    await nothing(page);
+  }, 15_000);
 });
 
 it('changes nothing with Personalization on throughout', async () => {

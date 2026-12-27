@@ -40,6 +40,8 @@ import {
   retryCoreResumeRead,
   type CoreResumeProtection,
 } from '../modules/playback/coreResumeProtection';
+import { awaitSetting } from '../modules/playback/askForSetting';
+import { isPrivatePlay } from '../modules/playback/privatePlay';
 import { playbackSessionIdFromSource } from '../modules/playback/playbackLifecycle';
 import LoadErrorState from './LoadErrorState';
 import PlayerLoadingOverlay from './PlayerLoadingOverlay';
@@ -952,6 +954,17 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     let hiddenCycle = 0;
     let hasPlayed = false;
     const pendingSeek = () => coreResumeProtection?.pendingSeek;
+    // The setting is certain at last: the saved position can be asked for, as when "play" is pressed.
+    const stopAwaitingSetting = awaitSetting(() => {
+      if (
+        keepSavedResume &&
+        coreResumeProtection &&
+        !coreResumeProtection.reading &&
+        playbackTrustRuntime.getState().isPlaying &&
+        !isPrivatePlay(coreResumeProtection.privacyMark)
+      )
+        stopResumeRetry = retryCoreResumeRead(coreResumeProtection);
+    });
     const getReportablePosition = () =>
       pendingSeek() ? undefined : playbackTrustRuntime.getTrustedPosition();
 
@@ -1572,6 +1585,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       if (nativeReadinessTimer !== null) {
         window.clearTimeout(nativeReadinessTimer);
       }
+      stopAwaitingSetting();
       stopResumeRetry?.();
       window.removeEventListener('pageshow', handlePageShow);
       window.removeEventListener('pagehide', flushHiddenProgress);

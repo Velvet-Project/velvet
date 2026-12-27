@@ -6,6 +6,7 @@ import {
   useCoreResumeProtection,
   type CoreResumeProtection,
 } from '../modules/playback/coreResumeProtection';
+import { awaitSetting } from '../modules/playback/askForSetting';
 import type Hls from 'hls.js';
 import { configService } from '../config/runtime';
 import LoadErrorState from './LoadErrorState';
@@ -318,6 +319,7 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
     resumeAccountEpoch,
     coreResumeProtection
   )?.privacyMark;
+  useEffect(() => (sceneId ? awaitSetting(() => undefined) : undefined), [sceneId]);
   const privacyMarkRef = useRef(playMark);
   privacyMarkRef.current = playMark;
   const interactive = useTimedActionPlugin(

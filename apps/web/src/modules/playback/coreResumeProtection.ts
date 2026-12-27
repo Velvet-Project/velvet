@@ -12,6 +12,8 @@ export interface CoreResumeProtection {
   /** Undefined until Core answers. Zero means Core has no resume or the viewer chose a position. */
   earliestPosition?: number;
   pendingSeek?: { position: number; restartSource?: string };
+  /** The saved position is being asked for again. */
+  reading?: boolean;
   /** Belongs to the play, which this object goes along with from player to player. */
   privacyMark: number;
 }
@@ -74,7 +76,9 @@ export function retryCoreResumeRead(protection: CoreResumeProtection): (() => vo
   const { signal } = controller;
   let timer: ReturnType<typeof setTimeout>;
   let cancelAttempt: (() => void) | undefined;
+  protection.reading = true;
   const stop = () => {
+    protection.reading = false;
     controller.abort();
     clearTimeout(timer);
     cancelAttempt?.();

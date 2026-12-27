@@ -10,7 +10,7 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import { t } from '@lingui/core/macro';
-import { setSessionMode, getSessionMode } from '../../modules/user-data/sessionMode';
+import { setSessionMode, getSessionMode, knownFor } from '../../modules/user-data/sessionMode';
 import type { SessionMode } from '../../modules/user-data/sessionMode';
 import { moveBrowserHistoryToCore } from '../../modules/user-data/viewingHistory';
 import {
@@ -283,6 +283,11 @@ export const useSettings = () => {
 interface SettingsProviderProps {
   children: React.ReactNode;
 }
+
+/** What stands in for a refused answer replaces nothing this page has read or the person has chosen,
+ * neither what is saved nor what is shown. */
+const canReplace = (known: KnownPreferences): boolean =>
+  !known.provisional || knownFor !== accountEpoch();
 
 export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) => {
   const { isAuthenticated, user } = useSessionAuth();
@@ -663,6 +668,8 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
     const known = readKnownPreferences();
     if (
       !known ||
+      // What the browser says instead of a refused answer is not carried over to the account.
+      known.provisional ||
       known.account.subject !== (signedIn ? accountSubject(user) : null) ||
       known.preferences.recommendationMode !== userPreferences.recommendationMode
     )
@@ -712,6 +719,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
   // nothing is reconciled from them (no session mode). A known "off" sets the ghost session, so
   // nothing is recorded; it keeps the account's history.
   const applyKnownPreferences = useCallback((known: KnownPreferences) => {
+    if (!canReplace(known)) return;
     const prefs = known.preferences;
     setUserPreferencesState(prefs);
     // The automatic mode transitions run again whenever preferences become known, even when
@@ -747,7 +755,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
       setSessionModeState(currentMode);
       // Re-read user preferences so derived personalizedSuggestionsEnabled stays in sync
       const known = readKnownPreferences();
-      if (known) setUserPreferencesState(known.preferences);
+      if (known && canReplace(known)) setUserPreferencesState(known.preferences);
     };
 
     // Preferences loaded or changed for this tab's account (any home): shown and acted on once
