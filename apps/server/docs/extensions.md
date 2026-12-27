@@ -535,7 +535,11 @@ Leaving out watched scenes (`list_watched`) and taking a scene out of the histor
 `home-rails.v13`; an older plugin answers `user_data_upgrade_required` for them alone, and
 `capabilities.userData.watchedFilterAvailable` is false. The plugin decides what counts as watched. User Data
 0.12.0 answers the newest 100 of the history, and for good every scene watched for a minute, or for a quarter
-of its length if it is shorter than four minutes. The answer goes into one catalog query and is never stored,
+of its length if it is shorter than four minutes. It keeps at most 44,900 of these lasting marks, so an answer has
+at most 45,000 scenes; above that the oldest mark goes. Core sends the scene's length from the catalog as `sceneSeconds`
+beside every view it forwards (`put_history`, and `sync_apply` for `history`), and leaves it out when unknown or under
+an older contract. The
+length in the view itself comes from the client, is stored as sent, and never decides. The answer goes into one catalog query and is never stored,
 cached or logged by Core. A `catalog:query` call with `watched`
 is denied: comparing the two lists would show what a person watched.
 

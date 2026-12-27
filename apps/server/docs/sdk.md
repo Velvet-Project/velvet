@@ -293,7 +293,8 @@ already hidden or absent. Any later resume write, including account sync or Undo
 **Hide watched scenes.** When `SystemInfo.userData.watchedFilterAvailable` is true, `listCanonicalScenes`
 takes `watched=hide` and leaves the caller's watched scenes out of the page and the total: the newest 100 of the
 history, and every scene really watched, however long ago. A lasting mark needs `activeWatchSeconds` in the
-history a client sends, as the running total of the entry; a position alone never sets one.
+history a client sends, as the running total of the entry; a position alone never sets one. The length of a short scene
+comes from the catalog, not from the client. At most 45,000 scenes are left out.
 Send it for a signed-in account only, and not in a private session or while personalization is off. The answer is
 personal (`private, no-store`): keep it in no shared cache. When the flag is missing or false, or the read answers
 503, fall back to `excludeSceneId` with the newest history entries. A server without the flag ignores the

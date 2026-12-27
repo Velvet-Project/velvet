@@ -193,7 +193,12 @@ type Request struct {
 	LibraryID string           `json:"libraryId,omitempty"`
 	SceneID   string           `json:"sceneId,omitempty"`
 	// SceneIDs (home-rails.v13) are every ID one scene has had, for OpRemoveHistory.
-	SceneIDs   []string   `json:"sceneIds,omitempty"`
+	SceneIDs []string `json:"sceneIds,omitempty"`
+	// SceneSeconds (home-rails.v13) is the scene's length in the catalog, beside a view that is saved; absent when unknown.
+	// The provider counts a quarter of a short scene as watched by it, never by the length a client sends. It is not part of
+	// the view, so nothing of it is stored and a retry still matches. Older providers never get it.
+	SceneSeconds float64 `json:"sceneSeconds,omitempty"`
+
 	PositionMS int64      `json:"positionMs,omitempty"`
 	DurationMS int64      `json:"durationMs,omitempty"`
 	LibraryIDs []string   `json:"libraryIds,omitempty"`

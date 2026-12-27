@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
@@ -451,12 +452,42 @@ func (handler *Handler) invokeAccountCollection(response http.ResponseWriter, re
 	return handler.invokeScopedAccountCollection(response, request, principal, nil, command)
 }
 
+// savedView is the scene whose view command saves, directly or through account sync; "" for anything else.
+func savedView(command userdata.Request) string {
+	switch {
+	case command.Operation == userdata.OpPutHistory:
+		return command.SceneID
+	case command.Operation == userdata.OpSyncApply && command.Sync != nil && command.Sync.Target.Kind == "history":
+		return command.Sync.Target.ID
+	}
+	return ""
+}
+
+// sceneSeconds is a scene's length in the catalog, or 0. A view is saved without it too: it then takes a full minute to
+// count as watched for good.
+func (handler *Handler) sceneSeconds(ctx context.Context, sceneID string) float64 {
+	store, ok := handler.canonicalScenes.(interface {
+		SceneLength(context.Context, string) (time.Duration, error)
+	})
+	if !ok {
+		return 0
+	}
+	length, err := store.SceneLength(ctx, sceneID)
+	if err != nil {
+		if ctx.Err() == nil {
+			slog.Warn("a view is saved without its scene's length", "error", err)
+		}
+		return 0
+	}
+	return length.Seconds()
+}
+
 // invokeScopedAccountCollection forwards one operation under the caller's
 // Account Scope: a change naming an out-of-scope scene or entity is refused as
 // not found before the plugin is invoked, and a person-scoped answer is
 // filtered after it. An admitted plugin request is never changed. A nil scope
 // is resolved here, before the plugin is invoked, and only when the operation
-// needs it; a caller forwarding several operations in one request resolves it
+// needs it. A view is sent with its scene's length beside it; a caller forwarding several operations in one request resolves it
 // once and passes it in.
 //
 // A playlist edit that sends an Unavailable Entry back by its id alone has
@@ -501,6 +532,9 @@ func (handler *Handler) invokeScopedAccountCollection(response http.ResponseWrit
 		if err := scope.Change(request.Context(), command, current); err != nil {
 			writeAccountScopeChangeError(response, request, err)
 			return userdata.Result{}, false
+		}
+		if sceneID := savedView(command); sceneID != "" && handler.homeRails.Capabilities(request.Context()).Watched {
+			command.SceneSeconds = handler.sceneSeconds(request.Context(), sceneID)
 		}
 	}
 	result, err := handler.invokeHomeRails(response, request, principal, command)

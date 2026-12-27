@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -443,5 +444,68 @@ func TestUnwatchingNamesEveryIDOfTheScene(t *testing.T) {
 	}
 	if response := fixture.serve(fixture.routes, "", http.MethodDelete, path); response.Code != http.StatusForbidden {
 		t.Fatal(response.Code)
+	}
+}
+
+// The length beside a saved view is the catalog's, whatever the client says, and the view itself reaches the plugin as it was sent.
+func TestASavedViewCarriesTheScenesOwnLength(t *testing.T) {
+	fixture := newWatchedFixture(t)
+	raw, err := sql.Open("pgx", fixture.dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer raw.Close()
+	const files = `FROM editions e JOIN presentations p ON p.edition_id=e.id WHERE r.presentation_id=p.id AND e.scene_id=$1`
+	// Of two files of one scene the longest counts, as in every list.
+	if _, err := raw.ExecContext(t.Context(), `UPDATE renditions r SET duration_ms=0 `+files, fixture.scenes[1]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := raw.ExecContext(t.Context(), `UPDATE editions SET scene_id=$1 WHERE scene_id=$2`, fixture.scenes[0], fixture.scenes[2]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := raw.ExecContext(t.Context(), `UPDATE renditions r SET duration_ms=90500 `+files+` AND e.id=(SELECT MIN(id) FROM editions WHERE scene_id=$1)`, fixture.scenes[0]); err != nil {
+		t.Fatal(err)
+	}
+	send := func(method, path, body string) map[string]any {
+		t.Helper()
+		request := httptest.NewRequest(method, path, strings.NewReader(body))
+		request.Header.Set("X-User", "alice")
+		request.Header.Set("Content-Type", "application/json")
+		fixture.plugin.operations()
+		response := httptest.NewRecorder()
+		fixture.routes.ServeHTTP(response, request)
+		fixture.plugin.mu.Lock()
+		defer fixture.plugin.mu.Unlock()
+		if len(fixture.plugin.calls) != 1 {
+			t.Fatalf("%s: %d calls, %d %s", path, len(fixture.plugin.calls), response.Code, response.Body.String())
+		}
+		var sent map[string]any
+		if err := json.Unmarshal(fixture.plugin.calls[0].Payload, &sent); err != nil {
+			t.Fatal(err)
+		}
+		return sent
+	}
+	const value = `{"plays":1,"watchedSeconds":3,"activeWatchSeconds":3,"durationSeconds":5}`
+	for name, want := range map[string]struct {
+		scene  string
+		length any
+	}{"two files": {fixture.scenes[0], 90.5}, "one file": {fixture.scenes[3], 60.0}, "unknown": {fixture.scenes[1], nil}} {
+		view := send(http.MethodPut, "/api/v1/history/"+want.scene+"?clearGeneration=0", value)
+		sync := send(http.MethodPost, "/api/v1/account-sync/apply", `{"target":{"kind":"history","id":"`+want.scene+`"},"expectedRevision":"v1:`+strings.Repeat("a", 32)+`:`+strings.Repeat("b", 64)+`","operationId":"one","clearGeneration":0,"value":`+value+`}`)
+		if view["sceneSeconds"] != want.length || sync["sceneSeconds"] != want.length {
+			t.Errorf("%s: %v directly and %v through account sync, want %v", name, view["sceneSeconds"], sync["sceneSeconds"], want.length)
+		}
+		if view["history"].(map[string]any)["durationSeconds"] != 5.0 || sync["sync"].(map[string]any)["value"].(map[string]any)["durationSeconds"] != 5.0 {
+			t.Error(name, "the view was changed:", view, sync)
+		}
+	}
+	resume := send(http.MethodPut, "/api/v1/libraries/"+fixture.library+"/scenes/"+fixture.scenes[0]+"/resume?clearGeneration=0", `{"positionMs":3000,"durationMs":5000}`)
+	if _, sent := resume["sceneSeconds"]; sent || resume["durationMs"] != 5000.0 {
+		t.Error("Continue Watching changed:", resume)
+	}
+	// An older plugin gets exactly what it always got.
+	fixture.plugin.set(func() { fixture.plugin.contracts = []string{userdata.ContractV12} })
+	if older := send(http.MethodPut, "/api/v1/history/"+fixture.scenes[0]+"?clearGeneration=0", value); older["contract"] != userdata.ContractV12 || slices.Contains(slices.Collect(maps.Keys(older)), "sceneSeconds") {
+		t.Error("an older plugin got", older)
 	}
 }

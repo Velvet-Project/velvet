@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -92,6 +93,19 @@ func (database *Database) SceneIDsOf(ctx context.Context, id string) ([]string, 
 		ids = append(ids, found)
 	}
 	return ids, rows.Err()
+}
+
+// SceneLength is how long a scene is: its longest file, as lists sort it. 0 is unknown. The ID may be one from before
+// a merge.
+func (database *Database) SceneLength(ctx context.Context, id string) (time.Duration, error) {
+	var milliseconds int64
+	err := database.sql.QueryRowContext(ctx, `WITH owner AS (
+			SELECT COALESCE((SELECT canonical_scene_id FROM scene_identity_merges WHERE source_scene_id=$1),$1) AS id)
+		SELECT `+sceneLengthSQL("owner.id")+` FROM owner`, id).Scan(&milliseconds)
+	if err != nil {
+		return 0, fmt.Errorf("read scene length: %w", err)
+	}
+	return time.Duration(max(0, milliseconds)) * time.Millisecond, nil
 }
 
 // KeepsValuesOutOfStatements reports whether this connection sends values beside a statement. The simple

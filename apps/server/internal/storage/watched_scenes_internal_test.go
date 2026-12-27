@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
@@ -299,6 +300,22 @@ func TestSceneIDsOfAMergedScene(t *testing.T) {
 		if ids, err := fixture.db.SceneIDsOf(t.Context(), id); err != nil || !slices.Equal(ids, want) {
 			t.Fatal(id, ids, err)
 		}
+	}
+}
+
+func TestSceneLengthOfAMergedScene(t *testing.T) {
+	fixture := newLengthFixture(t)
+	fixture.seed(20)
+	length := func(id string) time.Duration {
+		t.Helper()
+		length, err := fixture.db.SceneLength(t.Context(), id)
+		if err != nil {
+			t.Fatal(id, err)
+		}
+		return length
+	}
+	if length("s0008") <= 0 || length("s0009") != length("s0008") || length("gone") != 0 {
+		t.Fatal(length("s0008"), length("s0009"), length("gone"))
 	}
 }
 
