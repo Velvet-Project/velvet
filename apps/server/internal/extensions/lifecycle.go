@@ -301,7 +301,8 @@ func (registry *Registry) Approve(ctx context.Context, id, digest string, grants
 	cleanup, cancel := updateCleanupContext(ctx)
 	defer cancel()
 	if _, err := registry.RunPendingMigrations(ctx, id); err != nil {
-		if _, disableErr := registry.Disable(cleanup, id); disableErr != nil {
+		// Not Disable, which ends a compile: if that took too long, approving again works once it is done.
+		if _, disableErr := registry.changeState(cleanup, id, StateDisabled); disableErr != nil {
 			slog.Error("disable after failed extension approval", "extension_id", id, "failure_class", approvalDisableFailureClass(disableErr))
 			return Installation{}, errors.Join(err, fmt.Errorf("disable after failed approval: %w", disableErr))
 		}

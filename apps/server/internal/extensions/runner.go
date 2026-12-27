@@ -158,11 +158,14 @@ func (runner *Runner) Invoke(ctx context.Context, id, credential string, permiss
 	}
 	request.eventTrace = EventTrace(ctx)
 	request.Host = runner.registry.hostCapabilitiesSnapshot()
-	timeoutContext, cancel := context.WithTimeout(ctx, time.Duration(item.Manifest.Limits.TimeoutSeconds)*time.Second)
-	defer cancel()
+	timeout := time.Duration(item.Manifest.Limits.TimeoutSeconds) * time.Second
 	module := filepath.Join(runner.registry.extensionRoot(id), "package", item.Digest, item.Manifest.Executable)
 	// Before the plugin's place and any lock are taken, so that it can be updated or disabled meanwhile, and its next version runs.
-	if err := runner.registry.compiler.wait(timeoutContext, item.Manifest, module, runner.registry.compilationCacheDir()); err != nil {
+	compileContext, stopWaiting := context.WithTimeout(ctx, timeout)
+	err = runner.registry.compiler.wait(compileContext, item.Manifest, module, runner.registry.compilationCacheDir(),
+		func() bool { return runner.invocationCurrent(compileContext, item, expectedState) })
+	stopWaiting()
+	if err != nil {
 		return Response{}, err
 	}
 	if id == UserDataPluginID && request.userDataCall != nil {
@@ -176,6 +179,8 @@ func (runner *Runner) Invoke(ctx context.Context, id, credential string, permiss
 	if invocationAdmitted != nil {
 		invocationAdmitted(id, request.RequestID)
 	}
+	timeoutContext, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 	persistsOwnedData := permissionsSubset([]Permission{PermissionUserData}, item.GrantedPermissions) ||
 		(request.Kind == "resource" && permission == PermissionResourcesWrite) ||
 		((request.Kind == "task" || request.Kind == "migration") && permission == PermissionTasksRun)

@@ -421,7 +421,7 @@ func TestQueuedAdmissionRejectsDisabledAuthorityBeforeRecovery(t *testing.T) {
 			t.Fatal(err)
 		}
 		// A call is admitted only once its module is compiled, which the time limit below is not for.
-		if err := registry.compiler.wait(t.Context(), item.Manifest, module, registry.compilationCacheDir()); err != nil {
+		if err := registry.compiler.wait(t.Context(), item.Manifest, module, registry.compilationCacheDir(), func() bool { return true }); err != nil {
 			t.Fatal(err)
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

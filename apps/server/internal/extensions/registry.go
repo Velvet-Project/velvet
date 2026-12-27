@@ -528,6 +528,7 @@ func normalizeManifest(manifest Manifest) Manifest {
 }
 
 func (registry *Registry) Activate(ctx context.Context, id, digest string, grants []Permission) (Installation, string, error) {
+	registry.compiler.retry(id)
 	if err := ctx.Err(); err != nil {
 		return Installation{}, "", err
 	}
@@ -612,6 +613,7 @@ func (registry *Registry) Activate(ctx context.Context, id, digest string, grant
 }
 
 func (registry *Registry) Disable(ctx context.Context, id string) (Installation, error) {
+	defer registry.compiler.end(id)
 	return registry.changeState(ctx, id, StateDisabled)
 }
 
@@ -662,6 +664,7 @@ func (registry *Registry) completeActivation(ctx context.Context, id string) (In
 }
 
 func (registry *Registry) Enable(ctx context.Context, id string) (Installation, error) {
+	registry.compiler.retry(id)
 	item, err := registry.changeState(ctx, id, StateEnabled)
 	if err == nil {
 		registry.notifyUserDataReady(item)
@@ -762,6 +765,7 @@ func hasPendingMigrations(item Installation) bool {
 }
 
 func (registry *Registry) Uninstall(ctx context.Context, id string, deleteData bool) error {
+	defer registry.compiler.end(id) // Once the locks are free.
 	if err := ctx.Err(); err != nil {
 		return err
 	}

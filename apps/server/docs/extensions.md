@@ -393,7 +393,8 @@ standard input/output. The pure-Go WASI runtime exposes no network and mounts on
 workspace at `/data`; the package is compiled before invocation and is not mounted into the guest. The first call
 to a version compiles it in a process of its own, for at most two minutes, whatever the caller's time limit is. If that
 fails, the plugin cannot be used; the server log says why, and it is tried again after 30 seconds, then after longer pauses,
-at most 15 minutes.
+at most 5 minutes, or as soon as it is approved or enabled. One plugin is compiled at a time, and it holds one of the
+places for plugin processes. With `VELVET_PLUGIN_MAX_WORKERS=1` no other plugin can run meanwhile.
 WASI `random_get` reads the host's cryptographic random source, so every worker draws fresh bytes.
 The guest wall and monotonic clocks are deliberately wazero's fake clocks; a plugin that needs the
 time takes it from its request.
