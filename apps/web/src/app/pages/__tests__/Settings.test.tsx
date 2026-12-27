@@ -6,6 +6,8 @@ import { TanStackRouterTestProvider } from '../../../test/TanStackRouterTestProv
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_LOCALES, APP_LOCALE_LABELS } from '../../../i18n/runtime';
 import { trackHistoryActions } from '../../../platform/router/historyActions';
+import { queryClient } from '../../../platform/query/client';
+import { queryKeys } from '../../../platform/query/keys';
 import Settings from '../Settings';
 
 const mockSetMotionPreference = vi.fn();
@@ -165,6 +167,7 @@ describe('Settings page', () => {
     mockEasterEggsEnabled = false;
     mockWatchedSceneVisibility = 'show';
     mockRecommendationMode = 'account';
+    queryClient.removeQueries({ queryKey: queryKeys.userDataStatus() });
     mockVersionInfo = null;
     mockUser = null;
     vi.clearAllMocks();
@@ -339,6 +342,35 @@ describe('Settings page', () => {
       );
     }
   );
+
+  it.each([
+    ['hide', { available: true, watchedFilterAvailable: false }, true],
+    ['hide', { available: true, watchedFilterAvailable: true }, false],
+    ['hide', { available: false }, false],
+    ['show', { available: true, watchedFilterAvailable: false }, false],
+  ])('says how far %s reaches with %o: %s', async (visibility, status, limited) => {
+    mockWatchedSceneVisibility = visibility;
+    queryClient.setQueryData(queryKeys.userDataStatus(), status);
+    renderSettings({ path: '/settings#browsing' });
+
+    await screen.findByRole('heading', { level: 2, name: 'Browsing' });
+    expect(screen.queryAllByText(/^Only your 100 most recently watched/)).toHaveLength(
+      limited ? 1 : 0
+    );
+    expect(screen.queryAllByText(/^Choose whether discovery lists include/)).toHaveLength(
+      limited ? 0 : 1
+    );
+  });
+
+  it('claims to hide nothing while personalization is off', async () => {
+    mockWatchedSceneVisibility = 'hide';
+    mockRecommendationMode = 'off';
+    queryClient.setQueryData(queryKeys.userDataStatus(), { available: true });
+    renderSettings({ path: '/settings#browsing' });
+
+    await screen.findByRole('heading', { level: 2, name: 'Browsing' });
+    expect(screen.queryByText(/^Only your 100 most recently watched/)).toBeNull();
+  });
 
   it('applies a thumbnail size at once, with no save button', async () => {
     const user = userEvent.setup();

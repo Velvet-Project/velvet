@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useRouter } from '@tanstack/react-router';
 import { ChevronLeftIcon } from '@heroicons/react/24/outline';
 import { useSettings } from '../context/SettingsProvider';
 import type { ThumbnailSize } from '../context/SettingsProvider';
 import { useSessionAuth } from '../context/SessionAuthProvider';
 import { useVersion } from '../../hooks/useVersion';
+import { queryClient } from '../../platform/query/client';
+import { userDataStatusQueryOptions } from '../../platform/velvet/userDataCapability';
 import { isDownloadsEnabled } from '../../utils/userPreferences';
 import { useCollectionsAvailability } from '../context/CollectionsProvider';
 import { getSettingsCapabilities } from '../../platform/settings/capabilities';
@@ -105,6 +108,10 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
     recommendationMode,
   } = useSettings();
   const { isAuthenticated } = useSessionAuth();
+  const { data: userData } = useQuery(
+    { ...userDataStatusQueryOptions(), enabled: false },
+    queryClient
+  );
   const { versionInfo } = useVersion();
   const router = useRouter();
   const hash = useLocation({ select: (location) => location.hash });
@@ -288,7 +295,11 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
                     description={
                       watchedSceneVisibility === 'hide' && recommendationMode === 'off'
                         ? t`Watched scenes are not hidden while Personalization is off.`
-                        : t`Choose whether discovery lists include scenes from your viewing history.`
+                        : watchedSceneVisibility === 'hide' &&
+                            userData?.available &&
+                            !userData.watchedFilterAvailable
+                          ? t`Only your 100 most recently watched scenes are hidden. An administrator can update User Data to keep every scene you really watched hidden.`
+                          : t`Choose whether discovery lists include scenes from your viewing history.`
                     }
                     options={watchedSceneVisibilityOptions}
                     value={watchedSceneVisibility}

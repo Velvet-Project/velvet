@@ -8494,6 +8494,10 @@ msgstr "{searchName} yIpoSmoH"
 msgid "Open {short} on {provider}"
 msgstr "{provider}Daq {short} yIpoSmoH"
 
+#: src/app/pages/Settings.tsx:1
+msgid "Only your 100 most recently watched scenes are hidden. An administrator can update User Data to keep every scene you really watched hidden."
+msgstr ""
+
 #: src/app/pages/admin/LocationConflictReview.tsx:92
 msgid "Open a title to choose Scene or Film in its editor."
 msgstr ""

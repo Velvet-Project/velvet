@@ -8463,6 +8463,10 @@ msgstr "Abrir {searchName}"
 msgid "Open {short} on {provider}"
 msgstr "Abrir {short} en {provider}"
 
+#: src/app/pages/Settings.tsx:1
+msgid "Only your 100 most recently watched scenes are hidden. An administrator can update User Data to keep every scene you really watched hidden."
+msgstr "Solo se ocultan las 100 escenas que ha visto más recientemente. Un administrador puede actualizar User Data para que todas las escenas que realmente ha visto sigan ocultas."
+
 #: src/app/pages/admin/LocationConflictReview.tsx:92
 msgid "Open a title to choose Scene or Film in its editor."
 msgstr "Abra un título para elegir Escena o Película en su editor."
