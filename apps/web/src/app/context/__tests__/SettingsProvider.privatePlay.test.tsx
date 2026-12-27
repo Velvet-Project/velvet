@@ -21,6 +21,8 @@ let atOnce = false;
 const requests: string[] = [];
 const changes: string[] = [];
 let changesRefused = false;
+/** Set: what the server holds is answered only when the test lets it. */
+let holdBack: Promise<void> | null = null;
 const pinOf = (sub: string) => sub.charCodeAt(0).toString(16).padStart(64, '0');
 const serve = async (input: RequestInfo | URL, init?: RequestInit) => {
   const request =
@@ -55,6 +57,7 @@ const serve = async (input: RequestInfo | URL, init?: RequestInit) => {
           }
         : { authenticated: false }
     );
+  if (pathname === '/api/v1/system/info') await holdBack;
   if (pathname === '/api/v1/system/info' && asked?.capability === 'limit')
     return json({ error: { code: 'rate_limited' } }, 429);
   if (pathname === '/api/v1/system/info' && asked?.capability === 'none')
@@ -195,6 +198,7 @@ beforeEach(() => {
   requests.length = 0;
   changes.length = 0;
   changesRefused = false;
+  holdBack = null;
   vi.resetModules();
   vi.stubGlobal('fetch', vi.fn(serve));
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -443,6 +447,27 @@ describe('asks again while it is not certain and a player is open', () => {
     await wait(150);
   };
   type Page = Awaited<ReturnType<typeof load>>;
+  /** From now on: whether an answer other than the person's switch had any effect. */
+  const watchEffects = (to: 'account' | 'off') => {
+    let loaded = 0;
+    const count = (event: Event) => {
+      if ((event as CustomEvent).detail === 'loaded') loaded += 1;
+    };
+    window.addEventListener('userPreferencesChanged', count);
+    // Unlocked by the PIN; an "off" from the account would lock this device again.
+    const lock = Object.keys(localStorage)
+      .find((key) => key.startsWith('personalizationPinRequired.'))!
+      .replace('personalizationPinRequired', 'personalizationUnlocked');
+    localStorage.setItem(lock, 'unlocked');
+    return () => {
+      window.removeEventListener('userPreferencesChanged', count);
+      expect(loaded).toBe(0);
+      expect(Object.values(sessionStorage).join()).not.toContain(
+        `"recommendationMode":"${other(to)}"`
+      );
+      if (to === 'account') expect(localStorage.getItem(lock)).toBe('unlocked');
+    };
+  };
   const refused = async (who: Omit<Person, 'sub'>, page?: Page) => {
     page ??= await signedOutPage();
     await page.signIn({ ...ANA, ...who });
@@ -613,6 +638,7 @@ describe('asks again while it is not certain and a player is open', () => {
       later(3_000);
       await look();
       expect(settingReads()).toBe(1);
+      const noEffect = watchEffects(to);
       await page.turn(to);
       showsAndDoes(page, to);
       answer();
@@ -623,6 +649,7 @@ describe('asks again while it is not certain and a player is open', () => {
       answer();
       await wait(200);
       expect(changes).toEqual([expect.stringContaining(`"recommendationMode":"${to}"`)]);
+      noEffect();
       showsAndDoes(page, to);
       await heardFromAnotherTab();
       showsAndDoes(page, to);
@@ -636,6 +663,45 @@ describe('asks again while it is not certain and a player is open', () => {
       await page.readAgain({ ...ANA, setting: other(to) });
       await page.answered();
       showsAndDoes(page, other(to));
+    }
+  );
+
+  it.each([
+    ['account', 'sent'],
+    ['off', 'sent'],
+    ['account', 'refused'],
+    ['off', 'refused'],
+  ] as const)(
+    'nor a switch to %s made while it still asks what the server holds, which is %s',
+    async (to, how) => {
+      localStorage.setItem('userPreferences', JSON.stringify({ recommendationMode: other(to) }));
+      const page = await refused({ setting: 'account', capability: 'limit' }, await load());
+      const isPrivate = page.openPlay();
+      page.openPlayer();
+      changesRefused = how === 'refused';
+      person = { ...ANA, setting: other(to) };
+      let letGo = () => undefined as void;
+      holdBack = new Promise((resolve) => (letGo = resolve));
+      later(3_000);
+      await look();
+      expect(requests).toContain('/api/v1/system/info');
+      expect(settingReads()).toBe(0);
+      const noEffect = watchEffects(to);
+      await page.turn(to);
+      showsAndDoes(page, to);
+      letGo();
+      await wait(300);
+      expect(settingReads()).toBeGreaterThan(0);
+      expect(changes).toEqual([expect.stringContaining(`"recommendationMode":"${to}"`)]);
+      noEffect();
+      showsAndDoes(page, to);
+      await heardFromAnotherTab();
+      showsAndDoes(page, to);
+      requests.length = 0;
+      later(120_000);
+      await look();
+      expect(requests).toEqual([]);
+      expect(isPrivate()).toBe(true);
     }
   );
 

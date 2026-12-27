@@ -20,7 +20,7 @@ import {
   type UserDataScope,
 } from '../modules/user-data/userDataHome';
 import { serverHoldsNoUserData } from '../modules/user-data/accountState';
-import { awaitSessionMode } from '../modules/user-data/sessionMode';
+import { awaitSessionMode, knownFor } from '../modules/user-data/sessionMode';
 import { readPersonalizationPinRequired } from '../platform/velvet/personalizationPinSdk';
 import {
   observePersonalizationMode,
@@ -554,6 +554,9 @@ export const loadPreferencesFromCore = async (saveWaits = true): Promise<UserPre
           true
         );
         if (!accountCurrent(token)) throw new AccountChangedError();
+        // Only asked again, and certain meanwhile, by the person's switch for example: that holds,
+        // and nothing at all follows from this answer.
+        if (!saveWaits && knownFor === token.epoch) return undefined;
         // Core answered for this account: a missing document, or an object with no preferences,
         // holds the defaults. A stored value that is not an object is not known preferences.
         if (document === undefined) dropCache(account.digest);
@@ -562,7 +565,8 @@ export const loadPreferencesFromCore = async (saveWaits = true): Promise<UserPre
       }
       return preferencesOf(account);
     });
-    window.dispatchEvent(new CustomEvent('userPreferencesChanged', { detail: 'loaded' }));
+    if (shown !== undefined)
+      window.dispatchEvent(new CustomEvent('userPreferencesChanged', { detail: 'loaded' }));
     if (shown) return shown;
   } catch (error) {
     settingFailure = { error, at: Date.now() };
