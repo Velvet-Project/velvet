@@ -57,11 +57,11 @@ msgstr "Новые сцены в любом случае ищутся при с�
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:473
 msgid "Queue a metadata search with {providerName} for unmatched films. This can send many requests."
-msgstr ""
+msgstr "Поставить в очередь поиск метаданных через {providerName} для несопоставленных фильмов. При этом может быть отправлено много запросов."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:474
 msgid "Queue a metadata search with {providerName} for unmatched scenes. This can send many requests."
-msgstr ""
+msgstr "Поставить в очередь поиск метаданных через {providerName} для несопоставленных сцен. При этом может быть отправлено много запросов."
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:374
 msgid "Scan again once the files contain data."
@@ -1490,7 +1490,7 @@ msgstr "Все, {0}"
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:222
 msgid "Allow a server on my local network"
-msgstr "Allow a server on my local network"
+msgstr "Разрешить сервер в моей локальной сети"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:46
 msgid "Allow camera passthrough"
@@ -2784,7 +2784,7 @@ msgstr ""
 
 #: src/platform/admin/pluginSourcesApi.ts:92
 msgid "Client apps install only from the official source with a verified signature."
-msgstr ""
+msgstr "Клиентские приложения устанавливаются только из официального источника и с подтверждённой подписью."
 
 #: src/app/pages/Admin.tsx:64
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:121
@@ -2891,7 +2891,7 @@ msgstr "Код"
 
 #: src/app/pages/ActivateTV.tsx:58
 msgid "Code shown on your TV"
-msgstr ""
+msgstr "Код на экране телевизора"
 
 #: src/app/pages/Favorites.tsx:392
 #: src/app/pages/Favorites.tsx:416
@@ -2903,7 +2903,7 @@ msgstr "Коллекция"
 
 #: src/platform/router/appRouter.tsx:199
 msgid "Collection access could not be verified. Try again."
-msgstr ""
+msgstr "Не удалось проверить доступ к коллекции. Повторите попытку."
 
 #: src/platform/router/appRouter.tsx:210
 msgid "Collections are unavailable on this server."
@@ -3012,7 +3012,7 @@ msgstr "Подтвердить откат версии"
 
 #: src/components/ProfileMergeChoice.tsx:37
 msgid "Confirm merge"
-msgstr ""
+msgstr "Подтвердить объединение"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:457
 msgid "Confirm proposal"
@@ -3168,7 +3168,7 @@ msgstr "Продолжить"
 #: src/app/pages/ActivateTV.tsx:74
 #: src/app/pages/ActivateTV.tsx:79
 msgid "Continue to sign-in"
-msgstr ""
+msgstr "Перейти ко входу"
 
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:221
 msgid "Continue watching"
@@ -3319,7 +3319,7 @@ msgstr "Не удалось подготовить видео. Повторит�
 
 #: src/app/pages/InteractiveSignIn.tsx:42
 msgid "Could not reach the server. Try again."
-msgstr ""
+msgstr "Не удалось связаться с сервером. Повторите попытку."
 
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:209
 msgid "Could not remove this scene from Continue Watching."
@@ -3784,7 +3784,7 @@ msgstr "Удаление…"
 
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:130
 msgid "Delivery by playback method. Anonymous counts are kept for 30 days."
-msgstr ""
+msgstr "Доставка по способам воспроизведения. Анонимные счётчики хранятся 30 дней."
 
 #: src/modules/search/components/SearchFilters.tsx:80
 msgid "Descending"
@@ -4397,7 +4397,7 @@ msgstr "Введите PIN-код"
 
 #: src/app/pages/ActivateTV.tsx:78
 msgid "Enter the code from your TV on the next page."
-msgstr ""
+msgstr "Введите код с телевизора на следующей странице."
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:441
 msgid "Enter the Stash address. Velvet adds /graphql automatically."
@@ -5614,11 +5614,11 @@ msgstr "Я одобряю выбранные разрешения и обраб�
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1074
 msgid "I approve this app."
-msgstr ""
+msgstr "Я одобряю это приложение."
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:305
 msgid "I confirm the appropriate {termsProvider} usage tier is configured and attribution and cache requirements will be followed."
-msgstr ""
+msgstr "Я подтверждаю, что настроен подходящий тарифный план {termsProvider} и что требования к указанию источника и кешированию будут соблюдаться."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1401
 msgid "I confirm the appropriate TMDB usage tier is configured and attribution and cache requirements will be followed."
@@ -6048,7 +6048,7 @@ msgstr "Оставить {name} на CPU"
 
 #: src/components/ProfileMergeChoice.tsx:53
 msgid "Keep current profile ({currentName})"
-msgstr ""
+msgstr "Оставить текущий профиль ({currentName})"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:359
 msgid "Keep disabled while validating a new model or library."
@@ -6075,7 +6075,7 @@ msgstr "Продолжить сканирование"
 
 #: src/components/ProfileMergeChoice.tsx:59
 msgid "Keep search result ({resultName})"
-msgstr ""
+msgstr "Оставить результат поиска ({resultName})"
 
 #: src/app/pages/admin/PeopleIdentificationPanels.tsx:497
 msgid "Keep selected separate"
@@ -6674,7 +6674,7 @@ msgstr "Загрузка активности сервера..."
 
 #: src/app/pages/Login.tsx:55
 msgid "Loading sign-in options…"
-msgstr ""
+msgstr "Загрузка способов входа…"
 
 #: src/components/SceneSubtitles.tsx:87
 msgid "Loading subtitles…"
@@ -7173,7 +7173,7 @@ msgstr "Объединить с {survivor}"
 
 #: src/components/CatalogEntityMerge.tsx:99
 msgid "Merge performers"
-msgstr ""
+msgstr "Объединить исполнителей"
 
 #: src/app/pages/admin/PeopleIdentificationPanels.tsx:510
 msgid "Merge selected"
@@ -7181,15 +7181,15 @@ msgstr "Объединить выбранные"
 
 #: src/components/CatalogEntityMerge.tsx:99
 msgid "Merge studios"
-msgstr ""
+msgstr "Объединить студии"
 
 #: src/components/ProfileMergeChoice.tsx:29
 msgid "Merge the current profile ({currentName}) into the search result ({resultName})?"
-msgstr ""
+msgstr "Объединить текущий профиль ({currentName}) с результатом поиска ({resultName}), сохранив результат поиска?"
 
 #: src/components/ProfileMergeChoice.tsx:28
 msgid "Merge the search result ({resultName}) into the current profile ({currentName})?"
-msgstr ""
+msgstr "Объединить результат поиска ({resultName}) с текущим профилем ({currentName}), сохранив текущий профиль?"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:98
 msgid "Merged"
@@ -8406,7 +8406,7 @@ msgstr "Одна запись, несколько исполнителей Stash
 
 #: src/app/pages/ActivateTV.tsx:41
 msgid "Only approve a request you started on your own TV. Check that the code matches before you approve."
-msgstr ""
+msgstr "Одобряйте только запрос, который вы сами начали на своём телевизоре. Перед одобрением проверьте, что код совпадает."
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:667
 msgid "Only filesystem locations can be scanned."
@@ -8693,7 +8693,7 @@ msgstr "Пройдено"
 
 #: src/app/pages/InteractiveSignIn.tsx:98
 msgid "Password"
-msgstr ""
+msgstr "Пароль"
 
 #: src/modules/jellyfin/pages/JellyfinLogin.tsx:207
 msgid "Password:"
@@ -9554,11 +9554,11 @@ msgstr "Загрузка галерей…"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:470
 msgid "Queue a metadata search with {providerName} for unmatched films in all enabled libraries using this provider. This can send many requests."
-msgstr ""
+msgstr "Поставить в очередь поиск метаданных через {providerName} для несопоставленных фильмов во всех включённых библиотеках, использующих этого поставщика. При этом может быть отправлено много запросов."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:471
 msgid "Queue a metadata search with {providerName} for unmatched scenes in all enabled libraries using this provider. This can send many requests."
-msgstr ""
+msgstr "Поставить в очередь поиск метаданных через {providerName} для несопоставленных сцен во всех включённых библиотеках, использующих этого поставщика. При этом может быть отправлено много запросов."
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:180
 msgid "Queue all missing"
@@ -10269,7 +10269,7 @@ msgstr "обязательно"
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:309
 msgid "Required"
-msgstr ""
+msgstr "Обязательно"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:772
 msgid "Required · always enabled"
@@ -10932,7 +10932,7 @@ msgstr "Проблемы сканирования"
 
 #: src/app/pages/ActivateTV.tsx:84
 msgid "Scan the QR code on your TV or open the sign-in address shown beside it. Enter the code there to continue."
-msgstr ""
+msgstr "Отсканируйте QR-код на телевизоре или откройте адрес для входа, показанный рядом. Введите там код, чтобы продолжить."
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:670
 msgid "Scan this location only"
@@ -11155,7 +11155,7 @@ msgstr "Чтобы начать, найдите сцены, исполнител
 
 #: src/components/CatalogEntityMerge.tsx:107
 msgid "Search for the other record. Choose which profile to keep. You can separate them again."
-msgstr ""
+msgstr "Найдите другую запись. Выберите, какой профиль оставить. Позже их можно снова разделить."
 
 #: src/components/sfw/SFWHeader.tsx:51
 msgid "Search mail"
@@ -11742,7 +11742,7 @@ msgstr "Выйти на всех медиаплеерах? Каждый прид
 #: src/app/pages/InteractiveSignIn.tsx:75
 #: src/app/pages/InteractiveSignIn.tsx:116
 msgid "Sign in"
-msgstr ""
+msgstr "Войти"
 
 #: src/hooks/usePersonalizationToggle.ts:41
 msgid "Sign in again to turn personalization back on."
@@ -11750,7 +11750,7 @@ msgstr "Войдите снова, чтобы снова включить пер
 
 #: src/app/pages/ActivateTV.tsx:38
 msgid "Sign in on your TV"
-msgstr ""
+msgstr "Вход на телевизоре"
 
 #: src/app/pages/PlaylistDetail.tsx:340
 msgid "Sign in required"
@@ -11762,7 +11762,7 @@ msgstr "Войдите, чтобы просмотреть списки"
 
 #: src/app/pages/InteractiveSignIn.tsx:122
 msgid "Sign in with your identity provider"
-msgstr ""
+msgstr "Войти через поставщика удостоверений"
 
 #: src/components/DevicePairingPanel.tsx:214
 msgid "Sign out all"
@@ -11778,15 +11778,15 @@ msgstr "Вход не открылся"
 
 #: src/app/pages/Login.tsx:78
 msgid "Sign-in is temporarily unavailable. Refresh this page to try again."
-msgstr ""
+msgstr "Вход временно недоступен. Обновите эту страницу, чтобы повторить попытку."
 
 #: src/app/pages/InteractiveSignIn.tsx:34
 msgid "Sign-in is temporarily unavailable. Try again later."
-msgstr ""
+msgstr "Вход временно недоступен. Повторите попытку позже."
 
 #: src/app/pages/ActivateTV.tsx:43
 msgid "Sign-in provider"
-msgstr ""
+msgstr "Поставщик входа"
 
 #: src/components/SignOutWatch.tsx:38
 msgid "Sign-out has not finished. You may still be signed in."
@@ -11798,7 +11798,7 @@ msgstr "Подпись"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:87
 msgid "Signature verified"
-msgstr ""
+msgstr "Подпись подтверждена"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:63
 msgid "Signed by {signer}"
@@ -11810,11 +11810,11 @@ msgstr "Подписано недоверенным субъектом: {signer}
 
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:38
 msgid "Signed-in apps show this name in place of the app name. Leave it empty to show the app name. It is never shown before sign-in or in discreet mode."
-msgstr ""
+msgstr "Приложения, в которых выполнен вход, показывают это имя вместо названия приложения. Оставьте поле пустым, чтобы показывать название приложения. До входа и в скрытном режиме это имя никогда не показывается."
 
 #: src/app/pages/InteractiveSignIn.tsx:116
 msgid "Signing in…"
-msgstr ""
+msgstr "Выполняется вход…"
 
 #: src/app/pages/Login.tsx:92
 msgid "Signing you in"
@@ -12686,7 +12686,7 @@ msgstr "GPU с тех пор восстановился"
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:224
 msgid "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
-msgstr "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
+msgstr "Хост и порт должны находиться на этом компьютере или в вашей локальной сети. Velvet определяет адрес по имени при каждом новом подключении и отклоняет публичные адреса. Ключ отправляется только на этот хост и порт. Включайте это только для сервера, которым управляете вы сами."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:293
 msgid "The host approval could not be saved for every library. Check the status and try again."
@@ -12904,11 +12904,11 @@ msgstr "Изображение поставщика не прошло прове
 
 #: src/app/pages/admin/PluginsAdmin.tsx:566
 msgid "The publisher revoked {pluginName} {installedVersion}. Update to another version."
-msgstr ""
+msgstr "Издатель отозвал {pluginName} {installedVersion}. Обновите плагин до другой версии."
 
 #: src/platform/admin/pluginSourcesApi.ts:50
 msgid "The publisher revoked this version. Choose another version."
-msgstr ""
+msgstr "Издатель отозвал эту версию. Выберите другую версию."
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:242
 msgid "The re-probe could not start."
@@ -13090,7 +13090,7 @@ msgstr "Обновление не удалось после того, как н�
 
 #: src/app/pages/InteractiveSignIn.tsx:33
 msgid "The username or password is incorrect."
-msgstr ""
+msgstr "Неверное имя пользователя или пароль."
 
 #: src/app/pages/ProvisionalTitles.tsx:37
 msgid "The verification queue is full. Try again shortly."
@@ -13137,7 +13137,7 @@ msgstr "Этот адрес не соответствует ни одной ст
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:232
 msgid "This address uses HTTP, so requests and any key travel unencrypted on that network."
-msgstr "This address uses HTTP, so requests and any key travel unencrypted on that network."
+msgstr "Этот адрес использует HTTP, поэтому запросы и любой ключ передаются по этой сети без шифрования."
 
 #: src/components/problemReports/ProblemReportDialog.tsx:75
 msgid "This app's own view as it is now. Video shows as black."
@@ -13197,7 +13197,7 @@ msgstr ""
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1027
 msgid "This is a browser app for signed-in users. It runs no code on the server, has no permissions and stores no data on this server."
-msgstr ""
+msgstr "Это браузерное приложение для пользователей, выполнивших вход. Оно не выполняет код на сервере, не имеет разрешений и не хранит данные на этом сервере."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:115
 msgid "This is a downgrade from {installedVersion} to {version}. Older versions may not understand data written by newer versions."
@@ -13230,7 +13230,7 @@ msgstr "Этот официальный выпуск не подписан. Velv
 
 #: src/platform/admin/pluginSourcesApi.ts:90
 msgid "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
-msgstr ""
+msgstr "Этот пакет получен из источника другого типа, чем установленный плагин. Сначала удалите плагин; после переустановки из источника другого типа он начнёт работу с пустыми данными."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1106
 msgid "This package isn't from a listed source. Only upload a package you trust. Installation still requires permission review before it can run."
@@ -13267,7 +13267,7 @@ msgstr "Этот плагин обрабатывает конфиденциал�
 
 #: src/platform/admin/pluginSourcesApi.ts:88
 msgid "This plugin ID is reserved for official plugins. Install it from the official source."
-msgstr ""
+msgstr "Этот идентификатор плагина зарезервирован для официальных плагинов. Установите его из официального источника."
 
 #: src/platform/admin/pluginSourcesApi.ts:86
 msgid "This plugin is being updated. Try again once the update has finished."
@@ -13279,7 +13279,7 @@ msgstr "Этот плагин больше не установлен. Обнов
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1032
 msgid "This plugin may store up to {reviewStorage} on this server. Make sure the data volume has room for it before you approve."
-msgstr ""
+msgstr "Этот плагин может хранить до {reviewStorage} на этом сервере. Перед одобрением убедитесь, что на томе данных достаточно места."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:918
 msgid "This plugin stopped receiving events when its queue reached a retention limit. Resolving the gap permanently discards its pending and failed event files. Events skipped during the gap cannot be replayed. Other plugins are unaffected."
@@ -13291,7 +13291,7 @@ msgstr "Этот ID поставщика принадлежит существу
 
 #: src/components/EntityMetadataRefresh.tsx:1059
 msgid "This provider ID belongs to another title. Matching will add this film's files to it."
-msgstr ""
+msgstr "Этот идентификатор поставщика принадлежит другому произведению. При сопоставлении файлы этого фильма будут добавлены к нему."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:882
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1164
@@ -13493,7 +13493,7 @@ msgstr ""
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:122
 msgid "Timings by platform. Only durations are collected."
-msgstr ""
+msgstr "Время по платформам. Собираются только длительности."
 
 #: src/app/pages/Images.tsx:193
 #: src/app/pages/Images.tsx:234
@@ -13574,7 +13574,7 @@ msgstr "Слишком много неверных PIN-кодов. Повтор�
 
 #: src/platform/router/appRouter.tsx:198
 msgid "Too many requests. Please wait before trying again."
-msgstr ""
+msgstr "Слишком много запросов. Подождите, прежде чем повторить попытку."
 
 #: src/modules/search/components/SearchResultsPanel.tsx:106
 msgid "Top match"
@@ -14200,7 +14200,7 @@ msgstr "Velvet остановился во время обновления до 
 
 #: src/app/pages/admin/PluginsAdmin.tsx:471
 msgid "Velvet verified the installed package signature. Signed by {installedSigner}"
-msgstr ""
+msgstr "Velvet подтвердил подлинность подписи установленного пакета. Подписано: {installedSigner}"
 
 #: src/app/pages/CanonicalScenes.tsx:878
 msgid "Verified videos will appear here."
@@ -14617,7 +14617,7 @@ msgstr "Что произошло?"
 #: src/app/pages/admin/PluginsAdmin.tsx:990
 #: src/app/pages/admin/PluginsAdmin.tsx:996
 msgid "What this plugin asks for"
-msgstr ""
+msgstr "Что запрашивает этот плагин"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:990
 msgid "What this update adds"

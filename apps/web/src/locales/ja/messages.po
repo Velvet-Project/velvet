@@ -57,11 +57,11 @@ msgstr "新しいシーンはいずれにしてもスキャン時に検索され
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:473
 msgid "Queue a metadata search with {providerName} for unmatched films. This can send many requests."
-msgstr ""
+msgstr "未一致の映画について、{providerName} でのメタデータ検索をキューに追加します。多数のリクエストが送信される場合があります。"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:474
 msgid "Queue a metadata search with {providerName} for unmatched scenes. This can send many requests."
-msgstr ""
+msgstr "未一致のシーンについて、{providerName} でのメタデータ検索をキューに追加します。多数のリクエストが送信される場合があります。"
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:374
 msgid "Scan again once the files contain data."
@@ -1490,7 +1490,7 @@ msgstr "すべて、{0}"
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:222
 msgid "Allow a server on my local network"
-msgstr "Allow a server on my local network"
+msgstr "ローカルネットワーク上のサーバーを許可する"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:46
 msgid "Allow camera passthrough"
@@ -2784,7 +2784,7 @@ msgstr ""
 
 #: src/platform/admin/pluginSourcesApi.ts:92
 msgid "Client apps install only from the official source with a verified signature."
-msgstr ""
+msgstr "クライアントアプリは、検証済みの署名がある公式ソースのものだけをインストールできます。"
 
 #: src/app/pages/Admin.tsx:64
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:121
@@ -2891,7 +2891,7 @@ msgstr "コード"
 
 #: src/app/pages/ActivateTV.tsx:58
 msgid "Code shown on your TV"
-msgstr ""
+msgstr "テレビに表示されているコード"
 
 #: src/app/pages/Favorites.tsx:392
 #: src/app/pages/Favorites.tsx:416
@@ -2903,7 +2903,7 @@ msgstr "コレクション"
 
 #: src/platform/router/appRouter.tsx:199
 msgid "Collection access could not be verified. Try again."
-msgstr ""
+msgstr "コレクションへのアクセスを確認できませんでした。もう一度お試しください。"
 
 #: src/platform/router/appRouter.tsx:210
 msgid "Collections are unavailable on this server."
@@ -3012,7 +3012,7 @@ msgstr "ダウングレードを確認"
 
 #: src/components/ProfileMergeChoice.tsx:37
 msgid "Confirm merge"
-msgstr ""
+msgstr "マージを確定"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:457
 msgid "Confirm proposal"
@@ -3168,7 +3168,7 @@ msgstr "続行"
 #: src/app/pages/ActivateTV.tsx:74
 #: src/app/pages/ActivateTV.tsx:79
 msgid "Continue to sign-in"
-msgstr ""
+msgstr "サインインに進む"
 
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:221
 msgid "Continue watching"
@@ -3319,7 +3319,7 @@ msgstr "動画を準備できませんでした。もう一度お試しくださ
 
 #: src/app/pages/InteractiveSignIn.tsx:42
 msgid "Could not reach the server. Try again."
-msgstr ""
+msgstr "サーバーに接続できませんでした。もう一度お試しください。"
 
 #: src/modules/homepage/components/HomepageContinueWatchingSection.tsx:209
 msgid "Could not remove this scene from Continue Watching."
@@ -3784,7 +3784,7 @@ msgstr "削除中…"
 
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:130
 msgid "Delivery by playback method. Anonymous counts are kept for 30 days."
-msgstr ""
+msgstr "再生方法別の配信状況です。匿名の集計は 30 日間保持されます。"
 
 #: src/modules/search/components/SearchFilters.tsx:80
 msgid "Descending"
@@ -4397,7 +4397,7 @@ msgstr "PIN を入力"
 
 #: src/app/pages/ActivateTV.tsx:78
 msgid "Enter the code from your TV on the next page."
-msgstr ""
+msgstr "次のページで、テレビに表示されているコードを入力してください。"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:441
 msgid "Enter the Stash address. Velvet adds /graphql automatically."
@@ -5614,11 +5614,11 @@ msgstr "選択した権限とデータの取り扱いを承認します。"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1074
 msgid "I approve this app."
-msgstr ""
+msgstr "このアプリを承認します。"
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:305
 msgid "I confirm the appropriate {termsProvider} usage tier is configured and attribution and cache requirements will be followed."
-msgstr ""
+msgstr "{termsProvider} の適切な利用プランが設定されており、帰属表示とキャッシュに関する要件が守られることを確認します。"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1401
 msgid "I confirm the appropriate TMDB usage tier is configured and attribution and cache requirements will be followed."
@@ -6048,7 +6048,7 @@ msgstr "{name} を CPU に保持"
 
 #: src/components/ProfileMergeChoice.tsx:53
 msgid "Keep current profile ({currentName})"
-msgstr ""
+msgstr "現在のプロフィールを残す ({currentName})"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:359
 msgid "Keep disabled while validating a new model or library."
@@ -6075,7 +6075,7 @@ msgstr "スキャンを続ける"
 
 #: src/components/ProfileMergeChoice.tsx:59
 msgid "Keep search result ({resultName})"
-msgstr ""
+msgstr "検索結果を残す ({resultName})"
 
 #: src/app/pages/admin/PeopleIdentificationPanels.tsx:497
 msgid "Keep selected separate"
@@ -6674,7 +6674,7 @@ msgstr "サーバーアクティビティを読み込んでいます..."
 
 #: src/app/pages/Login.tsx:55
 msgid "Loading sign-in options…"
-msgstr ""
+msgstr "サインイン方法を読み込み中…"
 
 #: src/components/SceneSubtitles.tsx:87
 msgid "Loading subtitles…"
@@ -7173,7 +7173,7 @@ msgstr "{survivor} にマージ"
 
 #: src/components/CatalogEntityMerge.tsx:99
 msgid "Merge performers"
-msgstr ""
+msgstr "出演者をマージ"
 
 #: src/app/pages/admin/PeopleIdentificationPanels.tsx:510
 msgid "Merge selected"
@@ -7181,15 +7181,15 @@ msgstr "選択項目をマージ"
 
 #: src/components/CatalogEntityMerge.tsx:99
 msgid "Merge studios"
-msgstr ""
+msgstr "スタジオをマージ"
 
 #: src/components/ProfileMergeChoice.tsx:29
 msgid "Merge the current profile ({currentName}) into the search result ({resultName})?"
-msgstr ""
+msgstr "現在のプロフィール ({currentName}) を検索結果 ({resultName}) にマージしますか？"
 
 #: src/components/ProfileMergeChoice.tsx:28
 msgid "Merge the search result ({resultName}) into the current profile ({currentName})?"
-msgstr ""
+msgstr "検索結果 ({resultName}) を現在のプロフィール ({currentName}) にマージしますか？"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:98
 msgid "Merged"
@@ -8406,7 +8406,7 @@ msgstr "1 件のレコードに複数の StashDB 出演者"
 
 #: src/app/pages/ActivateTV.tsx:41
 msgid "Only approve a request you started on your own TV. Check that the code matches before you approve."
-msgstr ""
+msgstr "自分のテレビで自分が開始したリクエストだけを承認してください。承認する前に、コードが一致していることを確認してください。"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:667
 msgid "Only filesystem locations can be scanned."
@@ -8693,7 +8693,7 @@ msgstr "合格"
 
 #: src/app/pages/InteractiveSignIn.tsx:98
 msgid "Password"
-msgstr ""
+msgstr "パスワード"
 
 #: src/modules/jellyfin/pages/JellyfinLogin.tsx:207
 msgid "Password:"
@@ -9554,11 +9554,11 @@ msgstr "ギャラリーを取得中…"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:470
 msgid "Queue a metadata search with {providerName} for unmatched films in all enabled libraries using this provider. This can send many requests."
-msgstr ""
+msgstr "このプロバイダーを使用しているすべての有効なライブラリの未一致の映画について、{providerName} でのメタデータ検索をキューに追加します。多数のリクエストが送信される場合があります。"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:471
 msgid "Queue a metadata search with {providerName} for unmatched scenes in all enabled libraries using this provider. This can send many requests."
-msgstr ""
+msgstr "このプロバイダーを使用しているすべての有効なライブラリの未一致のシーンについて、{providerName} でのメタデータ検索をキューに追加します。多数のリクエストが送信される場合があります。"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:180
 msgid "Queue all missing"
@@ -10269,7 +10269,7 @@ msgstr "必須"
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:309
 msgid "Required"
-msgstr ""
+msgstr "必須"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:772
 msgid "Required · always enabled"
@@ -10932,7 +10932,7 @@ msgstr "スキャンの問題"
 
 #: src/app/pages/ActivateTV.tsx:84
 msgid "Scan the QR code on your TV or open the sign-in address shown beside it. Enter the code there to continue."
-msgstr ""
+msgstr "テレビの QR コードを読み取るか、横に表示されているサインイン用アドレスを開いてください。そこでコードを入力して続行します。"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:670
 msgid "Scan this location only"
@@ -11155,7 +11155,7 @@ msgstr "シーン、出演者、スタジオ、またはタグを検索して始
 
 #: src/components/CatalogEntityMerge.tsx:107
 msgid "Search for the other record. Choose which profile to keep. You can separate them again."
-msgstr ""
+msgstr "もう一方のレコードを検索し、残すプロフィールを選択してください。後で再び分離できます。"
 
 #: src/components/sfw/SFWHeader.tsx:51
 msgid "Search mail"
@@ -11742,7 +11742,7 @@ msgstr "すべてのメディアプレーヤーをサインアウトしますか
 #: src/app/pages/InteractiveSignIn.tsx:75
 #: src/app/pages/InteractiveSignIn.tsx:116
 msgid "Sign in"
-msgstr ""
+msgstr "サインイン"
 
 #: src/hooks/usePersonalizationToggle.ts:41
 msgid "Sign in again to turn personalization back on."
@@ -11750,7 +11750,7 @@ msgstr "パーソナライズを再びオンにするには、もう一度サイ
 
 #: src/app/pages/ActivateTV.tsx:38
 msgid "Sign in on your TV"
-msgstr ""
+msgstr "テレビでサインイン"
 
 #: src/app/pages/PlaylistDetail.tsx:340
 msgid "Sign in required"
@@ -11762,7 +11762,7 @@ msgstr "サインインしてリストを表示する"
 
 #: src/app/pages/InteractiveSignIn.tsx:122
 msgid "Sign in with your identity provider"
-msgstr ""
+msgstr "ID プロバイダーでサインイン"
 
 #: src/components/DevicePairingPanel.tsx:214
 msgid "Sign out all"
@@ -11778,15 +11778,15 @@ msgstr "サインイン画面が開きませんでした"
 
 #: src/app/pages/Login.tsx:78
 msgid "Sign-in is temporarily unavailable. Refresh this page to try again."
-msgstr ""
+msgstr "サインインは一時的に利用できません。このページを再読み込みしてもう一度お試しください。"
 
 #: src/app/pages/InteractiveSignIn.tsx:34
 msgid "Sign-in is temporarily unavailable. Try again later."
-msgstr ""
+msgstr "サインインは一時的に利用できません。しばらくしてからもう一度お試しください。"
 
 #: src/app/pages/ActivateTV.tsx:43
 msgid "Sign-in provider"
-msgstr ""
+msgstr "サインインプロバイダー"
 
 #: src/components/SignOutWatch.tsx:38
 msgid "Sign-out has not finished. You may still be signed in."
@@ -11798,7 +11798,7 @@ msgstr "サイン"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:87
 msgid "Signature verified"
-msgstr ""
+msgstr "署名を検証済み"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:63
 msgid "Signed by {signer}"
@@ -11810,11 +11810,11 @@ msgstr "信頼されていない ID による署名: {signer}"
 
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:38
 msgid "Signed-in apps show this name in place of the app name. Leave it empty to show the app name. It is never shown before sign-in or in discreet mode."
-msgstr ""
+msgstr "サインイン中のアプリでは、アプリ名の代わりにこの名前が表示されます。アプリ名を表示するには空欄にしてください。サインイン前とディスクリートモードでは決して表示されません。"
 
 #: src/app/pages/InteractiveSignIn.tsx:116
 msgid "Signing in…"
-msgstr ""
+msgstr "サインインしています…"
 
 #: src/app/pages/Login.tsx:92
 msgid "Signing you in"
@@ -12686,7 +12686,7 @@ msgstr "GPU はその後回復しました"
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:224
 msgid "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
-msgstr "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
+msgstr "ホストとポートは、このコンピューターまたはローカルネットワーク上にある必要があります。Velvet は新しい接続のたびに名前を解決し、パブリックアドレスを拒否します。キーはこのホストとポートにのみ送信されます。自分が運用しているサーバーに対してのみ有効にしてください。"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:293
 msgid "The host approval could not be saved for every library. Check the status and try again."
@@ -12904,11 +12904,11 @@ msgstr "プロバイダー画像が整合性チェックに合格しませんで
 
 #: src/app/pages/admin/PluginsAdmin.tsx:566
 msgid "The publisher revoked {pluginName} {installedVersion}. Update to another version."
-msgstr ""
+msgstr "発行元が {pluginName} {installedVersion} を失効させました。別のバージョンに更新してください。"
 
 #: src/platform/admin/pluginSourcesApi.ts:50
 msgid "The publisher revoked this version. Choose another version."
-msgstr ""
+msgstr "発行元がこのバージョンを失効させました。別のバージョンを選択してください。"
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:242
 msgid "The re-probe could not start."
@@ -13090,7 +13090,7 @@ msgstr "新しいバージョンが古いバージョンを置き換えた後に
 
 #: src/app/pages/InteractiveSignIn.tsx:33
 msgid "The username or password is incorrect."
-msgstr ""
+msgstr "ユーザー名またはパスワードが正しくありません。"
 
 #: src/app/pages/ProvisionalTitles.tsx:37
 msgid "The verification queue is full. Try again shortly."
@@ -13137,7 +13137,7 @@ msgstr "このアドレスに一致する Velvet のページはありません�
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:232
 msgid "This address uses HTTP, so requests and any key travel unencrypted on that network."
-msgstr "This address uses HTTP, so requests and any key travel unencrypted on that network."
+msgstr "このアドレスは HTTP を使用しているため、リクエストとキーはそのネットワーク上を暗号化されずに送信されます。"
 
 #: src/components/problemReports/ProblemReportDialog.tsx:75
 msgid "This app's own view as it is now. Video shows as black."
@@ -13197,7 +13197,7 @@ msgstr ""
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1027
 msgid "This is a browser app for signed-in users. It runs no code on the server, has no permissions and stores no data on this server."
-msgstr ""
+msgstr "これはサインイン済みユーザー向けのブラウザーアプリです。サーバー上でコードを実行せず、権限を持たず、このサーバーにデータを保存しません。"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:115
 msgid "This is a downgrade from {installedVersion} to {version}. Older versions may not understand data written by newer versions."
@@ -13230,7 +13230,7 @@ msgstr "この公式リリースには署名がありません。Velvet は署�
 
 #: src/platform/admin/pluginSourcesApi.ts:90
 msgid "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
-msgstr ""
+msgstr "このパッケージは、インストール済みのプラグインとは異なる種類のソースのものです。先にプラグインをアンインストールしてください。別の種類のソースから再インストールすると、データは空の状態から始まります。"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1106
 msgid "This package isn't from a listed source. Only upload a package you trust. Installation still requires permission review before it can run."
@@ -13267,7 +13267,7 @@ msgstr "このプラグインは機密データを扱います。有効にする
 
 #: src/platform/admin/pluginSourcesApi.ts:88
 msgid "This plugin ID is reserved for official plugins. Install it from the official source."
-msgstr ""
+msgstr "このプラグイン ID は公式プラグイン用に予約されています。公式ソースからインストールしてください。"
 
 #: src/platform/admin/pluginSourcesApi.ts:86
 msgid "This plugin is being updated. Try again once the update has finished."
@@ -13279,7 +13279,7 @@ msgstr "このプラグインはもうインストールされていません。
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1032
 msgid "This plugin may store up to {reviewStorage} on this server. Make sure the data volume has room for it before you approve."
-msgstr ""
+msgstr "このプラグインは、このサーバーに最大 {reviewStorage} を保存する場合があります。承認する前に、データボリュームに十分な空き容量があることを確認してください。"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:918
 msgid "This plugin stopped receiving events when its queue reached a retention limit. Resolving the gap permanently discards its pending and failed event files. Events skipped during the gap cannot be replayed. Other plugins are unaffected."
@@ -13291,7 +13291,7 @@ msgstr "このプロバイダー ID は既存のシーンに属しています�
 
 #: src/components/EntityMetadataRefresh.tsx:1059
 msgid "This provider ID belongs to another title. Matching will add this film's files to it."
-msgstr ""
+msgstr "このプロバイダー ID は別のタイトルのものです。一致として登録すると、この映画のファイルがそのタイトルに追加されます。"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:882
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1164
@@ -13493,7 +13493,7 @@ msgstr ""
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:122
 msgid "Timings by platform. Only durations are collected."
-msgstr ""
+msgstr "プラットフォーム別の所要時間です。収集されるのは時間の長さだけです。"
 
 #: src/app/pages/Images.tsx:193
 #: src/app/pages/Images.tsx:234
@@ -13574,7 +13574,7 @@ msgstr "PIN の誤りが多すぎます。1 分後にもう一度お試しくだ
 
 #: src/platform/router/appRouter.tsx:198
 msgid "Too many requests. Please wait before trying again."
-msgstr ""
+msgstr "リクエストが多すぎます。しばらく待ってからもう一度お試しください。"
 
 #: src/modules/search/components/SearchResultsPanel.tsx:106
 msgid "Top match"
@@ -14200,7 +14200,7 @@ msgstr "{version} への更新中に Velvet が停止しました。更新によ
 
 #: src/app/pages/admin/PluginsAdmin.tsx:471
 msgid "Velvet verified the installed package signature. Signed by {installedSigner}"
-msgstr ""
+msgstr "Velvet はインストール済みパッケージの署名を検証しました。署名者: {installedSigner}"
 
 #: src/app/pages/CanonicalScenes.tsx:878
 msgid "Verified videos will appear here."
@@ -14617,7 +14617,7 @@ msgstr "何が起きましたか？"
 #: src/app/pages/admin/PluginsAdmin.tsx:990
 #: src/app/pages/admin/PluginsAdmin.tsx:996
 msgid "What this plugin asks for"
-msgstr ""
+msgstr "このプラグインが求めるもの"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:990
 msgid "What this update adds"
