@@ -14,6 +14,7 @@ import {
   getCatalogEntity,
   listCatalogEntities,
   type CatalogEntityKind,
+  listCatalogEntityDirectoryFullPage,
   listCatalogEntityDirectorySummary,
   type CatalogEntitySummary,
 } from '../admin/catalogEntitiesApi';
@@ -209,25 +210,38 @@ export const listEntityViews = async (
     video?: 'vr' | 'flat';
     /** Content category for performers; Core drops the performers it hides by gender. */
     category?: 'straight' | 'gay' | 'trans';
+    /** What the viewer blocked of this kind, at most 50. */
+    excludeEntityId?: string[];
     /** Fetch priority, low for a background read (a prefetch). */
     priority?: RequestPriority;
   } = {}
 ) => {
   const libraryId = options.libraryId || (await getDefaultVelvetLibraryId(signal));
-  if (kind === 'performer' || kind === 'studio') {
+  if (kind === 'performer' || kind === 'studio' || kind === 'tag') {
+    const request = {
+      ...(kind === 'performer' && options.category ? { category: options.category } : {}),
+      ...(options.video ? { video: options.video } : {}),
+      ...(options.excludeEntityId ? { excludeEntityId: options.excludeEntityId } : {}),
+      sort: DIRECTORY_SORT[sort],
+      direction: options.direction ?? (sort === 'name' ? ('asc' as const) : ('desc' as const)),
+      limit: Math.min(Math.max(1, limit), MAX_DIRECTORY_PAGE),
+      ...(query?.trim() ? { q: query.trim() } : {}),
+      ...(cursor ? { cursor } : {}),
+    };
+    if (kind === 'tag') {
+      // Tags are shown with their description, which summary rows leave out.
+      const page = await listCatalogEntityDirectoryFullPage(libraryId, kind, signal, request);
+      return {
+        total: page.total,
+        nextCursor: page.nextCursor ?? null,
+        entities: page.items.map(toEntityView),
+      };
+    }
     const page = await listCatalogEntityDirectorySummary(
       libraryId,
       kind,
       signal,
-      {
-        ...(kind === 'performer' && options.category ? { category: options.category } : {}),
-        ...(options.video ? { video: options.video } : {}),
-        sort: DIRECTORY_SORT[sort],
-        direction: options.direction ?? (sort === 'name' ? 'asc' : 'desc'),
-        limit: Math.min(Math.max(1, limit), MAX_DIRECTORY_PAGE),
-        ...(query?.trim() ? { q: query.trim() } : {}),
-        ...(cursor ? { cursor } : {}),
-      },
+      request,
       options.priority ? { priority: options.priority } : {}
     );
     return {

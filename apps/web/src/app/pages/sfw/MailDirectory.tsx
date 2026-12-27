@@ -2,9 +2,15 @@ import { canonicalVideoFilter } from '../../../utils/canonicalVideoFilter';
 import { useSettings } from '../../context/SettingsProvider';
 import { getProxyPath } from '../../../utils/media';
 import PolicyImage from '../../../components/PolicyImage';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useBlockedEntities } from '../../../hooks/useBlockedEntities';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { listEntityViews } from '../../../platform/velvet/catalogViewModels';
+import {
+  isDirectoryCursorExpired,
+  useDirectoryCursorRestart,
+} from '../../../platform/velvet/directoryCursor';
 import { queryKeys } from '../../../platform/query/keys';
 
 import { useSFWSearch } from '../../../components/sfw/SFWContext';
@@ -23,13 +29,26 @@ function MailDirectory({
 }) {
   const { searchQuery: search } = useSFWSearch();
   const query = useDebouncedValue(search.trim(), 250);
+  const blocked = useBlockedEntities(kind);
+  const queryClient = useQueryClient();
+  const queryKey = queryKeys.mailDirectory(kind, query, video, blocked);
+  const scope = JSON.stringify(queryKey);
   const directory = useInfiniteQuery({
-    queryKey: queryKeys.mailDirectory(kind, query, video),
+    queryKey,
     initialPageParam: null as string | null,
     queryFn: ({ signal, pageParam }) =>
-      listEntityViews(kind, pageParam, signal, 50, query, 'name', { video }),
+      listEntityViews(kind, pageParam, signal, 50, query, 'name', { video, ...blocked }),
     getNextPageParam: (page) => page.nextCursor || undefined,
   });
+
+  // A list left open longer than Core keeps its order cannot go on from there: it starts again.
+  const restart = useCallback(
+    () => queryClient.resetQueries({ queryKey: JSON.parse(scope) as unknown[], exact: true }),
+    [queryClient, scope]
+  );
+  const walk = useDirectoryCursorRestart(directory, restart, scope);
+  const expired = isDirectoryCursorExpired(directory.error);
+  const failed = directory.isError && (!expired || walk.exhausted);
 
   const first = directory.data?.pages[0];
   return (
@@ -57,18 +76,20 @@ function MailDirectory({
         ) : first?.entities.length === 0 ? (
           <p className="p-6">{t`No results`}</p>
         ) : null}
-        {directory.isError && <p role="alert" className="px-6">{t`Could not load results.`}</p>}
-        {(directory.hasNextPage || directory.isError) && (
+        {failed && <p role="alert" className="px-6">{t`Could not load results.`}</p>}
+        {(directory.hasNextPage || failed) && (
           <button
-            disabled={directory.isFetching}
+            disabled={directory.isFetching || walk.restarting}
             className="min-h-11 w-full text-blue-700"
             onClick={() =>
-              void (directory.isError && !directory.isFetchNextPageError
-                ? directory.refetch()
-                : directory.fetchNextPage())
+              void (expired
+                ? walk.retry()
+                : directory.isError && !directory.isFetchNextPageError
+                  ? directory.refetch()
+                  : directory.fetchNextPage())
             }
           >
-            {directory.isError ? t`Try again` : t`Load more`}
+            {failed ? t`Try again` : t`Load more`}
           </button>
         )}
       </div>
