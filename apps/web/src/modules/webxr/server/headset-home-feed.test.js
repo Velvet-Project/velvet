@@ -204,6 +204,30 @@ describe('headsetHomeInput', () => {
     expect(ghost.input.history).toEqual([]);
   });
 
+  it.each([
+    ['off', { recommendationMode: 'off' }, []],
+    ['not chosen', null, []],
+    ['on', { recommendationMode: 'local' }, [uuid(1)]],
+  ])(
+    'hides watched scenes by the history with personalization %s',
+    (_name, preferences, hidden) => {
+      const scenes = [coreItem(1), coreItem(2)];
+      const { input } = headsetHomeInput(
+        home({
+          preferences,
+          visual: { watchedSceneVisibility: 'hide' },
+          catalog: scenes,
+          history: [{ sceneId: uuid(1), viewedAt: '2026-12-01T00:00:00Z', watchedSeconds: 600 }],
+        }),
+        HUB
+      );
+      expect(ids(input.history)).toEqual(hidden);
+      const { rails } = headsetHomeRails({ input, continueScenes: [] }, idCard);
+      const shown = new Set(rails.flatMap((rail) => ids(rail.items)));
+      expect(ids(scenes).filter((id) => !shown.has(id))).toEqual(hidden);
+    }
+  );
+
   it('keeps feedback and exposure only while personalization is on, keyed by library', () => {
     const rows = [
       {

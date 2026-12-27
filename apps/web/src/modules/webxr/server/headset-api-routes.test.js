@@ -1762,6 +1762,20 @@ describe('/api/headset/v1 home feed', () => {
     );
   });
 
+  it('hides watched scenes only while personalization is on, however old the history', async () => {
+    await start();
+    fixture.owner.state.visual = { watchedSceneVisibility: 'hide' };
+    fixture.owner.state.mode = 'off';
+    const watched = feedIds((await feed()).body)[0];
+    fixture.owner.state.history = [
+      { sceneId: watched, viewedAt: '2026-11-01T00:00:00Z', watchedSeconds: 600 },
+    ];
+    expect(feedIds((await feed({ sessionMode: 'local' })).body)).toContain(watched);
+    fixture.owner.state.mode = 'local';
+    const { body } = await feed({ sessionMode: 'local' });
+    expect(body.rails.flatMap((rail) => rail.items).map((card) => card.id)).not.toContain(watched);
+  });
+
   it('applies the account’s content category and blocked content to every rail', async () => {
     await start();
     fixture.owner.state.visual = {

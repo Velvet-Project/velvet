@@ -50,7 +50,8 @@ blocked content and personalization. Every body field is optional (16 KiB at mos
 - `delivered`: up to 150 scene ids of feed cards already shown, in order; they keep their places.
   Send `[]` after a filter change.
 - `sessionMode` (`ghost`, `local`, `forever`), `thumbnailSize` (`small`, `medium`, `large`), and
-  `now`, the headset's clock in ms (exposure times are read on it).
+  `now`, the headset's clock in ms (exposure times are read on it). `ghost` leaves out the viewing
+  history. So does an account with personalization off, whatever `sessionMode` says.
 
 `?video=vr|flat` overrides the account's VR filter. The answer is
 `{ rails: [{ key, kind, title, name, items }], performers: [{ id, name, image }] }`. Rails come in

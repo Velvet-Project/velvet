@@ -150,11 +150,12 @@ export function headsetHomeInput(home, hub) {
       recommendationSources: item.sources,
     })),
     extra: [],
-    // A ghost session shows no history (viewingHistory.ts readViewingHistory).
+    // A ghost session shows no history (viewingHistory.ts readViewingHistory). In Web a session
+    // is one while personalization is off; the Hub reports `local` then too.
     history:
-      hub.sessionMode === 'ghost'
-        ? []
-        : (home.history || []).filter((entry) => !entry.unavailable).map(historyEntry),
+      personal && hub.sessionMode !== 'ghost'
+        ? (home.history || []).filter((entry) => !entry.unavailable).map(historyEntry)
+        : [],
     directory: (home.directory || []).map(directoryEntry),
     favoritePerformers: (favorites.performers || []).map(({ id, name }) => ({ id, name })),
     signals: {
