@@ -3256,6 +3256,10 @@ msgstr "No se pudieron comprobar los lanzamientos. Lo volveremos a intentar más
 msgid "Could not complete this action. Try again."
 msgstr ""
 
+#: src/components/settings/SyncConsentSettings.tsx:36
+msgid "Could not confirm the change. Check your account and try again."
+msgstr "No se pudo confirmar el cambio. Revise su cuenta y vuelva a intentarlo."
+
 #: src/components/EntityMetadataRefresh.tsx:1187
 msgid "Could not copy the file path."
 msgstr "No se pudo copiar la ruta del archivo."
@@ -4285,6 +4289,10 @@ msgstr "Habilite divertidas sorpresas ocultas en la interfaz de usuario."
 msgid "Enable plugin"
 msgstr "Activar plugin"
 
+#: src/components/settings/SyncConsentSettings.tsx:85
+msgid "Enable sync"
+msgstr "Activar la sincronización"
+
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:166
 msgid "Enable the plugin. Turning {name} off also releases them."
 msgstr "Active el plugin. Desactivar {name} también las libera."
@@ -4311,6 +4319,10 @@ msgstr "Activado · catálogo sin comprobar"
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:301
 msgid "Encode"
 msgstr "Codificación"
+
+#: src/platform/admin/pluginUpdateChanges.ts:57
+msgid "Encrypted files for each account in {directories}"
+msgstr "Archivos cifrados de cada cuenta en {directories}"
 
 #. placeholder {0}: formatWhen(hold.until)
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:124
@@ -4415,6 +4427,14 @@ msgstr "ID de entidad"
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:134
 msgid "Entity type"
 msgstr "Tipo de entidad"
+
+#: src/components/settings/SyncConsentSettings.tsx:92
+msgid "Erase server data…"
+msgstr "Borrar los datos del servidor…"
+
+#: src/components/settings/SyncConsentSettings.tsx:35
+msgid "Erasure could not be confirmed. Sync may already be off. Check this account and try erasing again."
+msgstr "No se pudo confirmar el borrado. Es posible que la sincronización ya esté desactivada. Revise esta cuenta e intente borrar de nuevo."
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:74
 #: src/platform/admin/metadataRefreshReasons.ts:30
@@ -9374,6 +9394,10 @@ msgstr "política de privacidad"
 msgid "Private"
 msgstr ""
 
+#: src/platform/admin/pluginUpdateChanges.ts:93
+msgid "Private account storage"
+msgstr "Almacenamiento privado de la cuenta"
+
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:302
 msgid "Probe"
 msgstr "Prueba"
@@ -9950,6 +9974,11 @@ msgstr "Rechazado"
 #: src/app/pages/CanonicalSceneDetail.tsx:1150
 msgid "Related collections"
 msgstr "Colecciones relacionadas"
+
+#. placeholder {0}: layout.sidecars
+#: src/platform/admin/pluginUpdateChanges.ts:58
+msgid "Related files in {0}"
+msgstr "Archivos relacionados en {0}"
 
 #: src/components/RelatedSceneRecommendations.tsx:190
 #: src/components/RelatedScenesLoader.tsx:34
@@ -10998,6 +11027,11 @@ msgstr "Escenas sin archivos"
 msgid "Scenes you watch will appear here."
 msgstr "Las escenas que veas aparecerán aquí."
 
+#. placeholder {0}: layout.scheduled
+#: src/platform/admin/pluginUpdateChanges.ts:59
+msgid "Scheduled access to opted-in accounts in {0}"
+msgstr "Acceso programado, en {0}, a las cuentas que han dado su consentimiento"
+
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:46
 #: src/components/problemReports/ProblemReportDialog.tsx:60
 msgid "Screenshot"
@@ -11500,6 +11534,14 @@ msgstr "Estadísticas del servidor"
 #: src/app/pages/admin/PluginsAdmin.tsx:695
 msgid "Server storage selected"
 msgstr "Almacenamiento en el servidor seleccionado"
+
+#: src/app/pages/admin/PluginsAdmin.tsx:67
+msgid "Server sync is off. Review the hosting warning in Data storage."
+msgstr "La sincronización con el servidor está desactivada. Revise la advertencia sobre el alojamiento en Almacenamiento de datos."
+
+#: src/app/pages/admin/PluginsAdmin.tsx:65
+msgid "Server sync unavailable. Ask the host to check the storage key and server logs."
+msgstr "La sincronización con el servidor no está disponible. Pida a quien opera el servidor que compruebe la clave de almacenamiento y los registros del servidor."
 
 #: src/app/pages/Stats.tsx:291
 msgid "Server Time"
@@ -12230,6 +12272,14 @@ msgstr "Almacenamiento"
 msgid "Storage lifecycle"
 msgstr "Ciclo de vida del almacenamiento"
 
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:272
+msgid "Store user data on this server. I understand that each user must opt in. Synced history, favorites, resume positions, settings and playlists are encrypted. Anyone who controls the running server could still read them. The host must configure VELVET_USER_DATA_KEY."
+msgstr "Guardar los datos de usuario en este servidor. Entiendo que cada usuario debe dar su consentimiento. El historial, los favoritos, las posiciones de reanudación, los ajustes y las listas de reproducción sincronizados se cifran. Aun así, cualquiera que controle el servidor en funcionamiento podría leerlos. Quien opera el servidor debe configurar VELVET_USER_DATA_KEY."
+
+#: src/app/pages/admin/PluginsAdmin.tsx:1082
+msgid "Store user data on this server. I understand that each user must opt in. Synced history, favorites, resume positions, settings and playlists are encrypted. Anyone who controls the running server could still read them. The host must configure VELVET_USER_DATA_KEY. Revoking storage keeps the records and clears all user opt-ins. Users can erase their copy only while server storage is available."
+msgstr "Guardar los datos de usuario en este servidor. Entiendo que cada usuario debe dar su consentimiento. El historial, los favoritos, las posiciones de reanudación, los ajustes y las listas de reproducción sincronizados se cifran. Aun así, cualquiera que controle el servidor en funcionamiento podría leerlos. Quien opera el servidor debe configurar VELVET_USER_DATA_KEY. Revocar el permiso de almacenamiento conserva los registros y elimina el consentimiento de todos los usuarios. Los usuarios solo pueden borrar su copia mientras el almacenamiento en el servidor esté disponible."
+
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:267
 #: src/app/pages/admin/PluginsAdmin.tsx:1062
 msgid "Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data."
@@ -12389,6 +12439,18 @@ msgstr "Modo de cambio"
 #: src/components/SurfaceSwitcher.tsx:58
 msgid "Switch viewing experience"
 msgstr "Cambiar experiencia de visualización"
+
+#: src/components/settings/SyncConsentSettings.tsx:52
+msgid "Sync across devices"
+msgstr "Sincronizar entre dispositivos"
+
+#: src/components/settings/SyncConsentSettings.tsx:56
+msgid "Sync is off. Turn it on to use the same history, favorites, saved searches, playlists, settings and resume positions wherever you sign in. Any earlier server data will become visible again."
+msgstr "La sincronización está desactivada. Actívela para usar el mismo historial, favoritos, búsquedas guardadas, listas de reproducción, ajustes y posiciones de reanudación dondequiera que inicie sesión. Los datos anteriores que haya en el servidor volverán a ser visibles."
+
+#: src/components/settings/SyncConsentSettings.tsx:55
+msgid "Sync is on for this account. Turning it off stops sync on all devices and keeps the encrypted server copy. You can erase it while the server offers sync."
+msgstr "La sincronización está activada para esta cuenta. Si la desactiva, se detiene en todos los dispositivos y se conserva la copia cifrada del servidor. Puede borrar esa copia mientras el servidor ofrezca la sincronización."
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:41
 msgid "Synthetic media check"
@@ -12766,6 +12828,10 @@ msgstr "El paquete no es válido o no coincide con el plugin y la versión selec
 #: src/platform/admin/pluginSourcesApi.ts:70
 msgid "The package or permission selection is invalid."
 msgstr "El paquete o la selección de permisos no son válidos."
+
+#: src/app/pages/Settings.tsx:59
+msgid "The PIN form could not be loaded."
+msgstr "No se pudo cargar el formulario del PIN."
 
 #: src/components/ExternalPlaybackActions.tsx:64
 msgid "The playback link expired. Choose Play again, or use Web playback."
@@ -13634,6 +13700,18 @@ msgstr "Reintentar"
 msgid "Try again, or report the problem."
 msgstr ""
 
+#: src/components/settings/SyncConsentSettings.tsx:85
+msgid "Turn off sync"
+msgstr "Desactivar la sincronización"
+
+#: src/components/settings/SyncConsentSettings.tsx:74
+msgid "Turn off sync and erase"
+msgstr "Desactivar la sincronización y borrar los datos"
+
+#: src/components/settings/SyncConsentSettings.tsx:61
+msgid "Turn off sync and erase all your personal data stored by this plugin on the server? This cannot be undone. Existing backups and local copies may remain."
+msgstr "¿Desactivar la sincronización y borrar todos sus datos personales guardados por este plugin en el servidor? Esta acción no se puede deshacer. Es posible que se conserven las copias de seguridad existentes y las copias locales."
+
 #: src/app/pages/SceneMediaDetails.tsx:109
 msgid "Twist"
 msgstr "Giro"
@@ -13985,6 +14063,10 @@ msgstr "Use la ruta de la carpeta tal como la ve Velvet en este servidor."
 msgid "Use the full player for advanced controls. Try the browser player if playback fails."
 msgstr ""
 
+#: src/platform/admin/pluginUpdateChanges.ts:96
+msgid "Use the legacy account storage layout"
+msgstr "Usar la estructura antigua de almacenamiento de cuentas"
+
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:111
 msgid "Use this to add something missing or correct catalog data after review."
 msgstr "Use esto para añadir algo que falta o corregir datos del catálogo tras una revisión."
@@ -14071,6 +14153,10 @@ msgstr "Velvet no pudo comprobar los datos de usuario con el servidor."
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:141
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "Velvet no ejecuta los complementos Stash instalados. Cada comportamiento observado tiene una extensión nativa, autorizada o un reemplazo explícitamente retirado."
+
+#: src/components/settings/SyncConsentSettings.tsx:58
+msgid "Velvet encrypts synced data on this server. Someone who controls the running server could still read it."
+msgstr "Velvet cifra los datos sincronizados en este servidor. Aun así, alguien que controle el servidor en funcionamiento podría leerlos."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:464
 msgid "Velvet includes this official plugin with the server."

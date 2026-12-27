@@ -3287,6 +3287,10 @@ msgstr "HaSta ta chu' nejlaHbe'. tugh nIDqa'lu'."
 msgid "Could not complete this action. Try again."
 msgstr ""
 
+#: src/components/settings/SyncConsentSettings.tsx:36
+msgid "Could not confirm the change. Check your account and try again."
+msgstr "choH 'ollaHbe' pat. lo'wI' De'lIj yI'ol, vaj yInIDqa'."
+
 #: src/components/EntityMetadataRefresh.tsx:1187
 msgid "Could not copy the file path."
 msgstr "De'ghom Quv rap chenmoHlaHbe' pat."
@@ -4316,6 +4320,10 @@ msgstr "Dochmey Quj So'lu'bogh tIchu'."
 msgid "Enable plugin"
 msgstr "De' chelmeH mIw yIchu'"
 
+#: src/components/settings/SyncConsentSettings.tsx:85
+msgid "Enable sync"
+msgstr "De' rapmoHmeH mIw yIchu'"
+
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:166
 msgid "Enable the plugin. Turning {name} off also releases them."
 msgstr "De' chelmeH mIw yIchu'. {name} Dachu'Ha'chugh, mIlloghmey lI'lu' je."
@@ -4342,6 +4350,10 @@ msgstr "chu'ta' · wej De' chelmeH mIw tetlh nuDlu'"
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:301
 msgid "Encode"
 msgstr "ngoq chenmoHmeH"
+
+#: src/platform/admin/pluginUpdateChanges.ts:57
+msgid "Encrypted files for each account in {directories}"
+msgstr "{directories}Daq Hoch lo'wI' De'vaD pegh ngoq lo'bogh De'ghommey"
 
 #. placeholder {0}: formatWhen(hold.until)
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:124
@@ -4446,6 +4458,14 @@ msgstr "Dol ID"
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:134
 msgid "Entity type"
 msgstr "Dol Segh"
+
+#: src/components/settings/SyncConsentSettings.tsx:92
+msgid "Erase server data…"
+msgstr "turwI'Daq De' yIteqchu'…"
+
+#: src/components/settings/SyncConsentSettings.tsx:35
+msgid "Erasure could not be confirmed. Sync may already be off. Check this account and try erasing again."
+msgstr "De' teqlu'ta' 'e' 'ollaHbe' pat. chaq De' rapmoHmeH mIw chu'Ha'lu'pu'. lo'wI' De'vam yI'ol, vaj De' DateqmeH yInIDqa'."
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:74
 #: src/platform/admin/metadataRefreshReasons.ts:30
@@ -9405,6 +9425,10 @@ msgstr "peghmey QanmeH chut"
 msgid "Private"
 msgstr ""
 
+#: src/platform/admin/pluginUpdateChanges.ts:93
+msgid "Private account storage"
+msgstr "lo'wI' De' polmeH Daq pegh"
+
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:302
 msgid "Probe"
 msgstr "waHmeH Qu'"
@@ -9981,6 +10005,11 @@ msgstr "lajlu'be'"
 #: src/app/pages/CanonicalSceneDetail.tsx:1150
 msgid "Related collections"
 msgstr "Dochmeyna' rurbogh Dochmey'e' polta'bogh lo'wI'"
+
+#. placeholder {0}: layout.sidecars
+#: src/platform/admin/pluginUpdateChanges.ts:58
+msgid "Related files in {0}"
+msgstr "{0}Daq De'ghommey rarlu'bogh"
 
 #: src/components/RelatedSceneRecommendations.tsx:190
 #: src/components/RelatedScenesLoader.tsx:34
@@ -11029,6 +11058,11 @@ msgstr "De'ghom ghajbe'bogh HaSta 'ay'mey"
 msgid "Scenes you watch will appear here."
 msgstr "naDev HaSta 'ay'mey'e' Dabejpu'bogh Dalegh."
 
+#. placeholder {0}: layout.scheduled
+#: src/platform/admin/pluginUpdateChanges.ts:59
+msgid "Scheduled access to opted-in accounts in {0}"
+msgstr "{0}Daq, chaw' nobbogh lo'wI'pu' De' naw'meH poH nab"
+
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:46
 #: src/components/problemReports/ProblemReportDialog.tsx:60
 msgid "Screenshot"
@@ -11531,6 +11565,14 @@ msgstr "turwI' mI'mey"
 #: src/app/pages/admin/PluginsAdmin.tsx:695
 msgid "Server storage selected"
 msgstr "turwI'Daq De' polmeH Daq wIvlu'ta'"
+
+#: src/app/pages/admin/PluginsAdmin.tsx:67
+msgid "Server sync is off. Review the hosting warning in Data storage."
+msgstr "turwI' De' rapmoHmeH mIw chu'Ha'lu'. De' polmeH DaqDaq turwI' bopbogh ghuHmoHmeH De' yInuD."
+
+#: src/app/pages/admin/PluginsAdmin.tsx:65
+msgid "Server sync unavailable. Ask the host to check the storage key and server logs."
+msgstr "De' rapmoHmeH mIw lo'laHbe' turwI'. polmeH ngoq turwI' Qu'mey ta je nuDnIS turwI' vu'wI'. yItlhob."
 
 #: src/app/pages/Stats.tsx:291
 msgid "Server Time"
@@ -12261,6 +12303,14 @@ msgstr "De' polmeH pat"
 msgid "Storage lifecycle"
 msgstr "De'ghom polmeH mIwmey"
 
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:272
+msgid "Store user data on this server. I understand that each user must opt in. Synced history, favorites, resume positions, settings and playlists are encrypted. Anyone who controls the running server could still read them. The host must configure VELVET_USER_DATA_KEY."
+msgstr "turwI'vamDaq lo'wI' De' yIpol. chaw' nobnIS Hoch lo'wI' 'e' vIyaj. De' rapmoHlu'bogh polDI' turwI' (bejmeH qun, Dochmey'e' DaparHa'bogh, bejqa'meH Daqmey, DuHmey, muchmeH tetlhmey je), pegh ngoq lo'. 'ach QaptaHbogh turwI' SeHchugh vay', De'vam laDlaH. VELVET_USER_DATA_KEY chernIS turwI' vu'wI'."
+
+#: src/app/pages/admin/PluginsAdmin.tsx:1082
+msgid "Store user data on this server. I understand that each user must opt in. Synced history, favorites, resume positions, settings and playlists are encrypted. Anyone who controls the running server could still read them. The host must configure VELVET_USER_DATA_KEY. Revoking storage keeps the records and clears all user opt-ins. Users can erase their copy only while server storage is available."
+msgstr "turwI'vamDaq lo'wI' De' yIpol. chaw' nobnIS Hoch lo'wI' 'e' vIyaj. De' rapmoHlu'bogh polDI' turwI' (bejmeH qun, Dochmey'e' DaparHa'bogh, bejqa'meH Daqmey, DuHmey, muchmeH tetlhmey je), pegh ngoq lo'. 'ach QaptaHbogh turwI' SeHchugh vay', De'vam laDlaH. VELVET_USER_DATA_KEY chernIS turwI' vu'wI'. turwI'Daq De' polmeH chaw' teqlu'chugh, ratlh De' polta'bogh turwI', 'ach Hoch lo'wI' chaw' teqlu'. turwI'Daq De' pollaHtaHvIS neH pat, De' rapDaj teqlaHchu' lo'wI'."
+
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:267
 #: src/app/pages/admin/PluginsAdmin.tsx:1062
 msgid "Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data."
@@ -12420,6 +12470,18 @@ msgstr "mIw yIchoH"
 #: src/components/SurfaceSwitcher.tsx:58
 msgid "Switch viewing experience"
 msgstr "bejmeH mIw yIchoH"
+
+#: src/components/settings/SyncConsentSettings.tsx:52
+msgid "Sync across devices"
+msgstr "Hoch janDaq De' rapmoHmeH mIw"
+
+#: src/components/settings/SyncConsentSettings.tsx:56
+msgid "Sync is off. Turn it on to use the same history, favorites, saved searches, playlists, settings and resume positions wherever you sign in. Any earlier server data will become visible again."
+msgstr "De' rapmoHmeH mIw chu'Ha'lu'. bI'elDI', Hoch DaqDaq bejmeH qun rap, Dochmey rap'e' DaparHa'bogh, nejmeH De' rap'e' polta'bogh lo'wI', muchmeH tetlhmey rap, DuHmey rap, bejqa'meH Daqmey rap je Dalo'meH, yIchu'. turwI'Daq De' ngo' tu'lu'chugh, 'angqa'lu'."
+
+#: src/components/settings/SyncConsentSettings.tsx:55
+msgid "Sync is on for this account. Turning it off stops sync on all devices and keeps the encrypted server copy. You can erase it while the server offers sync."
+msgstr "lo'wI' De'vamvaD De' rapmoHmeH mIw chu'lu'. Dachu'Ha'chugh, Hoch janDaq mev De' rapmoHmeH mIw, 'ach turwI'Daq ratlh De' rap pegh. De' rapmoHmeH mIw nobtaHvIS turwI', De' rapvam DateqlaHchu'."
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:41
 msgid "Synthetic media check"
@@ -12797,6 +12859,10 @@ msgstr "nIqHom vey lajlaHbe' pat pagh De' chelmeH mIw DAwIvbogh SeghDaj je rurbe
 #: src/platform/admin/pluginSourcesApi.ts:70
 msgid "The package or permission selection is invalid."
 msgstr "nIqHom vey pagh chaw'mey wIv lajlaHbe' pat."
+
+#: src/app/pages/Settings.tsx:59
+msgid "The PIN form could not be loaded."
+msgstr "PIN ghItlhmeH nav SuqlaHbe' pat."
 
 #: src/components/ExternalPlaybackActions.tsx:64
 msgid "The playback link expired. Choose Play again, or use Web playback."
@@ -13665,6 +13731,18 @@ msgstr "yInIDqa'"
 msgid "Try again, or report the problem."
 msgstr ""
 
+#: src/components/settings/SyncConsentSettings.tsx:85
+msgid "Turn off sync"
+msgstr "De' rapmoHmeH mIw yIchu'Ha'"
+
+#: src/components/settings/SyncConsentSettings.tsx:74
+msgid "Turn off sync and erase"
+msgstr "De' rapmoHmeH mIw yIchu'Ha' 'ej De' yIteqchu'"
+
+#: src/components/settings/SyncConsentSettings.tsx:61
+msgid "Turn off sync and erase all your personal data stored by this plugin on the server? This cannot be undone. Existing backups and local copies may remain."
+msgstr "De' rapmoHmeH mIw Dachu'Ha' 'ej turwI'Daq Hoch De'lIj'e' polta'bogh De' chelmeH mIwvam Dateqchu' DaneH'a'? mIwvam Dachenqa'moHlaHbe'. chaq ratlh De' lIwmey'e' tu'lu'bogh janlIjDaq De' rapmey je."
+
 #: src/app/pages/SceneMediaDetails.tsx:109
 msgid "Twist"
 msgstr "jIr"
@@ -14016,6 +14094,10 @@ msgstr "turwI'vamDaq De'ghom pa' Quv leghbogh Velvet yIlo'."
 msgid "Use the full player for advanced controls. Try the browser player if playback fails."
 msgstr ""
 
+#: src/platform/admin/pluginUpdateChanges.ts:96
+msgid "Use the legacy account storage layout"
+msgstr "lo'wI' De' polmeH mIw ngo' yIlo'"
+
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:111
 msgid "Use this to add something missing or correct catalog data after review."
 msgstr "Doch Hutlhlu'bogh DachelmeH mIwvam yIlo'. De' malja'meH nav DanuDpu'DI', De' DatI'meH mIwvam yIlo'laH je."
@@ -14102,6 +14184,10 @@ msgstr "De'wI' toy'wI' lo'wI' De' 'ollaHbe' Velvet."
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:141
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "Stash De' chelmeH mIwmey jomlu'bogh ta'be' Velvet. mIw Samlu'boghvaD Velvet mIw, De' chelmeH mIw chaw'lu'bogh pagh mIw lo'be'lu'choHbogh tu'lu'."
+
+#: src/components/settings/SyncConsentSettings.tsx:58
+msgid "Velvet encrypts synced data on this server. Someone who controls the running server could still read it."
+msgstr "turwI'vamDaq De' rapmoHlu'bogh polDI' Velvet, pegh ngoq lo'. 'ach QaptaHbogh turwI' SeHchugh vay', De'vam laDlaH."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:464
 msgid "Velvet includes this official plugin with the server."

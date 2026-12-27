@@ -58,7 +58,7 @@ export default function SyncConsentSettings() {
       <p className="text-sm text-pearl-400">{t`Velvet encrypts synced data on this server. Someone who controls the running server could still read it.`}</p>
       {confirmPin === pin ? (
         <div className="space-y-3">
-          <p className="text-sm text-pearl-100">{t`Turn off sync and erase all personal data stored by this plugin? This cannot be undone. Existing backups and local copies may remain.`}</p>
+          <p className="text-sm text-pearl-100">{t`Turn off sync and erase all your personal data stored by this plugin on the server? This cannot be undone. Existing backups and local copies may remain.`}</p>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

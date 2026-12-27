@@ -3256,6 +3256,10 @@ msgstr "انتشارها بررسی نشد. بعداً دوباره تلاش م�
 msgid "Could not complete this action. Try again."
 msgstr ""
 
+#: src/components/settings/SyncConsentSettings.tsx:36
+msgid "Could not confirm the change. Check your account and try again."
+msgstr "تغییر تأیید نشد. حساب خود را بررسی کنید و دوباره تلاش کنید."
+
 #: src/components/EntityMetadataRefresh.tsx:1187
 msgid "Could not copy the file path."
 msgstr "مسیر فایل کپی نشد."
@@ -4285,6 +4289,10 @@ msgstr "سورپرایزهای UI پنهان بازیگوش را فعال کنی
 msgid "Enable plugin"
 msgstr "فعال کردن افزونه"
 
+#: src/components/settings/SyncConsentSettings.tsx:85
+msgid "Enable sync"
+msgstr "فعال کردن همگام‌سازی"
+
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:166
 msgid "Enable the plugin. Turning {name} off also releases them."
 msgstr "افزونه را فعال کنید. خاموش کردن {name} نیز آن‌ها را آزاد می‌کند."
@@ -4311,6 +4319,10 @@ msgstr "فعال · کاتالوگ بررسی نشده"
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:301
 msgid "Encode"
 msgstr "کدگذاری"
+
+#: src/platform/admin/pluginUpdateChanges.ts:57
+msgid "Encrypted files for each account in {directories}"
+msgstr "فایل‌های رمزگذاری‌شدهٔ هر حساب در {directories}"
 
 #. placeholder {0}: formatWhen(hold.until)
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:124
@@ -4415,6 +4427,14 @@ msgstr "شناسهٔ موجودیت"
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:134
 msgid "Entity type"
 msgstr "نوع موجودیت"
+
+#: src/components/settings/SyncConsentSettings.tsx:92
+msgid "Erase server data…"
+msgstr "پاک کردن داده‌های سرور…"
+
+#: src/components/settings/SyncConsentSettings.tsx:35
+msgid "Erasure could not be confirmed. Sync may already be off. Check this account and try erasing again."
+msgstr "پاک شدن داده‌ها تأیید نشد. ممکن است همگام‌سازی از قبل خاموش شده باشد. این حساب را بررسی کنید و دوباره برای پاک کردن تلاش کنید."
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:74
 #: src/platform/admin/metadataRefreshReasons.ts:30
@@ -9374,6 +9394,10 @@ msgstr "سیاست حفظ حریم خصوصی"
 msgid "Private"
 msgstr ""
 
+#: src/platform/admin/pluginUpdateChanges.ts:93
+msgid "Private account storage"
+msgstr "فضای ذخیره‌سازی خصوصی حساب"
+
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:302
 msgid "Probe"
 msgstr "آزمون"
@@ -9950,6 +9974,11 @@ msgstr "ردشده"
 #: src/app/pages/CanonicalSceneDetail.tsx:1150
 msgid "Related collections"
 msgstr "مجموعه های مرتبط"
+
+#. placeholder {0}: layout.sidecars
+#: src/platform/admin/pluginUpdateChanges.ts:58
+msgid "Related files in {0}"
+msgstr "فایل‌های مرتبط در {0}"
 
 #: src/components/RelatedSceneRecommendations.tsx:190
 #: src/components/RelatedScenesLoader.tsx:34
@@ -10998,6 +11027,11 @@ msgstr "صحنه‌های بدون فایل"
 msgid "Scenes you watch will appear here."
 msgstr "صحنه‌هایی که تماشا می‌کنید اینجا نمایش داده می‌شوند."
 
+#. placeholder {0}: layout.scheduled
+#: src/platform/admin/pluginUpdateChanges.ts:59
+msgid "Scheduled access to opted-in accounts in {0}"
+msgstr "دسترسی زمان‌بندی‌شده در {0} به حساب‌هایی که رضایت داده‌اند"
+
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:46
 #: src/components/problemReports/ProblemReportDialog.tsx:60
 msgid "Screenshot"
@@ -11500,6 +11534,14 @@ msgstr "آمار سرور"
 #: src/app/pages/admin/PluginsAdmin.tsx:695
 msgid "Server storage selected"
 msgstr "ذخیره‌سازی سرور انتخاب شد"
+
+#: src/app/pages/admin/PluginsAdmin.tsx:67
+msgid "Server sync is off. Review the hosting warning in Data storage."
+msgstr "همگام‌سازی با سرور خاموش است. هشدار مربوط به میزبانی را در «ذخیره‌سازی داده» بررسی کنید."
+
+#: src/app/pages/admin/PluginsAdmin.tsx:65
+msgid "Server sync unavailable. Ask the host to check the storage key and server logs."
+msgstr "همگام‌سازی با سرور در دسترس نیست. از گردانندهٔ سرور بخواهید کلید ذخیره‌سازی و گزارش‌های سرور را بررسی کند."
 
 #: src/app/pages/Stats.tsx:291
 msgid "Server Time"
@@ -12230,6 +12272,14 @@ msgstr "ذخیره‌سازی"
 msgid "Storage lifecycle"
 msgstr "چرخهٔ عمر فضای ذخیره‌سازی"
 
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:272
+msgid "Store user data on this server. I understand that each user must opt in. Synced history, favorites, resume positions, settings and playlists are encrypted. Anyone who controls the running server could still read them. The host must configure VELVET_USER_DATA_KEY."
+msgstr "داده‌های کاربر را در این سرور ذخیره کنید. می‌دانم که هر کاربر باید خودش رضایت دهد. تاریخچه، علاقه‌مندی‌ها، موقعیت‌های ادامهٔ پخش، تنظیمات و فهرست‌های پخشِ همگام‌شده رمزگذاری می‌شوند. با این حال، هر کسی که سرور در حال اجرا را در کنترل دارد می‌تواند آن‌ها را بخواند. گردانندهٔ سرور باید VELVET_USER_DATA_KEY را تنظیم کند."
+
+#: src/app/pages/admin/PluginsAdmin.tsx:1082
+msgid "Store user data on this server. I understand that each user must opt in. Synced history, favorites, resume positions, settings and playlists are encrypted. Anyone who controls the running server could still read them. The host must configure VELVET_USER_DATA_KEY. Revoking storage keeps the records and clears all user opt-ins. Users can erase their copy only while server storage is available."
+msgstr "داده‌های کاربر را در این سرور ذخیره کنید. می‌دانم که هر کاربر باید خودش رضایت دهد. تاریخچه، علاقه‌مندی‌ها، موقعیت‌های ادامهٔ پخش، تنظیمات و فهرست‌های پخشِ همگام‌شده رمزگذاری می‌شوند. با این حال، هر کسی که سرور در حال اجرا را در کنترل دارد می‌تواند آن‌ها را بخواند. گردانندهٔ سرور باید VELVET_USER_DATA_KEY را تنظیم کند. لغو مجوز ذخیره‌سازی، داده‌های ثبت‌شده را نگه می‌دارد و رضایت همهٔ کاربران را حذف می‌کند. کاربران فقط تا زمانی می‌توانند نسخهٔ خود را پاک کنند که ذخیره‌سازی سرور در دسترس باشد."
+
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:267
 #: src/app/pages/admin/PluginsAdmin.tsx:1062
 msgid "Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data."
@@ -12389,6 +12439,18 @@ msgstr "تغییر حالت"
 #: src/components/SurfaceSwitcher.tsx:58
 msgid "Switch viewing experience"
 msgstr "تغییر تجربه مشاهده"
+
+#: src/components/settings/SyncConsentSettings.tsx:52
+msgid "Sync across devices"
+msgstr "همگام‌سازی بین دستگاه‌ها"
+
+#: src/components/settings/SyncConsentSettings.tsx:56
+msgid "Sync is off. Turn it on to use the same history, favorites, saved searches, playlists, settings and resume positions wherever you sign in. Any earlier server data will become visible again."
+msgstr "همگام‌سازی خاموش است. آن را روشن کنید تا هر جا که وارد حساب می‌شوید، از همان تاریخچه، علاقه‌مندی‌ها، جستجوهای ذخیره‌شده، فهرست‌های پخش، تنظیمات و موقعیت‌های ادامهٔ پخش استفاده کنید. اگر از قبل داده‌ای در سرور باشد، دوباره نمایان می‌شود."
+
+#: src/components/settings/SyncConsentSettings.tsx:55
+msgid "Sync is on for this account. Turning it off stops sync on all devices and keeps the encrypted server copy. You can erase it while the server offers sync."
+msgstr "همگام‌سازی برای این حساب روشن است. خاموش کردن آن، همگام‌سازی را در همهٔ دستگاه‌ها متوقف می‌کند و نسخهٔ رمزگذاری‌شدهٔ روی سرور را نگه می‌دارد. تا زمانی که سرور همگام‌سازی را ارائه می‌دهد، می‌توانید آن نسخه را پاک کنید."
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:41
 msgid "Synthetic media check"
@@ -12766,6 +12828,10 @@ msgstr "بسته نامعتبر است یا با افزونه و نسخهٔ ان
 #: src/platform/admin/pluginSourcesApi.ts:70
 msgid "The package or permission selection is invalid."
 msgstr "بسته یا انتخاب مجوزها نامعتبر است."
+
+#: src/app/pages/Settings.tsx:59
+msgid "The PIN form could not be loaded."
+msgstr "فرم PIN بارگیری نشد."
 
 #: src/components/ExternalPlaybackActions.tsx:64
 msgid "The playback link expired. Choose Play again, or use Web playback."
@@ -13634,6 +13700,18 @@ msgstr "تلاش دوباره"
 msgid "Try again, or report the problem."
 msgstr ""
 
+#: src/components/settings/SyncConsentSettings.tsx:85
+msgid "Turn off sync"
+msgstr "خاموش کردن همگام‌سازی"
+
+#: src/components/settings/SyncConsentSettings.tsx:74
+msgid "Turn off sync and erase"
+msgstr "خاموش کردن همگام‌سازی و پاک کردن داده‌ها"
+
+#: src/components/settings/SyncConsentSettings.tsx:61
+msgid "Turn off sync and erase all your personal data stored by this plugin on the server? This cannot be undone. Existing backups and local copies may remain."
+msgstr "همگام‌سازی خاموش شود و همهٔ داده‌های شخصی شما که این افزونه در سرور ذخیره کرده است پاک شود؟ این عمل قابل بازگشت نیست. ممکن است نسخه‌های پشتیبان موجود و نسخه‌های محلی باقی بمانند."
+
 #: src/app/pages/SceneMediaDetails.tsx:109
 msgid "Twist"
 msgstr "پیچش (Twist)"
@@ -13985,6 +14063,10 @@ msgstr "مسیر پوشه را همان‌طور که Velvet روی این سر�
 msgid "Use the full player for advanced controls. Try the browser player if playback fails."
 msgstr ""
 
+#: src/platform/admin/pluginUpdateChanges.ts:96
+msgid "Use the legacy account storage layout"
+msgstr "استفاده از ساختار قدیمی ذخیره‌سازی حساب"
+
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:111
 msgid "Use this to add something missing or correct catalog data after review."
 msgstr "برای افزودن مورد جاافتاده یا اصلاح داده‌های کاتالوگ پس از بازبینی از این استفاده کنید."
@@ -14071,6 +14153,10 @@ msgstr "Velvet نتوانست داده های کاربر را با سرور بر
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:141
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "Velvet افزونه‌های نصب‌شدهٔ Stash را اجرا نمی‌کند. هر رفتار مشاهده‌شده جایگزینی بومی، مبتنی بر افزونهٔ دارای مجوز یا صراحتاً بازنشسته دارد."
+
+#: src/components/settings/SyncConsentSettings.tsx:58
+msgid "Velvet encrypts synced data on this server. Someone who controls the running server could still read it."
+msgstr "Velvet داده‌های همگام‌شده را در این سرور رمزگذاری می‌کند. با این حال، کسی که سرور در حال اجرا را در کنترل دارد می‌تواند آن‌ها را بخواند."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:464
 msgid "Velvet includes this official plugin with the server."

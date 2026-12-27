@@ -3256,6 +3256,10 @@ msgstr "לא ניתן היה לבדוק מהדורות. ננסה שוב מאוח
 msgid "Could not complete this action. Try again."
 msgstr ""
 
+#: src/components/settings/SyncConsentSettings.tsx:36
+msgid "Could not confirm the change. Check your account and try again."
+msgstr "לא ניתן היה לוודא שהשינוי בוצע. בדוק את החשבון שלך ונסה שוב."
+
 #: src/components/EntityMetadataRefresh.tsx:1187
 msgid "Could not copy the file path."
 msgstr "לא ניתן היה להעתיק את נתיב הקובץ."
@@ -4285,6 +4289,10 @@ msgstr "אפשר הפתעות UI נסתרות שובבות."
 msgid "Enable plugin"
 msgstr "הפעל תוסף"
 
+#: src/components/settings/SyncConsentSettings.tsx:85
+msgid "Enable sync"
+msgstr "הפעל סנכרון"
+
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:166
 msgid "Enable the plugin. Turning {name} off also releases them."
 msgstr "הפעל את התוסף. כיבוי של {name} משחרר אותן גם כן."
@@ -4311,6 +4319,10 @@ msgstr "מופעל · הקטלוג לא נבדק"
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:301
 msgid "Encode"
 msgstr "קידוד"
+
+#: src/platform/admin/pluginUpdateChanges.ts:57
+msgid "Encrypted files for each account in {directories}"
+msgstr "קבצים מוצפנים לכל חשבון ב-{directories}"
 
 #. placeholder {0}: formatWhen(hold.until)
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:124
@@ -4415,6 +4427,14 @@ msgstr "מזהה ישות"
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:134
 msgid "Entity type"
 msgstr "סוג ישות"
+
+#: src/components/settings/SyncConsentSettings.tsx:92
+msgid "Erase server data…"
+msgstr "מחק נתונים מהשרת…"
+
+#: src/components/settings/SyncConsentSettings.tsx:35
+msgid "Erasure could not be confirmed. Sync may already be off. Check this account and try erasing again."
+msgstr "לא ניתן היה לוודא שהנתונים נמחקו. ייתכן שהסנכרון כבר כבוי. בדוק את החשבון הזה ונסה למחוק שוב."
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:74
 #: src/platform/admin/metadataRefreshReasons.ts:30
@@ -9374,6 +9394,10 @@ msgstr "מדיניות פרטיות"
 msgid "Private"
 msgstr ""
 
+#: src/platform/admin/pluginUpdateChanges.ts:93
+msgid "Private account storage"
+msgstr "אחסון פרטי לחשבון"
+
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:302
 msgid "Probe"
 msgstr "בדיקה"
@@ -9950,6 +9974,11 @@ msgstr "נדחה"
 #: src/app/pages/CanonicalSceneDetail.tsx:1150
 msgid "Related collections"
 msgstr "אוספים קשורים"
+
+#. placeholder {0}: layout.sidecars
+#: src/platform/admin/pluginUpdateChanges.ts:58
+msgid "Related files in {0}"
+msgstr "קבצים קשורים ב-{0}"
 
 #: src/components/RelatedSceneRecommendations.tsx:190
 #: src/components/RelatedScenesLoader.tsx:34
@@ -10998,6 +11027,11 @@ msgstr "סצנות ללא קבצים"
 msgid "Scenes you watch will appear here."
 msgstr "סצנות שתצפו בהן יופיעו כאן."
 
+#. placeholder {0}: layout.scheduled
+#: src/platform/admin/pluginUpdateChanges.ts:59
+msgid "Scheduled access to opted-in accounts in {0}"
+msgstr "גישה מתוזמנת ב-{0} לחשבונות שנתנו הסכמה"
+
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:46
 #: src/components/problemReports/ProblemReportDialog.tsx:60
 msgid "Screenshot"
@@ -11500,6 +11534,14 @@ msgstr "סטטיסטיקות שרתים"
 #: src/app/pages/admin/PluginsAdmin.tsx:695
 msgid "Server storage selected"
 msgstr "נבחר אחסון בשרת"
+
+#: src/app/pages/admin/PluginsAdmin.tsx:67
+msgid "Server sync is off. Review the hosting warning in Data storage."
+msgstr "הסנכרון עם השרת כבוי. קרא את האזהרה בנושא האירוח תחת \"אחסון נתונים\"."
+
+#: src/app/pages/admin/PluginsAdmin.tsx:65
+msgid "Server sync unavailable. Ask the host to check the storage key and server logs."
+msgstr "הסנכרון עם השרת אינו זמין. בקש ממפעיל השרת לבדוק את מפתח האחסון ואת יומני השרת."
 
 #: src/app/pages/Stats.tsx:291
 msgid "Server Time"
@@ -12230,6 +12272,14 @@ msgstr "אחסון"
 msgid "Storage lifecycle"
 msgstr "מחזור חיי אחסון"
 
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:272
+msgid "Store user data on this server. I understand that each user must opt in. Synced history, favorites, resume positions, settings and playlists are encrypted. Anyone who controls the running server could still read them. The host must configure VELVET_USER_DATA_KEY."
+msgstr "שמור את נתוני המשתמש בשרת הזה. ידוע לי שכל משתמש חייב לתת את הסכמתו. ההיסטוריה, המועדפים, נקודות ההמשך, ההגדרות והפלייליסטים המסונכרנים מוצפנים. עם זאת, כל מי ששולט בשרת הפועל עלול לקרוא אותם. מפעיל השרת חייב להגדיר את VELVET_USER_DATA_KEY."
+
+#: src/app/pages/admin/PluginsAdmin.tsx:1082
+msgid "Store user data on this server. I understand that each user must opt in. Synced history, favorites, resume positions, settings and playlists are encrypted. Anyone who controls the running server could still read them. The host must configure VELVET_USER_DATA_KEY. Revoking storage keeps the records and clears all user opt-ins. Users can erase their copy only while server storage is available."
+msgstr "שמור את נתוני המשתמש בשרת הזה. ידוע לי שכל משתמש חייב לתת את הסכמתו. ההיסטוריה, המועדפים, נקודות ההמשך, ההגדרות והפלייליסטים המסונכרנים מוצפנים. עם זאת, כל מי ששולט בשרת הפועל עלול לקרוא אותם. מפעיל השרת חייב להגדיר את VELVET_USER_DATA_KEY. ביטול הרשאת האחסון משאיר את הרשומות ומבטל את ההסכמות של כל המשתמשים. משתמשים יכולים למחוק את העותק שלהם רק כל עוד האחסון בשרת זמין."
+
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:267
 #: src/app/pages/admin/PluginsAdmin.tsx:1062
 msgid "Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data."
@@ -12389,6 +12439,18 @@ msgstr "החלף מצב"
 #: src/components/SurfaceSwitcher.tsx:58
 msgid "Switch viewing experience"
 msgstr "החלף חווית צפייה"
+
+#: src/components/settings/SyncConsentSettings.tsx:52
+msgid "Sync across devices"
+msgstr "סנכרון בין מכשירים"
+
+#: src/components/settings/SyncConsentSettings.tsx:56
+msgid "Sync is off. Turn it on to use the same history, favorites, saved searches, playlists, settings and resume positions wherever you sign in. Any earlier server data will become visible again."
+msgstr "הסנכרון כבוי. הפעל אותו כדי להשתמש באותה היסטוריה ובאותם מועדפים, חיפושים שמורים, פלייליסטים, הגדרות ונקודות המשך בכל מקום שבו תתחבר. נתונים קודמים שנשארו בשרת יוצגו שוב."
+
+#: src/components/settings/SyncConsentSettings.tsx:55
+msgid "Sync is on for this account. Turning it off stops sync on all devices and keeps the encrypted server copy. You can erase it while the server offers sync."
+msgstr "הסנכרון פועל עבור החשבון הזה. כיבויו עוצר את הסנכרון בכל המכשירים ומשאיר את העותק המוצפן בשרת. אפשר למחוק את העותק הזה כל עוד השרת מציע סנכרון."
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:41
 msgid "Synthetic media check"
@@ -12766,6 +12828,10 @@ msgstr "החבילה אינה תקינה או שאינה תואמת לתוסף �
 #: src/platform/admin/pluginSourcesApi.ts:70
 msgid "The package or permission selection is invalid."
 msgstr "החבילה או בחירת ההרשאות אינן תקינות."
+
+#: src/app/pages/Settings.tsx:59
+msgid "The PIN form could not be loaded."
+msgstr "לא ניתן היה לטעון את טופס קוד ה-PIN."
 
 #: src/components/ExternalPlaybackActions.tsx:64
 msgid "The playback link expired. Choose Play again, or use Web playback."
@@ -13634,6 +13700,18 @@ msgstr "נסה שוב"
 msgid "Try again, or report the problem."
 msgstr ""
 
+#: src/components/settings/SyncConsentSettings.tsx:85
+msgid "Turn off sync"
+msgstr "כבה סנכרון"
+
+#: src/components/settings/SyncConsentSettings.tsx:74
+msgid "Turn off sync and erase"
+msgstr "כבה סנכרון ומחק נתונים"
+
+#: src/components/settings/SyncConsentSettings.tsx:61
+msgid "Turn off sync and erase all your personal data stored by this plugin on the server? This cannot be undone. Existing backups and local copies may remain."
+msgstr "לכבות את הסנכרון ולמחוק את כל הנתונים האישיים שלך שהתוסף הזה שמר בשרת? לא ניתן לבטל פעולה זו. ייתכן שגיבויים קיימים ועותקים מקומיים יישארו."
+
 #: src/app/pages/SceneMediaDetails.tsx:109
 msgid "Twist"
 msgstr "סיבוב (Twist)"
@@ -13985,6 +14063,10 @@ msgstr "השתמש בנתיב התיקייה כפי ש-Velvet רואה אותו 
 msgid "Use the full player for advanced controls. Try the browser player if playback fails."
 msgstr ""
 
+#: src/platform/admin/pluginUpdateChanges.ts:96
+msgid "Use the legacy account storage layout"
+msgstr "השתמש במבנה הישן של אחסון החשבונות"
+
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:111
 msgid "Use this to add something missing or correct catalog data after review."
 msgstr "השתמש בזה כדי להוסיף משהו חסר או לתקן נתוני קטלוג אחרי סקירה."
@@ -14071,6 +14153,10 @@ msgstr "Velvet לא הצליח לבדוק את נתוני המשתמש מול ה
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:141
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "Velvet אינו מריץ תוספי Stash מותקנים. לכל התנהגות שנצפתה יש תחליף מקורי, הרחבה עם הרשאות, או תחליף שהוצא משימוש במפורש."
+
+#: src/components/settings/SyncConsentSettings.tsx:58
+msgid "Velvet encrypts synced data on this server. Someone who controls the running server could still read it."
+msgstr "Velvet מצפין נתונים מסונכרנים בשרת הזה. עם זאת, מי ששולט בשרת הפועל עלול לקרוא אותם."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:464
 msgid "Velvet includes this official plugin with the server."
