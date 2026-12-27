@@ -1,4 +1,5 @@
 import { signingOut } from '../modules/user-data/accountState';
+import { VelvetSdkError } from '../platform/velvet/velvetSdkError';
 
 interface PreloadErrorStorage {
   getItem(key: string): string | null;
@@ -56,6 +57,9 @@ export function installVitePreloadErrorRecovery({
   };
 
   const handlePreloadError = (event: Event): void => {
+    const { payload } = event as Event & { payload?: object };
+    // A server answer is no missing file: its caller gets the error, and the page stays.
+    if (payload instanceof VelvetSdkError) return;
     if (ownLoads === 0) {
       event.preventDefault();
       recover();
@@ -63,7 +67,6 @@ export function installVitePreloadErrorRecovery({
     }
     // The event does not say which file failed. Let the import reject, then see who caught it:
     // the failure of any other file still reloads the page.
-    const { payload } = event as Event & { payload?: object };
     setTimeout(() => {
       if (!payload || !ownFailures.has(payload)) recover();
     });
