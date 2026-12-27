@@ -31,10 +31,14 @@ func TestGraphProbePreparationNeverTripsTheDevice(t *testing.T) {
 		ffmpeg, _ := fakeFrameFFmpeg(t, rules)
 		prober := newGraphProber(ffmpeg, fakeProbe(t, flatH264Probe), t.TempDir())
 		t.Cleanup(func() { _ = prober.close() })
-		prober.timeout = 300 * time.Millisecond
 		if run != nil {
+			// This case is about the hardware run: the clip, which has the same bound, is made before.
+			if _, err := prober.probeSource(context.Background()); err != nil {
+				t.Fatal(err)
+			}
 			prober.run = run
 		}
+		prober.timeout = 300 * time.Millisecond
 		breaker := &hardwareDecodeBreaker{stallTimeout: time.Minute}
 		generator := ffmpegGenerator{path: ffmpeg, probePath: prober.ffprobePath, hwaccel: "cuda", device: "0",
 			decode: breaker}
@@ -583,6 +587,11 @@ func TestGraphProbeValidationIsBoundedApartFromTheHardware(t *testing.T) {
 		}
 		prober := newGraphProber(ffmpeg, ffprobe, t.TempDir())
 		t.Cleanup(func() { _ = prober.close() })
+		// Making the clip has the same bound, and the first start of a new script can take longer than this one, so the
+		// clip is made before.
+		if _, err := prober.probeSource(context.Background()); err != nil {
+			t.Fatal(err)
+		}
 		prober.timeout, prober.validationTimeout = 300*time.Millisecond, 3*time.Second
 		breaker := &hardwareDecodeBreaker{stallTimeout: time.Minute}
 		generator := ffmpegGenerator{path: ffmpeg, probePath: ffprobe, hwaccel: "cuda", device: "0", decode: breaker}
