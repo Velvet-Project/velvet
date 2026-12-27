@@ -263,7 +263,7 @@ msgstr "История попыток: {0}"
 #. placeholder {0}: stream.channels
 #: src/components/audioStreamLabels.ts:54
 msgid "{0} channels"
-msgstr ""
+msgstr "Каналов: {0}"
 
 #. placeholder {0}: gallery.chapterCount
 #. placeholder {0}: galleryQuery.data.chapterCount
@@ -433,7 +433,7 @@ msgstr "Кадр: {0}"
 #. placeholder {0}: scene.versionCount
 #: src/components/CanonicalSceneCard.tsx:438
 msgid "{0} versions"
-msgstr ""
+msgstr "Версий: {0}"
 
 #. placeholder {0}: count.data
 #: src/app/pages/Admin.tsx:102
@@ -1434,7 +1434,7 @@ msgstr ""
 
 #: src/components/BrowseFilterPanel.tsx:119
 msgid "All locations"
-msgstr ""
+msgstr "Все расположения"
 
 #: src/components/sfw/SFWLayout.tsx:84
 #: src/components/sfw/SFWSidebar.tsx:72
@@ -1451,7 +1451,7 @@ msgstr "Все исполнители"
 
 #: src/modules/browse/savedSearchState.ts:215
 msgid "All results"
-msgstr ""
+msgstr "Все результаты"
 
 #: src/app/pages/CanonicalScenes.tsx:765
 #: src/app/pages/CanonicalScenes.tsx:777
@@ -1780,7 +1780,7 @@ msgstr "Обложка обновлена. Новая обрезка появи�
 #. placeholder {0}: credit.character
 #: src/app/pages/sceneDetailSections.tsx:369
 msgid "as {0}"
-msgstr "as {0}"
+msgstr "в роли {0}"
 
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:73
 msgid "As fast as the processing lanes allow."
@@ -1892,7 +1892,7 @@ msgstr "Только аудио"
 
 #: src/components/AudioTrackMenu.tsx:37
 msgid "Audio track"
-msgstr ""
+msgstr "Звуковая дорожка"
 
 #: src/app/pages/admin/StorageLifecycleAdmin.tsx:224
 msgid "Audit result"
@@ -1912,11 +1912,11 @@ msgstr "Не удалось загрузить события авторизац
 #: src/app/pages/CanonicalScenes.tsx:526
 #: src/components/sceneVersionLabels.ts:23
 msgid "Auto"
-msgstr ""
+msgstr "Авто"
 
 #: src/components/sceneVersionLabels.ts:23
 msgid "Auto · {autoQuality}"
-msgstr ""
+msgstr "Авто · {autoQuality}"
 
 #: src/app/pages/Stats.tsx:275
 msgid "Auto-refresh (5s)"
@@ -2175,7 +2175,7 @@ msgstr "Потому что вы смотрите"
 
 #: src/modules/homepage/components/HomepageFeed.tsx:47
 msgid "Because You Watched"
-msgstr ""
+msgstr "Потому что вы смотрели"
 
 #. placeholder {0}: reason.because
 #: src/components/FeedReasonChip.tsx:19
@@ -2192,7 +2192,7 @@ msgstr "Под почтовым ящиком"
 
 #: src/modules/search/components/SearchFilters.tsx:65
 msgid "Best match"
-msgstr ""
+msgstr "Лучшее совпадение"
 
 #: src/app/pages/SceneMediaDetails.tsx:356
 msgid "Bind to rendition"
@@ -2335,7 +2335,7 @@ msgstr "Просматривайте теги в вашей библиотеке
 
 #: src/app/pages/Settings.tsx:122
 msgid "Browser player"
-msgstr ""
+msgstr "Плеер браузера"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:696
 msgid "Browser storage only"
@@ -2496,11 +2496,11 @@ msgstr "Начало карьеры"
 
 #: src/app/pages/sceneDetailSections.tsx:315
 msgid "Cast"
-msgstr "Cast"
+msgstr "В ролях"
 
 #: src/app/pages/sceneDetailSections.tsx:338
 msgid "Cast and crew"
-msgstr "Cast and crew"
+msgstr "Актёры и съёмочная группа"
 
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:22
 msgid "Catalog"
@@ -3287,7 +3287,7 @@ msgstr "Не удалось загрузить фоновую активност
 
 #: src/platform/router/appRouter.tsx:191
 msgid "Could not load collections."
-msgstr ""
+msgstr "Не удалось загрузить коллекции."
 
 #: src/app/pages/CanonicalEntityDetail.tsx:1166
 msgid "Could not load galleries."
@@ -3299,7 +3299,7 @@ msgstr ""
 
 #: src/app/pages/sfw/MailDirectory.tsx:60
 msgid "Could not load results."
-msgstr ""
+msgstr "Не удалось загрузить результаты."
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1692
 msgid "Could not load studios."
@@ -3331,7 +3331,7 @@ msgstr "Не удалось вернуть эту сцену в раздел «�
 
 #: src/app/pages/Galleries.tsx:214
 msgid "Could not save favorites in this tab."
-msgstr ""
+msgstr "Не удалось сохранить избранное на этой вкладке."
 
 #: src/app/pages/admin/BackgroundProcessorAdmin.tsx:98
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:170
@@ -3505,7 +3505,7 @@ msgstr "Создать новую студию"
 
 #: src/components/PersonalCardActions.tsx:75
 msgid "Create Watchlist and add"
-msgstr ""
+msgstr "Создать «Посмотреть позже» и добавить"
 
 #: src/app/pages/Playlists.tsx:240
 msgid "Create your first list"
@@ -3926,7 +3926,7 @@ msgstr "Сбой прямого воспроизведения на устрой
 
 #: src/app/pages/sceneDetailSections.tsx:317
 msgid "Directed by"
-msgstr "Directed by"
+msgstr "Режиссёр"
 
 #: src/components/BrowseFilterPanel.tsx:61
 #: src/components/BrowseFilterPanel.tsx:153
@@ -4005,7 +4005,7 @@ msgstr "Находите сцены с общими партнёрами, сту
 
 #: src/modules/homepage/components/HomepageFeed.tsx:49
 msgid "Discover Something New"
-msgstr ""
+msgstr "Откройте для себя новое"
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:92
 msgid "Discovering files in {libraryName}"
@@ -4031,7 +4031,7 @@ msgstr "Закрыть"
 
 #: src/components/ColorWarningNotice.tsx:20
 msgid "Dismiss color warning"
-msgstr ""
+msgstr "Скрыть предупреждение о цвете"
 
 #: src/components/sfw/SFWMailSettings.tsx:90
 msgid "Display density"
@@ -4237,7 +4237,7 @@ msgstr "Изменить сцену"
 
 #: src/components/EntityMenu.tsx:59
 msgid "Edit studio"
-msgstr ""
+msgstr "Изменить студию"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:255
 msgid "Effective preview"
@@ -4361,7 +4361,7 @@ msgstr ""
 
 #: src/app/pages/Search.tsx:265
 msgid "Enter a search or choose a result type to browse."
-msgstr ""
+msgstr "Введите запрос или выберите тип результатов для просмотра."
 
 #: src/app/pages/admin/PreviewSamplingAdmin.tsx:86
 msgid "Enter a whole number from 0 to {maximum}."
@@ -4665,7 +4665,7 @@ msgstr "Ошибки по причинам"
 
 #: src/app/pages/Galleries.tsx:84
 msgid "Favorite {name} in this tab"
-msgstr ""
+msgstr "Добавить {name} в избранное на этой вкладке"
 
 #: src/components/settings/ModuleAvailabilitySettings.tsx:23
 msgid "Favorites"
@@ -4677,7 +4677,7 @@ msgstr "Избранное и история хранятся локально �
 
 #: src/app/pages/Galleries.tsx:223
 msgid "Favorites first"
-msgstr ""
+msgstr "Сначала избранное"
 
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:85
 #: src/modules/browse/components/FeaturedCategoryGrid.tsx:105
@@ -4947,7 +4947,7 @@ msgstr "Рыбий глаз"
 
 #: src/components/VR180ProjectionSurface.tsx:422
 msgid "Focus the video to move the view."
-msgstr ""
+msgstr "Выберите видео, чтобы перемещать вид."
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:576
 msgid "Folder inside location"
@@ -4974,7 +4974,7 @@ msgstr "Папки"
 
 #: src/app/pages/sfw/SFWFolders.tsx:46
 msgid "Folders could not be loaded."
-msgstr ""
+msgstr "Не удалось загрузить папки."
 
 #: src/components/ReleaseFollowButton.tsx:47
 #: src/components/ReleaseFollowButton.tsx:61
@@ -5098,7 +5098,7 @@ msgstr "Изображение целиком"
 
 #: src/app/pages/Settings.tsx:117
 msgid "Full player"
-msgstr ""
+msgstr "Полный плеер"
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:78
 msgid "full-power mode"
@@ -5358,7 +5358,7 @@ msgstr "Зеленый"
 
 #: src/app/pages/Galleries.tsx:546
 msgid "Grid"
-msgstr ""
+msgstr "Сетка"
 
 #: src/app/pages/admin/PeopleIdentificationPanels.tsx:472
 msgid "Group A"
@@ -5988,7 +5988,7 @@ msgstr "JavDB требует входа."
 
 #: src/app/pages/Stats.tsx:250
 msgid "Jellyfin activity is unavailable on this server."
-msgstr ""
+msgstr "Активность Jellyfin недоступна на этом сервере."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:57
 msgid "Job queue"
@@ -6191,7 +6191,7 @@ msgstr "Последнее зависание воспроизведения: п
 
 #: src/components/PersonalCardActions.tsx:29
 msgid "Last played"
-msgstr ""
+msgstr "Последнее воспроизведение"
 
 #. placeholder {0}: formatTime(device.lastSeenAt)
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:253
@@ -6241,7 +6241,7 @@ msgstr "Последний замер воркера, а не потреблен
 
 #: src/components/VR180ProjectionSurface.tsx:434
 msgid "Lean left / right"
-msgstr ""
+msgstr "Наклониться влево / вправо"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:500
 msgid "Leave it to future scans"
@@ -6377,7 +6377,7 @@ msgstr "Загрузить предыдущие фильмы"
 
 #: src/components/VirtualSceneGrid.tsx:303
 msgid "Load earlier scenes"
-msgstr ""
+msgstr "Загрузить предыдущие сцены"
 
 #: src/app/pages/admin/PeopleIdentificationPanels.tsx:450
 msgid "Load members for split"
@@ -6810,7 +6810,7 @@ msgstr "Расположение: {name} — {locator}"
 
 #: src/components/BrowseFilterPanel.tsx:135
 msgid "Locations could not be loaded."
-msgstr ""
+msgstr "Не удалось загрузить расположения."
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:81
 msgid "Locations in {libraryName}"
@@ -6876,7 +6876,7 @@ msgstr ""
 
 #: src/modules/playback/loadingStage.ts:45
 msgid "Lowered quality for a smoother stream"
-msgstr ""
+msgstr "Качество снижено для более плавной трансляции"
 
 #: src/modules/interactive/TimedActionPluginSettings.tsx:109
 msgid "Lowest position"
@@ -6925,7 +6925,7 @@ msgstr "Мужской"
 
 #: src/app/pages/Favorites.tsx:402
 msgid "Manage"
-msgstr ""
+msgstr "Управление"
 
 #: src/app/pages/Galleries.tsx:250
 msgid "Manage galleries"
@@ -7367,7 +7367,7 @@ msgstr "Модули"
 #: src/components/audioStreamLabels.ts:39
 #: src/components/audioStreamLabels.ts:46
 msgid "Mono"
-msgstr ""
+msgstr "Моно"
 
 #: src/components/MobileTabBar.tsx:163
 #: src/components/PillNav.tsx:170
@@ -7377,7 +7377,7 @@ msgstr "Более"
 
 #: src/components/useCardMenu.tsx:34
 msgid "More actions for {title}"
-msgstr ""
+msgstr "Другие действия для {title}"
 
 #: src/components/SceneEditDialog.tsx:419
 msgid "More details"
@@ -7389,7 +7389,7 @@ msgstr "Ещё от {name}"
 
 #: src/modules/homepage/components/HomepageFeed.tsx:48
 msgid "More From Your Favorite Studios"
-msgstr ""
+msgstr "Ещё от ваших любимых студий"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:1203
 msgid "More galleries could not be loaded. Try again."
@@ -7448,11 +7448,11 @@ msgstr "Перемещайтесь между сценами, исполните
 
 #: src/components/VR180ProjectionSurface.tsx:438
 msgid "Move closer / farther"
-msgstr ""
+msgstr "Ближе / дальше"
 
 #: src/components/VR180ProjectionSurface.tsx:442
 msgid "Move down / up"
-msgstr ""
+msgstr "Вниз / вверх"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:533
 msgid "Move ID"
@@ -7557,7 +7557,7 @@ msgstr "Холодный запуск нативного приложения"
 
 #: src/app/pages/Settings.tsx:123
 msgid "Native playback using your browser’s controls."
-msgstr ""
+msgstr "Встроенное воспроизведение с элементами управления вашего браузера."
 
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:54
 msgid "Native Velvet workflow"
@@ -7682,7 +7682,7 @@ msgstr "Новые релизы появятся после проверки и�
 
 #: src/app/pages/Homepage.tsx:310
 msgid "New Scenes"
-msgstr ""
+msgstr "Новые сцены"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:484
 msgid "New scenes are searched as they are scanned either way. Searching now sends a request for each unmatched scene in every library. You can start it later from the provider."
@@ -7933,7 +7933,7 @@ msgstr "Никаких совпадений."
 
 #: src/app/pages/sfw/SFWFolders.tsx:56
 msgid "No matching folders"
-msgstr ""
+msgstr "Нет подходящих папок"
 
 #: src/app/pages/admin/LocationOrganization.tsx:112
 msgid "No matching tags."
@@ -8469,7 +8469,7 @@ msgstr "Открыть оба в StashDB:"
 
 #: src/components/GalleryCardActions.tsx:31
 msgid "Open gallery"
-msgstr ""
+msgstr "Открыть галерею"
 
 #: src/modules/help/helpTour.ts:108
 msgid "Open Help any time to replay this tour."
@@ -8518,7 +8518,7 @@ msgstr "Откройте этот адрес в HereSphere. Введите им�
 
 #: src/modules/webxr/components/OpenVRHubLink.tsx:10
 msgid "Open VR Hub"
-msgstr ""
+msgstr "Открыть VR Hub"
 
 #: src/app/pages/Admin.tsx:494
 #: src/app/pages/Settings.tsx:361
@@ -8573,7 +8573,7 @@ msgstr "Организуйте сцены в списки для удобств�
 
 #: src/app/pages/Galleries.tsx:546
 msgid "Original sizes"
-msgstr ""
+msgstr "Исходные размеры"
 
 #: src/components/CatalogImageGrid.tsx:38
 msgid "Original unavailable"
@@ -8737,7 +8737,7 @@ msgstr "Приостановить запросы метаданных"
 
 #: src/components/CatalogImageGrid.tsx:332
 msgid "Pause slideshow"
-msgstr ""
+msgstr "Приостановить слайд-шоу"
 
 #: src/components/BackgroundTaskMonitor.tsx:231
 msgid "Paused"
@@ -9025,7 +9025,7 @@ msgstr "Воспроизвести"
 #: src/app/pages/ProvisionalTitles.tsx:178
 #: src/components/CanonicalSceneCard.tsx:367
 msgid "Play {0}"
-msgstr ""
+msgstr "Воспроизвести: {0}"
 
 #: src/components/ClipRow.tsx:80
 msgid "Play {clipName}"
@@ -9046,7 +9046,7 @@ msgstr "Воспроизвести все"
 
 #: src/components/VidstackVideoPlayer.tsx:1784
 msgid "Play at lower quality"
-msgstr ""
+msgstr "Воспроизвести в более низком качестве"
 
 #: src/components/PlayConvertedMenuItem.tsx:29
 msgid "Play converted"
@@ -9063,11 +9063,11 @@ msgstr "Воспроизвести в {0}"
 
 #: src/modules/webxr/components/PlayInVRHubLink.tsx:14
 msgid "Play in VR Hub"
-msgstr ""
+msgstr "Воспроизвести в VR Hub"
 
 #: src/components/VidstackVideoPlayer.tsx:1781
 msgid "Play it at a lower quality that this browser can decode."
-msgstr ""
+msgstr "Воспроизведите его в более низком качестве, которое этот браузер может декодировать."
 
 #: src/components/SceneGenerationPanel.tsx:791
 msgid "Play scene for current frame"
@@ -9180,7 +9180,7 @@ msgstr "Воспроизведения, изменённые из-за сбоя 
 #. placeholder {0}: entry.playCount
 #: src/components/PersonalCardActions.tsx:37
 msgid "Plays: {0}"
-msgstr ""
+msgstr "Воспроизведений: {0}"
 
 #: src/app/pages/PlaylistDetail.tsx:341
 msgid "Please sign in to view lists"
@@ -9443,7 +9443,7 @@ msgstr "Обработка…"
 
 #: src/app/pages/sceneDetailSections.tsx:321
 msgid "Produced by"
-msgstr "Produced by"
+msgstr "Продюсер"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:396
 msgid "Profile expansion threshold"
@@ -9780,7 +9780,7 @@ msgstr "Недавно добавленные"
 
 #: src/modules/homepage/components/HomepageFeed.tsx:46
 msgid "Recently Added"
-msgstr ""
+msgstr "Недавно добавленные"
 
 #: src/components/BrowseFilterPanel.tsx:147
 msgid "Recently updated"
@@ -9826,7 +9826,7 @@ msgstr "Рекомендуемые исполнители"
 
 #: src/app/pages/Homepage.tsx:310
 msgid "Recommended Scenes"
-msgstr ""
+msgstr "Рекомендуемые сцены"
 
 #: src/components/NativeVideoPlayer.tsx:710
 #: src/components/PlayerLoadingOverlay.tsx:47
@@ -10090,7 +10090,7 @@ msgstr ""
 
 #: src/app/pages/Galleries.tsx:83
 msgid "Remove {name} from favorites in this tab"
-msgstr ""
+msgstr "Удалить {name} из избранного на этой вкладке"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:523
 #: src/app/pages/admin/PluginsAdmin.tsx:800
@@ -10459,15 +10459,15 @@ msgstr "Повторить неудачные"
 
 #: src/components/PersonalCardActions.tsx:54
 msgid "Retry loading lists"
-msgstr ""
+msgstr "Загрузить списки снова"
 
 #: src/app/pages/ClipViewer.tsx:236
 msgid "Retry next"
-msgstr ""
+msgstr "Повторить следующее"
 
 #: src/app/pages/ClipViewer.tsx:227
 msgid "Retry previous"
-msgstr ""
+msgstr "Повторить предыдущее"
 
 #: src/app/pages/InteractiveSignIn.tsx:63
 msgid "Retry sign-in"
@@ -10832,7 +10832,7 @@ msgstr "Сохранённые клипы"
 
 #: src/components/ClipsSection.tsx:42
 msgid "Saved clips could not be loaded. Try refreshing."
-msgstr ""
+msgstr "Не удалось загрузить сохранённые клипы. Попробуйте обновить страницу."
 
 #: src/app/pages/NewReleases.tsx:243
 msgid "Saved in this browser"
@@ -10864,7 +10864,7 @@ msgstr "Не удалось загрузить сохранённые поиск
 #: src/components/PersonalCardActions.tsx:77
 #: src/components/PersonalCardActions.tsx:86
 msgid "Saved to list"
-msgstr ""
+msgstr "Сохранено в список"
 
 #: src/components/ReleaseFollowButton.tsx:77
 msgid "Saved with user-data. Checks run in the background about every six hours."
@@ -11208,7 +11208,7 @@ msgstr "Выполните поиск у этого поставщика, что
 
 #: src/app/pages/Search.tsx:89
 msgid "Search titles, performers, studios, tags, codes and file names"
-msgstr ""
+msgstr "Поиск по названиям, исполнителям, студиям, тегам, кодам и именам файлов"
 
 #: src/modules/search/components/SearchOverlay.tsx:25
 msgid "Search..."
@@ -11418,7 +11418,7 @@ msgstr "Выбранное расположение"
 
 #: src/components/BrowseFilterPanel.tsx:121
 msgid "Selected locations"
-msgstr ""
+msgstr "Выбранные расположения"
 
 #: src/components/problemReports/ProblemReportDialog.tsx:459
 #: src/components/sfw/SFWCompose.tsx:72
@@ -11496,7 +11496,7 @@ msgstr "Адрес сервера"
 
 #: src/modules/playback/loadingStage.ts:47
 msgid "Server busy, trying again…"
-msgstr ""
+msgstr "Сервер занят, повторная попытка…"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:59
 msgid "Server errors for this client"
@@ -11673,7 +11673,7 @@ msgstr "Показать примеры"
 
 #: src/app/pages/sceneDetailSections.tsx:382
 msgid "Show full cast"
-msgstr "Show full cast"
+msgstr "Показать весь актёрский состав"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:32
 msgid "Show galleries"
@@ -11686,7 +11686,7 @@ msgstr "Показывать изображения и обложки"
 #: src/app/pages/sceneDetailSections.tsx:111
 #: src/app/pages/sceneDetailSections.tsx:382
 msgid "Show less cast"
-msgstr "Show less cast"
+msgstr "Свернуть актёрский состав"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:500
 msgid "Show more"
@@ -12057,7 +12057,7 @@ msgstr "Стандартный"
 
 #: src/app/pages/Settings.tsx:249
 msgid "Standard includes all non-VR videos. Verticals shows vertical, non-VR scenes of any length."
-msgstr ""
+msgstr "«Стандартный» включает все видео, кроме VR. «Вертикальные видео» показывает вертикальные сцены любой длины, кроме VR."
 
 #: src/app/pages/sceneDetailSections.tsx:41
 msgid "Standing"
@@ -12096,7 +12096,7 @@ msgstr "Начните здесь, чтобы вернуться к основн
 #: src/components/CatalogImageGrid.tsx:292
 #: src/components/CatalogImageGrid.tsx:332
 msgid "Start slideshow"
-msgstr ""
+msgstr "Запустить слайд-шоу"
 
 #: src/modules/interactive/drivers/descriptors.ts:52
 msgid "Start the server in Intiface Central first. Bluetooth devices, including Lovense toys, connect there."
@@ -12213,7 +12213,7 @@ msgstr "Статус недоступен"
 #: src/components/audioStreamLabels.ts:40
 #: src/components/audioStreamLabels.ts:48
 msgid "Stereo"
-msgstr ""
+msgstr "Стерео"
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:43
 msgid "Stereo eye crops"
@@ -13018,7 +13018,7 @@ msgstr "На сервере есть другое изменение. Выбер
 
 #: src/modules/playback/loadingStage.ts:66
 msgid "The server is busy. Try again in a moment."
-msgstr ""
+msgstr "Сервер занят. Повторите попытку через минуту."
 
 #: src/components/settings/AccountSyncSettings.tsx:149
 msgid "The server rejected this change. Check your account or permissions before retrying."
@@ -13149,7 +13149,7 @@ msgstr "Этот браузер не может сделать снимок эк
 
 #: src/components/VidstackVideoPlayer.tsx:1777
 msgid "This browser could not decode this video."
-msgstr ""
+msgstr "Этому браузеру не удалось декодировать это видео."
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:481
 msgid "This card changed since it was shown. Review it again."
@@ -13169,7 +13169,7 @@ msgstr "Это изменение не сохранено, потому что �
 
 #: src/app/pages/ClipViewer.tsx:61
 msgid "This clip is unavailable."
-msgstr ""
+msgstr "Этот клип недоступен."
 
 #: src/components/settings/AccountSyncSettings.tsx:145
 msgid "This device can’t apply this stored change. Update the app, or discard it."
@@ -13381,7 +13381,7 @@ msgstr "Для этой версии требуется более новый Ve
 
 #: src/components/VidstackVideoPlayer.tsx:1776
 msgid "This video is too large for this browser to play."
-msgstr ""
+msgstr "Это видео слишком большое для воспроизведения в этом браузере."
 
 #: src/app/pages/ProvisionalTitles.tsx:39
 msgid "This video is unavailable."
@@ -13389,7 +13389,7 @@ msgstr "Видео недоступно."
 
 #: src/components/ColorWarningNotice.tsx:16
 msgid "This video's colors can't be shown correctly on this device."
-msgstr ""
+msgstr "Цвета этого видео нельзя правильно показать на этом устройстве."
 
 #: src/components/BrowseFilterPanel.tsx:187
 msgid "This week"
@@ -13460,7 +13460,7 @@ msgstr "Плитка"
 
 #: src/components/VR180ProjectionSurface.tsx:446
 msgid "Tilt"
-msgstr ""
+msgstr "Наклон"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:290
 msgid "Time"
@@ -13596,7 +13596,7 @@ msgstr "Всего"
 #: src/components/audioStreamLabels.ts:65
 #: src/components/audioStreamLabels.ts:75
 msgid "Track {number}"
-msgstr ""
+msgstr "Дорожка {number}"
 
 #: src/app/pages/Settings.tsx:130
 #: src/components/ContentCategoryDropdown.tsx:19
@@ -13702,7 +13702,7 @@ msgstr "Повторить попытку"
 
 #: src/components/VidstackVideoPlayer.tsx:1782
 msgid "Try again, or report the problem."
-msgstr ""
+msgstr "Повторите попытку или сообщите о проблеме."
 
 #: src/components/settings/SyncConsentSettings.tsx:85
 msgid "Turn off sync"
@@ -14065,7 +14065,7 @@ msgstr "Укажите путь к папке так, как его видит V
 
 #: src/app/pages/Settings.tsx:219
 msgid "Use the full player for advanced controls. Try the browser player if playback fails."
-msgstr ""
+msgstr "Для расширенного управления используйте полный плеер. Если воспроизведение не работает, попробуйте плеер браузера."
 
 #: src/platform/admin/pluginUpdateChanges.ts:96
 msgid "Use the legacy account storage layout"
@@ -14252,7 +14252,7 @@ msgstr "Варианты версий"
 
 #: src/components/PlayerVersionMenu.tsx:32
 msgid "Version: {activeLabel}"
-msgstr ""
+msgstr "Версия: {activeLabel}"
 
 #: src/components/ArtworkFramingEditor.tsx:226
 msgid "Vertical position"
@@ -14260,7 +14260,7 @@ msgstr "Положение по вертикали"
 
 #: src/components/CanonicalSceneCard.tsx:429
 msgid "Vertical video"
-msgstr ""
+msgstr "Вертикальное видео"
 
 #: src/app/pages/ClipViewer.tsx:174
 #: src/app/pages/Settings.tsx:136
@@ -14313,7 +14313,7 @@ msgstr "Тип видео: {currentLabel}"
 
 #: src/app/pages/Settings.tsx:118
 msgid "Vidstack with advanced playback controls."
-msgstr ""
+msgstr "Vidstack с расширенным управлением воспроизведением."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:529
 #: src/components/problemReports/ProblemReportDialog.tsx:373
@@ -14405,7 +14405,7 @@ msgstr "Посмотреть исполнителя"
 
 #: src/components/PersonalCardActions.tsx:119
 msgid "View play history"
-msgstr ""
+msgstr "Открыть историю воспроизведения"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:466
 msgid "View scan"
@@ -14421,7 +14421,7 @@ msgstr "Открыть сцену"
 
 #: src/components/EntityMenu.tsx:42
 msgid "View studio"
-msgstr ""
+msgstr "Открыть студию"
 
 #: src/components/SurfaceSwitcher.tsx:61
 msgid "Viewers"
@@ -14456,11 +14456,11 @@ msgstr "VR-превью при наведении"
 
 #: src/components/CanonicalSceneCard.tsx:171
 msgid "VR only"
-msgstr ""
+msgstr "Только VR"
 
 #: src/components/CanonicalSceneCard.tsx:170
 msgid "VR only · {viewAngle}°"
-msgstr ""
+msgstr "Только VR · {viewAngle}°"
 
 #: src/components/DeviceTokenManager.tsx:298
 msgid "VR players only (30 days)"
@@ -14578,7 +14578,7 @@ msgstr "Просмотренные сцены"
 
 #: src/components/PersonalCardActions.tsx:60
 msgid "Watchlist"
-msgstr ""
+msgstr "Посмотреть позже"
 
 #: src/app/pages/Search.tsx:365
 msgid "We couldn’t finish the search. Try again."
@@ -14693,7 +14693,7 @@ msgstr "Действует один раз, до {0}. Больше вы его �
 
 #: src/app/pages/sceneDetailSections.tsx:319
 msgid "Written by"
-msgstr "Written by"
+msgstr "Сценарист"
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:58
 msgid "XR browse to play"
@@ -14725,7 +14725,7 @@ msgstr "Вы больше не сможете просмотреть этот к
 
 #: src/platform/router/appRouter.tsx:196
 msgid "You’re offline. Reconnect to load your collection."
-msgstr ""
+msgstr "Нет подключения к сети. Подключитесь снова, чтобы загрузить свою коллекцию."
 
 #: src/components/problemReports/ProblemReportDialog.tsx:81
 msgid "You're signed in as someone else now, so this report wasn't sent."
