@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Thumbnail and clip generation are administrator actions, so their calls load on the first one.
 
+vi.mock('../../context/SettingsProvider', () => ({
+  useSettings: () => ({ excludedEntities: undefined }),
+}));
 vi.mock('../../context/SessionAuthProvider', () => ({
   useSessionAuth: () => ({ user: { authDisabled: true } }),
 }));

@@ -81,8 +81,8 @@ msgid "{label}: you can block up to {max}. Unblock one to block another."
 msgstr "{label}：ブロックできるのは{max}件までです。別のものをブロックするには、1件解除してください。"
 
 #: src/components/BlockLimitNote.tsx:39
-msgid "{label}: {count} blocked, but only the first {max} work on Scenes and in search. Not working: {idle}. Unblock some you no longer need."
-msgstr "{label}：{count}件ブロック中ですが、シーン一覧と検索で有効なのは最初の{max}件だけです。無効：{idle}。不要なブロックを解除してください。"
+msgid "{label}: {count} blocked, but only the first {max} work on Scenes, Images, Galleries and in search. Not working: {idle}. Unblock some you no longer need."
+msgstr "{label}：{count}件ブロック中ですが、シーン、画像、ギャラリー、検索で有効なのは最初の{max}件だけです。無効：{idle}。不要なブロックを解除してください。"
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
@@ -5147,6 +5147,10 @@ msgstr "ギャラリーのカバー"
 #: src/app/pages/galleries/GalleryEditor.tsx:78
 msgid "Gallery name"
 msgstr "ギャラリー名"
+
+#: src/app/pages/Galleries.tsx:517
+msgid "Gallery not found."
+msgstr "ギャラリーが見つかりません。"
 
 #: src/components/PerformerGalleryPulls.tsx:83
 msgid "Gallery pull complete."

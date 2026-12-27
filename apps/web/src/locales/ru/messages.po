@@ -81,8 +81,8 @@ msgid "{label}: you can block up to {max}. Unblock one to block another."
 msgstr "{label}: можно заблокировать не более {max}. Снимите одну блокировку, чтобы добавить другую."
 
 #: src/components/BlockLimitNote.tsx:39
-msgid "{label}: {count} blocked, but only the first {max} work on Scenes and in search. Not working: {idle}. Unblock some you no longer need."
-msgstr "{label}: заблокировано {count}, но в разделе «Сцены» и в поиске действуют только первые {max}. Не действуют: {idle}. Снимите блокировки, которые больше не нужны."
+msgid "{label}: {count} blocked, but only the first {max} work on Scenes, Images, Galleries and in search. Not working: {idle}. Unblock some you no longer need."
+msgstr "{label}: заблокировано {count}, но в разделах «Сцены», «Изображения», «Галереи» и в поиске действуют только первые {max}. Не действуют: {idle}. Снимите блокировки, которые больше не нужны."
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
@@ -5147,6 +5147,10 @@ msgstr "Обложка галереи"
 #: src/app/pages/galleries/GalleryEditor.tsx:78
 msgid "Gallery name"
 msgstr "Название галереи"
+
+#: src/app/pages/Galleries.tsx:517
+msgid "Gallery not found."
+msgstr "Галерея не найдена."
 
 #: src/components/PerformerGalleryPulls.tsx:83
 msgid "Gallery pull complete."

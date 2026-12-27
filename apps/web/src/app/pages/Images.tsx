@@ -43,11 +43,16 @@ const Images: React.FC = () => {
   const { query: imagesQuery, items: images, total, selection } = collection;
   const { description, setDescription } = collection;
   const imageCountLabel = plural(total, { one: '# image', other: '# images' });
-  const requestedImageQuery = useQuery(catalogImageQuery(libraryId, requestedImageId));
+  const requestedImageQuery = useQuery(
+    catalogImageQuery(libraryId, requestedImageId, collection.blocks)
+  );
+  // Only an image that was read is selected: Save would empty the description of one that is hidden. A changed block
+  // list clears the selection first.
+  const foundImageId = requestedImageQuery.data?.id;
   const { replace: replaceSelection } = selection;
   React.useEffect(() => {
-    if (requestedImageId) replaceSelection([requestedImageId]);
-  }, [replaceSelection, requestedImageId]);
+    if (foundImageId) replaceSelection([foundImageId]);
+  }, [collection.blocks, foundImageId, replaceSelection]);
   React.useEffect(() => {
     const image = requestedImageQuery.data;
     if (!image || !isAdmin) return;

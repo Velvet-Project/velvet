@@ -25,6 +25,7 @@ import {
   type UpdateCatalogGalleryRequest,
   type UpdateCatalogImageRequest,
 } from './generated';
+import type { SentExclusions } from '../settings/entityExclusions';
 import { callVelvetSdk, compatibleVelvetSignal } from './sdkTransport';
 
 export type {
@@ -50,12 +51,13 @@ export const createCatalogImage = (
 export const listCatalogImages = (
   libraryId: string,
   cursor?: string | null,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  blocks?: SentExclusions
 ): Promise<CatalogImageList> =>
   callVelvetSdk(() =>
     sdkListCatalogImages({
       path: { libraryId },
-      query: { limit: 100, ...(cursor ? { cursor } : {}) },
+      query: { limit: 100, ...(cursor ? { cursor } : {}), ...blocks },
       signal: compatibleVelvetSignal(signal),
       throwOnError: true,
     })
@@ -64,11 +66,13 @@ export const listCatalogImages = (
 export const getCatalogImage = (
   libraryId: string,
   imageId: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  blocks?: SentExclusions
 ): Promise<CatalogImage> =>
   callVelvetSdk(() =>
     sdkGetCatalogImage({
       path: { libraryId, imageId },
+      query: blocks,
       signal: compatibleVelvetSignal(signal),
       throwOnError: true,
     })
@@ -115,7 +119,8 @@ export const listCatalogGalleries = (
   libraryId: string,
   cursor?: string | null,
   signal?: AbortSignal,
-  entityId?: string
+  entityId?: string,
+  blocks?: SentExclusions
 ): Promise<CatalogGalleryList> =>
   callVelvetSdk(() =>
     sdkListCatalogGalleries({
@@ -124,6 +129,7 @@ export const listCatalogGalleries = (
         limit: 100,
         ...(cursor ? { cursor } : {}),
         ...(entityId ? { entityId } : {}),
+        ...blocks,
       },
       signal: compatibleVelvetSignal(signal),
       throwOnError: true,
@@ -133,11 +139,13 @@ export const listCatalogGalleries = (
 export const getCatalogGallery = (
   libraryId: string,
   galleryId: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  blocks?: SentExclusions
 ): Promise<CatalogGallery> =>
   callVelvetSdk(() =>
     sdkGetCatalogGallery({
       path: { libraryId, galleryId },
+      query: blocks,
       signal: compatibleVelvetSignal(signal),
       throwOnError: true,
     })

@@ -65,7 +65,7 @@ describe('a full block list', () => {
 
     show(type, limit + 2);
     expect(note(type)).toHaveTextContent(
-      `${label}: ${limit + 2} blocked, but only the first ${limit} work on Scenes and in search. ` +
+      `${label}: ${limit + 2} blocked, but only the first ${limit} work on Scenes, Images, Galleries and in search. ` +
         `Not working: Name ${limit + 1}, Name ${limit + 2}. Unblock some you no longer need.`
     );
     if (input) expect(screen.getByLabelText(input)).toBeDisabled();

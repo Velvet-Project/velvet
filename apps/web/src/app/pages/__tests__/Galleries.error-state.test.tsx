@@ -7,6 +7,9 @@ import { TanStackRouterTestProvider } from '../../../test/TanStackRouterTestProv
 import Galleries from '../Galleries';
 import { listCatalogGalleries } from '../../../platform/velvet/imageGallerySdk';
 
+vi.mock('../../context/SettingsProvider', () => ({
+  useSettings: () => ({ excludedEntities: undefined }),
+}));
 vi.mock('../../context/SessionAuthProvider', () => ({
   useSessionAuth: () => ({ user: null }),
 }));

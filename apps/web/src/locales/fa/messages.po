@@ -81,8 +81,8 @@ msgid "{label}: you can block up to {max}. Unblock one to block another."
 msgstr "{label}: حداکثر {max} مورد را می‌توانید مسدود کنید. برای افزودن مورد دیگر، یکی را از مسدودی درآورید."
 
 #: src/components/BlockLimitNote.tsx:39
-msgid "{label}: {count} blocked, but only the first {max} work on Scenes and in search. Not working: {idle}. Unblock some you no longer need."
-msgstr "{label}: {count} مورد مسدود است، اما فقط {max} مورد اول در صحنه‌ها و جستجو کار می‌کند. بی‌اثر: {idle}. مواردی را که دیگر لازم ندارید از مسدودی درآورید."
+msgid "{label}: {count} blocked, but only the first {max} work on Scenes, Images, Galleries and in search. Not working: {idle}. Unblock some you no longer need."
+msgstr "{label}: {count} مورد مسدود است، اما فقط {max} مورد اول در صحنه‌ها، تصاویر، گالری‌ها و جستجو کار می‌کند. بی‌اثر: {idle}. مواردی را که دیگر لازم ندارید از مسدودی درآورید."
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
@@ -5147,6 +5147,10 @@ msgstr "جلد گالری"
 #: src/app/pages/galleries/GalleryEditor.tsx:78
 msgid "Gallery name"
 msgstr "نام گالری"
+
+#: src/app/pages/Galleries.tsx:517
+msgid "Gallery not found."
+msgstr "گالری پیدا نشد."
 
 #: src/components/PerformerGalleryPulls.tsx:83
 msgid "Gallery pull complete."

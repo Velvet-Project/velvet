@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   infiniteQueryOptions,
   queryOptions,
@@ -11,7 +11,9 @@ import {
   type UseMutationResult,
 } from '@tanstack/react-query';
 
+import { useSentExclusions } from '../../hooks/useSentExclusions';
 import { queryKeys } from '../../platform/query/keys';
+import type { SentExclusions } from '../../platform/settings/entityExclusions';
 import {
   bulkUpdateCatalogGalleries,
   bulkUpdateCatalogImages,
@@ -30,17 +32,25 @@ import {
 /** The server accepts at most this many items in one bulk edit. */
 export const MAX_BULK_SELECTION = 100;
 
-export const catalogImageQuery = (libraryId: string, imageId: string) =>
+export const catalogImageQuery = (libraryId: string, imageId: string, blocks: SentExclusions) =>
   queryOptions({
-    queryKey: queryKeys.catalogImage(libraryId, imageId),
-    queryFn: ({ signal }) => getCatalogImage(libraryId, imageId, signal),
+    queryKey: queryKeys.catalogImage(libraryId, imageId, blocks),
+    queryFn: ({ signal }) => getCatalogImage(libraryId, imageId, signal, blocks),
     enabled: Boolean(libraryId && imageId),
   });
 
-export const catalogGalleryQuery = (libraryId: string, galleryId: string | null) =>
+/**
+ * A gallery without what `blocks` hides. To edit one, read it with none (`{}`): a save replaces all
+ * its items, so the hidden ones would be lost.
+ */
+export const catalogGalleryQuery = (
+  libraryId: string,
+  galleryId: string | null,
+  blocks: SentExclusions
+) =>
   queryOptions({
-    queryKey: queryKeys.catalogGallery(libraryId, galleryId),
-    queryFn: ({ signal }) => getCatalogGallery(libraryId, galleryId || '', signal),
+    queryKey: queryKeys.catalogGallery(libraryId, galleryId, blocks),
+    queryFn: ({ signal }) => getCatalogGallery(libraryId, galleryId || '', signal, blocks),
     enabled: Boolean(libraryId && galleryId),
   });
 
@@ -66,12 +76,13 @@ interface CatalogPage {
 
 /** One pageable catalog collection: how to read it, bulk-edit it, and refresh it. */
 export interface CatalogCollectionSource<TPage extends CatalogPage> {
-  key: (libraryId: string, scope: string) => readonly unknown[];
+  key: (libraryId: string, scope: string, blocks: SentExclusions) => readonly unknown[];
   list: (
     libraryId: string,
     cursor: string | null,
     signal: AbortSignal,
-    scope: string
+    scope: string,
+    blocks: SentExclusions
   ) => Promise<TPage>;
   bulkUpdateDescriptions: (
     libraryId: string,
@@ -83,34 +94,33 @@ export interface CatalogCollectionSource<TPage extends CatalogPage> {
 export const catalogCollectionQuery = <TPage extends CatalogPage>(
   source: CatalogCollectionSource<TPage>,
   libraryId: string,
-  scope = ''
+  scope: string,
+  blocks: SentExclusions
 ) =>
   infiniteQueryOptions({
-    queryKey: source.key(libraryId, scope),
-    queryFn: ({ signal, pageParam }) => source.list(libraryId, pageParam, signal, scope),
+    queryKey: source.key(libraryId, scope, blocks),
+    queryFn: ({ signal, pageParam }) => source.list(libraryId, pageParam, signal, scope, blocks),
     initialPageParam: null as string | null,
     getNextPageParam: (page: TPage) => page.nextCursor,
     enabled: Boolean(libraryId),
   });
 
 export const catalogImagesSource: CatalogCollectionSource<CatalogImageList> = {
-  key: (libraryId) => queryKeys.catalogImages(libraryId),
-  list: (libraryId, cursor, signal) => listCatalogImages(libraryId, cursor, signal),
+  key: (libraryId, _scope, blocks) => queryKeys.catalogImageList(libraryId, blocks),
+  list: (libraryId, cursor, signal, _scope, blocks) =>
+    listCatalogImages(libraryId, cursor, signal, blocks),
   bulkUpdateDescriptions: (libraryId, items) => bulkUpdateCatalogImages(libraryId, { items }),
   refresh: refreshCatalogImages,
 };
 
 /** Scope is an optional performer or studio id that limits the list to its galleries. */
 export const catalogGalleriesSource: CatalogCollectionSource<CatalogGalleryList> = {
-  key: (libraryId, entityId) => queryKeys.catalogGalleries(libraryId, entityId),
-  list: (libraryId, cursor, signal, entityId) =>
-    listCatalogGalleries(libraryId, cursor, signal, entityId || undefined),
+  key: (libraryId, entityId, blocks) => queryKeys.catalogGalleries(libraryId, entityId, blocks),
+  list: (libraryId, cursor, signal, entityId, blocks) =>
+    listCatalogGalleries(libraryId, cursor, signal, entityId || undefined, blocks),
   bulkUpdateDescriptions: (libraryId, items) => bulkUpdateCatalogGalleries(libraryId, { items }),
   refresh: refreshCatalogGalleries,
 };
-
-export const catalogImagesQuery = (libraryId: string) =>
-  catalogCollectionQuery(catalogImagesSource, libraryId);
 
 export interface BulkSelection {
   ids: ReadonlySet<string>;
@@ -159,6 +169,8 @@ export type SelectionWrite = (libraryId: string, ids: string[]) => Promise<unkno
 
 export interface CatalogCollection<TPage extends CatalogPage> {
   query: UseInfiniteQueryResult<InfiniteData<TPage>, Error>;
+  /** What the viewer blocked, for the reads of single items. */
+  blocks: SentExclusions;
   items: TPage['items'];
   total: number;
   selection: BulkSelection;
@@ -180,8 +192,9 @@ export function useCatalogCollection<TPage extends CatalogPage>(
   }: { libraryId: string; scope?: string; enabled?: boolean }
 ): CatalogCollection<TPage> {
   const client = useQueryClient();
+  const blocks = useSentExclusions();
   const query = useInfiniteQuery({
-    ...catalogCollectionQuery(source, libraryId, scope),
+    ...catalogCollectionQuery(source, libraryId, scope, blocks),
     enabled: Boolean(libraryId) && enabled,
   });
   const items = useMemo(
@@ -190,6 +203,9 @@ export function useCatalogCollection<TPage extends CatalogPage>(
   );
   const selection = useBulkSelection();
   const [description, setDescription] = useState('');
+  // A changed block list can hide selected items: nobody saves or deletes what they no longer see.
+  const { clear } = selection;
+  useEffect(clear, [blocks, clear]);
   const refresh = useCallback(() => source.refresh(client, libraryId), [client, libraryId, source]);
   const saveSelection = useMutation<void, Error, SelectionWrite | void>({
     mutationFn: async (write) => {
@@ -209,6 +225,7 @@ export function useCatalogCollection<TPage extends CatalogPage>(
   });
   return {
     query,
+    blocks,
     items,
     total: query.data?.pages[0]?.total ?? 0,
     selection,

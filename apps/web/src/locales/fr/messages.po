@@ -81,8 +81,8 @@ msgid "{label}: you can block up to {max}. Unblock one to block another."
 msgstr "{label} : vous pouvez en bloquer jusqu’à {max}. Retirez un blocage pour en ajouter un autre."
 
 #: src/components/BlockLimitNote.tsx:39
-msgid "{label}: {count} blocked, but only the first {max} work on Scenes and in search. Not working: {idle}. Unblock some you no longer need."
-msgstr "{label} : {count} blocages, mais seuls les {max} premiers fonctionnent dans Scènes et dans la recherche. Sans effet : {idle}. Retirez ceux dont vous n’avez plus besoin."
+msgid "{label}: {count} blocked, but only the first {max} work on Scenes, Images, Galleries and in search. Not working: {idle}. Unblock some you no longer need."
+msgstr "{label} : {count} blocages, mais seuls les {max} premiers fonctionnent dans Scènes, Images, Galeries et dans la recherche. Sans effet : {idle}. Retirez ceux dont vous n’avez plus besoin."
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
@@ -5147,6 +5147,10 @@ msgstr "Couverture de la galerie"
 #: src/app/pages/galleries/GalleryEditor.tsx:78
 msgid "Gallery name"
 msgstr "Nom de la galerie"
+
+#: src/app/pages/Galleries.tsx:517
+msgid "Gallery not found."
+msgstr "Galerie introuvable."
 
 #: src/components/PerformerGalleryPulls.tsx:83
 msgid "Gallery pull complete."

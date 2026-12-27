@@ -81,8 +81,8 @@ msgid "{label}: you can block up to {max}. Unblock one to block another."
 msgstr "{label}: يمكنك حظر {max} كحد أقصى. ألغِ حظرًا لإضافة غيره."
 
 #: src/components/BlockLimitNote.tsx:39
-msgid "{label}: {count} blocked, but only the first {max} work on Scenes and in search. Not working: {idle}. Unblock some you no longer need."
-msgstr "{label}: عدد المحظور {count}، لكن أول {max} فقط تعمل في المشاهد وفي البحث. لا يعمل: {idle}. ألغِ الحظر الذي لم تعد بحاجة إليه."
+msgid "{label}: {count} blocked, but only the first {max} work on Scenes, Images, Galleries and in search. Not working: {idle}. Unblock some you no longer need."
+msgstr "{label}: عدد المحظور {count}، لكن أول {max} فقط تعمل في المشاهد والصور والمعارض وفي البحث. لا يعمل: {idle}. ألغِ الحظر الذي لم تعد بحاجة إليه."
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
@@ -5147,6 +5147,10 @@ msgstr "غلاف المعرض"
 #: src/app/pages/galleries/GalleryEditor.tsx:78
 msgid "Gallery name"
 msgstr "اسم المعرض"
+
+#: src/app/pages/Galleries.tsx:517
+msgid "Gallery not found."
+msgstr "لم يتم العثور على المعرض."
 
 #: src/components/PerformerGalleryPulls.tsx:83
 msgid "Gallery pull complete."

@@ -104,9 +104,10 @@ const Galleries: React.FC = () => {
     setIsSelecting(false);
   }, [libraryId, requestedEntityId, clearSelection]);
   const galleryQuery = useQuery({
-    ...catalogGalleryQuery(libraryId, selectedGalleryId),
+    ...catalogGalleryQuery(libraryId, selectedGalleryId, collection.blocks),
     enabled: Boolean(libraryId && selectedGalleryId && galleriesAllowed),
   });
+  const missing = (galleryQuery.error as { status?: number } | null)?.status === 404;
   useBrowseReady(
     galleriesAllowed && (selectedGalleryId ? galleryQuery.isSuccess : galleriesQuery.isSuccess)
   );
@@ -498,7 +499,7 @@ const Galleries: React.FC = () => {
               <Suspense fallback={<p role="status">{t`Loading gallery…`}</p>}>
                 <GalleryEditor
                   key={galleryQuery.data.id}
-                  gallery={galleryQuery.data}
+                  galleryId={galleryQuery.data.id}
                   libraryId={libraryId}
                   refresh={collection.refresh}
                   onDeleted={() => openGallery(null)}
@@ -513,13 +514,13 @@ const Galleries: React.FC = () => {
           )}
           {galleryQuery.isError && (
             <div role="alert" className="py-10 text-center text-sm text-crimson-300">
-              <p>{galleryQuery.error.message}</p>
+              <p>{missing ? t`Gallery not found.` : galleryQuery.error.message}</p>
               <button
                 type="button"
-                onClick={() => galleryQuery.refetch()}
+                onClick={() => (missing ? openGallery(null) : void galleryQuery.refetch())}
                 className="mt-3 min-h-[44px] rounded-md border border-noir-600 px-4 text-pearl-200"
               >
-                {t`Try again`}
+                {missing ? t`Back to galleries` : t`Try again`}
               </button>
             </div>
           )}

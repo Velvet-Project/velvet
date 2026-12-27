@@ -112,7 +112,7 @@ msgid "{label}: you can block up to {max}. Unblock one to block another."
 msgstr ""
 
 #: src/components/BlockLimitNote.tsx:39
-msgid "{label}: {count} blocked, but only the first {max} work on Scenes and in search. Not working: {idle}. Unblock some you no longer need."
+msgid "{label}: {count} blocked, but only the first {max} work on Scenes, Images, Galleries and in search. Not working: {idle}. Unblock some you no longer need."
 msgstr ""
 
 #: src/components/ABLoopMenu.tsx:41
@@ -5178,6 +5178,10 @@ msgstr "mIllogh vey 'oSmeH mIllogh"
 #: src/app/pages/galleries/GalleryEditor.tsx:78
 msgid "Gallery name"
 msgstr "mIllogh vey pong"
+
+#: src/app/pages/Galleries.tsx:517
+msgid "Gallery not found."
+msgstr ""
 
 #: src/components/PerformerGalleryPulls.tsx:83
 msgid "Gallery pull complete."

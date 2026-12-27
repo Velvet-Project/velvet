@@ -54,6 +54,7 @@ import { queryKeys } from '../../platform/query/keys';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import { useCollectionsAvailability } from '../context/CollectionsProvider';
 import { useFavorites } from '../../hooks/useFavorites';
+import { useSentExclusions } from '../../hooks/useSentExclusions';
 import { useSettings } from '../context/SettingsProvider';
 import { canonicalVideoFilter } from '../../utils/canonicalVideoFilter';
 import { librariesQueryOptions, resolveLibraryId } from '../../platform/velvet/librarySelection';
@@ -254,6 +255,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
   const librariesQuery = useQuery({ ...librariesQueryOptions(), enabled: !canonicalIdentity });
   const legacyLibraryId = resolveLibraryId(librariesQuery.data, requestedLibrary);
   const { vrFilter } = useSettings();
+  const blocks = useSentExclusions();
   const video = canonicalVideoFilter(vrFilter);
   const identityQuery = useQuery({
     queryKey: queryKeys.catalogEntityAlias(canonicalIdentity ? '' : legacyLibraryId, id),
@@ -319,9 +321,9 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
     [fetchPreviousScenes]
   );
   const galleriesQuery = useInfiniteQuery({
-    queryKey: queryKeys.entityGalleries(libraryId, sceneEntityID),
+    queryKey: queryKeys.entityGalleryList(libraryId, sceneEntityID, blocks),
     queryFn: ({ pageParam, signal }) =>
-      listCatalogGalleries(libraryId, pageParam, signal, sceneEntityID!),
+      listCatalogGalleries(libraryId, pageParam, signal, sceneEntityID!, blocks),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: Boolean(

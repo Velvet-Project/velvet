@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { useState, useEffect } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { catalogGalleryQuery } from '../../../modules/browse/catalogCollection';
 import {
   deleteCatalogGallery,
   updateCatalogGallery,
@@ -8,12 +9,28 @@ import {
 } from '../../../platform/velvet/imageGallerySdk';
 
 interface Props {
-  gallery: CatalogGallery;
+  galleryId: string;
   libraryId: string;
   refresh: () => Promise<unknown>;
   onDeleted: () => void;
 }
-export default function GalleryEditor({ gallery, libraryId, refresh, onDeleted }: Props) {
+/** Edits the whole gallery, with what the viewer blocked: a save replaces all its items. */
+export default function GalleryEditor({ galleryId, ...props }: Props) {
+  const gallery = useQuery(catalogGalleryQuery(props.libraryId, galleryId, {}));
+  if (gallery.data) return <LoadedGalleryEditor gallery={gallery.data} {...props} />;
+  return gallery.isError ? (
+    <p role="alert">{gallery.error.message}</p>
+  ) : (
+    <p role="status">{t`Loading gallery…`}</p>
+  );
+}
+
+function LoadedGalleryEditor({
+  gallery,
+  libraryId,
+  refresh,
+  onDeleted,
+}: Omit<Props, 'galleryId'> & { gallery: CatalogGallery }) {
   const [editedName, setEditedName] = useState('');
   const [editedDescription, setEditedDescription] = useState('');
   const [editedCover, setEditedCover] = useState('');

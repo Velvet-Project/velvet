@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import PrivateRoute from '../PrivateRoute';
 import { SessionAuthProvider } from '../../app/context/SessionAuthProvider';
+import { SettingsProvider } from '../../app/context/SettingsProvider';
 import { configService } from '../../config/runtime';
 import Admin from '../../app/pages/Admin';
 import PeopleIdentificationAdmin from '../../app/pages/admin/PeopleIdentificationAdmin';
@@ -96,7 +97,9 @@ const renderDestination = (path: string, useApplicationRoutes = false) => {
       path: '/galleries',
       component: () => (
         <PrivateRoute>
-          <Galleries />
+          <SettingsProvider>
+            <Galleries />
+          </SettingsProvider>
         </PrivateRoute>
       ),
     }),

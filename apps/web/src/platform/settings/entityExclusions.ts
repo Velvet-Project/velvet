@@ -29,6 +29,30 @@ export const DEFAULT_EXCLUDED_ENTITIES: ExcludedEntities = {
   tags: [],
 };
 
+/** The blocked IDs a catalog read takes, by its parameters. */
+export interface SentExclusions {
+  excludeSceneId?: string[];
+  excludePerformerId?: string[];
+  excludeStudioId?: string[];
+  excludeTagId?: string[];
+}
+
+/** What a viewer blocked as catalog reads send it: the first ones of each type, and no empty list. */
+export const sentExclusions = (excluded: Partial<ExcludedEntities> | undefined): SentExclusions => {
+  const sent: SentExclusions = {};
+  for (const [name, type] of [
+    ['excludeSceneId', 'scenes'],
+    ['excludePerformerId', 'performers'],
+    ['excludeStudioId', 'studios'],
+    ['excludeTagId', 'tags'],
+  ] as const) {
+    const list = excluded?.[type];
+    if (list?.length)
+      sent[name] = list.slice(0, EXCLUDED_ENTITY_LIMITS[type]).map((item) => item.id);
+  }
+  return sent;
+};
+
 type SceneWithEntities = Partial<Pick<Scene, 'id' | 'studio' | 'studios' | 'performers' | 'tags'>>;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

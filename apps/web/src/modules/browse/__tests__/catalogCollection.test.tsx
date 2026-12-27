@@ -17,6 +17,8 @@ const listCatalogImages = vi.fn();
 const bulkUpdateCatalogImages = vi.fn();
 const listCatalogGalleries = vi.fn();
 
+const settings = vi.hoisted(() => ({ excludedEntities: undefined as unknown }));
+vi.mock('../../../app/context/SettingsProvider', () => ({ useSettings: () => settings }));
 vi.mock('../../../platform/velvet/imageGallerySdk', () => ({
   listCatalogImages: (...args: unknown[]) => listCatalogImages(...args),
   bulkUpdateCatalogImages: (...args: unknown[]) => bulkUpdateCatalogImages(...args),
@@ -79,7 +81,8 @@ describe('useCatalogCollection', () => {
     expect(listCatalogImages).toHaveBeenLastCalledWith(
       'library-1',
       'next',
-      expect.any(AbortSignal)
+      expect.any(AbortSignal),
+      {}
     );
   });
 
@@ -145,8 +148,35 @@ describe('useCatalogCollection', () => {
       'library-1',
       null,
       expect.any(AbortSignal),
-      'performer-1'
+      'performer-1',
+      {}
     );
+  });
+
+  it('starts over without what the viewer blocks meanwhile, and refreshes that list too', async () => {
+    listCatalogImages.mockImplementation(async (...args: unknown[]) =>
+      page((args[3] as { excludeTagId?: string[] }).excludeTagId ? ['b'] : ['a', 'b'], null)
+    );
+    const { result, rerender } = renderHook(
+      () => useCatalogCollection(catalogImagesSource, { libraryId: 'library-1' }),
+      { wrapper }
+    );
+    await waitFor(() => expect(result.current.total).toBe(2));
+    settings.excludedEntities = {
+      scenes: [],
+      studios: [],
+      performers: [],
+      tags: [{ id: 't', name: 'T' }],
+    };
+    rerender();
+    await waitFor(() => expect(result.current.total).toBe(1));
+    expect(listCatalogImages).toHaveBeenLastCalledWith('library-1', null, expect.any(AbortSignal), {
+      excludeTagId: ['t'],
+    });
+    const reads = listCatalogImages.mock.calls.length;
+    await act(() => result.current.refresh());
+    expect(listCatalogImages).toHaveBeenCalledTimes(reads + 1);
+    settings.excludedEntities = undefined;
   });
 });
 

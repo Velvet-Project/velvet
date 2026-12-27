@@ -237,6 +237,9 @@ export const queryKeys = {
   ) => ['velvet', 'entity-recommendations', libraryId, performerId, video, category] as const,
   entityGalleries: (libraryId: string, entityId: string | undefined) =>
     ['velvet', 'entity-galleries', libraryId, entityId] as const,
+  /** `blocks` is what the viewer blocked, which the read leaves out. */
+  entityGalleryList: (libraryId: string, entityId: string | undefined, blocks: object) =>
+    [...queryKeys.entityGalleries(libraryId, entityId), blocks] as const,
   entityMergeSearch: (libraryId: string, kind: string, query: string) =>
     ['velvet', 'entity-merge-search', libraryId, kind, query] as const,
   entityMerges: (libraryId: string, entityId: string) =>
@@ -263,16 +266,19 @@ export const queryKeys = {
 
   // Velvet catalog browse surfaces (images, galleries, entity directories, catalog search); see
   // modules/browse/catalogBrowseRouteState and modules/browse/catalogCollection.
+  // `blocks` is what the viewer blocked, which the read leaves out.
   catalogImages: (libraryId: string) => ['velvet', 'images', libraryId] as const,
+  catalogImageList: (libraryId: string, blocks: object) =>
+    [...queryKeys.catalogImages(libraryId), blocks] as const,
   catalogImageForLibrary: (libraryId: string) => ['velvet', 'image', libraryId] as const,
-  catalogImage: (libraryId: string, imageId: string) =>
-    ['velvet', 'image', libraryId, imageId] as const,
+  catalogImage: (libraryId: string, imageId: string, blocks: object) =>
+    ['velvet', 'image', libraryId, imageId, blocks] as const,
   catalogGalleriesForLibrary: (libraryId: string) => ['velvet', 'galleries', libraryId] as const,
-  catalogGalleries: (libraryId: string, entityId: string) =>
-    ['velvet', 'galleries', libraryId, entityId, 'v2'] as const,
+  catalogGalleries: (libraryId: string, entityId: string, blocks: object) =>
+    ['velvet', 'galleries', libraryId, entityId, 'v2', blocks] as const,
   catalogGalleryForLibrary: (libraryId: string) => ['velvet', 'gallery', libraryId] as const,
-  catalogGallery: (libraryId: string, galleryId: string | null) =>
-    ['velvet', 'gallery', libraryId, galleryId] as const,
+  catalogGallery: (libraryId: string, galleryId: string | null, blocks: object) =>
+    ['velvet', 'gallery', libraryId, galleryId, blocks] as const,
   entityDirectory: (libraryId: string, kind: string) =>
     ['velvet', 'entity-directory', libraryId, kind] as const,
   entityDirectoryFiltered: (libraryId: string, kind: string, filters: object) =>

@@ -9,6 +9,7 @@ import { queryKeys } from '../../platform/query/keys';
 import type { ContentFilter, VRFilter } from '../../types/filters';
 import {
   EXCLUDED_ENTITY_LIMITS,
+  sentExclusions,
   type ExcludedEntities,
 } from '../../platform/settings/entityExclusions';
 import type { WatchedSceneVisibility } from '../../types/filters';
@@ -133,37 +134,16 @@ export const canonicalSceneBrowseRequest = (
       studioId: route.studios,
       tagId: route.tags,
       ...(route.featuredCategory ? { featuredCategory: route.featuredCategory } : {}),
-      ...(excludedEntities?.scenes.length ||
-      (watchedSceneVisibility === 'hide' && viewedSceneIds?.length)
+      ...sentExclusions(excludedEntities),
+      ...(watchedSceneVisibility === 'hide' && viewedSceneIds?.length
         ? {
             excludeSceneId: [
               ...new Set([
                 ...(excludedEntities?.scenes.map((item) => item.id) ?? []),
                 // History is oldest first; the latest views take the room the blocks leave.
-                ...(watchedSceneVisibility === 'hide' ? [...(viewedSceneIds ?? [])].reverse() : []),
+                ...[...viewedSceneIds].reverse(),
               ]),
             ].slice(0, EXCLUDED_ENTITY_LIMITS.scenes),
-          }
-        : {}),
-      ...(excludedEntities?.performers.length
-        ? {
-            excludePerformerId: excludedEntities.performers
-              .slice(0, EXCLUDED_ENTITY_LIMITS.performers)
-              .map((item) => item.id),
-          }
-        : {}),
-      ...(excludedEntities?.studios.length
-        ? {
-            excludeStudioId: excludedEntities.studios
-              .slice(0, EXCLUDED_ENTITY_LIMITS.studios)
-              .map((item) => item.id),
-          }
-        : {}),
-      ...(excludedEntities?.tags.length
-        ? {
-            excludeTagId: excludedEntities.tags
-              .slice(0, EXCLUDED_ENTITY_LIMITS.tags)
-              .map((item) => item.id),
           }
         : {}),
       ...(createdAfter ? { createdAfter: `${createdAfter}T00:00:00.000Z` } : {}),

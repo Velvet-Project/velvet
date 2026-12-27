@@ -10,8 +10,11 @@ import {
   exportImageGalleryCatalog,
   getCatalogGallery,
   listCatalogGalleries,
+  updateCatalogGallery,
 } from '../../../platform/velvet/imageGallerySdk';
 
+const settings = vi.hoisted(() => ({ excludedEntities: undefined as unknown }));
+vi.mock('../../context/SettingsProvider', () => ({ useSettings: () => settings }));
 vi.mock('../../context/SessionAuthProvider', () => ({
   useSessionAuth: () => ({ user: { authDisabled: true } }),
 }));
@@ -101,6 +104,7 @@ const renderGalleries = (cacheLegacyArtwork = false, initialEntry = '/galleries'
 
 describe('Galleries page', () => {
   beforeEach(() => {
+    settings.excludedEntities = undefined;
     vi.mocked(listCatalogGalleries).mockResolvedValue({ items: [gallery], nextCursor: null });
     vi.mocked(getCatalogGallery).mockResolvedValue({
       ...gallery,
@@ -123,6 +127,75 @@ describe('Galleries page', () => {
       'aria-expanded',
       'false'
     );
+  });
+
+  describe('for a viewer with blocks', () => {
+    const blocks = { excludePerformerId: ['blocked'] };
+    const hidden = { ...image, id: 'hidden', title: 'Hidden shot' };
+    beforeEach(() => {
+      settings.excludedEntities = {
+        scenes: [],
+        studios: [],
+        tags: [],
+        performers: [{ id: 'blocked', name: 'Blocked' }],
+      };
+      // As the server does: only a read without blocks has every image.
+      vi.mocked(getCatalogGallery).mockImplementation(async (_library, _gallery, _signal, sent) => {
+        const items = [
+          { image: hidden, position: 0, chapterIndex: null },
+          { image, position: 1, chapterIndex: null },
+        ].filter((item) => item.image !== hidden || !sent?.excludePerformerId);
+        return { ...gallery, items, itemCount: items.length, chapterCount: 0, chapters: [] };
+      });
+    });
+
+    it('leaves them out of the gallery, but edits and saves the whole one', async () => {
+      renderGalleries(false, '/galleries?gallery=gallery-1');
+      expect(await screen.findByRole('button', { name: 'Open Gallery shot' })).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Open Hidden shot' })).toBeNull();
+      expect(listCatalogGalleries).toHaveBeenLastCalledWith(
+        'library-1',
+        null,
+        expect.any(AbortSignal),
+        undefined,
+        blocks
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Edit gallery' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Save gallery' }));
+      await waitFor(() => expect(updateCatalogGallery).toHaveBeenCalled());
+      expect(vi.mocked(updateCatalogGallery).mock.lastCall?.[2].items).toEqual([
+        { imageId: 'hidden', position: 0, chapterIndex: null },
+        { imageId: 'image-1', position: 1, chapterIndex: null },
+      ]);
+      expect(screen.queryByRole('button', { name: 'Open Hidden shot' })).toBeNull();
+    });
+
+    it('shows a gallery without any image left, with none', async () => {
+      vi.mocked(getCatalogGallery).mockResolvedValue({
+        ...gallery,
+        items: [],
+        itemCount: 0,
+        chapterCount: 0,
+        coverImageId: '',
+      });
+      renderGalleries(false, '/galleries?gallery=gallery-1');
+      expect(await screen.findByText('0 images')).toBeVisible();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('says that a hidden gallery was not found, with a way back', async () => {
+      vi.mocked(getCatalogGallery).mockRejectedValue(
+        Object.assign(new Error('The catalog entity was not found.'), { status: 404 })
+      );
+      renderGalleries(false, '/galleries?gallery=gallery-1');
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('Gallery not found.');
+      expect(within(alert).queryByRole('button', { name: 'Try again' })).toBeNull();
+      fireEvent.click(within(alert).getByRole('button', { name: 'Back to galleries' }));
+      expect(await screen.findByRole('button', { name: 'Open Gallery One' })).toBeVisible();
+      expect(screen.getByLabelText('Current route')).not.toHaveTextContent('gallery=gallery-1');
+    });
   });
 
   it('loads the classified gallery feed instead of restoring the old cached artwork folders', async () => {
@@ -228,7 +301,8 @@ describe('Galleries page', () => {
     expect(getCatalogGallery).toHaveBeenCalledWith(
       'library-1',
       'gallery-1',
-      expect.any(AbortSignal)
+      expect.any(AbortSignal),
+      {}
     );
   });
 

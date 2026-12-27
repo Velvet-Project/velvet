@@ -36,7 +36,7 @@ const BlockLimitNote: React.FC<BlockLimitNoteProps> = ({ type, label, blocked })
       {count < max
         ? null
         : idle
-          ? t`${label}: ${count} blocked, but only the first ${max} work on Scenes and in search. Not working: ${idle}. Unblock some you no longer need.`
+          ? t`${label}: ${count} blocked, but only the first ${max} work on Scenes, Images, Galleries and in search. Not working: ${idle}. Unblock some you no longer need.`
           : t`${label}: you can block up to ${max}. Unblock one to block another.`}
     </p>
   );

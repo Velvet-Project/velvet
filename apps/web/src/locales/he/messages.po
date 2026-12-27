@@ -81,8 +81,8 @@ msgid "{label}: you can block up to {max}. Unblock one to block another."
 msgstr "{label}: אפשר לחסום עד {max}. בטלו חסימה אחת כדי להוסיף אחרת."
 
 #: src/components/BlockLimitNote.tsx:39
-msgid "{label}: {count} blocked, but only the first {max} work on Scenes and in search. Not working: {idle}. Unblock some you no longer need."
-msgstr "{label}: {count} חסומים, אבל רק {max} הראשונים פועלים בסצנות ובחיפוש. לא פועלים: {idle}. בטלו חסימות שכבר אינן נחוצות."
+msgid "{label}: {count} blocked, but only the first {max} work on Scenes, Images, Galleries and in search. Not working: {idle}. Unblock some you no longer need."
+msgstr "{label}: {count} חסומים, אבל רק {max} הראשונים פועלים בסצנות, בתמונות, בגלריות ובחיפוש. לא פועלים: {idle}. בטלו חסימות שכבר אינן נחוצות."
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
@@ -5147,6 +5147,10 @@ msgstr "עטיפת גלריה"
 #: src/app/pages/galleries/GalleryEditor.tsx:78
 msgid "Gallery name"
 msgstr "שם הגלריה"
+
+#: src/app/pages/Galleries.tsx:517
+msgid "Gallery not found."
+msgstr "הגלריה לא נמצאה."
 
 #: src/components/PerformerGalleryPulls.tsx:83
 msgid "Gallery pull complete."
