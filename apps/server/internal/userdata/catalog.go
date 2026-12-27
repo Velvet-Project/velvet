@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -344,7 +345,7 @@ func (catalog *Catalog) Invoke(ctx context.Context, subject, role string, reques
 	if !served {
 		return Result{}, ErrUpgradeRequired
 	}
-	if contract != ContractV13 {
+	if slices.Index(contracts, contract) < sinceV13 {
 		request.SceneSeconds = 0 // Older providers get what they always got.
 	}
 	ctx, cancel := context.WithTimeout(ctx, catalog.timeoutFor(provider, homeRails))
