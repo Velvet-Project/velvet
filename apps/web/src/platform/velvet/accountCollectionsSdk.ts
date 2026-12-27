@@ -41,6 +41,8 @@ import type {
   ClearGenerationQuery,
   ClearRequestBinding,
 } from '../../modules/user-data/clearGenerations';
+import * as generations from '../../modules/user-data/clearGenerations';
+import * as capability from './userDataCapability';
 import {
   AccountChangedError,
   captureAccount,
@@ -65,8 +67,10 @@ export type {
 export type EntityFavoriteKind = 'performers' | 'studios' | 'tags';
 export type UserSettingsDocument = 'visual' | 'preferences';
 
-const withUserData = async <T>(request: () => Promise<T>, keepalive = false): Promise<T> =>
-  (await import('./userDataCapability')).withUserData(request, undefined, keepalive);
+// Neither module is loaded on use: a page that is leaving never gets past a dynamic import, so its
+// last history save was lost.
+const withUserData = <T>(request: () => Promise<T>, keepalive = false): Promise<T> =>
+  capability.withUserData(request, undefined, keepalive);
 
 // Every write sends its category's clear generation (see modules/user-data/clearGenerations): a
 // clear made since (on any device) refuses it with 409 user_data_erased, which drops it
@@ -79,7 +83,7 @@ const withClearGeneration = async <T>(
   account?: AccountToken,
   expectedAccount?: false
 ): Promise<T> =>
-  (await import('../../modules/user-data/clearGenerations')).withClearGeneration(category, send, {
+  generations.withClearGeneration(category, send, {
     bound,
     account,
     expectedAccount,
@@ -89,13 +93,7 @@ const writeForAccount = async <T>(
   account: AccountToken,
   send: (query: ClearGenerationQuery, options: ClearRequestBinding['options']) => Promise<T>,
   keepalive = false
-): Promise<T> =>
-  (await import('../../modules/user-data/clearGenerations')).withAccountBoundClearGeneration(
-    category,
-    send,
-    account,
-    keepalive
-  );
+): Promise<T> => generations.withAccountBoundClearGeneration(category, send, account, keepalive);
 const entityCategory = (kind: EntityFavoriteKind): AccountSyncCategory =>
   `entity_favorites.${kind}`;
 
@@ -109,9 +107,8 @@ const readBound = async <T>(
   const { data, response } = await withUserData(() =>
     callVelvetSdkWithResponse(() => request(accountBoundOptions(bound)))
   );
-  const { answeredForAccount } = await import('../../modules/user-data/clearGenerations');
   bound.ensureCurrent();
-  if (bound.account && !answeredForAccount(bound.account, response))
+  if (bound.account && !generations.answeredForAccount(bound.account, response))
     throw new AccountChangedError();
   return data;
 };
@@ -302,11 +299,10 @@ export const recordViewingHistory = async (
   account = captureAccount(),
   keepalive = false
 ): Promise<void> => {
-  const { readUserDataStatus } = await import('./userDataCapability');
   const status = keepalive
     ? queryClient.getQueryData<UserDataCapabilities | null>(queryKeys.userDataStatus())
     : body.activeWatchSeconds !== undefined
-      ? await readUserDataStatus()
+      ? await capability.readUserDataStatus()
       : null;
   // Optional measured watching must never downgrade the account's established data home.
   const legacy = { ...body };

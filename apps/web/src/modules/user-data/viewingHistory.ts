@@ -499,7 +499,8 @@ export function flushSceneWatchProgress(input: ViewedSceneInput, token: AccountT
   if (signedOut(token)) return recordSceneWatchProgress(input, token);
 
   const snapshot = currentHistorySnapshot();
-  if (!snapshot?.records?.some((record) => record.sceneId === input.sceneId)) return false;
+  const last = snapshot?.records?.find((record) => record.sceneId === input.sceneId);
+  if (!snapshot?.records || !last) return false;
 
   const { next } = buildView(
     input,
@@ -508,12 +509,17 @@ export function flushSceneWatchProgress(input: ViewedSceneInput, token: AccountT
     `${snapshot.digest}:core`,
     Date.now() / 1000
   );
+  // Paused since the last save: the scene was last watched then, not now.
+  const watched = (next.activeWatchSeconds ?? 0) - (last.activeWatchSeconds ?? 0);
+  const paused = input.activeWatchSeconds !== undefined && watched < 1;
+  if (paused) next.viewedAt = last.viewedAt;
+  const viewedAt = paused ? new Date(last.viewedAt * 1000).toISOString() : undefined;
   historySnapshot = {
     ...snapshot,
     records: [next, ...snapshot.records.filter((record) => record.sceneId !== input.sceneId)],
   };
   notifyViewingHistoryChanged();
-  void recordViewingHistory(input.sceneId, coreInput(next, 0), token, true).catch(() => {
+  void recordViewingHistory(input.sceneId, coreInput(next, 0, viewedAt), token, true).catch(() => {
     // The document may already be gone. An unconfirmed save must not replace the known snapshot.
     if (historySnapshot?.records?.[0] === next) {
       historySnapshot = snapshot;
