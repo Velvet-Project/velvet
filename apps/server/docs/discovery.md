@@ -74,3 +74,18 @@ the counted archive.
 Saved and default views are client state. Velvet Core intentionally has no saved-view or
 personalization table. A client may persist a versioned view locally; cross-device synchronization
 belongs to a separately installed and explicitly enabled user-data plugin.
+
+## Blocks on images and galleries
+
+The image and gallery lists, the single image and gallery reads, and search take the scene list's four
+`exclude*` lists, with the same bounds: 200 scenes, and 50 performers, studios and tags each. A gallery is
+hidden when it, or one of its scenes, is blocked or linked to a blocked performer, studio or tag. An image is
+hidden when it is linked to one, or is in any hidden gallery, also when it is seen from another one. Pages stay
+full and totals exact. A gallery's cover and item count follow the images that are left. One without any stays,
+with none. A hidden image or gallery read by its ID answers 404. An administrator's `folder` results are galleries and
+follow the same rule. `file` results are not filtered.
+
+This is a display filter for the viewer who sends the lists, not an access rule: Core does not store them, a
+request without them returns everything, and image files stay reachable by their address. To edit a gallery, load
+it without them, because an update replaces all its items. A performer without a portrait of their own can still
+be shown with one borrowed from a gallery that is hidden.

@@ -492,6 +492,8 @@ func discoveryBranches(params SearchCatalogParams, match discoveryMatch, shareIm
 	}
 
 	// Images and galleries match their title, description and identity key as written.
+	// What the viewer blocked is left out of the matches here, and of a blank browse in discoveryBrowsePage.
+	blocks := params.blocks()
 	score, scoreArgs := match.titleScoreSQL("ci.title")
 	source, values := visibleCatalogImages, []any{library}
 	if match.query != "" && params.TargetID != "" {
@@ -500,6 +502,14 @@ func discoveryBranches(params SearchCatalogParams, match discoveryMatch, shareIm
 	} else if match.query != "" {
 		condition, conditionArgs := match.imageSQL()
 		source, values = matchedCatalogImages(condition), append(values, conditionArgs...)
+		if !blocks.Empty() {
+			source, values = blocks.allowedMatchesSQL(blockedImages, catalogImageMatches(condition), values)
+			source = ` FROM (` + source + `) ci WHERE ` + currentImageVisibilitySQL
+		}
+	}
+	if params.TargetID != "" && !blocks.Empty() {
+		hidden, hiddenArgs := blocks.hiddenRowSQL(blockedImages, "ci.id")
+		source, values = source+" AND NOT "+hidden, append(values, hiddenArgs...)
 	}
 	imageSort := "LOWER(ci.title)"
 	if shareImages {
@@ -511,6 +521,14 @@ func discoveryBranches(params SearchCatalogParams, match discoveryMatch, shareIm
 	score, scoreArgs = match.titleScoreSQL("gallery.name")
 	source, values = like(`FROM catalog_galleries gallery WHERE gallery.library_id=? AND `+BrowsableGallerySQL,
 		[]any{library}, "gallery.name", "gallery.description", "gallery.identity_key")
+	if params.TargetID != "" && !blocks.Empty() {
+		hidden, hiddenArgs := blocks.hiddenRowSQL(blockedGalleries, "gallery.id")
+		source, values = source+" AND NOT "+hidden, append(values, hiddenArgs...)
+	} else if match.query != "" && !blocks.Empty() {
+		source, values = blocks.allowedMatchesSQL(blockedGalleries,
+			`SELECT gallery.id,gallery.name,gallery.description,gallery.created_at,gallery.updated_at `+source, values)
+		source = `FROM (` + source + `) gallery`
+	}
 	gallerySort := "LOWER(gallery.name)"
 	if params.Sort == "name" && params.Query == "" && params.TargetID == "" {
 		source = `FROM discovery_gallery_names names JOIN catalog_galleries gallery
@@ -595,7 +613,7 @@ func discoveryBranches(params SearchCatalogParams, match discoveryMatch, shareIm
 			slices.Concat(markerValues, sceneArgs, ownArgs)...)
 	}
 
-	// Files and folders (administrators only).
+	// Files and folders (administrators only). A folder is a gallery, so blocks hide it like one; files are not filtered.
 	score, scoreArgs = match.titleScoreSQL("location.relative_path")
 	source, values = like(`FROM file_locations location JOIN library_sources source ON source.id=location.source_id
 		WHERE location.library_id=?`, []any{library}, "location.relative_path", "source.name")
@@ -606,7 +624,16 @@ func discoveryBranches(params SearchCatalogParams, match discoveryMatch, shareIm
 	source, values = like(`FROM catalog_galleries gallery JOIN scanner_folder_galleries folder ON folder.gallery_id=gallery.id
 		JOIN library_sources source ON source.id=folder.source_id WHERE gallery.library_id=?`, []any{library},
 		"gallery.name", "source.name", "folder.directory_path")
-	add(DiscoveryFolder, `'folder' AS kind,gallery.id,gallery.name AS title,source.name AS subtitle,gallery.created_at,
+	folderSource := "source.name"
+	if params.TargetID != "" && !blocks.Empty() {
+		hidden, hiddenArgs := blocks.hiddenRowSQL(blockedGalleries, "gallery.id")
+		source, values = source+" AND NOT "+hidden, append(values, hiddenArgs...)
+	} else if match.query != "" && !blocks.Empty() {
+		source, values = blocks.allowedMatchesSQL(blockedGalleries,
+			`SELECT gallery.id,gallery.name,gallery.created_at,gallery.updated_at,source.name AS source_name `+source, values)
+		source, folderSource = `FROM (`+source+`) gallery`, "gallery.source_name"
+	}
+	add(DiscoveryFolder, `'folder' AS kind,gallery.id,gallery.name AS title,`+folderSource+` AS subtitle,gallery.created_at,
 		gallery.updated_at,LOWER(gallery.name) AS sort_name,false AS description_present`, score, scoreArgs, source, values...)
 	return parts
 }

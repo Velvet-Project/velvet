@@ -10,8 +10,10 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -202,7 +204,11 @@ func (handler *Handler) listCatalogImages(response http.ResponseWriter, request 
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_pagination", "Pagination parameters are invalid.")
 		return
 	}
-	page, err := handler.imageGalleries.ListCatalogImages(request.Context(), request.PathValue("libraryId"), cursor.CreatedAt, cursor.ID, limit)
+	blocks, ok := contentBlocks(response, request)
+	if !ok {
+		return
+	}
+	page, err := handler.imageGalleries.ListAllowedCatalogImages(request.Context(), request.PathValue("libraryId"), cursor.CreatedAt, cursor.ID, limit, blocks)
 	if err != nil {
 		handler.writeImageGalleryError(response, request, err)
 		return
@@ -232,7 +238,11 @@ func (handler *Handler) getCatalogImage(response http.ResponseWriter, request *h
 	if !handler.requireImageGallery(response, request, CommandReadCatalog) {
 		return
 	}
-	image, err := handler.imageGalleries.GetCatalogImage(request.Context(), request.PathValue("libraryId"), request.PathValue("imageId"))
+	blocks, ok := contentBlocks(response, request)
+	if !ok {
+		return
+	}
+	image, err := handler.imageGalleries.GetAllowedCatalogImage(request.Context(), request.PathValue("libraryId"), request.PathValue("imageId"), blocks)
 	if err != nil {
 		handler.writeImageGalleryError(response, request, err)
 		return
@@ -325,7 +335,11 @@ func (handler *Handler) listCatalogGalleries(response http.ResponseWriter, reque
 		writeAPIError(response, request, http.StatusBadRequest, "invalid_pagination", "Pagination parameters are invalid.")
 		return
 	}
-	page, err := handler.imageGalleries.ListCatalogGalleries(request.Context(), request.PathValue("libraryId"), cursor.CreatedAt, cursor.ID, limit, request.URL.Query().Get("entityId"))
+	blocks, ok := contentBlocks(response, request)
+	if !ok {
+		return
+	}
+	page, err := handler.imageGalleries.ListAllowedCatalogGalleries(request.Context(), request.PathValue("libraryId"), cursor.CreatedAt, cursor.ID, limit, request.URL.Query().Get("entityId"), blocks)
 	if err != nil {
 		handler.writeImageGalleryError(response, request, err)
 		return
@@ -355,7 +369,11 @@ func (handler *Handler) getCatalogGallery(response http.ResponseWriter, request 
 	if !handler.requireImageGallery(response, request, CommandReadCatalog) {
 		return
 	}
-	gallery, err := handler.imageGalleries.GetCatalogGallery(request.Context(), request.PathValue("libraryId"), request.PathValue("galleryId"))
+	blocks, ok := contentBlocks(response, request)
+	if !ok {
+		return
+	}
+	gallery, err := handler.imageGalleries.GetAllowedCatalogGallery(request.Context(), request.PathValue("libraryId"), request.PathValue("galleryId"), blocks)
 	if err != nil {
 		handler.writeImageGalleryError(response, request, err)
 		return
@@ -772,6 +790,31 @@ func generatedContentType(relativePath string) string {
 func (handler *Handler) requireImageGallery(response http.ResponseWriter, request *http.Request, command Command) bool {
 	_, authorized := handler.requireAuthorization(response, request, command)
 	return authorized
+}
+
+// contentBlocks reads what the viewer hides, in the scene list's four parameters and within its bounds.
+func contentBlocks(response http.ResponseWriter, request *http.Request) (storage.ContentBlocks, bool) {
+	values := request.URL.Query()
+	if !exclusionsInBounds(response, request, values, "The filters are not valid") {
+		return storage.ContentBlocks{}, false
+	}
+	return storage.ContentBlocks{SceneIDs: lowerIDs(values["excludeSceneId"]), EntityIDs: lowerIDs(slices.Concat(
+		values["excludePerformerId"], values["excludeStudioId"], values["excludeTagId"]))}, true
+}
+
+// exclusionsInBounds answers 400 to more IDs of a type than a read takes, before storage.
+func exclusionsInBounds(response http.ResponseWriter, request *http.Request, values url.Values, problem string) bool {
+	for _, limit := range []struct {
+		name  string
+		bound int
+	}{{"excludeSceneId", 200}, {"excludePerformerId", 50}, {"excludeStudioId", 50}, {"excludeTagId", 50}} {
+		if len(values[limit.name]) > limit.bound {
+			writeAPIError(response, request, http.StatusBadRequest, "invalid_request",
+				problem+": "+limit.name+" takes at most "+strconv.Itoa(limit.bound)+" values.")
+			return false
+		}
+	}
+	return true
 }
 
 func parseImageGalleryPage(request *http.Request) (int, catalogEntityCursor, bool) {

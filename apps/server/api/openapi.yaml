@@ -3434,25 +3434,25 @@ paths:
           in: query
           style: form
           explode: true
-          description: Leave out these scenes (a viewer's blocked scenes).
+          description: Leave out these scenes (a viewer's blocked scenes), their galleries and the images in those.
           schema: { type: array, maxItems: 200, items: { type: string, format: uuid } }
         - name: excludePerformerId
           in: query
           style: form
           explode: true
-          description: Leave out these performers and the scenes they appear in.
+          description: Leave out these performers, the scenes they appear in, and the galleries and images of both.
           schema: { type: array, maxItems: 50, items: { type: string, format: uuid } }
         - name: excludeStudioId
           in: query
           style: form
           explode: true
-          description: Leave out these studios and their scenes.
+          description: Leave out these studios, their scenes, and the galleries and images of both.
           schema: { type: array, maxItems: 50, items: { type: string, format: uuid } }
         - name: excludeTagId
           in: query
           style: form
           explode: true
-          description: Leave out these tags and the scenes that carry them.
+          description: Leave out these tags, the scenes that carry them, and the galleries and images of both.
           schema: { type: array, maxItems: 50, items: { type: string, format: uuid } }
       responses:
         '200':
@@ -8363,10 +8363,16 @@ paths:
     get:
       operationId: listCatalogImages
       summary: Browse independent catalog images
+      description: >-
+        The exclude parameters leave out what a viewer blocked, from the page and from the total.
       security: [{ bearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/ExcludeSceneID'
+        - $ref: '#/components/parameters/ExcludePerformerID'
+        - $ref: '#/components/parameters/ExcludeStudioID'
+        - $ref: '#/components/parameters/ExcludeTagID'
       responses:
         '200':
           description: Bounded image page.
@@ -8416,11 +8422,19 @@ paths:
     get:
       operationId: getCatalogImage
       summary: Retrieve an image graph without source paths
+      description: >-
+        With the exclude parameters, an image a viewer blocked answers 404.
       security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExcludeSceneID'
+        - $ref: '#/components/parameters/ExcludePerformerID'
+        - $ref: '#/components/parameters/ExcludeStudioID'
+        - $ref: '#/components/parameters/ExcludeTagID'
       responses:
         '200':
           description: Image graph.
           content: { application/json: { schema: { $ref: '#/components/schemas/CatalogImage' } } }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
         '401': { $ref: '#/components/responses/AuthenticationRequired' }
         '403': { $ref: '#/components/responses/CommandForbidden' }
         '404': { $ref: '#/components/responses/CatalogEntityNotFound' }
@@ -8480,6 +8494,9 @@ paths:
     get:
       operationId: listCatalogGalleries
       summary: Browse folder, ZIP, and manual galleries
+      description: >-
+        The exclude parameters leave out what a viewer blocked, from the page and from the total. A gallery's
+        cover and item count then follow the images that are left; one without any stays, with none.
       security: [{ bearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/Cursor'
@@ -8489,6 +8506,10 @@ paths:
           required: false
           description: When set, return only galleries linked to this performer or studio, including imported provider artwork. The general library feed excludes artwork-only provider galleries.
           schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/ExcludeSceneID'
+        - $ref: '#/components/parameters/ExcludePerformerID'
+        - $ref: '#/components/parameters/ExcludeStudioID'
+        - $ref: '#/components/parameters/ExcludeTagID'
       responses:
         '200':
           description: Bounded gallery page.
@@ -8538,11 +8559,20 @@ paths:
     get:
       operationId: getCatalogGallery
       summary: Retrieve an ordered gallery graph
+      description: >-
+        With the exclude parameters, a gallery a viewer blocked answers 404, and another one leaves out the
+        images the viewer blocked. Load a gallery without them to edit it: an update replaces all its items.
       security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ExcludeSceneID'
+        - $ref: '#/components/parameters/ExcludePerformerID'
+        - $ref: '#/components/parameters/ExcludeStudioID'
+        - $ref: '#/components/parameters/ExcludeTagID'
       responses:
         '200':
           description: Gallery graph.
           content: { application/json: { schema: { $ref: '#/components/schemas/CatalogGallery' } } }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
         '401': { $ref: '#/components/responses/AuthenticationRequired' }
         '403': { $ref: '#/components/responses/CommandForbidden' }
         '404': { $ref: '#/components/responses/CatalogEntityNotFound' }
@@ -9330,6 +9360,42 @@ components:
       scheme: bearer
       description: OIDC access token or Velvet device token. Catalog reads require catalog:read; catalog writes require catalog:write or the administrator role.
   parameters:
+    ExcludeSceneID:
+      name: excludeSceneId
+      in: query
+      style: form
+      explode: true
+      description: >-
+        Leave out the galleries of these scenes and their images (a viewer's blocked scenes). A display filter,
+        not an access rule: image files stay reachable by their address.
+      schema: { type: array, maxItems: 200, items: { type: string, format: uuid } }
+    ExcludePerformerID:
+      name: excludePerformerId
+      in: query
+      style: form
+      explode: true
+      description: >-
+        Leave out the images and galleries linked to these performers, and the galleries of their scenes with
+        their images.
+      schema: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+    ExcludeStudioID:
+      name: excludeStudioId
+      in: query
+      style: form
+      explode: true
+      description: >-
+        Leave out the images and galleries linked to these studios, and the galleries of their scenes with
+        their images.
+      schema: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+    ExcludeTagID:
+      name: excludeTagId
+      in: query
+      style: form
+      explode: true
+      description: >-
+        Leave out the images and galleries linked to these tags, and the galleries of their scenes with
+        their images.
+      schema: { type: array, maxItems: 50, items: { type: string, format: uuid } }
     SceneLinkSourceVersion:
       name: linkSourceVersion
       in: query

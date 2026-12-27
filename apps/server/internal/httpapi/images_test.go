@@ -319,3 +319,106 @@ func responseJSON(t *testing.T, value any) string {
 	}
 	return string(encoded)
 }
+
+// Blocks leave out images and galleries, at the scene list's bounds, and a hidden one answers like a missing one.
+func TestImagesAndGalleriesLeaveOutWhatTheViewerBlocked(t *testing.T) {
+	ctx := context.Background()
+	database, err := storage.Open(ctx, storage.Config{DSN: storagetest.DSN(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	library, err := database.CreateLibrary(ctx, storage.CreateLibraryParams{Name: "Blocks"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := database.CreateLibrarySource(ctx, storage.CreateLibrarySourceParams{LibraryID: library.ID, Name: "Pictures",
+		Kind: storage.LibrarySourceKindFilesystem, Locator: t.TempDir(), Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	files := []storage.ObservedFile{}
+	for _, name := range []string{"a", "b", "c"} {
+		files = append(files, storage.ObservedFile{LibraryID: library.ID, SourceID: source.ID, RelativePath: name + ".jpg",
+			SHA256: strings.Repeat(name, 64), Size: 10, ModifiedAt: now, ObservedAt: now})
+	}
+	if err := database.CommitObservedFiles(ctx, files); err != nil {
+		t.Fatal(err)
+	}
+	performer, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{LibraryID: library.ID,
+		Kind: storage.CatalogEntityPerformer, Name: "Harbor"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	routes := httpapi.NewTestHandler(t, httpapi.Dependencies{ImageGalleries: database, Discovery: database, Audit: database,
+		Identity: identityResolverStub{principal: httpapi.Principal{Kind: httpapi.PrincipalOIDCUser, Subject: "admin", Roles: []string{"admin"}}},
+	}).Routes()
+	base := "/api/v1/libraries/" + library.ID
+	locations, err := database.ListFileLocations(ctx, library.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	images := []string{}
+	for index, location := range locations {
+		body := map[string]any{"blobId": location.BlobID, "identityNamespace": "manual", "identityKey": location.RelativePath,
+			"title": "Picture " + location.RelativePath}
+		if index == 0 {
+			body["relationshipIds"] = []string{performer.ID}
+		}
+		images = append(images, performJSONRequest(t, routes, http.MethodPost, base+"/images", body, http.StatusCreated)["id"].(string))
+	}
+	gallery := func(name string, relationships []string, items ...string) string {
+		entries := []map[string]any{}
+		for position, image := range items {
+			entries = append(entries, map[string]any{"imageId": image, "position": position})
+		}
+		return performJSONRequest(t, routes, http.MethodPost, base+"/galleries", map[string]any{"identityNamespace": "manual",
+			"identityKey": name, "name": name, "kind": "manual", "originDigest": strings.Repeat("d", 64), "coverImageId": items[0],
+			"items": entries, "relationshipIds": relationships}, http.StatusCreated)["id"].(string)
+	}
+	mixed := gallery("Picture set", []string{}, images[0], images[1], images[2])
+	hidden := gallery("Picture set of one", []string{performer.ID}, images[2])
+	// Some clients write UUIDs in upper case.
+	blocks := "excludePerformerId=" + strings.ToUpper(performer.ID)
+	count := func(path string) (float64, int) {
+		page := performJSONRequest(t, routes, http.MethodGet, base+path, nil, http.StatusOK)
+		total, _ := page["total"].(float64)
+		return total, len(page["items"].([]any))
+	}
+	// The scan made an image of each file too, without links.
+	for path, want := range map[string]int{"/images": 6, "/images?" + blocks: 4, "/galleries": 2, "/galleries?" + blocks: 1,
+		"/galleries?entityId=" + performer.ID: 1, "/galleries?entityId=" + performer.ID + "&" + blocks: 0} {
+		if total, items := count(path); total != float64(want) || items != want {
+			t.Errorf("%s: %d items of %v, want %d", path, items, total, want)
+		}
+	}
+	for path, want := range map[string]int{"/search?q=picture&kind=image&kind=gallery": 5,
+		"/search?q=picture&kind=image&kind=gallery&" + blocks: 2, "/search?kind=image&kind=gallery&" + blocks: 5} {
+		if _, items := count(path); items != want {
+			t.Errorf("%s: %d items, want %d", path, items, want)
+		}
+	}
+	page := performJSONRequest(t, routes, http.MethodGet, base+"/galleries/"+mixed+"?"+blocks, nil, http.StatusOK)
+	if page["itemCount"] != float64(1) || len(page["items"].([]any)) != 1 || page["coverImageId"] != "" {
+		t.Errorf("gallery: %#v", page)
+	}
+	if whole := performJSONRequest(t, routes, http.MethodGet, base+"/galleries/"+mixed, nil, http.StatusOK); whole["itemCount"] != float64(3) {
+		t.Errorf("gallery without blocks: %#v", whole)
+	}
+	missing := performJSONRequest(t, routes, http.MethodGet, base+"/galleries/00000000-0000-4000-8000-000000000000", nil, http.StatusNotFound)
+	if got := performJSONRequest(t, routes, http.MethodGet, base+"/galleries/"+hidden+"?"+blocks, nil, http.StatusNotFound); got["code"] != missing["code"] ||
+		got["message"] != missing["message"] {
+		t.Errorf("hidden gallery answers %#v, a missing one %#v", got, missing)
+	}
+	performJSONRequest(t, routes, http.MethodGet, base+"/images/"+images[0]+"?"+blocks, nil, http.StatusNotFound)
+	performJSONRequest(t, routes, http.MethodGet, base+"/images/"+images[1]+"?"+blocks, nil, http.StatusOK)
+
+	for name, bound := range map[string]int{"excludeSceneId": 200, "excludePerformerId": 50, "excludeStudioId": 50, "excludeTagId": 50} {
+		for _, path := range []string{"/images", "/images/" + images[1], "/galleries", "/galleries/" + mixed} {
+			ids := strings.Repeat("&"+name+"=00000000-0000-4000-8000-000000000000", bound)
+			performJSONRequest(t, routes, http.MethodGet, base+path+"?"+ids, nil, http.StatusOK)
+			performJSONRequest(t, routes, http.MethodGet, base+path+"?"+ids+"&"+name+"=x", nil, http.StatusBadRequest)
+		}
+	}
+}

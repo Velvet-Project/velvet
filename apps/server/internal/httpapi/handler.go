@@ -303,14 +303,14 @@ type CatalogEntityStore interface {
 
 type ImageGalleryStore interface {
 	CreateCatalogImage(context.Context, storage.CreateCatalogImageParams) (storage.CatalogImage, error)
-	ListCatalogImages(context.Context, string, time.Time, string, int) (storage.CatalogImagePage, error)
-	GetCatalogImage(context.Context, string, string) (storage.CatalogImage, error)
+	ListAllowedCatalogImages(context.Context, string, time.Time, string, int, storage.ContentBlocks) (storage.CatalogImagePage, error)
+	GetAllowedCatalogImage(context.Context, string, string, storage.ContentBlocks) (storage.CatalogImage, error)
 	UpdateCatalogImage(context.Context, string, string, storage.UpdateCatalogImageParams) (storage.CatalogImage, error)
 	BulkUpdateCatalogImages(context.Context, string, []storage.CatalogImageUpdate) error
 	DeleteCatalogImage(context.Context, string, string, bool) error
 	CreateCatalogGallery(context.Context, storage.CreateCatalogGalleryParams) (storage.CatalogGallery, error)
-	ListCatalogGalleries(context.Context, string, time.Time, string, int, string) (storage.CatalogGalleryPage, error)
-	GetCatalogGallery(context.Context, string, string) (storage.CatalogGallery, error)
+	ListAllowedCatalogGalleries(context.Context, string, time.Time, string, int, string, storage.ContentBlocks) (storage.CatalogGalleryPage, error)
+	GetAllowedCatalogGallery(context.Context, string, string, storage.ContentBlocks) (storage.CatalogGallery, error)
 	UpdateCatalogGallery(context.Context, string, string, storage.UpdateCatalogGalleryParams) (storage.CatalogGallery, error)
 	BulkUpdateCatalogGalleries(context.Context, string, []storage.CatalogGalleryUpdate) error
 	DeleteCatalogGallery(context.Context, string, string) error

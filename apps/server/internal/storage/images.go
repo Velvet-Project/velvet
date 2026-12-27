@@ -298,8 +298,13 @@ const visibleCatalogImages = ` FROM catalog_images ci WHERE ci.library_id=? AND 
 // together, the visibility subqueries outweigh every scan's own cost, and PostgreSQL may walk the whole
 // table in index order. OFFSET 0 keeps the two steps apart.
 func matchedCatalogImages(condition string) string {
-	return ` FROM (SELECT id,library_id,blob_id,title,description,created_at,updated_at FROM catalog_images
-		WHERE library_id=? AND ` + condition + ` OFFSET 0) ci WHERE ` + currentImageVisibilitySQL
+	return ` FROM (` + catalogImageMatches(condition) + ` OFFSET 0) ci WHERE ` + currentImageVisibilitySQL
+}
+
+// catalogImageMatches selects the images a condition matches, with what a search result needs of them.
+func catalogImageMatches(condition string) string {
+	return `SELECT id,library_id,blob_id,title,description,created_at,updated_at FROM catalog_images
+		WHERE library_id=? AND ` + condition
 }
 
 // currentImageVisibilitySQL is imageVisibilitySQL answered from the image browser's stored membership
@@ -916,6 +921,11 @@ func (database *Database) replaceGalleryContentsTx(ctx context.Context, tx *sql.
 }
 
 func (database *Database) ListCatalogGalleries(ctx context.Context, libraryID string, after time.Time, afterID string, limit int, entityID string) (CatalogGalleryPage, error) {
+	return database.listCatalogGalleries(ctx, libraryID, after, afterID, limit, entityID, ContentBlocks{})
+}
+
+func (database *Database) listCatalogGalleries(ctx context.Context, libraryID string, after time.Time, afterID string, limit int, entityID string,
+	blocks ContentBlocks) (CatalogGalleryPage, error) {
 	if limit < 1 || limit > imageGalleryPageLimit {
 		return CatalogGalleryPage{}, ErrGalleryInvalid
 	}
@@ -930,8 +940,13 @@ func (database *Database) ListCatalogGalleries(ctx context.Context, libraryID st
 		// general library feed still lists only browsable photo sets.
 		visibility = ""
 	}
+	count, countValues := `SELECT COUNT(*) FROM catalog_galleries g WHERE g.library_id=?`+visibility+entityFilter, countArguments
+	if !blocks.Empty() {
+		count, countValues = blocks.allowedCountSQL(blockedGalleries, `SELECT g.id FROM catalog_galleries g WHERE g.library_id=?`+visibility+entityFilter,
+			countArguments)
+	}
 	var total int64
-	if err := database.sql.QueryRowContext(ctx, database.bind(`SELECT COUNT(*) FROM catalog_galleries g WHERE g.library_id=?`+visibility+entityFilter), countArguments...).Scan(&total); err != nil {
+	if err := database.sql.QueryRowContext(ctx, database.bind(count), countValues...).Scan(&total); err != nil {
 		return CatalogGalleryPage{}, fmt.Errorf("count catalog galleries: %w", err)
 	}
 	query := `SELECT g.id,g.library_id,g.identity_namespace,g.identity_key,g.name,g.description,g.gallery_kind,
@@ -948,6 +963,9 @@ func (database *Database) ListCatalogGalleries(ctx context.Context, libraryID st
 	}
 	query += ` ORDER BY g.created_at,g.id LIMIT ?`
 	arguments = append(arguments, limit+1)
+	if !blocks.Empty() {
+		query, arguments = allowedGalleryPageSQL(blocks, visibility+entityFilter, countArguments, after, afterID, limit+1)
+	}
 	rows, err := database.sql.QueryContext(ctx, database.bind(query), arguments...)
 	if err != nil {
 		return CatalogGalleryPage{}, fmt.Errorf("list gallery identities: %w", err)
@@ -1011,6 +1029,9 @@ func (database *Database) ListCatalogGalleries(ctx context.Context, libraryID st
 	}
 	for index := range items {
 		items[index].Artwork = artwork[items[index].ID]
+	}
+	if err := database.dropBlockedArtwork(ctx, blocks, items); err != nil {
+		return CatalogGalleryPage{}, err
 	}
 	return CatalogGalleryPage{Items: items, HasMore: hasMore, Total: total}, nil
 }

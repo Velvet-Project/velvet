@@ -6989,6 +6989,26 @@ export type ClearGenerationsWritable = {
 };
 
 /**
+ * Leave out the galleries of these scenes and their images (a viewer's blocked scenes). A display filter, not an access rule: image files stay reachable by their address.
+ */
+export type ExcludeSceneId = Array<string>;
+
+/**
+ * Leave out the images and galleries linked to these performers, and the galleries of their scenes with their images.
+ */
+export type ExcludePerformerId = Array<string>;
+
+/**
+ * Leave out the images and galleries linked to these studios, and the galleries of their scenes with their images.
+ */
+export type ExcludeStudioId = Array<string>;
+
+/**
+ * Leave out the images and galleries linked to these tags, and the galleries of their scenes with their images.
+ */
+export type ExcludeTagId = Array<string>;
+
+/**
  * Opt in to imported sources and the ranked providers array. Without this parameter, responses omit the source on imported links and use scalar provider fields.
  *
  */
@@ -14587,19 +14607,19 @@ export type SearchCatalogData = {
      */
     category?: ContentCategory;
     /**
-     * Leave out these scenes (a viewer's blocked scenes).
+     * Leave out these scenes (a viewer's blocked scenes), their galleries and the images in those.
      */
     excludeSceneId?: Array<string>;
     /**
-     * Leave out these performers and the scenes they appear in.
+     * Leave out these performers, the scenes they appear in, and the galleries and images of both.
      */
     excludePerformerId?: Array<string>;
     /**
-     * Leave out these studios and their scenes.
+     * Leave out these studios, their scenes, and the galleries and images of both.
      */
     excludeStudioId?: Array<string>;
     /**
-     * Leave out these tags and the scenes that carry them.
+     * Leave out these tags, the scenes that carry them, and the galleries and images of both.
      */
     excludeTagId?: Array<string>;
   };
@@ -25513,6 +25533,22 @@ export type ListCatalogImagesData = {
      * Maximum number of items returned in one page.
      */
     limit?: number;
+    /**
+     * Leave out the galleries of these scenes and their images (a viewer's blocked scenes). A display filter, not an access rule: image files stay reachable by their address.
+     */
+    excludeSceneId?: Array<string>;
+    /**
+     * Leave out the images and galleries linked to these performers, and the galleries of their scenes with their images.
+     */
+    excludePerformerId?: Array<string>;
+    /**
+     * Leave out the images and galleries linked to these studios, and the galleries of their scenes with their images.
+     */
+    excludeStudioId?: Array<string>;
+    /**
+     * Leave out the images and galleries linked to these tags, and the galleries of their scenes with their images.
+     */
+    excludeTagId?: Array<string>;
   };
   url: '/api/v1/libraries/{libraryId}/images';
 };
@@ -25720,11 +25756,32 @@ export type GetCatalogImageData = {
      */
     imageId: string;
   };
-  query?: never;
+  query?: {
+    /**
+     * Leave out the galleries of these scenes and their images (a viewer's blocked scenes). A display filter, not an access rule: image files stay reachable by their address.
+     */
+    excludeSceneId?: Array<string>;
+    /**
+     * Leave out the images and galleries linked to these performers, and the galleries of their scenes with their images.
+     */
+    excludePerformerId?: Array<string>;
+    /**
+     * Leave out the images and galleries linked to these studios, and the galleries of their scenes with their images.
+     */
+    excludeStudioId?: Array<string>;
+    /**
+     * Leave out the images and galleries linked to these tags, and the galleries of their scenes with their images.
+     */
+    excludeTagId?: Array<string>;
+  };
   url: '/api/v1/libraries/{libraryId}/images/{imageId}';
 };
 
 export type GetCatalogImageErrors = {
+  /**
+   * The request is invalid.
+   */
+  400: ApiError;
   /**
    * A valid OIDC access token or Velvet device token is required.
    */
@@ -25882,6 +25939,22 @@ export type ListCatalogGalleriesData = {
      * When set, return only galleries linked to this performer or studio, including imported provider artwork. The general library feed excludes artwork-only provider galleries.
      */
     entityId?: string;
+    /**
+     * Leave out the galleries of these scenes and their images (a viewer's blocked scenes). A display filter, not an access rule: image files stay reachable by their address.
+     */
+    excludeSceneId?: Array<string>;
+    /**
+     * Leave out the images and galleries linked to these performers, and the galleries of their scenes with their images.
+     */
+    excludePerformerId?: Array<string>;
+    /**
+     * Leave out the images and galleries linked to these studios, and the galleries of their scenes with their images.
+     */
+    excludeStudioId?: Array<string>;
+    /**
+     * Leave out the images and galleries linked to these tags, and the galleries of their scenes with their images.
+     */
+    excludeTagId?: Array<string>;
   };
   url: '/api/v1/libraries/{libraryId}/galleries';
 };
@@ -26086,11 +26159,32 @@ export type GetCatalogGalleryData = {
      */
     galleryId: string;
   };
-  query?: never;
+  query?: {
+    /**
+     * Leave out the galleries of these scenes and their images (a viewer's blocked scenes). A display filter, not an access rule: image files stay reachable by their address.
+     */
+    excludeSceneId?: Array<string>;
+    /**
+     * Leave out the images and galleries linked to these performers, and the galleries of their scenes with their images.
+     */
+    excludePerformerId?: Array<string>;
+    /**
+     * Leave out the images and galleries linked to these studios, and the galleries of their scenes with their images.
+     */
+    excludeStudioId?: Array<string>;
+    /**
+     * Leave out the images and galleries linked to these tags, and the galleries of their scenes with their images.
+     */
+    excludeTagId?: Array<string>;
+  };
   url: '/api/v1/libraries/{libraryId}/galleries/{galleryId}';
 };
 
 export type GetCatalogGalleryErrors = {
+  /**
+   * The request is invalid.
+   */
+  400: ApiError;
   /**
    * A valid OIDC access token or Velvet device token is required.
    */

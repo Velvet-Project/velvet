@@ -1,6 +1,9 @@
 package storage
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // No kind contributes more than limit+1 entries. Seek and limit before the
 // global merge, so name and date indexes can stop at each branch's page.
@@ -14,7 +17,13 @@ func discoveryBrowsePage(branches []discoveryBranch, p SearchCatalogParams, read
 	var ctes, counts, pages []string
 	var args, countArgs, pageArgs []any
 	filter, _ := sceneFilterSQL(p, "scene")
+	blocks := p.blocks()
 	for _, b := range branches {
+		// A viewer's blocks leave images, galleries and their folders out of the totals and the page.
+		target, blocked := blockedGalleries, !blocks.Empty() && (b.kind == DiscoveryImage || b.kind == DiscoveryGallery || b.kind == DiscoveryFolder)
+		if b.kind == DiscoveryImage {
+			target = blockedImages
+		}
 		source := b.query
 		if p.DescriptionState != "any" {
 			source = "SELECT * FROM (" + source + ") described WHERE description_present"
@@ -46,7 +55,11 @@ func discoveryBrowsePage(branches []discoveryBranch, p SearchCatalogParams, read
 			// library by FK. Each merged source occurs once. Materialize the
 			// conditional scalar outside the parallel UNION so workers don't
 			// eagerly initialize both count plans.
-			if (b.kind == DiscoveryMarker || b.kind == DiscoveryScene) && filter == "" && p.DescriptionState == "any" {
+			if blocked {
+				from, values = blocks.allowedCountSQL(target, "SELECT id FROM "+from, values)
+				counts = append(counts, "SELECT ?::text AS kind,total FROM ("+from+") allowed(total)")
+				countArgs = append(append(countArgs, b.kind), values...)
+			} else if (b.kind == DiscoveryMarker || b.kind == DiscoveryScene) && filter == "" && p.DescriptionState == "any" {
 				name := string(b.kind) + "_total"
 				fast := "(SELECT count(*) FROM scene_markers)"
 				if b.kind == DiscoveryScene {
@@ -71,13 +84,19 @@ func discoveryBrowsePage(branches []discoveryBranch, p SearchCatalogParams, read
 			predicates = []string{"octet_length(sort_name)<=2048", "octet_length(sort_name)>2048"}
 		}
 		for _, pred := range predicates {
-			pageArgs = append(pageArgs, b.args...)
+			rowArgs := slices.Clone(b.args)
 			if p.HasCursor {
 				pred += " AND (" + column + ",kind,id) " + op + " (?,?,?)"
-				pageArgs = append(pageArgs, p.AfterValue, p.AfterKind, p.AfterID)
+				rowArgs = append(rowArgs, p.AfterValue, p.AfterKind, p.AfterID)
 			}
-			pages = append(pages, "(SELECT * FROM ("+source+") candidate WHERE "+pred+" ORDER BY "+column+dir+",id"+dir+" LIMIT ?)")
-			pageArgs = append(pageArgs, p.Limit+1)
+			rows, order := "SELECT * FROM ("+source+") candidate WHERE "+pred, column+dir+",id"+dir
+			if blocked {
+				rows, rowArgs = blocks.allowedPageSQL(target, rows, rowArgs, order, p.Limit+1)
+			} else {
+				rows += " ORDER BY " + order + " LIMIT ?"
+				rowArgs = append(rowArgs, p.Limit+1)
+			}
+			pages, pageArgs = append(pages, "("+rows+")"), append(pageArgs, rowArgs...)
 		}
 	}
 	totals := "SELECT '{}'::text AS value"

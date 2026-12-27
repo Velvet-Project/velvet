@@ -3693,6 +3693,8 @@ export const bulkCreateSceneMarkers = <ThrowOnError extends boolean = false>(opt
 
 /**
  * Browse independent catalog images
+ *
+ * The exclude parameters leave out what a viewer blocked, from the page and from the total.
  */
 export const listCatalogImages = <ThrowOnError extends boolean = false>(options: Options<ListCatalogImagesData, ThrowOnError>): RequestResult<ListCatalogImagesResponses, ListCatalogImagesErrors, ThrowOnError> => (options.client ?? client).get<ListCatalogImagesResponses, ListCatalogImagesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -3737,6 +3739,8 @@ export const deleteCatalogImage = <ThrowOnError extends boolean = false>(options
 
 /**
  * Retrieve an image graph without source paths
+ *
+ * With the exclude parameters, an image a viewer blocked answers 404.
  */
 export const getCatalogImage = <ThrowOnError extends boolean = false>(options: Options<GetCatalogImageData, ThrowOnError>): RequestResult<GetCatalogImageResponses, GetCatalogImageErrors, ThrowOnError> => (options.client ?? client).get<GetCatalogImageResponses, GetCatalogImageErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -3768,6 +3772,8 @@ export const getCatalogImageOriginal = <ThrowOnError extends boolean = false>(op
 
 /**
  * Browse folder, ZIP, and manual galleries
+ *
+ * The exclude parameters leave out what a viewer blocked, from the page and from the total. A gallery's cover and item count then follow the images that are left; one without any stays, with none.
  */
 export const listCatalogGalleries = <ThrowOnError extends boolean = false>(options: Options<ListCatalogGalleriesData, ThrowOnError>): RequestResult<ListCatalogGalleriesResponses, ListCatalogGalleriesErrors, ThrowOnError> => (options.client ?? client).get<ListCatalogGalleriesResponses, ListCatalogGalleriesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -3812,6 +3818,8 @@ export const deleteCatalogGallery = <ThrowOnError extends boolean = false>(optio
 
 /**
  * Retrieve an ordered gallery graph
+ *
+ * With the exclude parameters, a gallery a viewer blocked answers 404, and another one leaves out the images the viewer blocked. Load a gallery without them to edit it: an update replaces all its items.
  */
 export const getCatalogGallery = <ThrowOnError extends boolean = false>(options: Options<GetCatalogGalleryData, ThrowOnError>): RequestResult<GetCatalogGalleryResponses, GetCatalogGalleryErrors, ThrowOnError> => (options.client ?? client).get<GetCatalogGalleryResponses, GetCatalogGalleryErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

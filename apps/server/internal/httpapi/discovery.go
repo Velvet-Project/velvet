@@ -97,14 +97,8 @@ func (handler *Handler) searchCatalog(response http.ResponseWriter, request *htt
 	if params.Category, ok = parseContentCategory(response, request, values, "The discovery filters are not valid."); !ok {
 		return
 	}
-	// The published bounds answer 400 here, before storage.
-	for name, bound := range map[string]int{"excludeSceneId": 200, "excludePerformerId": 50, "excludeStudioId": 50,
-		"excludeTagId": 50} {
-		if len(values[name]) > bound {
-			writeAPIError(response, request, http.StatusBadRequest, "invalid_request",
-				"The discovery filters are not valid: "+name+" takes at most "+strconv.Itoa(bound)+" values.")
-			return
-		}
+	if !exclusionsInBounds(response, request, values, "The discovery filters are not valid") {
+		return
 	}
 	params.ExcludeSceneIDs, params.ExcludePerformerIDs = lowerIDs(values["excludeSceneId"]), lowerIDs(values["excludePerformerId"])
 	params.ExcludeStudioIDs, params.ExcludeTagIDs = lowerIDs(values["excludeStudioId"]), lowerIDs(values["excludeTagId"])
