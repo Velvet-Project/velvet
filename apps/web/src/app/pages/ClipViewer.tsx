@@ -247,7 +247,14 @@ export default function ClipViewer({
       aria-label={t`Verticals`}
       onCancel={onClose}
       onEndedCapture={(event) => {
-        if (automatic && visible && event.target instanceof HTMLVideoElement && event.target.ended)
+        // A loop up to the end of the video starts over instead.
+        if (
+          automatic &&
+          visible &&
+          event.target instanceof HTMLVideoElement &&
+          event.target.ended &&
+          !event.target.closest('[data-ab-loop]')
+        )
           move(1);
       }}
       className="vertical-viewer m-auto bg-noir-950 text-pearl-50 backdrop:bg-black"

@@ -14,6 +14,8 @@ interface SimulatedMedia {
 }
 
 const DURATION = 180;
+/** What the simulated media says about itself; NaN until it knows, as in a browser. */
+let mediaDuration = DURATION;
 
 const simulateMedia = () => {
   const states = new WeakMap<HTMLMediaElement, SimulatedMedia>();
@@ -39,7 +41,7 @@ const simulateMedia = () => {
   vi.spyOn(media, 'paused', 'get').mockImplementation(function (this: HTMLMediaElement) {
     return stateOf(this).paused;
   });
-  vi.spyOn(media, 'duration', 'get').mockReturnValue(DURATION);
+  vi.spyOn(media, 'duration', 'get').mockImplementation(() => mediaDuration);
   vi.spyOn(media, 'readyState', 'get').mockReturnValue(4);
   vi.spyOn(media, 'seekable', 'get').mockReturnValue({
     length: 1,
@@ -98,6 +100,7 @@ export const describeLoops = (
       saves.saveProgress.mockClear();
       saves.stopped.mockClear();
       stubEnvironment();
+      mediaDuration = DURATION;
       stateOf = simulateMedia();
       actions = new Map();
       vi.stubGlobal('MediaMetadata', class {});
@@ -114,18 +117,28 @@ export const describeLoops = (
       vi.unstubAllGlobals();
     });
 
-    const open = async (start: number, end: number, initialPosition = start) => {
-      const { container } = render(
+    const open = async (
+      start: number,
+      end: number,
+      initialPosition = start,
+      firstDuration: number | undefined = DURATION
+    ) => {
+      const player = (loops: boolean, duration = firstDuration) => (
         <VidstackVideoPlayer
           src="/fixture.mp4"
-          duration={DURATION}
+          duration={duration}
           autoPlay={false}
           load="eager"
           reportingSceneId="scene-1"
           initialPosition={initialPosition}
-          loopRequest={{ key: `route:${start}-${end}`, startSeconds: start, endSeconds: end }}
+          loopRequest={
+            loops
+              ? { key: `route:${start}-${end}`, startSeconds: start, endSeconds: end }
+              : undefined
+          }
         />
       );
+      const { container, rerender } = render(player(true));
       const video = await waitFor(() => {
         const found = container.querySelector('video');
         expect(found?.getAttribute('src')).toContain('/fixture.mp4');
@@ -137,7 +150,9 @@ export const describeLoops = (
       });
       await screen.findByRole('button', { name: 'Forward 10 seconds' });
       await settle();
-      return { video, state: stateOf(video) };
+      const clearLoop = () => act(async () => rerender(player(false)));
+      const setDuration = (duration: number) => act(async () => rerender(player(true, duration)));
+      return { video, state: stateOf(video), clearLoop, setDuration };
     };
 
     const play = async (video: HTMLVideoElement) => {
@@ -187,6 +202,77 @@ export const describeLoops = (
         expect(state.seeks).toEqual([start]);
         expect(state.paused).toBe(false);
       }
+    });
+
+    it('says that it loops, so that the end of the media does not open the next title', async () => {
+      const { video, clearLoop } = await open(170, DURATION);
+      expect(video.closest('[data-ab-loop]')).not.toBeNull();
+      await clearLoop();
+      expect(video.isConnected).toBe(true);
+      expect(video.closest('[data-ab-loop]')).toBeNull();
+    });
+
+    const loops = (video: HTMLVideoElement) => video.closest('[data-ab-loop]') !== null;
+    const learnDuration = (video: HTMLVideoElement, seconds: number) =>
+      act(async () => {
+        mediaDuration = seconds;
+        video.dispatchEvent(new Event('durationchange'));
+      });
+
+    // A clip made on a longer version of the scene. Its loop would end as soon as it starts.
+    it.each([
+      ['past the end', 185, 190],
+      ['at the end', DURATION, 190],
+    ])('leaves a loop that starts %s of the video off', async (_name, start, end) => {
+      const { video, state } = await open(start, end, 0);
+      expect(loops(video)).toBe(false);
+      await play(video);
+      state.seeks.length = 0;
+      state.time = DURATION;
+      state.paused = true;
+      await act(async () => {
+        video.dispatchEvent(new Event('pause'));
+        video.dispatchEvent(new Event('ended'));
+      });
+      await settle();
+      expect(state.seeks).toEqual([]);
+      expect(state.paused).toBe(true);
+    });
+
+    // Core refuses a report whose loop does not start before it ends, and then the whole session's.
+    it.each([
+      ['no loop when it is off', 185, 190, null, null],
+      ['the loop when it is on', 64, 70, 64, 70],
+    ])('reports %s', async (_name, start, end, loopStartSeconds, loopEndSeconds) => {
+      const { video } = await open(start, end, 0);
+      await play(video);
+      await reach(video, 66);
+      saves.stopped.mockClear();
+      await act(async () => video.pause());
+      await settle();
+      expect(saves.stopped).toHaveBeenCalledTimes(1);
+      expect(saves.stopped.mock.calls[0]?.[3]).toMatchObject({ loopStartSeconds, loopEndSeconds });
+    });
+
+    it('loops again on a version that is long enough', async () => {
+      const { video, setDuration } = await open(185, 190, 0, 200);
+      expect(loops(video)).toBe(true);
+      await setDuration(DURATION);
+      expect(loops(video)).toBe(false);
+      await setDuration(200);
+      expect(loops(video)).toBe(true);
+    });
+
+    it('goes by the length of the video itself when Core does not know it', async () => {
+      mediaDuration = NaN;
+      const { video } = await open(185, 190, 0, 0);
+      expect(loops(video)).toBe(true);
+      await learnDuration(video, Infinity);
+      expect(loops(video)).toBe(true);
+      await learnDuration(video, DURATION);
+      expect(loops(video)).toBe(false);
+      await learnDuration(video, 200);
+      expect(loops(video)).toBe(true);
     });
 
     it('does not save the pause and the seek that end each lap', async () => {

@@ -1372,11 +1372,13 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
         <section
           ref={setPlayerFrame}
           onEndedCapture={(event) => {
+            // A loop up to the end of the scene starts over instead.
             if (
               nextInList &&
               !document.hidden &&
               event.target === playerVideoRef.current &&
-              playerVideoRef.current?.ended
+              playerVideoRef.current?.ended &&
+              !playerVideoRef.current.closest('[data-ab-loop]')
             )
               void openNeighbor(nextInList, true);
           }}

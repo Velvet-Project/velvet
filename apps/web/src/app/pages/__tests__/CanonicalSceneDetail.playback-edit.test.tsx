@@ -223,6 +223,28 @@ describe('CanonicalSceneDetail playback position and edit handoff', () => {
     );
   });
 
+  it('stays on a scene whose loop runs to its end, until the loop is cleared', async () => {
+    renderDetail('/', true);
+    fireEvent.click(await screen.findByText('Play All'));
+    await screen.findByRole('button', { name: 'Next' });
+    const looping = document.createElement('div');
+    looping.toggleAttribute('data-ab-loop', true);
+    const video = document.createElement('video');
+    looping.append(video);
+    (await screen.findByTestId('scene-player')).append(looping);
+    Object.defineProperty(video, 'ended', { value: true });
+    act(() => player.latest!.onReady?.(video));
+    fireEvent.ended(video);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.getByTestId('current-path')).toHaveTextContent(SCENE_ID);
+
+    looping.toggleAttribute('data-ab-loop', false);
+    fireEvent.ended(video);
+    await waitFor(() =>
+      expect(screen.getByTestId('current-path')).toHaveTextContent('/scene/next-title')
+    );
+  });
+
   it.each(['Cancel edit', 'Save scene'])(
     'keeps the film route across player, editor, and %s',
     async (action) => {

@@ -185,6 +185,19 @@ it('advances once on natural end, including while the next cursor page loads', a
   await waitFor(() => expect(screen.getByTestId('active').dataset.id).toBe('three'));
 });
 
+it('stays on a vertical whose loop runs to its end, until the loop is cleared', async () => {
+  setup();
+  const video = await screen.findByTestId('active');
+  const player = video.parentElement!;
+  player.toggleAttribute('data-ab-loop', true);
+  Object.defineProperty(video, 'ended', { value: true });
+  fireEvent.ended(video);
+  expect(screen.getByTestId('active').dataset.id).toBe('one');
+  player.toggleAttribute('data-ab-loop', false);
+  fireEvent.ended(video);
+  await waitFor(() => expect(screen.getByTestId('active').dataset.id).toBe('two'));
+});
+
 it('starts on the chosen vertical and lets the viewer retry a failed tail', async () => {
   const client = new QueryClient();
   const loadNext = vi.fn(async () => {});

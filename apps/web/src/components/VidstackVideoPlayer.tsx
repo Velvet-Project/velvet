@@ -494,8 +494,26 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   const isVRProjectionActive = vrViewRequested && !docked;
   const [measuredScope, setMeasuredScope] = useState<ProjectionScope | null>(null);
 
+  const finiteDuration =
+    typeof duration === 'number' && Number.isFinite(duration) && duration > 0
+      ? duration
+      : undefined;
+  // The media's own duration, for a rendition whose duration Core does not know.
+  const [mediaDuration, setMediaDuration] = useState(NaN);
+  useEffect(() => {
+    if (!projectionVideo || finiteDuration) return;
+    const update = () => setMediaDuration(projectionVideo.duration);
+    update();
+    projectionVideo.addEventListener('durationchange', update);
+    return () => projectionVideo.removeEventListener('durationchange', update);
+  }, [finiteDuration, projectionVideo]);
+  // A clip made on a longer version can start past the end of this one. Its loop would end as
+  // soon as it starts, over and over, so it stays off.
   const hasABLoop =
-    typeof abLoopStart === 'number' && typeof abLoopEnd === 'number' && abLoopEnd > abLoopStart;
+    typeof abLoopStart === 'number' &&
+    typeof abLoopEnd === 'number' &&
+    abLoopEnd > abLoopStart &&
+    !(abLoopStart >= (finiteDuration ?? mediaDuration));
   useEffect(() => {
     abLoopRef.current = { start: abLoopStart, end: abLoopEnd };
   }, [abLoopEnd, abLoopStart]);
@@ -660,10 +678,6 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   const vod =
     seekableVod ??
     (ownsPlan && canonicalPlayback.plan && isSeekableVodPlan(canonicalPlayback.plan));
-  const finiteDuration =
-    typeof duration === 'number' && Number.isFinite(duration) && duration > 0
-      ? duration
-      : undefined;
   const planDurationMs = ownsPlan ? canonicalPlayback.plan?.rendition?.durationMs : undefined;
   const loadStart = hlsStartPosition(
     effectiveStreamStart,
@@ -1053,18 +1067,8 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       onProgressUpdate: onProgressUpdateRef.current,
       sessionId: sessionId || playbackSessionIdFromSource(effectiveSource),
       playbackRate: video?.playbackRate,
-      loopStartSeconds:
-        abLoopRef.current.end != null &&
-        abLoopRef.current.start != null &&
-        abLoopRef.current.end > abLoopRef.current.start
-          ? abLoopRef.current.start
-          : null,
-      loopEndSeconds:
-        abLoopRef.current.end != null &&
-        abLoopRef.current.start != null &&
-        abLoopRef.current.end > abLoopRef.current.start
-          ? abLoopRef.current.end
-          : null,
+      loopStartSeconds: hasABLoop ? abLoopRef.current.start : null,
+      loopEndSeconds: hasABLoop ? abLoopRef.current.end : null,
     });
     const dispatchPlaybackTrust = (event: PlaybackTrustEvent) => {
       playbackTrustRuntime.dispatch(event, { ...playbackContext(), reason: event.type });
@@ -1667,6 +1671,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       ref={containerRef}
       hidden={preparing}
       data-testid="vidstack-player"
+      data-ab-loop={hasABLoop || undefined}
       data-vr-projection={isVRProjectionActive ? 'active' : 'flat'}
       className={`relative overflow-hidden rounded-xl bg-black ${isVRProjectionActive ? 'vr180-projection-active' : projectionScope && projectionScope.repeatX < 1 ? 'vr180-flat-left-eye' : ''} ${className ?? ''}`}
     >
