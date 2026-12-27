@@ -3256,6 +3256,10 @@ msgstr "リリースを確認できませんでした。後で再試行します
 msgid "Could not complete this action. Try again."
 msgstr ""
 
+#: src/components/settings/SyncConsentSettings.tsx:36
+msgid "Could not confirm the change. Check your account and try again."
+msgstr "変更を確認できませんでした。アカウントを確認して、もう一度お試しください。"
+
 #: src/components/EntityMetadataRefresh.tsx:1187
 msgid "Could not copy the file path."
 msgstr "ファイルパスをコピーできませんでした。"
@@ -4285,6 +4289,10 @@ msgstr "遊び心のある隠れた UI サプライズを有効にします。"
 msgid "Enable plugin"
 msgstr "プラグインを有効化"
 
+#: src/components/settings/SyncConsentSettings.tsx:85
+msgid "Enable sync"
+msgstr "同期を有効にする"
+
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:166
 msgid "Enable the plugin. Turning {name} off also releases them."
 msgstr "プラグインを有効にしてください。{name} をオフにしても解放されます。"
@@ -4311,6 +4319,10 @@ msgstr "有効 · カタログ未確認"
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:301
 msgid "Encode"
 msgstr "エンコード"
+
+#: src/platform/admin/pluginUpdateChanges.ts:57
+msgid "Encrypted files for each account in {directories}"
+msgstr "{directories} 内の各アカウントの暗号化されたファイル"
 
 #. placeholder {0}: formatWhen(hold.until)
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:124
@@ -4415,6 +4427,14 @@ msgstr "エンティティ ID"
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:134
 msgid "Entity type"
 msgstr "エンティティの種類"
+
+#: src/components/settings/SyncConsentSettings.tsx:92
+msgid "Erase server data…"
+msgstr "サーバーのデータを消去…"
+
+#: src/components/settings/SyncConsentSettings.tsx:35
+msgid "Erasure could not be confirmed. Sync may already be off. Check this account and try erasing again."
+msgstr "消去を確認できませんでした。同期はすでにオフになっている可能性があります。このアカウントを確認して、もう一度消去をお試しください。"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:74
 #: src/platform/admin/metadataRefreshReasons.ts:30
@@ -9374,6 +9394,10 @@ msgstr "プライバシーポリシー"
 msgid "Private"
 msgstr ""
 
+#: src/platform/admin/pluginUpdateChanges.ts:93
+msgid "Private account storage"
+msgstr "アカウント専用の非公開ストレージ"
+
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:302
 msgid "Probe"
 msgstr "プローブ"
@@ -9950,6 +9974,11 @@ msgstr "却下済み"
 #: src/app/pages/CanonicalSceneDetail.tsx:1150
 msgid "Related collections"
 msgstr "関連コレクション"
+
+#. placeholder {0}: layout.sidecars
+#: src/platform/admin/pluginUpdateChanges.ts:58
+msgid "Related files in {0}"
+msgstr "{0} 内の関連ファイル"
 
 #: src/components/RelatedSceneRecommendations.tsx:190
 #: src/components/RelatedScenesLoader.tsx:34
@@ -10998,6 +11027,11 @@ msgstr "ファイルのないシーン"
 msgid "Scenes you watch will appear here."
 msgstr "視聴したシーンがここに表示されます。"
 
+#. placeholder {0}: layout.scheduled
+#: src/platform/admin/pluginUpdateChanges.ts:59
+msgid "Scheduled access to opted-in accounts in {0}"
+msgstr "{0} での、同意済みアカウントへのスケジュールされたアクセス"
+
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:46
 #: src/components/problemReports/ProblemReportDialog.tsx:60
 msgid "Screenshot"
@@ -11500,6 +11534,14 @@ msgstr "サーバー統計"
 #: src/app/pages/admin/PluginsAdmin.tsx:695
 msgid "Server storage selected"
 msgstr "サーバーストレージを選択済み"
+
+#: src/app/pages/admin/PluginsAdmin.tsx:67
+msgid "Server sync is off. Review the hosting warning in Data storage."
+msgstr "サーバー同期はオフです。「データの保存」でホスティングに関する警告を確認してください。"
+
+#: src/app/pages/admin/PluginsAdmin.tsx:65
+msgid "Server sync unavailable. Ask the host to check the storage key and server logs."
+msgstr "サーバー同期を利用できません。サーバーの運営者に、ストレージキーとサーバーログの確認を依頼してください。"
 
 #: src/app/pages/Stats.tsx:291
 msgid "Server Time"
@@ -12230,6 +12272,14 @@ msgstr "ストレージ"
 msgid "Storage lifecycle"
 msgstr "ストレージのライフサイクル"
 
+#: src/app/pages/admin/FirstRunPluginSetup.tsx:272
+msgid "Store user data on this server. I understand that each user must opt in. Synced history, favorites, resume positions, settings and playlists are encrypted. Anyone who controls the running server could still read them. The host must configure VELVET_USER_DATA_KEY."
+msgstr "ユーザーデータをこのサーバーに保存します。各ユーザーの同意が必要であることを理解しています。同期された履歴、お気に入り、再開位置、設定、プレイリストは暗号化されます。それでも、稼働中のサーバーを制御できる人は誰でもそれらを読み取れる可能性があります。サーバーの運営者は VELVET_USER_DATA_KEY を設定する必要があります。"
+
+#: src/app/pages/admin/PluginsAdmin.tsx:1082
+msgid "Store user data on this server. I understand that each user must opt in. Synced history, favorites, resume positions, settings and playlists are encrypted. Anyone who controls the running server could still read them. The host must configure VELVET_USER_DATA_KEY. Revoking storage keeps the records and clears all user opt-ins. Users can erase their copy only while server storage is available."
+msgstr "ユーザーデータをこのサーバーに保存します。各ユーザーの同意が必要であることを理解しています。同期された履歴、お気に入り、再開位置、設定、プレイリストは暗号化されます。それでも、稼働中のサーバーを制御できる人は誰でもそれらを読み取れる可能性があります。サーバーの運営者は VELVET_USER_DATA_KEY を設定する必要があります。ストレージの許可を取り消しても記録は残り、すべてのユーザーの同意が解除されます。ユーザーが自分のコピーを消去できるのは、サーバーストレージを利用できる間だけです。"
+
 #: src/app/pages/admin/FirstRunPluginSetup.tsx:267
 #: src/app/pages/admin/PluginsAdmin.tsx:1062
 msgid "Store user data on this server. Otherwise, data stays in each browser. Server storage synchronizes favorites, history, resume positions, settings and playlists, and may import existing browser data."
@@ -12389,6 +12439,18 @@ msgstr "スイッチモード"
 #: src/components/SurfaceSwitcher.tsx:58
 msgid "Switch viewing experience"
 msgstr "視聴エクスペリエンスを切り替える"
+
+#: src/components/settings/SyncConsentSettings.tsx:52
+msgid "Sync across devices"
+msgstr "デバイス間で同期"
+
+#: src/components/settings/SyncConsentSettings.tsx:56
+msgid "Sync is off. Turn it on to use the same history, favorites, saved searches, playlists, settings and resume positions wherever you sign in. Any earlier server data will become visible again."
+msgstr "同期はオフです。オンにすると、どこでログインしても同じ履歴、お気に入り、保存済み検索、プレイリスト、設定、再開位置を使用できます。サーバーに以前のデータがある場合は、再び表示されるようになります。"
+
+#: src/components/settings/SyncConsentSettings.tsx:55
+msgid "Sync is on for this account. Turning it off stops sync on all devices and keeps the encrypted server copy. You can erase it while the server offers sync."
+msgstr "このアカウントの同期はオンです。オフにすると、すべてのデバイスで同期が停止し、サーバー上の暗号化されたコピーは残ります。サーバーが同期を提供している間は、そのコピーを消去できます。"
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:41
 msgid "Synthetic media check"
@@ -12766,6 +12828,10 @@ msgstr "パッケージが無効か、選択したプラグインとバージョ
 #: src/platform/admin/pluginSourcesApi.ts:70
 msgid "The package or permission selection is invalid."
 msgstr "パッケージまたは権限の選択が無効です。"
+
+#: src/app/pages/Settings.tsx:59
+msgid "The PIN form could not be loaded."
+msgstr "PIN フォームを読み込めませんでした。"
 
 #: src/components/ExternalPlaybackActions.tsx:64
 msgid "The playback link expired. Choose Play again, or use Web playback."
@@ -13634,6 +13700,18 @@ msgstr "もう一度試す"
 msgid "Try again, or report the problem."
 msgstr ""
 
+#: src/components/settings/SyncConsentSettings.tsx:85
+msgid "Turn off sync"
+msgstr "同期をオフにする"
+
+#: src/components/settings/SyncConsentSettings.tsx:74
+msgid "Turn off sync and erase"
+msgstr "同期をオフにしてデータを消去"
+
+#: src/components/settings/SyncConsentSettings.tsx:61
+msgid "Turn off sync and erase all your personal data stored by this plugin on the server? This cannot be undone. Existing backups and local copies may remain."
+msgstr "同期をオフにして、このプラグインがサーバーに保存したあなたの個人データをすべて消去しますか？この操作は元に戻すことができません。既存のバックアップとローカルのコピーは残る場合があります。"
+
 #: src/app/pages/SceneMediaDetails.tsx:109
 msgid "Twist"
 msgstr "ツイスト"
@@ -13985,6 +14063,10 @@ msgstr "このサーバー上で Velvet から見えるフォルダーパスを�
 msgid "Use the full player for advanced controls. Try the browser player if playback fails."
 msgstr ""
 
+#: src/platform/admin/pluginUpdateChanges.ts:96
+msgid "Use the legacy account storage layout"
+msgstr "以前のアカウントストレージ構成を使用"
+
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:111
 msgid "Use this to add something missing or correct catalog data after review."
 msgstr "レビュー後に不足しているものを追加したり、カタログのデータを修正したりするときに使用します。"
@@ -14071,6 +14153,10 @@ msgstr "Velvetはサーバーでユーザーデータを確認できませんで
 #: src/app/pages/admin/OperationsHealthAdmin.tsx:141
 msgid "Velvet does not execute installed Stash plugins. Every observed behavior has a native, permissioned-extension, or explicitly retired replacement."
 msgstr "Velvet はインストール済みの Stash プラグインを実行しません。確認されたすべての動作には、ネイティブ、権限付き拡張機能、または明示的に廃止された代替手段があります。"
+
+#: src/components/settings/SyncConsentSettings.tsx:58
+msgid "Velvet encrypts synced data on this server. Someone who controls the running server could still read it."
+msgstr "Velvet は同期されたデータをこのサーバー上で暗号化します。それでも、稼働中のサーバーを制御できる人はデータを読み取れる可能性があります。"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:464
 msgid "Velvet includes this official plugin with the server."
