@@ -83,6 +83,7 @@ var APIRoutes = []string{
 	"GET /api/v1/favorites/{kind}",
 	"GET /api/v1/health",
 	"GET /api/v1/history",
+	"GET /api/v1/history/{sceneId}/watched",
 	"GET /api/v1/libraries",
 	"GET /api/v1/libraries/{libraryId}",
 	"GET /api/v1/libraries/{libraryId}/account-recommendations",

@@ -300,7 +300,8 @@ parameter and shows every scene. `cursor` works as before when a scene becomes w
 **Mark as unwatched.** Offer this action with the same flag. `removeViewingHistoryEntry` sends
 `DELETE /api/v1/history/{sceneId}` with the `history` clear generation and the account pin as `expectedAccount`.
 A 204 means the scene is in neither the history nor the watched marks, under any ID it has had. Its resume point
-stays, and the next viewing counts again.
+stays, and the next viewing counts again. A mark outlives the history entry: for a scene that is not in the history,
+ask `getSceneWatched` whether to offer the action.
 
 - Categories (`ClearGenerationCategory`, canonical order): `resume`, `scene_favorites`,
   `entity_favorites.performers`, `entity_favorites.studios`, `entity_favorites.tags`, `playlists`,

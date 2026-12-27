@@ -115,6 +115,10 @@ describe('Velvet Server gateway route table', () => {
   });
 
   it('admits taking one scene out of the history for readers', () => {
+    expect(matchGatewayRoute('GET', '/api/v1/history/scene-1/watched')).toMatchObject({
+      tier: 'read',
+      noStore: true,
+    });
     expect(matchGatewayRoute('DELETE', '/api/v1/history/scene-1')).toMatchObject({
       tier: 'read',
       invalidates: false,

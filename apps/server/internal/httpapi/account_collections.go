@@ -342,20 +342,31 @@ func (handler *Handler) removeViewingHistoryEntry(response http.ResponseWriter, 
 	if !ok || !requireExpectedAccount(response, request, principal, queryExpectedAccount(request)) {
 		return
 	}
-	ids := []string{request.PathValue("sceneId")}
-	if store, ok := handler.canonicalScenes.(interface {
-		SceneIDsOf(context.Context, string) ([]string, error)
-	}); ok && isSceneUUID(ids[0]) {
-		var err error
-		if ids, err = store.SceneIDsOf(request.Context(), strings.ToLower(ids[0])); err != nil {
-			writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "Catalog items could not be checked.")
-			return
-		}
+	ids, ok := handler.everyIDOf(response, request)
+	if !ok {
+		return
 	}
 	if _, ok := handler.invokeAccountCollection(response, request, principal, userdata.Request{
 		Operation: userdata.OpRemoveHistory, SceneIDs: ids, ClearGeneration: generation}); ok {
 		response.WriteHeader(http.StatusNoContent)
 	}
+}
+
+// everyIDOf lists the IDs the scene in the path has had; for an unknown scene only the one given.
+func (handler *Handler) everyIDOf(response http.ResponseWriter, request *http.Request) ([]string, bool) {
+	id := request.PathValue("sceneId")
+	store, ok := handler.canonicalScenes.(interface {
+		SceneIDsOf(context.Context, string) ([]string, error)
+	})
+	if !ok || !isSceneUUID(id) {
+		return []string{id}, true
+	}
+	ids, err := store.SceneIDsOf(request.Context(), strings.ToLower(id))
+	if err != nil {
+		writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "Catalog items could not be checked.")
+		return nil, false
+	}
+	return ids, true
 }
 
 func (handler *Handler) clearViewingHistory(response http.ResponseWriter, request *http.Request) {

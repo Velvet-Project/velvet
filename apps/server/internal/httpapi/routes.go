@@ -167,6 +167,7 @@ func (handler *Handler) routeTable() []route {
 		{del, "/api/v1/timed-action-choices/{sceneId}/{axis}", handler.deleteTimedActionChoice, readCatalog, versioned},
 		{get, "/api/v1/history", handler.listViewingHistory, readCatalog, versioned},
 		{del, "/api/v1/history", handler.clearViewingHistory, readCatalog, versioned},
+		{get, "/api/v1/history/{sceneId}/watched", handler.getSceneWatched, readCatalog, versioned},
 		{put, "/api/v1/history/{sceneId}", handler.recordViewingHistory, readCatalog, versioned},
 		{del, "/api/v1/history/{sceneId}", handler.removeViewingHistoryEntry, readCatalog, versioned},
 		{get, "/api/v1/user-data/consent", handler.userDataConsent, readCatalog, versioned},

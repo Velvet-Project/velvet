@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"slices"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/storage"
@@ -45,6 +46,33 @@ func (handler *Handler) leaveOutWatched(response http.ResponseWriter, request *h
 	}
 	params.WatchedSceneIDs = result.Watched
 	return true
+}
+
+// getSceneWatched answers whether one scene is marked, under any ID it has had, so that a mark can be taken
+// back long after its history entry is gone.
+func (handler *Handler) getSceneWatched(response http.ResponseWriter, request *http.Request) {
+	response.Header().Set("Cache-Control", "private, no-store")
+	principal, ok := handler.requireOIDCHomeRails(response, request)
+	if !ok {
+		return
+	}
+	if !isSceneUUID(request.PathValue("sceneId")) {
+		writeAPIError(response, request, http.StatusBadRequest, "invalid_request", "The scene ID is not valid.")
+		return
+	}
+	ids, ok := handler.everyIDOf(response, request)
+	if !ok {
+		return
+	}
+	subject, role := handler.accountActor(principal)
+	result, err := handler.watchedRead(request.Context(), subject, role)
+	reportClearGenerations(response, result.ClearGenerations, err)
+	if err != nil {
+		writeHomeRailError(response, request, err)
+		return
+	}
+	writeJSON(response, http.StatusOK, map[string]bool{
+		"watched": slices.ContainsFunc(ids, func(id string) bool { return slices.Contains(result.Watched, id) })})
 }
 
 // watchedRead shares only overlapping reads, as entityFavoriteRead does: Home asks for several lists at

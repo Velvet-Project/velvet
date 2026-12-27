@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -287,6 +288,8 @@ func TestWatchedScenesFailClosed(t *testing.T) {
 	expect("an older plugin", fixture.serve(fixture.routes, "alice", http.MethodGet, path+"hide"), http.StatusServiceUnavailable, "user_data_upgrade_required")
 	expect("an older plugin, unwatching", fixture.serve(fixture.routes, "alice", http.MethodDelete, "/api/v1/history/"+fixture.scenes[0]+"?clearGeneration=0"),
 		http.StatusServiceUnavailable, "user_data_upgrade_required")
+	expect("an older plugin, one scene", fixture.serve(fixture.routes, "alice", http.MethodGet, "/api/v1/history/"+fixture.scenes[0]+"/watched"),
+		http.StatusServiceUnavailable, "user_data_upgrade_required")
 	if flag(fixture.routes) != false || len(fixture.plugin.operations()) != 0 {
 		t.Error("an older plugin is offered, or asked")
 	}
@@ -363,6 +366,19 @@ func TestUnwatchingNamesEveryIDOfTheScene(t *testing.T) {
 	fixture := newWatchedFixture(t)
 	alice := watchedSubject("alice")
 	fixture.plugin.marks[alice] = slices.Clone(fixture.scenes)
+	watched := func(user, scene string) string {
+		response := fixture.serve(fixture.routes, user, http.MethodGet, "/api/v1/history/"+scene+"/watched")
+		if response.Code == http.StatusOK && response.Header().Get("Cache-Control") != "private, no-store" {
+			t.Error("the answer is personal")
+		}
+		return fmt.Sprint(response.Code, " ", strings.TrimSpace(response.Body.String()))
+	}
+	if got := watched("alice", strings.ToUpper(fixture.scenes[2])); got != `200 {"watched":true}` {
+		t.Fatal(got)
+	}
+	if got := watched("bob", fixture.scenes[2]); got != `200 {"watched":false}` {
+		t.Fatal("bob sees alice's mark:", got)
+	}
 	path := "/api/v1/history/" + strings.ToUpper(fixture.scenes[2]) + "?clearGeneration=0"
 	response := fixture.serve(fixture.routes, "alice", http.MethodDelete, path)
 	if response.Code != http.StatusNoContent || response.Header().Get(userdata.ClearGenerationsHeader) == "" {
@@ -370,6 +386,15 @@ func TestUnwatchingNamesEveryIDOfTheScene(t *testing.T) {
 	}
 	if ids, total, _ := fixture.list(t, "alice", "watched=hide"); total != 1 || !slices.Equal(ids, fixture.scenes[2:3]) {
 		t.Fatal(ids, total)
+	}
+	if got := watched("alice", fixture.scenes[2]); got != `200 {"watched":false}` {
+		t.Fatal(got)
+	}
+	if got := watched("alice", "a%20b"); !strings.HasPrefix(got, "400 ") {
+		t.Fatal(got)
+	}
+	if got := watched("", fixture.scenes[2]); !strings.HasPrefix(got, "403 ") {
+		t.Fatal(got)
 	}
 	// A scene that is gone, or was never watched, is no error.
 	if response := fixture.serve(fixture.routes, "alice", http.MethodDelete, "/api/v1/history/00000000-0000-4000-8000-0000000000aa?clearGeneration=0"); response.Code != http.StatusNoContent {

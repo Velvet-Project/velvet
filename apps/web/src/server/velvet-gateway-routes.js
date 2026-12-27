@@ -456,6 +456,11 @@ export const GATEWAY_ROUTES = Object.freeze(
     ),
     route('GET', '/api/v1/history', { tier: 'read' }),
     route('DELETE', '/api/v1/history', { tier: 'read', invalidates: false }),
+    route('GET', '/api/v1/history/{sceneId}/watched', {
+      tier: 'read',
+      params: opaque('sceneId'),
+      noStore: true,
+    }),
     route('PUT', '/api/v1/history/{sceneId}', {
       tier: 'read',
       params: opaque('sceneId'),

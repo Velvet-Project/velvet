@@ -17008,6 +17008,62 @@ export type RecordViewingHistoryResponses = {
 
 export type RecordViewingHistoryResponse = RecordViewingHistoryResponses[keyof RecordViewingHistoryResponses];
 
+export type GetSceneWatchedData = {
+    body?: never;
+    headers?: {
+        /**
+         * Requested API contract version. Omit to use the version in the URL; unsupported values return 426.
+         */
+        'Velvet-API-Version'?: 'v1';
+    };
+    path: {
+        sceneId: string;
+    };
+    query?: never;
+    url: '/api/v1/history/{sceneId}/watched';
+};
+
+export type GetSceneWatchedErrors = {
+    /**
+     * The request is invalid.
+     */
+    400: ApiError;
+    /**
+     * A valid OIDC access token or Velvet device token is required.
+     */
+    401: ApiError;
+    /**
+     * The authenticated identity lacks the required user/admin role or device command scope.
+     */
+    403: ApiError;
+    /**
+     * The requested API version is not supported.
+     */
+    426: ApiError;
+    /**
+     * The operation failed without exposing internal details.
+     */
+    500: ApiError;
+    /**
+     * User data is unavailable (`user_data_unavailable`), or the enabled user-data plugin must be upgraded to serve home-rails.v6, which every user-data operation needs, home-rails.v7, which saved searches need, home-rails.v8, which clips need, or home-rails.v10, which ratings need (`user_data_upgrade_required`).
+     *
+     */
+    503: ApiError;
+};
+
+export type GetSceneWatchedError = GetSceneWatchedErrors[keyof GetSceneWatchedErrors];
+
+export type GetSceneWatchedResponses = {
+    /**
+     * Whether the scene is marked, under any ID it has had. Personal; must not be stored.
+     */
+    200: {
+        watched: boolean;
+    };
+};
+
+export type GetSceneWatchedResponse = GetSceneWatchedResponses[keyof GetSceneWatchedResponses];
+
 export type GetUserDataConsentData = {
     body?: never;
     headers?: {

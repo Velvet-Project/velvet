@@ -4701,6 +4701,37 @@ paths:
         '428': { $ref: '#/components/responses/ClearGenerationRequired' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/UserDataCollectionsUnavailable' }
+  /api/v1/history/{sceneId}/watched:
+    get:
+      operationId: getSceneWatched
+      summary: Say whether the caller has a scene marked as watched
+      description: >
+        Requires home-rails.v13; ask only when capabilities.userData.watchedFilterAvailable is true. A mark outlives the
+        history entry, so this is how a client offers removeViewingHistoryEntry for a scene watched long ago. An unknown
+        scene is not marked.
+      parameters:
+        - $ref: '#/components/parameters/APIVersionHeader'
+        - name: sceneId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Whether the scene is marked, under any ID it has had. Personal; must not be stored.
+          headers: { Velvet-Clear-Generations: { $ref: '#/components/headers/VelvetClearGenerations' }, Velvet-Account: { $ref: '#/components/headers/VelvetAccount' } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [watched]
+                properties:
+                  watched: { type: boolean }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CommandForbidden' }
+        '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/UserDataCollectionsUnavailable' }
   /api/v1/user-data/consent:
     parameters:
       - $ref: '#/components/parameters/APIVersionHeader'

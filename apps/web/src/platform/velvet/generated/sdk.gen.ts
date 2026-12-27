@@ -486,6 +486,9 @@ import type {
   GetSceneSubtitleContentData,
   GetSceneSubtitleContentErrors,
   GetSceneSubtitleContentResponses,
+  GetSceneWatchedData,
+  GetSceneWatchedErrors,
+  GetSceneWatchedResponses,
   GetServerIdentityData,
   GetServerIdentityErrors,
   GetServerIdentityResponses,
@@ -4327,6 +4330,21 @@ export const recordViewingHistory = <ThrowOnError extends boolean = false>(
       'Content-Type': 'application/json',
       ...options.headers,
     },
+  });
+
+/**
+ * Say whether the caller has a scene marked as watched
+ *
+ * Requires home-rails.v13; ask only when capabilities.userData.watchedFilterAvailable is true. A mark outlives the history entry, so this is how a client offers removeViewingHistoryEntry for a scene watched long ago. An unknown scene is not marked.
+ *
+ */
+export const getSceneWatched = <ThrowOnError extends boolean = false>(
+  options: Options<GetSceneWatchedData, ThrowOnError>
+): RequestResult<GetSceneWatchedResponses, GetSceneWatchedErrors, ThrowOnError> =>
+  (options.client ?? client).get<GetSceneWatchedResponses, GetSceneWatchedErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/history/{sceneId}/watched',
+    ...options,
   });
 
 /**
