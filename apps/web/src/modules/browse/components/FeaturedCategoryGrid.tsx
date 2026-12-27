@@ -71,12 +71,14 @@ function CategoryTileFallback({ name, tagId }: { name: string; tagId: string }) 
  * reorders by viewing history.
  */
 const FeaturedCategoryGrid: React.FC<FeaturedCategoryGridProps> = ({ libraryId }) => {
-  const { contentCategory } = useSettings();
+  const { contentCategory, excludedEntities } = useSettings();
   const clientPolicy = useScopedClientPolicy(libraryId);
   const query = useQuery(
     featuredCategoriesQuery(libraryId, contentCategoryParameter(contentCategory))
   );
-  const items = query.data?.items ?? [];
+  // A tile is one stored calculation for everyone; one named by a blocked tag is left out here.
+  const blocked = new Set(excludedEntities.tags.map(({ id }) => id));
+  const items = (query.data?.items ?? []).filter((item) => !blocked.has(item.tagId));
 
   if (query.isError) {
     return (
@@ -97,7 +99,7 @@ const FeaturedCategoryGrid: React.FC<FeaturedCategoryGridProps> = ({ libraryId }
       </section>
     );
   }
-  if (query.data && query.data.computedAt === null && items.length === 0) {
+  if (query.data && query.data.computedAt === null && query.data.items.length === 0) {
     // The first calculation runs in the background after setup or an upgrade.
     return (
       <section aria-labelledby="featured-categories-heading" className="mt-6">

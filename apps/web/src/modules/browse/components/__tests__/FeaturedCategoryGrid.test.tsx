@@ -1,10 +1,13 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { HeartIcon } from '@heroicons/react/24/outline';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import FeaturedCategoryGrid from '../FeaturedCategoryGrid';
 
-const { useQuery } = vi.hoisted(() => ({ useQuery: vi.fn() }));
+const { useQuery, settings } = vi.hoisted(() => ({
+  useQuery: vi.fn(),
+  settings: { contentCategory: 'all', excludedEntities: { tags: [] as unknown[] } },
+}));
 vi.mock('@tanstack/react-query', async (original) => ({
   ...(await original<typeof import('@tanstack/react-query')>()),
   useQuery,
@@ -22,12 +25,39 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }));
 vi.mock('../../../../app/context/SettingsProvider', () => ({
-  useSettings: () => ({ contentCategory: 'all' }),
+  useSettings: () => settings,
 }));
 vi.mock('../../../../app/context/ClientPolicyProvider', () => ({
   useClientPolicy: () => ({ imagesAllowed: true }),
   useScopedClientPolicy: () => ({ imagesAllowed: true }),
 }));
+
+describe('featured category tiles', () => {
+  it('leave out the ones a blocked tag names, and the section when none is left', () => {
+    const items = ['Kissing', 'Sailing'].map((name) => ({
+      tagId: name,
+      name,
+      cover: null,
+      // A family stays when only another of its tags is blocked: Scenes leaves that one out.
+      tagIds: [name, `${name} variant`],
+      sceneCount: 2,
+    }));
+    useQuery.mockReturnValue({ data: { items, computedAt: '2026-03-01' } });
+    const block = (...ids: string[]) => {
+      settings.excludedEntities = { tags: ids.map((id) => ({ id, name: id })) };
+    };
+    onTestFinished(() => block());
+
+    block('Kissing', 'Sailing variant');
+    const view = render(<FeaturedCategoryGrid libraryId="library" />);
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('aria-label'))).toEqual([
+      'Sailing, 2 scenes',
+    ]);
+    block('Kissing', 'Sailing');
+    view.rerender(<FeaturedCategoryGrid libraryId="library" />);
+    expect(view.container).toBeEmptyDOMElement();
+  });
+});
 
 describe('featured category tile artwork', () => {
   it('uses the tag glyph or a stable monogram when Core supplies no cover', () => {
