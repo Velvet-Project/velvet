@@ -153,7 +153,7 @@ describe('the device-local personalization lock', () => {
     expect(storedMode()).toBe('account');
     expect(shown()).toBe('off');
     // The PIN status is known, so this is no passing state.
-    expect(readKnownPreferences()?.pinPending).toBe(false);
+    expect(readKnownPreferences()?.provisional).toBe(false);
   });
 
   it('stays on after the PIN unlocks it and the account is read back', async () => {

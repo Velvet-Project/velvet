@@ -9,11 +9,12 @@ export const SESSION_MODES = {
 export type SessionMode = (typeof SESSION_MODES)[keyof typeof SESSION_MODES];
 
 // What decides whether a play is private: see playback/privatePlay.ts.
-// Counts up whenever this page sees Personalization off, also when another tab turns it off.
+// Counts up whenever this page sees Personalization off.
 export let ghostSeen = 0;
 // The account whose own setting the stored mode is. For any other, the mode is only left over, from
 // signed-out use for example: it says whether to save, but not what a play is.
-export let knownFor: number | undefined;
+// True: nobody's for certain.
+export let knownFor: number | true | undefined;
 export let waitUntil = 0;
 
 export const getSessionMode = (): SessionMode => {
@@ -30,7 +31,7 @@ export const setSessionMode = (mode: SessionMode, pending?: boolean) => {
   // Whoever switches it on saw it off, also when that was only left over.
   if (getSessionMode() === SESSION_MODES.GHOST && pending === undefined) ghostSeen += 1;
   localStorage.setItem('sessionMode', mode);
-  if (!pending) knownFor = accountEpoch();
+  knownFor = pending || accountEpoch();
   getSessionMode();
 };
 
@@ -38,10 +39,3 @@ export const setSessionMode = (mode: SessionMode, pending?: boolean) => {
 export const awaitSessionMode = (milliseconds: number) => {
   waitUntil = Date.now() + milliseconds;
 };
-
-// Web's server loads this module too, and has no events.
-globalThis.addEventListener?.('storage', ({ key, newValue }) => {
-  // Turned off, or on again where this page knows that it was off.
-  if (key === 'sessionMode' && (newValue === SESSION_MODES.GHOST || knownFor === accountEpoch()))
-    ghostSeen += 1;
-});

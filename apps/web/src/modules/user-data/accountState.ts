@@ -287,6 +287,8 @@ export function observeOfflineUserData(
 }
 
 export const accountSyncAvailable = () => admitted();
+/** Whether the server itself said that it holds no user data; false when it refused to say. */
+export const serverHoldsNoUserData = () => capability?.available === false;
 export function accountSettingsCacheKey(base: string): string | null {
   return admitted() && owner?.epoch === epoch
     ? `${base}.${owner.generationKey}.${owner.generation}`

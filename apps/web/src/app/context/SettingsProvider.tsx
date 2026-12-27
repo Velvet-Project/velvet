@@ -718,7 +718,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
     // the mode shown does not change (a known 'local' over a shown 'local').
     setKnownRevision((revision) => revision + 1);
     const nextSessionMode = getRecommendationSessionMode(prefs.recommendationMode);
-    setSessionMode(nextSessionMode, known.pinPending);
+    setSessionMode(nextSessionMode, known.provisional);
     setSessionModeState(nextSessionMode);
   }, []);
   // Whenever this tab comes to know its account (signed in, or signed out), its preferences are

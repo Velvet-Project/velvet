@@ -19,6 +19,7 @@ import {
   lastUserDataHomeFor,
   type UserDataScope,
 } from '../modules/user-data/userDataHome';
+import { serverHoldsNoUserData } from '../modules/user-data/accountState';
 import { awaitSessionMode } from '../modules/user-data/sessionMode';
 import { readPersonalizationPinRequired } from '../platform/velvet/personalizationPinSdk';
 import {
@@ -416,25 +417,24 @@ const storeChange = (
 export const readUserPreferences = (): UserPreferences | null =>
   readKnownPreferences()?.preferences ?? null;
 
-/** Known preferences, with the account they belong to (its subject, and its bucket digest). */
+/** Known preferences, with the account they belong to. */
 export interface KnownPreferences {
   preferences: UserPreferences;
   account: AccountToken;
-  digest: string | null;
-  /** The mode shows "off" only until the PIN status is known: the account's own mode is on. */
-  pinPending: boolean;
+  /** The mode may be "off" only for now: the PIN status is not known yet, or the server refused to
+   * answer and the browser's own preferences stand in. */
+  provisional: boolean;
 }
 const knownOf = (account: PreferencesAccount | null): KnownPreferences | null => {
   const preferences = account ? preferencesOf(account) : null;
-  const stored = account && preferences ? storedPreferencesOf(account) : null;
   return account && preferences
     ? {
         preferences,
         account: account.token,
-        digest: account.digest,
-        pinPending:
-          preferences.recommendationMode !== stored?.recommendationMode &&
-          personalizationPinRequiredFor(account.digest) === null,
+        provisional:
+          account.digest !== null &&
+          (personalizationPinRequiredFor(account.digest) === null ||
+            !(coreHome(account) || serverHoldsNoUserData())),
       }
     : null;
 };

@@ -6,11 +6,13 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const auth = vi.hoisted(() => ({ value: { isAuthenticated: false, user: null as unknown } }));
 vi.mock('../SessionAuthProvider', () => ({ useSessionAuth: () => auth.value }));
 
-type Setting = 'account' | 'off' | 'error';
+type Setting = 'account' | 'off' | 'error' | 'unavailable';
 interface Person {
   sub: string;
   setting: Setting;
   pin?: 'error';
+  /** What the server says about user data: refused by a request limit, or that it has none. */
+  capability?: 'limit' | 'none';
 }
 let person: Person | null = null;
 let answer: () => void = () => undefined;
@@ -42,6 +44,10 @@ const serve = async (input: RequestInfo | URL, init?: RequestInit) => {
           }
         : { authenticated: false }
     );
+  if (pathname === '/api/v1/system/info' && asked?.capability === 'limit')
+    return json({ error: { code: 'rate_limited' } }, 429);
+  if (pathname === '/api/v1/system/info' && asked?.capability === 'none')
+    return json({ serverName: '', userData: { enabled: false, available: false } });
   if (pathname === '/api/v1/system/info')
     return json({
       serverName: '',
@@ -56,6 +62,8 @@ const serve = async (input: RequestInfo | URL, init?: RequestInit) => {
     return asked?.pin === 'error' ? json({}, 503) : json({ required: false });
   if (pathname.includes('account-sync') || pathname.includes('preferences')) {
     await new Promise<void>((go) => (answer = go));
+    if (asked?.setting === 'unavailable')
+      return json({ error: { code: 'user_data_unavailable' } }, 503);
     if (asked?.setting === 'error') return json({ error: { code: 'internal_error' } }, 500);
     const value = {
       value: { recommendationMode: asked?.setting },
@@ -87,7 +95,15 @@ const load = async () => {
   const preferences = await import('../../../utils/userPreferences');
   let reading: Promise<unknown> = Promise.resolve();
   let view: ReturnType<typeof render> | undefined;
+  const { queryClient } = await import('../../../platform/query/client');
   return {
+    /** The same person, and their setting is asked for once more. */
+    readAgain: async (who: Person) => {
+      person = who;
+      await act(async () => queryClient.invalidateQueries());
+      reading = preferences.loadPreferencesFromCore();
+      await wait();
+    },
     /** The tab comes to know who is signed in, and starts to read that account's setting. */
     signIn: async (who: Person | null) => {
       person = who;
@@ -195,6 +211,36 @@ it('does not take a PIN status that is not known for "off"', async () => {
   expect(isPrivate()).toBe(true);
   page.setSessionMode('local', false);
   expect(isPrivate()).toBe(false);
+});
+
+// The browser's own preferences stand in then, and those are "off" until someone turns it on.
+it.each([
+  ['the setting', { setting: 'unavailable' }],
+  ['what the server holds', { setting: 'account', capability: 'limit' }],
+] as const)('does not take a refused answer about %s for "off"', async (_name, refused) => {
+  const page = await signedOutPage();
+  await page.signIn({ ...ANA, ...refused });
+  const isPrivate = page.openPlay();
+  await page.answered();
+  expect(isPrivate()).toBe(true);
+  await page.readAgain({ ...ANA, setting: 'account' });
+  await page.answered();
+  expect(isPrivate()).toBe(false);
+  // Refused again in the middle of the play.
+  await page.readAgain({ ...ANA, setting: 'unavailable' });
+  await page.answered();
+  await page.readAgain({ ...ANA, setting: 'account' });
+  await page.answered();
+  expect(isPrivate()).toBe(false);
+});
+
+it('is private when it is off in the browser and the server holds no user data', async () => {
+  const page = await signedOutPage();
+  await page.signIn({ ...ANA, setting: 'account', capability: 'none' });
+  const isPrivate = page.openPlay();
+  await page.answered();
+  page.setSessionMode('local', false);
+  expect(isPrivate()).toBe(true);
 });
 
 it.each([
