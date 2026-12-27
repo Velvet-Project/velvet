@@ -16,11 +16,7 @@ func TestDirectoryAliasSearchEvidence(t *testing.T) {
 		t.Skip("set VELVET_PERFORMER_ALIAS_EVIDENCE to measure directory search with aliases")
 	}
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
+	database := openUpgraded(t)
 	if _, err := database.CreateMetadataProvider(ctx, CreateMetadataProviderParams{LibraryID: defaultLibraryID,
 		Key: "profiles", Name: "Profiles", Version: "1", AllowedFields: []string{"aliases"}}); err != nil {
 		t.Fatal(err)

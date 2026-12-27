@@ -156,11 +156,7 @@ func TestContentCategoryPlanEvidence(t *testing.T) {
 		scenes = value
 	}
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
+	database := openUpgraded(t)
 	loadQueryPlanFixture(t, ctx, database, scenes, false)
 	loadContentCategoryFixture(t, ctx, database, scenes)
 	reportContentCategoryEvidence(t, ctx, database)

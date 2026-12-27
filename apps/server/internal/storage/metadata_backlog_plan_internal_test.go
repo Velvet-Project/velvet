@@ -15,11 +15,7 @@ import (
 func TestMetadataBacklogReadsUseTheProviderDueIndexOnPostgres(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
+	database := openUpgraded(t)
 	library, err := database.CreateLibrary(ctx, CreateLibraryParams{Name: "Backlog plan"})
 	if err != nil {
 		t.Fatal(err)

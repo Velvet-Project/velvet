@@ -20,11 +20,7 @@ func TestEntityDirectoryVideoEvidence(t *testing.T) {
 		t.Skip("set VELVET_ENTITY_DIRECTORY_EVIDENCE to measure the video-filtered directory")
 	}
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
+	database := openUpgraded(t)
 	provider, err := database.CreateMetadataProvider(ctx, CreateMetadataProviderParams{
 		LibraryID: defaultLibraryID, Key: "profiles", Name: "Profiles", Version: "1", AllowedFields: []string{"gender"},
 	})

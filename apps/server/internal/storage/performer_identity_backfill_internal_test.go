@@ -143,11 +143,7 @@ func runIdentityBackfill(t *testing.T, ctx context.Context, database *Database, 
 func TestThePerformerIdentityBackfillCountsPairsAndResumes(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
+	database := openUpgraded(t)
 	shape := identityBackfillShape{auto: 6, common: 4, contradictedShared: 3, contradicted: 2, sameProvider: 2, sameProviderBare: 2,
 		singletons: 9}
 	loadIdentityBackfillFixture(t, ctx, database, defaultLibraryID, shape)
@@ -196,11 +192,7 @@ func TestPerformerIdentityBackfillEvidence(t *testing.T) {
 		t.Skip("set VELVET_PERFORMER_BACKFILL_EVIDENCE to measure the backfill at a large library's scale")
 	}
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
+	database := openUpgraded(t)
 	shape := identityBackfillShape{auto: 1000, common: 300, contradictedShared: 100, contradicted: 100, sameProvider: 100, singletons: 22800}
 	loadIdentityBackfillFixture(t, ctx, database, defaultLibraryID, shape)
 	started := time.Now()
@@ -218,11 +210,7 @@ func TestPerformerIdentityBackfillEvidence(t *testing.T) {
 func TestAFullPageOfBackfillActionsReadsItsLookahead(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer database.Close()
+	database := openUpgraded(t)
 	job := identityBackfillJob(t, ctx, database, defaultLibraryID, "lookahead")
 	actions := make([]string, PerformerIdentityBackfillActionPage+1)
 	for index := range actions {

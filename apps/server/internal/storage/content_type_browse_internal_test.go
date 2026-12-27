@@ -23,11 +23,7 @@ func TestContentTypeBrowseEvidence(t *testing.T) {
 	}
 	files := scenes * 200 / 39
 	ctx := context.Background()
-	db, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
+	db := openUpgraded(t)
 	started := time.Now()
 	tx, err := db.sql.BeginTx(ctx, nil)
 	if err != nil {
@@ -98,11 +94,7 @@ func TestContentTypeBrowseEvidence(t *testing.T) {
 func TestContentTypeBrowseMatchesSummaries(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	db, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
+	db := openUpgraded(t)
 	loadQueryPlanFixture(t, ctx, db, 12, true)
 	exec := func(query string, args ...any) {
 		t.Helper()

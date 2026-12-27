@@ -15,11 +15,7 @@ func TestDirectoryVideoPlanEvidence(t *testing.T) {
 		t.Skip("set VELVET_PERF_PLANS=1 for the 193,000-scene directory plan fixture")
 	}
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
+	database := openUpgraded(t)
 	tx, err := database.sql.BeginTx(ctx, nil)
 	if err != nil {
 		t.Fatal(err)

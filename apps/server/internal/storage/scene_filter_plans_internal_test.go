@@ -20,6 +20,9 @@ func openSkewedScenes(t *testing.T, ctx context.Context) (*Database, string, []s
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
+	if err := database.AwaitSearchMatching(ctx); err != nil {
+		t.Fatal(err)
+	}
 	loadQueryPlanFixture(t, ctx, database, 222, true)
 	const stamp = "2026-01-01T00:00:00Z"
 	for _, entity := range [][2]string{{"common", "tag"}, {"some", "tag"}, {"rare", "tag"}, {"studio", "studio"}} {

@@ -26,11 +26,7 @@ func TestQueryPlanEvidence(t *testing.T) {
 		scenes = value
 	}
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
+	database := openUpgraded(t)
 	started := time.Now()
 	loadQueryPlanFixture(t, ctx, database, scenes, false)
 	t.Logf("fixture: %d scenes loaded in %s", scenes, time.Since(started).Round(time.Millisecond))
@@ -233,11 +229,7 @@ func reportQueryPlanEvidence(t *testing.T, ctx context.Context, database *Databa
 func TestScenePageKeysMatchFullSummaryOrdering(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
+	database := openUpgraded(t)
 	loadQueryPlanFixture(t, ctx, database, 300, true)
 	if _, err := database.sql.ExecContext(ctx, database.bind(`INSERT INTO scene_identity_merges
 		(source_scene_id,canonical_scene_id,namespace,external_id,merged_at) VALUES (?,?,?,?,?)`),
@@ -309,11 +301,7 @@ func TestScenePageKeysMatchFullSummaryOrdering(t *testing.T) {
 func TestEntitySourceImageWinnerMatchesEveryItemScan(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
+	database := openUpgraded(t)
 	loadQueryPlanFixture(t, ctx, database, 400, true)
 	tx, err := database.sql.BeginTx(ctx, nil)
 	if err != nil {
@@ -392,11 +380,7 @@ func TestTerminalAssetRecoveryPlanEvidence(t *testing.T) {
 		t.Skip("set VELVET_PERF_PLANS=1 to print query-plan evidence")
 	}
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
+	database := openUpgraded(t)
 	connection, err := database.sql.Conn(ctx)
 	if err != nil {
 		t.Fatal(err)

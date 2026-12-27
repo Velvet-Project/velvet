@@ -119,11 +119,7 @@ func loadDirectoryLimitFixture(t *testing.T, ctx context.Context, database *Data
 func TestEntityDirectoryLimit(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
+	database := openUpgraded(t)
 	loadDirectoryLimitFixture(t, ctx, database)
 	read := func(filters EntityDirectoryFilters) CatalogEntityDirectoryPage {
 		t.Helper()
@@ -265,11 +261,7 @@ func TestEntityDirectoryLimitPlanEvidence(t *testing.T) {
 		t.Skip("set VELVET_PERF_PLANS=1 for the 26,335-performer directory plan fixture")
 	}
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
+	database := openUpgraded(t)
 	provider, err := database.CreateMetadataProvider(ctx, CreateMetadataProviderParams{
 		LibraryID: defaultLibraryID, Key: "profiles", Name: "Profiles", Version: "1", AllowedFields: []string{"gender"},
 	})

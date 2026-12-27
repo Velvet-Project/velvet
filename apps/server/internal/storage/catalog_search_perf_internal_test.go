@@ -74,6 +74,9 @@ func TestCatalogSearchPerformanceEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
+	if err := database.AwaitSearchMatching(ctx); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := database.sql.ExecContext(ctx, `ANALYZE`); err != nil {
 		t.Fatal(err)
 	}

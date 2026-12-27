@@ -35,6 +35,10 @@ func newSplitFixtureAt(t *testing.T, dsn string) *splitFixture {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
+	// A new database builds its search indexes in the background; an ANALYZE of a test could deadlock with that.
+	if err := database.AwaitSearchMatching(ctx); err != nil {
+		t.Fatal(err)
+	}
 	fixture := &splitFixture{t: t, ctx: ctx, database: database, providers: map[string]string{}}
 	for _, key := range []string{"stashdb", "theporndb"} {
 		provider, err := database.CreateMetadataProvider(ctx, CreateMetadataProviderParams{LibraryID: defaultLibraryID,

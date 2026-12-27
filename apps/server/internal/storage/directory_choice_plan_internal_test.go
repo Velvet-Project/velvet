@@ -26,11 +26,7 @@ func TestDirectoryChoicePlanEvidence(t *testing.T) {
 		scenes = value
 	}
 	ctx := context.Background()
-	database, err := Open(ctx, upgradeTestConfig(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
+	database := openUpgraded(t)
 	started := time.Now()
 	loadDirectoryChoiceLibrary(t, ctx, database, scenes)
 	t.Logf("fixture: %d scenes in %s", scenes, time.Since(started).Round(time.Millisecond))
