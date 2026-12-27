@@ -143,4 +143,31 @@ describe('useHomepageFeed performer row', () => {
       screen.getAllByRole('link', { name: /Newe/ }).map((link) => link.textContent?.trim())
     ).toEqual(['ZNZoe Newest', 'ANAida Newer']);
   });
+
+  it('leaves blocked performers out of the shared page, without another request', async () => {
+    const { result, rerender } = renderHook(
+      ({ blocked }: { blocked: string[] }) =>
+        useHomepageFeed({
+          history: [],
+          contentCategory: 'straight',
+          vrFilter: 'all',
+          watchedSceneVisibility: 'show',
+          excludedEntities: {
+            scenes: [],
+            studios: [],
+            tags: [],
+            performers: blocked.map((id) => ({ id, name: id })),
+          },
+        }),
+      { wrapper, initialProps: { blocked: [] as string[] } }
+    );
+    const row = () =>
+      result.current.performersData.findPerformers.performers.map((performer) => performer.id);
+    await waitFor(() => expect(row()).toEqual(['newest', 'newer']));
+    rerender({ blocked: ['newest'] });
+    expect(row()).toEqual(['newer']);
+    const directory = search('/api/v1/libraries/library-1/entity-directory/summary');
+    expect(directory).toHaveLength(1);
+    expect(directory[0].has('excludeEntityId')).toBe(false);
+  });
 });

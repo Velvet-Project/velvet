@@ -560,10 +560,12 @@ export function useHomepageFeed({
     vrFilter,
   ]);
 
-  const performersData = useMemo(
-    () => ({ findPerformers: { performers: clips ? [] : (performersQuery.data?.entities ?? []) } }),
-    [clips, performersQuery.data]
-  );
+  // Blocked performers are left out here, because the read is the same for everyone. The row of up to 100 gets shorter.
+  const performersData = useMemo(() => {
+    const blocked = new Set(excludedEntities?.performers.map(({ id }) => id));
+    const performers = clips ? [] : (performersQuery.data?.entities ?? []);
+    return { findPerformers: { performers: performers.filter(({ id }) => !blocked.has(id)) } };
+  }, [clips, performersQuery.data, excludedEntities]);
   const sessionMode: SessionMode = getSessionMode();
   const isLoading =
     !filterContent ||
