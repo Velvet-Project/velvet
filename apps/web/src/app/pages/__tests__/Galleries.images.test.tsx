@@ -312,7 +312,7 @@ describe('Galleries page', () => {
     expect(screen.queryByRole('checkbox')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Select galleries' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Gallery One' }));
-    expect(screen.getByRole('region', { name: 'Bulk gallery edit' })).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Bulk gallery edit' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel selection' }));
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('region', { name: 'Bulk gallery edit' })).toBeNull();

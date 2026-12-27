@@ -19,7 +19,6 @@ import {
   useCatalogBrowseRoute,
 } from '../../modules/browse/catalogBrowseRouteState';
 import {
-  MAX_BULK_SELECTION,
   catalogGalleriesSource,
   catalogGalleryQuery,
   useCatalogCollection,
@@ -31,6 +30,7 @@ const AutoLoadSentinel = lazy(() => import('../../components/AutoLoadSentinel'))
 const CatalogImageGrid = lazy(() => import('../../components/CatalogImageGrid'));
 const GalleryEditor = lazy(() => import('./galleries/GalleryEditor'));
 const GalleryAdministration = lazy(() => import('./galleries/GalleryAdministration'));
+const GalleryBulkEdit = lazy(() => import('./galleries/GalleryBulkEdit'));
 
 const Galleries: React.FC = () => {
   const route = useCatalogBrowseRoute(parseGalleriesRouteSearch);
@@ -125,7 +125,6 @@ const Galleries: React.FC = () => {
     detailHeadingRef.current?.focus({ preventScroll: true });
     detailHeadingRef.current?.scrollIntoView?.({ block: 'start' });
   }, [selectedGalleryId, galleriesAllowed, route.isLoading]);
-  const bulkMutation = collection.saveSelection;
   if (route.isLoading) {
     return (
       <div role="status" className="py-12 text-center text-sm text-pearl-500">
@@ -266,41 +265,9 @@ const Galleries: React.FC = () => {
         )}
 
         {isAdmin && isSelecting && selection.size > 0 && (
-          <section
-            className="mt-5 rounded-lg border border-noir-700 bg-noir-850 p-4"
-            aria-label={t`Bulk gallery edit`}
-          >
-            <p className="text-sm font-medium text-pearl-100">{t`${selection.size} selected`}</p>
-            {selection.size >= MAX_BULK_SELECTION && (
-              <p role="status" className="mt-1 text-xs text-amber-200">
-                {t`The server accepts at most 100 galleries in one bulk edit.`}
-              </p>
-            )}
-            <div className="mt-3 flex flex-col gap-3 sm:flex-row">
-              <label className="flex-1 text-sm text-pearl-400">
-                {t`Description`}
-                <input
-                  value={collection.description}
-                  onChange={(event) => collection.setDescription(event.target.value)}
-                  maxLength={4000}
-                  className="mt-1 min-h-[44px] w-full rounded-md border border-noir-600 bg-noir-900 px-3 text-pearl-100"
-                />
-              </label>
-              <button
-                type="button"
-                onClick={() => bulkMutation.mutate()}
-                disabled={bulkMutation.isPending}
-                className="min-h-[44px] self-end rounded-md bg-crimson-700 px-4 text-sm text-pearl-50 hover:bg-crimson-600 disabled:opacity-50"
-              >
-                {t`Save selected`}
-              </button>
-            </div>
-            {bulkMutation.isError && (
-              <p role="alert" className="mt-3 text-sm text-crimson-300">
-                {bulkMutation.error.message}
-              </p>
-            )}
-          </section>
+          <Suspense fallback={null}>
+            <GalleryBulkEdit collection={collection} />
+          </Suspense>
         )}
 
         {galleriesQuery.isLoading && (

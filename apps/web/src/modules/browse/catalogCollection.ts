@@ -68,7 +68,7 @@ export const refreshCatalogGalleries = (client: QueryClient, libraryId: string):
     client.invalidateQueries({ queryKey: queryKeys.catalogGalleryForLibrary(libraryId) }),
   ]);
 
-interface CatalogPage {
+export interface CatalogPage {
   items: Array<{ id: string }>;
   total: number;
   nextCursor: string | null;
