@@ -55,6 +55,7 @@ import { useIsMobile } from '../../hooks/useMediaQuery';
 import { useCollectionsAvailability } from '../context/CollectionsProvider';
 import { useFavorites } from '../../hooks/useFavorites';
 import { useSentExclusions } from '../../hooks/useSentExclusions';
+import type { SentExclusions } from '../../platform/settings/entityExclusions';
 import { useSettings } from '../context/SettingsProvider';
 import { canonicalVideoFilter } from '../../utils/canonicalVideoFilter';
 import { librariesQueryOptions, resolveLibraryId } from '../../platform/velvet/librarySelection';
@@ -190,6 +191,7 @@ function useRelatedTitles(
   sceneEntityID: string | undefined,
   video: 'vr' | 'flat' | undefined,
   contentType: 'scene' | 'film',
+  blocks: SentExclusions,
   clips = false
 ) {
   return useInfiniteQuery({
@@ -198,7 +200,8 @@ function useRelatedTitles(
       kind,
       sceneEntityID,
       clips ? 'clips' : (video ?? 'all'),
-      contentType
+      contentType,
+      blocks
     ),
     queryFn: ({ pageParam, signal }) =>
       readScenePage(
@@ -213,7 +216,8 @@ function useRelatedTitles(
             40,
             video,
             contentType,
-            clips ? 'portrait' : undefined
+            clips ? 'portrait' : undefined,
+            blocks
           ),
         (page) => page.scenes.length
       ),
@@ -295,6 +299,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
     sceneEntityID,
     video,
     'scene',
+    blocks,
     vrFilter === 'clips'
   );
   const filmPage = useRelatedTitles(
@@ -302,7 +307,8 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
     kind,
     sceneEntityID,
     vrFilter === 'clips' ? undefined : video,
-    'film'
+    'film',
+    blocks
   );
   const sceneCount = scenePage.data?.pages[0]?.total;
   const filmCount = filmPage.data?.pages[0]?.total;

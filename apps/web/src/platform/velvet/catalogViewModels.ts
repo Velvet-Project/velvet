@@ -18,6 +18,7 @@ import {
   type CatalogEntitySummary,
 } from '../admin/catalogEntitiesApi';
 import { getDefaultLibraryId } from './librarySelection';
+import type { SentExclusions } from '../settings/entityExclusions';
 
 export interface CatalogEntityView {
   id: string;
@@ -145,7 +146,9 @@ export const listEntitySceneViews = async (
   limit = 40,
   video?: 'vr' | 'flat',
   contentType?: 'film' | 'scene',
-  orientation?: 'portrait'
+  orientation?: 'portrait',
+  /** What the viewer blocked. */
+  blocks: SentExclusions = {}
 ): Promise<EntityScenePage> => {
   const page = await listCanonicalScenes(libraryId, cursor, undefined, signal, {
     limit,
@@ -154,6 +157,7 @@ export const listEntitySceneViews = async (
     ...(video ? { video } : {}),
     ...(contentType ? { contentType } : {}),
     ...(orientation ? { orientation } : {}),
+    ...blocks,
     ...(kind === 'performer' ? { performerId: [entityId] } : { studioId: [entityId] }),
   });
   return {

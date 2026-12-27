@@ -227,8 +227,10 @@ export const queryKeys = {
     kind: string,
     entityId: string | undefined,
     video: string,
-    contentType: 'scene' | 'film' | 'all' = 'all'
-  ) => ['velvet', 'entity-scenes', libraryId, kind, entityId, video, contentType] as const,
+    contentType: 'scene' | 'film' | 'all' = 'all',
+    /** What the viewer blocked, which the read leaves out. */
+    blocks: object = {}
+  ) => ['velvet', 'entity-scenes', libraryId, kind, entityId, video, contentType, blocks] as const,
   entityRecommendations: (
     libraryId: string,
     performerId: string,
