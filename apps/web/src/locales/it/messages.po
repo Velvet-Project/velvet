@@ -20,7 +20,7 @@ msgstr " · Selezionato"
 
 #: src/app/pages/admin/LocationOrganization.tsx:66
 msgid " (inactive)"
-msgstr ""
+msgstr " (non attivo)"
 
 #. placeholder {0}: label || shortProviderId(alias.externalId)
 #: src/components/ProviderIdDetails.tsx:356
@@ -45,7 +45,7 @@ msgstr "Collega un servizio una volta sola."
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:154
 msgid "Existing connections stay unchanged."
-msgstr ""
+msgstr "Le connessioni esistenti restano invariate."
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:369
 msgid "First skipped file"
@@ -243,7 +243,7 @@ msgstr "{0, plural, one {Il server ha rimosso # elemento che l'app avrebbe dovut
 #. placeholder {1}: format(Math.round(elapsed * 60))
 #: src/app/pages/admin/ProcessingQueue.tsx:80
 msgid "{0} / min · {1} s sampled"
-msgstr ""
+msgstr "{0} / min · misurato su {1} s"
 
 #. placeholder {0}: scene.title
 #: src/app/pages/CanonicalSceneDetail.tsx:1454
@@ -297,7 +297,7 @@ msgstr "{0} volti · {1}"
 #. placeholder {0}: format(counts.failed)
 #: src/app/pages/admin/ProcessingQueue.tsx:73
 msgid "{0} failed"
-msgstr ""
+msgstr "{0} non riusciti"
 
 #. placeholder {0}: provider.name
 #: src/components/PerformerGalleryPulls.tsx:146
@@ -377,12 +377,12 @@ msgstr "Ritratto {0} {1} · artista {2}"
 #. placeholder {2}: format(counts.running)
 #: src/app/pages/admin/ProcessingQueue.tsx:70
 msgid "{0} ready · {1} waiting · {2} running"
-msgstr ""
+msgstr "{0} pronti · {1} in attesa · {2} in corso"
 
 #. placeholder {0}: format(left)
 #: src/app/pages/admin/ProcessingQueue.tsx:56
 msgid "{0} remaining"
-msgstr ""
+msgstr "{0} rimanenti"
 
 #. placeholder {0}: summary.rememberedDirectPlayFailures.toLocaleString(getFormattingLocale())
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:231
@@ -755,7 +755,7 @@ msgstr "{queued} in coda"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:220
 msgid "{rate} / hour"
-msgstr ""
+msgstr "{rate} / ora"
 
 #: src/components/BackgroundTaskMonitor.tsx:209
 msgid "{rateLimitedCount} lookups wait to retry after provider rate limits"
@@ -1096,22 +1096,22 @@ msgstr "Informazioni"
 #. placeholder {0}: formatCount(Math.ceil(hours / 24))
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:45
 msgid "About {0} days"
-msgstr ""
+msgstr "Circa {0} giorni"
 
 #. placeholder {0}: formatCount(Math.ceil(hours))
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:44
 msgid "About {0} h"
-msgstr ""
+msgstr "Circa {0} h"
 
 #. placeholder {0}: format(Math.ceil(minutes / 60))
 #: src/app/pages/admin/ProcessingQueue.tsx:86
 msgid "About {0} hr left"
-msgstr ""
+msgstr "Circa {0} h rimanenti"
 
 #. placeholder {0}: format(minutes)
 #: src/app/pages/admin/ProcessingQueue.tsx:87
 msgid "About {0} min left"
-msgstr ""
+msgstr "Circa {0} min rimanenti"
 
 #: src/components/BackgroundTaskMonitor.tsx:159
 msgid "About {minutes} min at the current pace"
@@ -1264,7 +1264,7 @@ msgstr "Aggiungi campo"
 
 #: src/app/pages/admin/LocationOrganization.tsx:179
 msgid "Add folder rule"
-msgstr ""
+msgstr "Aggiungi regola di cartella"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:37
 msgid "Add group"
@@ -1430,7 +1430,7 @@ msgstr "Tutti i film"
 #: src/app/pages/admin/MediaProcessingTools.tsx:20
 #: src/app/pages/admin/MediaProcessingTools.tsx:21
 msgid "All libraries"
-msgstr ""
+msgstr "Tutte le librerie"
 
 #: src/components/BrowseFilterPanel.tsx:119
 msgid "All locations"
@@ -1617,11 +1617,11 @@ msgstr "Immagini analizzate"
 
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:52
 msgid "Another audio track picked"
-msgstr ""
+msgstr "Scelta un'altra traccia audio"
 
 #: src/platform/admin/pluginSourcesApi.ts:94
 msgid "Another enabled app uses this address. Turn the other app off first."
-msgstr ""
+msgstr "Un'altra app abilitata usa questo indirizzo. Disattiva prima l'altra app."
 
 #: src/components/PerformerSplits.tsx:18
 msgid "another performer"
@@ -1817,7 +1817,7 @@ msgstr "Tipo di asset"
 
 #: src/app/pages/Admin.tsx:72
 msgid "Assisted curation"
-msgstr ""
+msgstr "Curatela assistita"
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:42
 msgid "Assisted curation apply"
@@ -2102,7 +2102,7 @@ msgstr "L'elaborazione in background è in pausa; queste richieste vengono comun
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:77
 msgid "Background processing is paused."
-msgstr ""
+msgstr "L'elaborazione in background è in pausa."
 
 #: src/app/pages/admin/BackgroundProcessorAdmin.tsx:44
 msgid "Background processor limit"
@@ -2158,7 +2158,7 @@ msgstr "Giro torace"
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:188
 msgid "Base URL"
-msgstr "Base URL"
+msgstr "URL di base"
 
 #. placeholder {0}: reason.studioName
 #: src/components/FeedReasonChip.tsx:21
@@ -2520,7 +2520,7 @@ msgstr "Impossibile caricare le voci del catalogo. Riprova."
 
 #: src/app/pages/Search.tsx:354
 msgid "Catalog statistics"
-msgstr ""
+msgstr "Statistiche del catalogo"
 
 #: src/modules/search/components/SearchCatalogStatistics.tsx:18
 msgid "Catalog statistics are temporarily unavailable."
@@ -2542,7 +2542,7 @@ msgstr "Categoria"
 
 #: src/components/AdminCardActions.tsx:71
 msgid "Change artwork"
-msgstr ""
+msgstr "Cambia immagine"
 
 #: src/components/EntityMetadataRefresh.tsx:817
 msgid "Change match"
@@ -2594,7 +2594,7 @@ msgstr "Consulta Attività per il risultato dell'importazione prima di riprovare
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:73
 msgid "Check credentials"
-msgstr ""
+msgstr "Controlla le credenziali"
 
 #: src/app/pages/admin/BackgroundProcessorAdmin.tsx:111
 msgid "Check GPU access, driver health, and the Media devices status below."
@@ -2621,7 +2621,7 @@ msgstr "Controlla questo artista su JavDB"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:213
 msgid "Check unavailable or damaged sources first. Jobs still waiting after a slow seek will be skipped."
-msgstr ""
+msgstr "Controlla prima le sorgenti non disponibili o danneggiate. I processi ancora in attesa dopo un posizionamento lento verranno saltati."
 
 #: src/app/pages/CanonicalEntities.tsx:466
 #: src/app/pages/CanonicalEntities.tsx:613
@@ -2637,7 +2637,7 @@ msgstr "Controllati in questo passaggio"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:78
 msgid "Checking locations…"
-msgstr ""
+msgstr "Controllo delle posizioni…"
 
 #: src/components/settings/ModuleAvailabilitySettings.tsx:53
 msgid "Checking module availability..."
@@ -2653,7 +2653,7 @@ msgstr "Verifica dei criteri del server…"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:61
 msgid "Checking titles…"
-msgstr ""
+msgstr "Controllo dei titoli…"
 
 #: src/app/pages/ProvisionalTitles.tsx:35
 msgid "Checking video format…"
@@ -2683,7 +2683,7 @@ msgstr "Scegli un marcatore"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:89
 msgid "Choose a title to inspect its copies. Your choice overrides the folders for this title only."
-msgstr ""
+msgstr "Scegli un titolo per esaminarne le copie. La tua scelta prevale sulle cartelle solo per questo titolo."
 
 #: src/platform/admin/pluginSourcesApi.ts:44
 msgid "Choose an enabled source before installing."
@@ -2780,7 +2780,7 @@ msgstr "Client"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:490
 msgid "Client app"
-msgstr ""
+msgstr "App client"
 
 #: src/platform/admin/pluginSourcesApi.ts:92
 msgid "Client apps install only from the official source with a verified signature."
@@ -3048,7 +3048,7 @@ msgstr "conflitti"
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:140
 msgid "Connect a plugin"
-msgstr "Connect a plugin"
+msgstr "Connetti un plugin"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1155
 msgid "Connect a service once. Velvet uses it for every library."
@@ -3056,7 +3056,7 @@ msgstr "Collega un servizio una volta sola. Velvet lo usa per ogni libreria."
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:143
 msgid "Connect across all libraries. Existing connections stay unchanged."
-msgstr ""
+msgstr "Connetti in tutte le librerie. Le connessioni esistenti restano invariate."
 
 #: src/modules/interactive/TimedActionStopControl.tsx:26
 msgid "Connect interactive output"
@@ -3064,7 +3064,7 @@ msgstr "Collega l'uscita interattiva"
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:327
 msgid "Connect plugin"
-msgstr "Connect plugin"
+msgstr "Connetti plugin"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:381
 msgid "Connect read-only to Stash v0.31.1, preview every change, then import the exact previewed snapshot. Velvet never modifies your Stash installation."
@@ -3155,7 +3155,7 @@ msgstr "Tipo di contenuto"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:932
 msgid "Content type and VR detection follow the folder path. You can change either."
-msgstr ""
+msgstr "Il tipo di contenuto e il rilevamento VR seguono il percorso della cartella. Puoi modificare entrambi."
 
 #: src/components/ContentCategoryDropdown.tsx:94
 msgid "Content type: {currentLabel}"
@@ -3207,7 +3207,7 @@ msgstr "Copiato"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:20
 msgid "Copies could not be loaded."
-msgstr ""
+msgstr "Impossibile caricare le copie."
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:84
 #: src/components/DeviceTokenManager.tsx:264
@@ -3295,7 +3295,7 @@ msgstr "Impossibile caricare le gallerie."
 
 #: src/app/pages/admin/ProviderHistory.tsx:68
 msgid "Could not load lookup history."
-msgstr ""
+msgstr "Impossibile caricare la cronologia delle ricerche."
 
 #: src/app/pages/sfw/MailDirectory.tsx:60
 msgid "Could not load results."
@@ -3307,7 +3307,7 @@ msgstr "Impossibile caricare gli studi."
 
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:42
 msgid "Could not load the server name."
-msgstr ""
+msgstr "Impossibile caricare il nome del server."
 
 #: src/components/ExternalPlaybackActions.tsx:89
 msgid "Could not prepare external playback. Use Web playback, or try again."
@@ -3342,7 +3342,7 @@ msgstr "Impossibile salvare le impostazioni di elaborazione. Riprova."
 
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:92
 msgid "Could not save the server name. Use one line without control characters."
-msgstr ""
+msgstr "Impossibile salvare il nome del server. Usa una sola riga senza caratteri di controllo."
 
 #: src/components/ExternalPlaybackActions.tsx:116
 msgid "Could not stop external playback. Try again; the link will expire automatically."
@@ -3640,7 +3640,7 @@ msgstr "Decodifica"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:18
 msgid "Decode error — check the source file"
-msgstr ""
+msgstr "Errore di decodifica: controlla il file sorgente"
 
 #: src/components/sfw/SFWMailSettings.tsx:92
 #: src/modules/interactive/TimedActionStopControl.tsx:51
@@ -3657,7 +3657,7 @@ msgstr "Firma predefinita"
 
 #: src/app/pages/admin/LocationOrganization.tsx:74
 msgid "Default tags"
-msgstr ""
+msgstr "Tag predefiniti"
 
 #: src/components/settings/ModuleAvailabilitySettings.tsx:15
 msgid "Degraded"
@@ -4140,7 +4140,7 @@ msgstr "Controllo degli artisti duplicati"
 
 #: src/app/pages/Admin.tsx:71
 msgid "Duplicate review"
-msgstr ""
+msgstr "Revisione dei duplicati"
 
 #: src/app/pages/sceneDetailSections.tsx:18
 #: src/app/pages/Stats.tsx:122
@@ -4219,7 +4219,7 @@ msgstr "Modifica elenco"
 
 #: src/components/AdminCardActions.tsx:59
 msgid "Edit metadata"
-msgstr ""
+msgstr "Modifica metadati"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:370
 msgid "Edit name"
@@ -4303,7 +4303,7 @@ msgstr "Abilita questa posizione per scansionarla."
 
 #: src/app/pages/admin/LocationTypeReview.tsx:101
 msgid "Enable VR detection for {name}"
-msgstr ""
+msgstr "Abilita il rilevamento VR per {name}"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:720
 #: src/app/pages/admin/PluginsAdmin.tsx:363
@@ -4357,7 +4357,7 @@ msgstr "Arricchisci i profili degli artisti e importa le immagini dei provider"
 
 #: src/app/pages/admin/LocationOrganization.tsx:146
 msgid "Enter a folder relative to this location, such as Archive/Films. The most specific matching folder sets the type for existing and new titles. Manual title overrides take priority."
-msgstr ""
+msgstr "Inserisci una cartella relativa a questa posizione, ad esempio Archive/Films. La cartella corrispondente più specifica imposta il tipo dei titoli nuovi ed esistenti. Le modifiche manuali di un titolo hanno la priorità."
 
 #: src/app/pages/Search.tsx:265
 msgid "Enter a search or choose a result type to browse."
@@ -4641,7 +4641,7 @@ msgstr "Non riuscito ({0})"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:27
 msgid "Failed (24 h)"
-msgstr ""
+msgstr "Non riusciti (24 h)"
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:399
 msgid "Failed checks"
@@ -4845,7 +4845,7 @@ msgstr "Filtri"
 
 #: src/app/pages/admin/LocationOrganization.tsx:82
 msgid "Find a library tag"
-msgstr ""
+msgstr "Trova un tag della libreria"
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:198
 msgid "Find a tag to pin or hide"
@@ -4873,7 +4873,7 @@ msgstr "Trova scene, artisti, studi o tag ovunque nell'app standard."
 
 #: src/app/pages/admin/LocationOrganization.tsx:111
 msgid "Finding tags…"
-msgstr ""
+msgstr "Ricerca dei tag…"
 
 #: src/app/pages/CanonicalScenes.tsx:771
 #: src/components/EntityMetadataRefresh.tsx:1297
@@ -4955,7 +4955,7 @@ msgstr "Cartella all'interno della posizione"
 
 #: src/app/pages/admin/LocationOrganization.tsx:145
 msgid "Folder rules, tags and metadata"
-msgstr ""
+msgstr "Regole delle cartelle, tag e metadati"
 
 #. placeholder {0}: sceneEvidenceQuery.data.studioHints[0]
 #: src/components/EntityMetadataRefresh.tsx:1487
@@ -4964,7 +4964,7 @@ msgstr "La cartella suggerisce: {0}"
 
 #: src/app/pages/admin/LocationOrganization.tsx:161
 msgid "Folder type {n}"
-msgstr ""
+msgstr "Tipo di cartella {n}"
 
 #: src/app/pages/sfw/SFWFolders.tsx:33
 #: src/components/sfw/SFWSidebar.tsx:76
@@ -5341,7 +5341,7 @@ msgstr "Lavoro GPU/CPU in pausa"
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:247
 msgid "GPUs the server no longer finds"
-msgstr ""
+msgstr "GPU che il server non trova più"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:168
 msgid "Grant the plugin http.fetch, or update or replace it. Turning {name} off also releases them."
@@ -5423,7 +5423,7 @@ msgstr "Nocciola"
 
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:42
 msgid "HDR layer removed for this device"
-msgstr ""
+msgstr "Livello HDR rimosso per questo dispositivo"
 
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:40
 msgid "HDR not supported"
@@ -5575,7 +5575,7 @@ msgstr "Host che il plugin può raggiungere"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:158
 msgid "Hourly averages count distinct successful lookups over 24 hours. History shows up to 100 recent events per provider. Estimates assume the same pace and no new work."
-msgstr ""
+msgstr "Le medie orarie contano le ricerche riuscite distinte nell'arco di 24 ore. La cronologia mostra fino a 100 eventi recenti per provider. Le stime presuppongono lo stesso ritmo e nessun nuovo lavoro."
 
 #: src/app/context/SettingsProvider.tsx:253
 #: src/app/pages/admin/MediaProcessingTools.tsx:46
@@ -5778,7 +5778,7 @@ msgstr "In corso: {current} di {total} controllati"
 
 #: src/app/pages/admin/PluginReviewBadge.tsx:6
 msgid "In review"
-msgstr ""
+msgstr "In revisione"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:434
 msgid "In the queue"
@@ -5928,7 +5928,7 @@ msgstr "Risposta del provider non valida"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:69
 msgid "Invalid response"
-msgstr ""
+msgstr "Risposta non valida"
 
 #: src/app/pages/Stats.tsx:84
 msgid "IP"
@@ -6196,7 +6196,7 @@ msgstr "Ultima riproduzione"
 #. placeholder {0}: formatTime(device.lastSeenAt)
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:253
 msgid "last seen {0}"
-msgstr ""
+msgstr "vista l'ultima volta: {0}"
 
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:256
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:271
@@ -6210,7 +6210,7 @@ msgstr "Ultimo successo"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:59
 msgid "Last successful asset"
-msgstr ""
+msgstr "Ultimo asset riuscito"
 
 #: src/app/pages/Playlists.tsx:289
 msgid "Last updated"
@@ -6299,7 +6299,7 @@ msgstr "Libreria"
 
 #: src/app/pages/admin/LocationOrganization.tsx:56
 msgid "Library defaults"
-msgstr ""
+msgstr "Valori della libreria"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:715
 msgid "Library locations could not be loaded."
@@ -6333,7 +6333,7 @@ msgstr "Mi piace questo consiglio"
 
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:62
 msgid "Limited by the maximum transcode size"
-msgstr ""
+msgstr "Limitato dalla dimensione massima di transcodifica"
 
 #: src/modules/interactive/TimedActionPluginSettings.tsx:105
 msgid "Limits (these can only narrow what the device allows)"
@@ -6476,7 +6476,7 @@ msgstr "Caricamento dello stato dei componenti…"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:19
 msgid "Loading copies…"
-msgstr ""
+msgstr "Caricamento delle copie…"
 
 #: src/components/SceneGenerationPanel.tsx:527
 msgid "Loading cover status…"
@@ -6616,7 +6616,7 @@ msgstr "Caricamento delle segnalazioni di problemi…"
 
 #: src/app/pages/admin/LocationOrganization.tsx:60
 msgid "Loading provider…"
-msgstr ""
+msgstr "Caricamento del provider…"
 
 #: src/components/PerformerGalleryPulls.tsx:126
 msgid "Loading providers…"
@@ -6682,7 +6682,7 @@ msgstr "Caricamento sottotitoli…"
 
 #: src/app/pages/admin/LocationOrganization.tsx:92
 msgid "Loading tag…"
-msgstr ""
+msgstr "Caricamento del tag…"
 
 #: src/components/SceneCardScrubber.tsx:151
 msgid "Loading thumbnails…"
@@ -6856,7 +6856,7 @@ msgstr "Ricerche in sospeso per {0}"
 #. placeholder {0}: item.name
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:225
 msgid "Lookup history for {0}"
-msgstr ""
+msgstr "Cronologia delle ricerche di {0}"
 
 #: src/modules/interactive/drivers/descriptors.ts:69
 msgid "Lovense Connect address"
@@ -6872,7 +6872,7 @@ msgstr "modalità a basso consumo"
 
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:64
 msgid "Lowered for a slow network"
-msgstr ""
+msgstr "Ridotto per una rete lenta"
 
 #: src/modules/playback/loadingStage.ts:45
 msgid "Lowered quality for a smoother stream"
@@ -6945,7 +6945,7 @@ msgstr "Gestisci i plugin in Amministrazione"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:770
 msgid "Managed by server configuration"
-msgstr ""
+msgstr "Gestito dalla configurazione del server"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:93
 msgid "Manual catalog corrections"
@@ -6957,7 +6957,7 @@ msgstr "icona"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:187
 msgid "Mark {count} selected reviews as seen until their evidence changes? No records will move or merge."
-msgstr ""
+msgstr "Contrassegnare come viste {count} revisioni selezionate finché i loro indizi non cambiano? Nessuna scheda verrà spostata o unita."
 
 #: src/components/ClipsSection.tsx:47
 msgid "Mark a range with the player's A-B loop, then use Save clip to keep it here."
@@ -6981,7 +6981,7 @@ msgstr "Anteprime dell'icona"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:441
 msgid "Mark selected as seen ({count})"
-msgstr ""
+msgstr "Contrassegna la selezione come vista ({count})"
 
 #: src/components/SceneAdvancedGeneration.tsx:170
 msgid "Marker"
@@ -7012,7 +7012,7 @@ msgstr "Corrispondenza"
 
 #: src/components/AdminCardActions.tsx:65
 msgid "Match item"
-msgstr ""
+msgstr "Associa elemento"
 
 #: src/app/pages/Settings.tsx:295
 msgid "Match my device"
@@ -7080,11 +7080,11 @@ msgstr "Risoluzione massima"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:224
 msgid "Maximum transcode resolution"
-msgstr ""
+msgstr "Risoluzione massima di transcodifica"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:233
 msgid "Maximum VR transcode width"
-msgstr ""
+msgstr "Larghezza massima di transcodifica VR"
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:115
 msgid "measured"
@@ -7101,7 +7101,7 @@ msgstr "Misure"
 
 #: src/app/pages/admin/ProcessingQueue.tsx:92
 msgid "Measuring progress…"
-msgstr ""
+msgstr "Misurazione dell'avanzamento…"
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:218
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:222
@@ -7161,7 +7161,7 @@ msgstr "Versione multimediale"
 
 #: src/app/pages/admin/ProviderHistory.tsx:78
 msgid "Median lookup time: {ms} ms ({samples} timed)"
-msgstr ""
+msgstr "Tempo mediano di ricerca: {ms} ms ({samples} misurate)"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:542
 msgid "Merge"
@@ -7232,7 +7232,7 @@ msgstr "Ricerche di metadati"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:80
 msgid "Metadata lookups are paused."
-msgstr ""
+msgstr "Le ricerche di metadati sono in pausa."
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:165
 msgid "Metadata lookups are paused. Resume them from Background activity."
@@ -7248,7 +7248,7 @@ msgstr "Corrispondenza dei metadati"
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:169
 msgid "Metadata plugin"
-msgstr "Metadata plugin"
+msgstr "Plugin di metadati"
 
 #: src/components/BackgroundTaskMonitor.tsx:51
 msgid "Metadata provider errors"
@@ -7281,7 +7281,7 @@ msgstr "L'aggiornamento dei metadati è ancora in corso. Consulta Attività per 
 
 #: src/components/AdminCardActions.tsx:55
 msgid "Metadata refresh queued"
-msgstr ""
+msgstr "Aggiornamento dei metadati in coda"
 
 #: src/platform/admin/metadataJobOutcome.ts:67
 msgid "Metadata saved; images need attention"
@@ -7338,7 +7338,7 @@ msgstr "Missionario"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:17
 msgid "Mixed"
-msgstr ""
+msgstr "Misto"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:285
 msgid "Mixed reality"
@@ -7738,7 +7738,7 @@ msgstr "Nessun dispositivo attivo"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:55
 msgid "No activity"
-msgstr ""
+msgstr "Nessuna attività"
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:339
 msgid "No activity matches these filters. Change a filter to see more."
@@ -7791,7 +7791,7 @@ msgstr "Nessun elemento della raccolta ancora"
 
 #: src/app/pages/admin/ProviderHistory.tsx:79
 msgid "No complete timing samples."
-msgstr ""
+msgstr "Nessun campione di tempo completo."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:506
 msgid "No description."
@@ -7815,7 +7815,7 @@ msgstr "Nessuna posizione abilitata"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:79
 msgid "No enabled mixed filesystem locations to review."
-msgstr ""
+msgstr "Nessuna posizione mista del file system abilitata da rivedere."
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:572
 msgid "No execution attempts were recorded."
@@ -7894,7 +7894,7 @@ msgstr "Nessun viaggio è stato registrato in questa finestra."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:63
 msgid "No limit"
-msgstr ""
+msgstr "Nessun limite"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:504
 msgid "No locations in this library yet."
@@ -7937,7 +7937,7 @@ msgstr "Nessuna cartella corrispondente"
 
 #: src/app/pages/admin/LocationOrganization.tsx:112
 msgid "No matching tags."
-msgstr ""
+msgstr "Nessun tag corrispondente."
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:125
 msgid "no measurement yet (CPU)"
@@ -8074,7 +8074,7 @@ msgstr "Ancora nessuna uscita"
 #: src/app/pages/admin/PluginsAdmin.tsx:299
 #: src/app/pages/sfw/MailDirectory.tsx:58
 msgid "No results"
-msgstr ""
+msgstr "Nessun risultato"
 
 #: src/modules/search/components/SearchResultsPanel.tsx:240
 msgid "No results for “"
@@ -8167,11 +8167,11 @@ msgstr "Nessun timestamp trovato"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:78
 msgid "No titles have conflicting types."
-msgstr ""
+msgstr "Nessun titolo ha tipi in conflitto."
 
 #: src/app/pages/admin/LocationConflictReview.tsx:79
 msgid "No unclassified titles."
-msgstr ""
+msgstr "Nessun titolo non classificato."
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:97
 msgid "No unique available file matched this path."
@@ -8203,7 +8203,7 @@ msgstr "Nessuno"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:64
 msgid "None in 24 hours"
-msgstr ""
+msgstr "Nessuno in 24 ore"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:420
 msgid "None named"
@@ -8333,7 +8333,7 @@ msgstr "Disattivato all'inizio in modalità discreta."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:87
 msgid "Official plugin"
-msgstr ""
+msgstr "Plugin ufficiale"
 
 #: src/components/settings/AccountSyncSettings.tsx:112
 msgid "Offline settings sync needs an enabled server storage provider and current permission."
@@ -8361,7 +8361,7 @@ msgstr "Scadenza più vecchia"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:53
 msgid "Oldest due before policy limits"
-msgstr ""
+msgstr "In scadenza da più tempo, prima dei limiti della policy"
 
 #: src/components/BrowseFilterPanel.tsx:160
 msgid "Oldest first"
@@ -8382,7 +8382,7 @@ msgstr "Solo su richiesta"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:62
 msgid "On hold"
-msgstr ""
+msgstr "In pausa"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:244
 msgid "On record {recordName}"
@@ -8430,11 +8430,11 @@ msgstr "Vengono inviate solo le scene selezionate e caricate. I metadati si aggi
 
 #: src/app/pages/admin/LocationOrganization.tsx:72
 msgid "Only the selected provider searches new titles when active. Otherwise Velvet uses the library defaults."
-msgstr ""
+msgstr "Quando è attivo, solo il provider selezionato cerca i nuovi titoli. Altrimenti Velvet usa i valori della libreria."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:509
 msgid "Open"
-msgstr ""
+msgstr "Apri"
 
 #. placeholder {0}: active.target.name
 #. placeholder {0}: gallery.name
@@ -8461,7 +8461,7 @@ msgstr "Apri {short} su {provider}"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:92
 msgid "Open a title to choose Scene or Film in its editor."
-msgstr ""
+msgstr "Apri un titolo per scegliere Scena o Film nel suo editor."
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:737
 msgid "Open both on StashDB:"
@@ -8523,7 +8523,7 @@ msgstr "Apri VR Hub"
 #: src/app/pages/Admin.tsx:494
 #: src/app/pages/Settings.tsx:361
 msgid "Open-source credits"
-msgstr ""
+msgstr "Crediti open source"
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:252
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:297
@@ -8989,7 +8989,7 @@ msgstr "Tag fissati"
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:118
 msgid "Pinned tags appear first on Categories. Velvet fills the remaining slots automatically. Hidden tags stay in All tags."
-msgstr ""
+msgstr "I tag fissati compaiono per primi in Categorie. Velvet riempie automaticamente gli spazi rimanenti. I tag nascosti restano in Tutti i tag."
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:48
 msgid "Pinned tags: {pins}. Tiles shown: {limit}. Unpin a tag or show more tiles."
@@ -9283,7 +9283,7 @@ msgstr "Preferenze"
 
 #: src/app/pages/admin/LocationOrganization.tsx:48
 msgid "Preferred discovery provider"
-msgstr ""
+msgstr "Provider preferito per la ricerca"
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:193
 msgid "Preferred for playback"
@@ -9396,7 +9396,7 @@ msgstr "Informativa sulla privacy"
 
 #: src/app/pages/admin/PluginReviewBadge.tsx:12
 msgid "Private"
-msgstr ""
+msgstr "Privato"
 
 #: src/platform/admin/pluginUpdateChanges.ts:93
 msgid "Private account storage"
@@ -9434,7 +9434,7 @@ msgstr "Intensità di elaborazione"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:72
 msgid "Processing the full backlog as capacity allows."
-msgstr ""
+msgstr "Elaborazione di tutto l'arretrato in base alla capacità disponibile."
 
 #: src/components/SceneArtworkPicker.tsx:116
 #: src/components/StudioArtworkPicker.tsx:137
@@ -9657,19 +9657,19 @@ msgstr "Velocità e tempo stimato non sono disponibili finché non viene segnala
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:61
 #: src/app/pages/admin/ProviderHistory.tsx:86
 msgid "Rate limited (429)"
-msgstr ""
+msgstr "Limite di richieste raggiunto (429)"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:28
 msgid "Rate-limited retries (24 h)"
-msgstr ""
+msgstr "Nuovi tentativi per limite di richieste (24 h)"
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:234
 msgid "Re-probe GPUs"
-msgstr ""
+msgstr "Verifica di nuovo le GPU"
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:238
 msgid "Re-probing. A GPU busy with playback is re-probed once it is idle."
-msgstr ""
+msgstr "Nuova verifica in corso. Una GPU occupata dalla riproduzione viene verificata appena è libera."
 
 #: src/app/pages/sceneDetailSections.tsx:299
 msgid "Read full description"
@@ -9746,7 +9746,7 @@ msgstr "Errori recenti"
 #. placeholder {0}: limits.length
 #: src/app/pages/admin/ProviderHistory.tsx:75
 msgid "Recent events: {count} · Rate limits: {0}"
-msgstr ""
+msgstr "Eventi recenti: {count} · Limiti di richieste: {0}"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:606
 msgid "Recent evidence and decisions"
@@ -9763,7 +9763,7 @@ msgstr "Ricerche recenti"
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:239
 msgid "Recent starts since the last server restart."
-msgstr ""
+msgstr "Avvii recenti dall'ultimo riavvio del server."
 
 #: src/components/VR180ProjectionSurface.tsx:450
 msgid "Recenter"
@@ -9898,7 +9898,7 @@ msgstr "Aggiorna i risultati"
 #: src/app/pages/admin/LocationConflictReview.tsx:73
 #: src/app/pages/admin/LocationTypeReview.tsx:136
 msgid "Refresh review"
-msgstr ""
+msgstr "Aggiorna revisione"
 
 #: src/components/EntityMetadataRefresh.tsx:525
 msgid "Refresh started"
@@ -10016,7 +10016,7 @@ msgstr "relazioni"
 
 #: src/app/pages/admin/LocationOrganization.tsx:153
 msgid "Relative folder {n}"
-msgstr ""
+msgstr "Cartella relativa {n}"
 
 #. placeholder {0}: item.code
 #: src/app/pages/NewReleases.tsx:216
@@ -10086,7 +10086,7 @@ msgstr "Rimuovi {label}: {value}"
 
 #: src/app/pages/admin/LocationOrganization.tsx:98
 msgid "Remove {name}"
-msgstr ""
+msgstr "Rimuovi {name}"
 
 #: src/app/pages/Galleries.tsx:83
 msgid "Remove {name} from favorites in this tab"
@@ -10141,7 +10141,7 @@ msgstr "Rimuovi filtro: {typeLabel} {label}"
 
 #: src/app/pages/admin/LocationOrganization.tsx:168
 msgid "Remove folder rule {n}"
-msgstr ""
+msgstr "Rimuovi la regola di cartella {n}"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:825
 #: src/app/pages/CanonicalSceneDetail.tsx:268
@@ -10451,7 +10451,7 @@ msgstr "Riprova dettagli"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:167
 msgid "Retry eligible"
-msgstr ""
+msgstr "Riprova gli elementi idonei"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:185
 msgid "Retry failed"
@@ -10525,7 +10525,7 @@ msgstr "Esamina più tardi"
 #: src/app/pages/admin/LocationTypeReview.tsx:76
 #: src/app/pages/admin/LocationTypeReview.tsx:187
 msgid "Review location types"
-msgstr ""
+msgstr "Rivedi i tipi di posizione"
 
 #: src/components/ProviderIdDetails.tsx:271
 msgid "Review match"
@@ -10603,7 +10603,7 @@ msgstr "Verifica lo stato attuale dei componenti e gli esiti di autorizzazione p
 
 #: src/app/pages/admin/LocationTypeReview.tsx:121
 msgid "Review the locations again before applying changes."
-msgstr ""
+msgstr "Rivedi di nuovo le posizioni prima di applicare le modifiche."
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:424
 msgid "Review the technical details below."
@@ -10692,7 +10692,7 @@ msgstr "Come {name}: {fields}"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:40
 msgid "Same name"
-msgstr ""
+msgstr "Stesso nome"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:32
 msgid "Same name on a scene"
@@ -10952,7 +10952,7 @@ msgstr "La scansione inventaria i contenuti multimediali; le corrispondenze dei 
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:627
 msgid "Scanning…"
-msgstr ""
+msgstr "Scansione in corso…"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1138
 #: src/components/SceneEditDialog.tsx:391
@@ -11331,7 +11331,7 @@ msgstr "Seleziona {0} opera d'arte {1}"
 #. placeholder {0}: itemTitle(item)
 #: src/app/pages/admin/PerformerReviewQueue.tsx:459
 msgid "Select {0} to mark as seen"
-msgstr ""
+msgstr "Seleziona {0} per contrassegnarlo come visto"
 
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:293
 msgid "Select {name}"
@@ -11388,7 +11388,7 @@ msgstr "Seleziona prima un'immagine."
 
 #: src/app/pages/admin/LocationTypeReview.tsx:125
 msgid "Select up to 500 changes at once."
-msgstr ""
+msgstr "Seleziona fino a 500 modifiche alla volta."
 
 #: src/components/EntityMetadataRefresh.tsx:685
 msgid "Selected"
@@ -11508,7 +11508,7 @@ msgstr "Cartella del server"
 
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:35
 msgid "Server name"
-msgstr ""
+msgstr "Nome del server"
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:177
 #: src/app/pages/admin/PerformanceAdmin.tsx:191
@@ -11846,7 +11846,7 @@ msgstr "Passa al contenuto principale"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:22
 msgid "Slow seek — retry deferred"
-msgstr ""
+msgstr "Posizionamento lento: nuovo tentativo rinviato"
 
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:62
 msgid "Slow trickle"
@@ -11855,7 +11855,7 @@ msgstr "Goccia a goccia"
 #. placeholder {0}: data.previewGeneration.tricklePerHour
 #: src/app/pages/admin/MediaProcessingTools.tsx:69
 msgid "Slow trickle allows up to {0} background starts per hour for each kind. Visible items take priority."
-msgstr ""
+msgstr "La modalità lenta goccia a goccia consente fino a {0} avvii in background all'ora per ogni tipo. Gli elementi visibili hanno la priorità."
 
 #: src/app/pages/Settings.tsx:143
 msgid "Small"
@@ -11867,7 +11867,7 @@ msgstr "software"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:24
 msgid "Software generation failed"
-msgstr ""
+msgstr "Generazione software non riuscita"
 
 #: src/hooks/usePerformerDetailsForm.ts:200
 msgid "Some changes could not be saved. Your unsaved edits are kept. Try again."
@@ -11961,7 +11961,7 @@ msgstr "Tipo di sorgente"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:20
 msgid "Source unavailable — check the storage connection"
-msgstr ""
+msgstr "Sorgente non disponibile: controlla la connessione all'archiviazione"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:852
 msgid "Source URL"
@@ -12162,15 +12162,15 @@ msgstr "Probabilmente StashDB elenca questa persona due volte. La soluzione è u
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:625
 msgid "StashDB links directly to the TMDB person. Compare the credits and birth dates before accepting the match."
-msgstr ""
+msgstr "StashDB rimanda direttamente alla persona TMDB. Confronta i crediti e le date di nascita prima di accettare la corrispondenza."
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:624
 msgid "StashDB links to the TMDB person, but other evidence conflicts. Check the linked profiles and move only the incorrect ID, or keep the records separate."
-msgstr ""
+msgstr "StashDB rimanda alla persona TMDB, ma altri indizi sono in contrasto. Controlla i profili collegati e sposta solo l'ID errato, oppure tieni separate le schede."
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:46
 msgid "StashDB links to this TMDB person"
-msgstr ""
+msgstr "StashDB rimanda a questa persona TMDB"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:60
 msgid "StashDB lists different performers"
@@ -12262,7 +12262,7 @@ msgstr "Smetti di attendere"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:447
 msgid "Stopped before all reviews were saved. Check the remaining selections."
-msgstr ""
+msgstr "Interrotto prima di salvare tutte le revisioni. Controlla le selezioni rimanenti."
 
 #: src/components/ExternalPlaybackActions.tsx:179
 msgid "Stopping external playback…"
@@ -12414,7 +12414,7 @@ msgstr "Riuscito"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:77
 msgid "Successful"
-msgstr ""
+msgstr "Riuscito"
 
 #: src/app/pages/SceneMediaDetails.tsx:101
 msgid "Suction"
@@ -12422,7 +12422,7 @@ msgstr "Aspirazione"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:77
 msgid "Suggestions use folder names. Choose Mixed to skip a type change. Counts include available videos without manual overrides. Copies can appear in more than one location."
-msgstr ""
+msgstr "I suggerimenti si basano sui nomi delle cartelle. Scegli Misto per saltare una modifica di tipo. I conteggi includono i video disponibili senza modifiche manuali. Le copie possono comparire in più di una posizione."
 
 #: src/app/pages/SceneMediaDetails.tsx:105
 msgid "Surge"
@@ -12489,11 +12489,11 @@ msgstr "Tag"
 
 #: src/app/pages/admin/LocationOrganization.tsx:46
 msgid "Tags and provider preferences apply to newly scanned titles. Existing tags stay in place."
-msgstr ""
+msgstr "I tag e le preferenze del provider si applicano ai titoli appena scansionati. I tag esistenti restano al loro posto."
 
 #: src/app/pages/admin/LocationOrganization.tsx:110
 msgid "Tags could not be loaded."
-msgstr ""
+msgstr "Impossibile caricare i tag."
 
 #: src/app/pages/admin/ArtworkLifecycleAdmin.tsx:108
 msgid "Target ID"
@@ -12803,7 +12803,7 @@ msgstr "Impossibile confermare l'importazione dei metadati."
 
 #: src/platform/admin/pluginSourcesApi.ts:52
 msgid "The official plugin index is expired or older than one this server already saw. Try again later."
-msgstr ""
+msgstr "L'indice ufficiale dei plugin è scaduto o è precedente a uno che questo server ha già visto. Riprova più tardi."
 
 #: src/platform/admin/pluginSourcesApi.ts:60
 msgid "The official release is signed by an untrusted identity."
@@ -12851,7 +12851,7 @@ msgstr "Il plugin è cambiato durante questa operazione. Aggiorna e verificalo d
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:153
 msgid "The plugin connection could not be saved. Check the settings and try again."
-msgstr "The plugin connection could not be saved. Check the settings and try again."
+msgstr "Impossibile salvare la connessione del plugin. Controlla le impostazioni e riprova."
 
 #: src/platform/admin/pluginSourcesApi.ts:108
 msgid "The plugin operation could not be completed. Please retry."
@@ -12912,7 +12912,7 @@ msgstr "L'editore ha revocato questa versione. Scegli un'altra versione."
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:242
 msgid "The re-probe could not start."
-msgstr ""
+msgstr "Impossibile avviare la nuova verifica."
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:105
 msgid "The referenced performer, studio, or tag was absent from the Stash export."
@@ -12922,7 +12922,7 @@ msgstr "L'artista, lo studio o il tag di riferimento non era presente nell'espor
 #: src/app/pages/admin/PluginsAdmin.tsx:444
 #: src/app/pages/admin/PluginsAdmin.tsx:476
 msgid "The release index is verified. Velvet verifies the package at installation. {0}"
-msgstr ""
+msgstr "L'indice delle versioni è verificato. Velvet verifica il pacchetto durante l'installazione. {0}"
 
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:243
 msgid "The remembered failures could not be cleared."
@@ -13042,11 +13042,11 @@ msgstr "Il servizio ha limitato le richieste, quindi Velvet attende un minuto."
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:202
 msgid "The service's address as Velvet Server reaches it, including any port and path prefix."
-msgstr "The service's address as Velvet Server reaches it, including any port and path prefix."
+msgstr "L'indirizzo del servizio così come lo raggiunge Velvet Server, con l'eventuale porta e prefisso di percorso."
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:207
 msgid "The service's HTTPS address as Velvet Server reaches it, including any path prefix."
-msgstr "The service's HTTPS address as Velvet Server reaches it, including any path prefix."
+msgstr "L'indirizzo HTTPS del servizio così come lo raggiunge Velvet Server, con l'eventuale prefisso di percorso."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:226
 msgid "The settings couldn't be saved."
@@ -13259,7 +13259,7 @@ msgstr "Impossibile caricare le separazioni di questo artista."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:465
 msgid "This plugin comes from the official Velvet Project catalog."
-msgstr ""
+msgstr "Questo plugin proviene dal catalogo ufficiale di Velvet Project."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1037
 msgid "This plugin handles sensitive data. Review its privacy, retention, export and erasure behavior before activation."
@@ -13325,7 +13325,7 @@ msgstr "Questa segnalazione non è riuscita all'arrivo ({failureCode}); non c'è
 
 #: src/app/pages/admin/LocationConflictReview.tsx:64
 msgid "This review could not be completed."
-msgstr ""
+msgstr "Impossibile completare questa revisione."
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:425
 msgid "This scan only retained aggregate file counts. Run a targeted retry after checking that every enabled location is online."
@@ -13341,7 +13341,7 @@ msgstr "Questa scena non è disponibile."
 
 #: src/platform/admin/pluginSourcesApi.ts:96
 msgid "This server does not support this version of the app. Update Velvet."
-msgstr ""
+msgstr "Questo server non supporta questa versione dell'app. Aggiorna Velvet."
 
 #: src/components/problemReports/ProblemReportDialog.tsx:92
 msgid "This server isn't accepting problem reports."
@@ -13489,7 +13489,7 @@ msgstr "Timestamp aggiornati"
 
 #: src/app/pages/admin/ProviderHistory.tsx:81
 msgid "Timing includes retries and local processing. Only unique request and result pairs are timed."
-msgstr ""
+msgstr "Il tempo include i nuovi tentativi e l'elaborazione locale. Vengono misurate solo le coppie univoche di richiesta e risultato."
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:122
 msgid "Timings by platform. Only durations are collected."
@@ -13509,7 +13509,7 @@ msgstr "Azioni del titolo"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:340
 msgid "Title credits"
-msgstr ""
+msgstr "Crediti dei titoli"
 
 #: src/app/pages/ProvisionalTitles.tsx:158
 msgid "Titles come from filenames. Play prioritizes verification and opens the video when ready."
@@ -13614,7 +13614,7 @@ msgstr "Trans maschio"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:297
 msgid "Transcode resolution"
-msgstr ""
+msgstr "Risoluzione di transcodifica"
 
 #: src/components/sfw/SFWSidebar.tsx:68
 msgid "Trash"
@@ -13730,7 +13730,7 @@ msgstr "Digita ERASE PEOPLE DATA per eliminare definitivamente i dati derivati d
 
 #: src/app/pages/admin/LocationTypeReview.tsx:105
 msgid "Type for {name}"
-msgstr ""
+msgstr "Tipo per {name}"
 
 #: src/app/pages/SceneMediaDetails.tsx:480
 msgid "unavailable"
@@ -13751,11 +13751,11 @@ msgstr "Non disponibile"
 
 #: src/app/pages/admin/LocationOrganization.tsx:60
 msgid "Unavailable provider"
-msgstr ""
+msgstr "Provider non disponibile"
 
 #: src/app/pages/admin/LocationOrganization.tsx:92
 msgid "Unavailable tag"
-msgstr ""
+msgstr "Tag non disponibile"
 
 #: src/app/pages/SceneMediaDetails.tsx:282
 msgid "Unbind"
@@ -13763,7 +13763,7 @@ msgstr "Dissocia"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:43
 msgid "Under 1 h"
-msgstr ""
+msgstr "Meno di 1 h"
 
 #: src/components/BrowseFilterPanel.tsx:200
 msgid "Under 10 minutes"
@@ -13868,7 +13868,7 @@ msgstr "Backend di database non supportato"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:27
 msgid "Unsupported or unreadable video"
-msgstr ""
+msgstr "Video non supportato o illeggibile"
 
 #: src/platform/admin/hardwareStallCopy.ts:138
 msgid "Until {until}, its work runs on another healthy GPU, else in software."
@@ -13881,7 +13881,7 @@ msgstr "Fino a <0>{0}</0>"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:170
 msgid "Untitled"
-msgstr ""
+msgstr "Senza titolo"
 
 #: src/components/CatalogImageGrid.tsx:213
 #: src/components/CatalogImageGrid.tsx:225
@@ -13937,7 +13937,7 @@ msgstr "Aggiornato"
 #. placeholder {1}: installation.manifest.version
 #: src/app/pages/admin/PluginsAdmin.tsx:193
 msgid "Updated {0} to {1}."
-msgstr ""
+msgstr "{0} aggiornato a {1}."
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:483
 #: src/app/pages/admin/PluginsAdmin.tsx:282
@@ -13985,7 +13985,7 @@ msgstr "Usa un URL HTTPS pubblico di un indice di plugin valido."
 
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:77
 msgid "Use at most {SERVER_NAME_MAX_LENGTH} characters."
-msgstr ""
+msgstr "Usa al massimo {SERVER_NAME_MAX_LENGTH} caratteri."
 
 #: src/components/SceneArtworkPicker.tsx:140
 msgid "Use automatic cover"
@@ -14003,7 +14003,7 @@ msgstr "Usa il fotogramma corrente a {0}"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:926
 msgid "Use folder defaults"
-msgstr ""
+msgstr "Usa i valori della cartella"
 
 #: src/components/SceneArtworkPicker.tsx:199
 msgid "Use image URL"
@@ -14164,7 +14164,7 @@ msgstr "Velvet crittografa i dati sincronizzati su questo server. Chi controlla 
 
 #: src/app/pages/admin/PluginsAdmin.tsx:464
 msgid "Velvet includes this official plugin with the server."
-msgstr ""
+msgstr "Velvet include questo plugin ufficiale con il server."
 
 #: src/components/CanonicalSceneCard.tsx:474
 msgid "Velvet is still matching this scene's details"
@@ -14184,7 +14184,7 @@ msgstr "Posizione Velvet"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:393
 msgid "Velvet Project"
-msgstr ""
+msgstr "Velvet Project"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:205
 msgid "Velvet record"
@@ -14192,7 +14192,7 @@ msgstr "Scheda Velvet"
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:192
 msgid "Velvet skips a tag when this percentage of its scenes already appears in an earlier tile."
-msgstr ""
+msgstr "Velvet salta un tag quando questa percentuale delle sue scene compare già in un riquadro precedente."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:140
 msgid "Velvet stopped while updating to {version}. The previous version cannot safely run on data the update may have migrated, so this plugin is disabled until the update is retried."
@@ -14360,7 +14360,7 @@ msgstr "Visualizza gli errori"
 
 #: src/components/AdminCardActions.tsx:77
 msgid "View file information"
-msgstr ""
+msgstr "Visualizza informazioni sul file"
 
 #: src/components/TitleActions.tsx:40
 msgid "View film"
@@ -14447,7 +14447,7 @@ msgstr "VR a {viewAngle}°"
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:577
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:910
 msgid "VR detection"
-msgstr ""
+msgstr "Rilevamento VR"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:49
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:181
@@ -14476,7 +14476,7 @@ msgstr "Riclassificazione VR"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:301
 msgid "VR transcode width"
-msgstr ""
+msgstr "Larghezza di transcodifica VR"
 
 #: src/components/VR180ProjectionSurface.tsx:413
 msgid "VR view"
@@ -14555,7 +14555,7 @@ msgstr "In attesa di sincronizzazione."
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:71
 msgid "Waiting until someone views an item."
-msgstr ""
+msgstr "In attesa che qualcuno visualizzi un elemento."
 
 #: src/app/pages/NewReleases.tsx:71
 #: src/app/pages/NewReleases.tsx:231

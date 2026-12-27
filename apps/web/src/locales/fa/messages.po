@@ -20,7 +20,7 @@ msgstr " · انتخاب‌شده"
 
 #: src/app/pages/admin/LocationOrganization.tsx:66
 msgid " (inactive)"
-msgstr ""
+msgstr " (غیرفعال)"
 
 #. placeholder {0}: label || shortProviderId(alias.externalId)
 #: src/components/ProviderIdDetails.tsx:356
@@ -45,7 +45,7 @@ msgstr "یک سرویس را یک بار متصل کنید."
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:154
 msgid "Existing connections stay unchanged."
-msgstr ""
+msgstr "اتصال‌های موجود تغییر نمی‌کنند."
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:369
 msgid "First skipped file"
@@ -243,7 +243,7 @@ msgstr "{0, plural, one {سرور # موردی را حذف کرد که برنا�
 #. placeholder {1}: format(Math.round(elapsed * 60))
 #: src/app/pages/admin/ProcessingQueue.tsx:80
 msgid "{0} / min · {1} s sampled"
-msgstr ""
+msgstr "{0} / دقیقه · اندازه‌گیری در {1} ثانیه"
 
 #. placeholder {0}: scene.title
 #: src/app/pages/CanonicalSceneDetail.tsx:1454
@@ -297,7 +297,7 @@ msgstr "{0} چهره · {1}"
 #. placeholder {0}: format(counts.failed)
 #: src/app/pages/admin/ProcessingQueue.tsx:73
 msgid "{0} failed"
-msgstr ""
+msgstr "{0} ناموفق"
 
 #. placeholder {0}: provider.name
 #: src/components/PerformerGalleryPulls.tsx:146
@@ -377,12 +377,12 @@ msgstr "پرترهٔ {0} {1} · اجراکننده {2}"
 #. placeholder {2}: format(counts.running)
 #: src/app/pages/admin/ProcessingQueue.tsx:70
 msgid "{0} ready · {1} waiting · {2} running"
-msgstr ""
+msgstr "{0} آماده · {1} در انتظار · {2} در حال اجرا"
 
 #. placeholder {0}: format(left)
 #: src/app/pages/admin/ProcessingQueue.tsx:56
 msgid "{0} remaining"
-msgstr ""
+msgstr "{0} باقی مانده"
 
 #. placeholder {0}: summary.rememberedDirectPlayFailures.toLocaleString(getFormattingLocale())
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:231
@@ -755,7 +755,7 @@ msgstr "{queued} مورد در صف"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:220
 msgid "{rate} / hour"
-msgstr ""
+msgstr "{rate} / ساعت"
 
 #: src/components/BackgroundTaskMonitor.tsx:209
 msgid "{rateLimitedCount} lookups wait to retry after provider rate limits"
@@ -1096,22 +1096,22 @@ msgstr "درباره"
 #. placeholder {0}: formatCount(Math.ceil(hours / 24))
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:45
 msgid "About {0} days"
-msgstr ""
+msgstr "حدود {0} روز"
 
 #. placeholder {0}: formatCount(Math.ceil(hours))
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:44
 msgid "About {0} h"
-msgstr ""
+msgstr "حدود {0} ساعت"
 
 #. placeholder {0}: format(Math.ceil(minutes / 60))
 #: src/app/pages/admin/ProcessingQueue.tsx:86
 msgid "About {0} hr left"
-msgstr ""
+msgstr "حدود {0} ساعت مانده"
 
 #. placeholder {0}: format(minutes)
 #: src/app/pages/admin/ProcessingQueue.tsx:87
 msgid "About {0} min left"
-msgstr ""
+msgstr "حدود {0} دقیقه مانده"
 
 #: src/components/BackgroundTaskMonitor.tsx:159
 msgid "About {minutes} min at the current pace"
@@ -1264,7 +1264,7 @@ msgstr "افزودن فیلد"
 
 #: src/app/pages/admin/LocationOrganization.tsx:179
 msgid "Add folder rule"
-msgstr ""
+msgstr "افزودن قاعدهٔ پوشه"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:37
 msgid "Add group"
@@ -1430,7 +1430,7 @@ msgstr "همهٔ فیلم‌ها"
 #: src/app/pages/admin/MediaProcessingTools.tsx:20
 #: src/app/pages/admin/MediaProcessingTools.tsx:21
 msgid "All libraries"
-msgstr ""
+msgstr "همهٔ کتابخانه‌ها"
 
 #: src/components/BrowseFilterPanel.tsx:119
 msgid "All locations"
@@ -1617,11 +1617,11 @@ msgstr "تصاویر تحلیل‌شده"
 
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:52
 msgid "Another audio track picked"
-msgstr ""
+msgstr "تراک صوتی دیگری انتخاب شد"
 
 #: src/platform/admin/pluginSourcesApi.ts:94
 msgid "Another enabled app uses this address. Turn the other app off first."
-msgstr ""
+msgstr "برنامهٔ فعال دیگری از این نشانی استفاده می‌کند. ابتدا آن برنامه را خاموش کنید."
 
 #: src/components/PerformerSplits.tsx:18
 msgid "another performer"
@@ -1817,7 +1817,7 @@ msgstr "نوع دارایی"
 
 #: src/app/pages/Admin.tsx:72
 msgid "Assisted curation"
-msgstr ""
+msgstr "گردآوری با کمک پیشنهادها"
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:42
 msgid "Assisted curation apply"
@@ -2102,7 +2102,7 @@ msgstr "پردازش پس‌زمینه متوقف است؛ با این حال ا
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:77
 msgid "Background processing is paused."
-msgstr ""
+msgstr "پردازش پس‌زمینه متوقف شده است."
 
 #: src/app/pages/admin/BackgroundProcessorAdmin.tsx:44
 msgid "Background processor limit"
@@ -2158,7 +2158,7 @@ msgstr "دور زیر سینه"
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:188
 msgid "Base URL"
-msgstr "Base URL"
+msgstr "نشانی پایهٔ URL"
 
 #. placeholder {0}: reason.studioName
 #: src/components/FeedReasonChip.tsx:21
@@ -2520,7 +2520,7 @@ msgstr "ورودی‌های کاتالوگ بارگیری نشد. دوباره �
 
 #: src/app/pages/Search.tsx:354
 msgid "Catalog statistics"
-msgstr ""
+msgstr "آمار کاتالوگ"
 
 #: src/modules/search/components/SearchCatalogStatistics.tsx:18
 msgid "Catalog statistics are temporarily unavailable."
@@ -2542,7 +2542,7 @@ msgstr "دسته‌بندی"
 
 #: src/components/AdminCardActions.tsx:71
 msgid "Change artwork"
-msgstr ""
+msgstr "تغییر تصویر هنری"
 
 #: src/components/EntityMetadataRefresh.tsx:817
 msgid "Change match"
@@ -2594,7 +2594,7 @@ msgstr "پیش از تلاش دوباره، نتیجهٔ درون‌ریزی ر�
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:73
 msgid "Check credentials"
-msgstr ""
+msgstr "اعتبارنامه‌ها را بررسی کنید"
 
 #: src/app/pages/admin/BackgroundProcessorAdmin.tsx:111
 msgid "Check GPU access, driver health, and the Media devices status below."
@@ -2621,7 +2621,7 @@ msgstr "بررسی این اجراکننده در JavDB"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:213
 msgid "Check unavailable or damaged sources first. Jobs still waiting after a slow seek will be skipped."
-msgstr ""
+msgstr "ابتدا منابع ناموجود یا آسیب‌دیده را بررسی کنید. کارهایی که پس از جابه‌جایی زمانی کند هنوز منتظرند رد می‌شوند."
 
 #: src/app/pages/CanonicalEntities.tsx:466
 #: src/app/pages/CanonicalEntities.tsx:613
@@ -2637,7 +2637,7 @@ msgstr "بررسی‌شده در این دور"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:78
 msgid "Checking locations…"
-msgstr ""
+msgstr "در حال بررسی مکان‌ها…"
 
 #: src/components/settings/ModuleAvailabilitySettings.tsx:53
 msgid "Checking module availability..."
@@ -2653,7 +2653,7 @@ msgstr "در حال بررسی سیاست سرور…"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:61
 msgid "Checking titles…"
-msgstr ""
+msgstr "در حال بررسی اثرها…"
 
 #: src/app/pages/ProvisionalTitles.tsx:35
 msgid "Checking video format…"
@@ -2683,7 +2683,7 @@ msgstr "انتخاب یک نشانگر"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:89
 msgid "Choose a title to inspect its copies. Your choice overrides the folders for this title only."
-msgstr ""
+msgstr "اثری را انتخاب کنید تا نسخه‌های آن را ببینید. انتخاب شما فقط برای همین اثر بر پوشه‌ها اولویت دارد."
 
 #: src/platform/admin/pluginSourcesApi.ts:44
 msgid "Choose an enabled source before installing."
@@ -2780,7 +2780,7 @@ msgstr "کلاینت"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:490
 msgid "Client app"
-msgstr ""
+msgstr "برنامهٔ کلاینت"
 
 #: src/platform/admin/pluginSourcesApi.ts:92
 msgid "Client apps install only from the official source with a verified signature."
@@ -3048,7 +3048,7 @@ msgstr "تعارض"
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:140
 msgid "Connect a plugin"
-msgstr "Connect a plugin"
+msgstr "اتصال یک افزونه"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:1155
 msgid "Connect a service once. Velvet uses it for every library."
@@ -3056,7 +3056,7 @@ msgstr "یک سرویس را یک بار متصل کنید. Velvet از آن ب�
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:143
 msgid "Connect across all libraries. Existing connections stay unchanged."
-msgstr ""
+msgstr "اتصال در همهٔ کتابخانه‌ها. اتصال‌های موجود تغییر نمی‌کنند."
 
 #: src/modules/interactive/TimedActionStopControl.tsx:26
 msgid "Connect interactive output"
@@ -3064,7 +3064,7 @@ msgstr "اتصال خروجی تعاملی"
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:327
 msgid "Connect plugin"
-msgstr "Connect plugin"
+msgstr "اتصال افزونه"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:381
 msgid "Connect read-only to Stash v0.31.1, preview every change, then import the exact previewed snapshot. Velvet never modifies your Stash installation."
@@ -3155,7 +3155,7 @@ msgstr "نوع محتوا"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:932
 msgid "Content type and VR detection follow the folder path. You can change either."
-msgstr ""
+msgstr "نوع محتوا و تشخیص VR از مسیر پوشه پیروی می‌کنند. می‌توانید هر کدام را تغییر دهید."
 
 #: src/components/ContentCategoryDropdown.tsx:94
 msgid "Content type: {currentLabel}"
@@ -3207,7 +3207,7 @@ msgstr "کپی شده است"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:20
 msgid "Copies could not be loaded."
-msgstr ""
+msgstr "نسخه‌ها بارگیری نشد."
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:84
 #: src/components/DeviceTokenManager.tsx:264
@@ -3295,7 +3295,7 @@ msgstr "گالری‌ها بارگیری نشد."
 
 #: src/app/pages/admin/ProviderHistory.tsx:68
 msgid "Could not load lookup history."
-msgstr ""
+msgstr "تاریخچهٔ استعلام‌ها بارگیری نشد."
 
 #: src/app/pages/sfw/MailDirectory.tsx:60
 msgid "Could not load results."
@@ -3307,7 +3307,7 @@ msgstr "استودیوها بارگیری نشدند."
 
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:42
 msgid "Could not load the server name."
-msgstr ""
+msgstr "نام سرور بارگیری نشد."
 
 #: src/components/ExternalPlaybackActions.tsx:89
 msgid "Could not prepare external playback. Use Web playback, or try again."
@@ -3342,7 +3342,7 @@ msgstr "تنظیمات پردازش ذخیره نشد. دوباره تلاش ک�
 
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:92
 msgid "Could not save the server name. Use one line without control characters."
-msgstr ""
+msgstr "نام سرور ذخیره نشد. از یک خط بدون نویسه‌های کنترلی استفاده کنید."
 
 #: src/components/ExternalPlaybackActions.tsx:116
 msgid "Could not stop external playback. Try again; the link will expire automatically."
@@ -3640,7 +3640,7 @@ msgstr "رمزگشایی"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:18
 msgid "Decode error — check the source file"
-msgstr ""
+msgstr "خطای رمزگشایی — فایل منبع را بررسی کنید"
 
 #: src/components/sfw/SFWMailSettings.tsx:92
 #: src/modules/interactive/TimedActionStopControl.tsx:51
@@ -3657,7 +3657,7 @@ msgstr "امضای پیش فرض"
 
 #: src/app/pages/admin/LocationOrganization.tsx:74
 msgid "Default tags"
-msgstr ""
+msgstr "برچسب‌های پیش‌فرض"
 
 #: src/components/settings/ModuleAvailabilitySettings.tsx:15
 msgid "Degraded"
@@ -4140,7 +4140,7 @@ msgstr "بررسی مجریان تکراری"
 
 #: src/app/pages/Admin.tsx:71
 msgid "Duplicate review"
-msgstr ""
+msgstr "بازبینی موارد تکراری"
 
 #: src/app/pages/sceneDetailSections.tsx:18
 #: src/app/pages/Stats.tsx:122
@@ -4219,7 +4219,7 @@ msgstr "ویرایش لیست"
 
 #: src/components/AdminCardActions.tsx:59
 msgid "Edit metadata"
-msgstr ""
+msgstr "ویرایش فراداده"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:370
 msgid "Edit name"
@@ -4303,7 +4303,7 @@ msgstr "برای اسکن این مکان، آن را فعال کنید."
 
 #: src/app/pages/admin/LocationTypeReview.tsx:101
 msgid "Enable VR detection for {name}"
-msgstr ""
+msgstr "فعال کردن تشخیص VR برای {name}"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:720
 #: src/app/pages/admin/PluginsAdmin.tsx:363
@@ -4357,7 +4357,7 @@ msgstr "غنی‌سازی پروفایل اجراکنندگان و درون‌ر
 
 #: src/app/pages/admin/LocationOrganization.tsx:146
 msgid "Enter a folder relative to this location, such as Archive/Films. The most specific matching folder sets the type for existing and new titles. Manual title overrides take priority."
-msgstr ""
+msgstr "پوشه‌ای نسبت به این مکان وارد کنید، مانند Archive/Films. دقیق‌ترین پوشهٔ منطبق، نوع اثرهای موجود و تازه را تعیین می‌کند. تغییرات دستی اثر اولویت دارند."
 
 #: src/app/pages/Search.tsx:265
 msgid "Enter a search or choose a result type to browse."
@@ -4641,7 +4641,7 @@ msgstr "ناموفق ({0})"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:27
 msgid "Failed (24 h)"
-msgstr ""
+msgstr "ناموفق (24 ساعت)"
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:399
 msgid "Failed checks"
@@ -4845,7 +4845,7 @@ msgstr "فیلترها"
 
 #: src/app/pages/admin/LocationOrganization.tsx:82
 msgid "Find a library tag"
-msgstr ""
+msgstr "یافتن برچسبی از کتابخانه"
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:198
 msgid "Find a tag to pin or hide"
@@ -4873,7 +4873,7 @@ msgstr "صحنه‌ها، اجراکنندگان، استودیوها یا بر�
 
 #: src/app/pages/admin/LocationOrganization.tsx:111
 msgid "Finding tags…"
-msgstr ""
+msgstr "در حال یافتن برچسب‌ها…"
 
 #: src/app/pages/CanonicalScenes.tsx:771
 #: src/components/EntityMetadataRefresh.tsx:1297
@@ -4955,7 +4955,7 @@ msgstr "پوشه درون مکان"
 
 #: src/app/pages/admin/LocationOrganization.tsx:145
 msgid "Folder rules, tags and metadata"
-msgstr ""
+msgstr "قواعد پوشه، برچسب‌ها و فراداده"
 
 #. placeholder {0}: sceneEvidenceQuery.data.studioHints[0]
 #: src/components/EntityMetadataRefresh.tsx:1487
@@ -4964,7 +4964,7 @@ msgstr "پیشنهاد پوشه: {0}"
 
 #: src/app/pages/admin/LocationOrganization.tsx:161
 msgid "Folder type {n}"
-msgstr ""
+msgstr "نوع پوشهٔ {n}"
 
 #: src/app/pages/sfw/SFWFolders.tsx:33
 #: src/components/sfw/SFWSidebar.tsx:76
@@ -5341,7 +5341,7 @@ msgstr "کار GPU/CPU متوقف شده"
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:247
 msgid "GPUs the server no longer finds"
-msgstr ""
+msgstr "GPUهایی که سرور دیگر پیدا نمی‌کند"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:168
 msgid "Grant the plugin http.fetch, or update or replace it. Turning {name} off also releases them."
@@ -5423,7 +5423,7 @@ msgstr "فندقی"
 
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:42
 msgid "HDR layer removed for this device"
-msgstr ""
+msgstr "لایهٔ HDR برای این دستگاه حذف شد"
 
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:40
 msgid "HDR not supported"
@@ -5575,7 +5575,7 @@ msgstr "میزبان‌هایی که افزونه می‌تواند به آن‌
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:158
 msgid "Hourly averages count distinct successful lookups over 24 hours. History shows up to 100 recent events per provider. Estimates assume the same pace and no new work."
-msgstr ""
+msgstr "میانگین‌های ساعتی، استعلام‌های موفق غیرتکراری در 24 ساعت را می‌شمارند. تاریخچه تا 100 رویداد اخیر را برای هر ارائه‌دهنده نشان می‌دهد. برآوردها همین سرعت و نبود کار تازه را فرض می‌گیرند."
 
 #: src/app/context/SettingsProvider.tsx:253
 #: src/app/pages/admin/MediaProcessingTools.tsx:46
@@ -5778,7 +5778,7 @@ msgstr "در حال انجام: {current} از {total} بررسی شده"
 
 #: src/app/pages/admin/PluginReviewBadge.tsx:6
 msgid "In review"
-msgstr ""
+msgstr "در حال بازبینی"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:434
 msgid "In the queue"
@@ -5928,7 +5928,7 @@ msgstr "پاسخ نامعتبر ارائه‌دهنده"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:69
 msgid "Invalid response"
-msgstr ""
+msgstr "پاسخ نامعتبر"
 
 #: src/app/pages/Stats.tsx:84
 msgid "IP"
@@ -6196,7 +6196,7 @@ msgstr "آخرین پخش"
 #. placeholder {0}: formatTime(device.lastSeenAt)
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:253
 msgid "last seen {0}"
-msgstr ""
+msgstr "آخرین مشاهده: {0}"
 
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:256
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:271
@@ -6210,7 +6210,7 @@ msgstr "آخرین موفقیت"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:59
 msgid "Last successful asset"
-msgstr ""
+msgstr "آخرین دارایی موفق"
 
 #: src/app/pages/Playlists.tsx:289
 msgid "Last updated"
@@ -6299,7 +6299,7 @@ msgstr "کتابخانه"
 
 #: src/app/pages/admin/LocationOrganization.tsx:56
 msgid "Library defaults"
-msgstr ""
+msgstr "پیش‌فرض‌های کتابخانه"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:715
 msgid "Library locations could not be loaded."
@@ -6333,7 +6333,7 @@ msgstr "این پیشنهاد را می‌پسندم"
 
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:62
 msgid "Limited by the maximum transcode size"
-msgstr ""
+msgstr "محدودشده با بیشینهٔ اندازهٔ ترنسکد"
 
 #: src/modules/interactive/TimedActionPluginSettings.tsx:105
 msgid "Limits (these can only narrow what the device allows)"
@@ -6476,7 +6476,7 @@ msgstr "در حال بارگیری وضعیت سلامت اجزا…"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:19
 msgid "Loading copies…"
-msgstr ""
+msgstr "در حال بارگیری نسخه‌ها…"
 
 #: src/components/SceneGenerationPanel.tsx:527
 msgid "Loading cover status…"
@@ -6616,7 +6616,7 @@ msgstr "در حال بارگیری گزارش‌های مشکل…"
 
 #: src/app/pages/admin/LocationOrganization.tsx:60
 msgid "Loading provider…"
-msgstr ""
+msgstr "در حال بارگیری ارائه‌دهنده…"
 
 #: src/components/PerformerGalleryPulls.tsx:126
 msgid "Loading providers…"
@@ -6682,7 +6682,7 @@ msgstr "در حال بارگیری زیرنویس‌ها…"
 
 #: src/app/pages/admin/LocationOrganization.tsx:92
 msgid "Loading tag…"
-msgstr ""
+msgstr "در حال بارگیری برچسب…"
 
 #: src/components/SceneCardScrubber.tsx:151
 msgid "Loading thumbnails…"
@@ -6856,7 +6856,7 @@ msgstr "صف استعلام‌ها برای {0}"
 #. placeholder {0}: item.name
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:225
 msgid "Lookup history for {0}"
-msgstr ""
+msgstr "تاریخچهٔ استعلام‌های {0}"
 
 #: src/modules/interactive/drivers/descriptors.ts:69
 msgid "Lovense Connect address"
@@ -6872,7 +6872,7 @@ msgstr "حالت کم‌مصرف"
 
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:64
 msgid "Lowered for a slow network"
-msgstr ""
+msgstr "کاهش‌یافته به دلیل شبکهٔ کند"
 
 #: src/modules/playback/loadingStage.ts:45
 msgid "Lowered quality for a smoother stream"
@@ -6945,7 +6945,7 @@ msgstr "مدیریت افزونه‌ها در بخش مدیریت"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:770
 msgid "Managed by server configuration"
-msgstr ""
+msgstr "مدیریت‌شده با پیکربندی سرور"
 
 #: src/app/pages/admin/CatalogEntitiesAdmin.tsx:93
 msgid "Manual catalog corrections"
@@ -6957,7 +6957,7 @@ msgstr "نشان"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:187
 msgid "Mark {count} selected reviews as seen until their evidence changes? No records will move or merge."
-msgstr ""
+msgstr "{count} بازبینی انتخاب‌شده تا زمان تغییر شواهدشان دیده‌شده علامت بخورند؟ هیچ رکوردی جابه‌جا یا ادغام نمی‌شود."
 
 #: src/components/ClipsSection.tsx:47
 msgid "Mark a range with the player's A-B loop, then use Save clip to keep it here."
@@ -6981,7 +6981,7 @@ msgstr "پیش‌نمایش‌های نشان"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:441
 msgid "Mark selected as seen ({count})"
-msgstr ""
+msgstr "علامت‌گذاری موارد انتخاب‌شده به‌عنوان دیده‌شده ({count})"
 
 #: src/components/SceneAdvancedGeneration.tsx:170
 msgid "Marker"
@@ -7012,7 +7012,7 @@ msgstr "تطابق"
 
 #: src/components/AdminCardActions.tsx:65
 msgid "Match item"
-msgstr ""
+msgstr "تطبیق مورد"
 
 #: src/app/pages/Settings.tsx:295
 msgid "Match my device"
@@ -7080,11 +7080,11 @@ msgstr "حداکثر وضوح"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:224
 msgid "Maximum transcode resolution"
-msgstr ""
+msgstr "بیشینهٔ وضوح ترنسکد"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:233
 msgid "Maximum VR transcode width"
-msgstr ""
+msgstr "بیشینهٔ عرض ترنسکد VR"
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:115
 msgid "measured"
@@ -7101,7 +7101,7 @@ msgstr "اندازه‌ها"
 
 #: src/app/pages/admin/ProcessingQueue.tsx:92
 msgid "Measuring progress…"
-msgstr ""
+msgstr "در حال سنجش پیشرفت…"
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:218
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:222
@@ -7161,7 +7161,7 @@ msgstr "نسخهٔ رسانه"
 
 #: src/app/pages/admin/ProviderHistory.tsx:78
 msgid "Median lookup time: {ms} ms ({samples} timed)"
-msgstr ""
+msgstr "میانهٔ زمان استعلام: {ms} میلی‌ثانیه ({samples} زمان‌سنجی‌شده)"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:542
 msgid "Merge"
@@ -7232,7 +7232,7 @@ msgstr "استعلام‌های فراداده"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:80
 msgid "Metadata lookups are paused."
-msgstr ""
+msgstr "استعلام‌های فراداده متوقف شده‌اند."
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:165
 msgid "Metadata lookups are paused. Resume them from Background activity."
@@ -7248,7 +7248,7 @@ msgstr "تطبیق فراداده"
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:169
 msgid "Metadata plugin"
-msgstr "Metadata plugin"
+msgstr "افزونهٔ فراداده"
 
 #: src/components/BackgroundTaskMonitor.tsx:51
 msgid "Metadata provider errors"
@@ -7281,7 +7281,7 @@ msgstr "به‌روزرسانی فراداده هنوز در حال اجراست
 
 #: src/components/AdminCardActions.tsx:55
 msgid "Metadata refresh queued"
-msgstr ""
+msgstr "تازه‌سازی فراداده در صف قرار گرفت"
 
 #: src/platform/admin/metadataJobOutcome.ts:67
 msgid "Metadata saved; images need attention"
@@ -7338,7 +7338,7 @@ msgstr "میسیونری"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:17
 msgid "Mixed"
-msgstr ""
+msgstr "ترکیبی"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:285
 msgid "Mixed reality"
@@ -7738,7 +7738,7 @@ msgstr "دستگاه فعالی وجود ندارد"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:55
 msgid "No activity"
-msgstr ""
+msgstr "بدون فعالیت"
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:339
 msgid "No activity matches these filters. Change a filter to see more."
@@ -7791,7 +7791,7 @@ msgstr "هنوز هیچ مورد مجموعه ای وجود ندارد"
 
 #: src/app/pages/admin/ProviderHistory.tsx:79
 msgid "No complete timing samples."
-msgstr ""
+msgstr "هیچ نمونهٔ زمان کاملی نیست."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:506
 msgid "No description."
@@ -7815,7 +7815,7 @@ msgstr "هیچ مکان فعالی وجود ندارد"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:79
 msgid "No enabled mixed filesystem locations to review."
-msgstr ""
+msgstr "هیچ مکان ترکیبی فعالی در سیستم فایل برای بازبینی نیست."
 
 #: src/app/pages/admin/GeneratedAssetsAdmin.tsx:572
 msgid "No execution attempts were recorded."
@@ -7894,7 +7894,7 @@ msgstr "هیچ سفری در این پنجره ثبت نشد."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:63
 msgid "No limit"
-msgstr ""
+msgstr "بدون محدودیت"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:504
 msgid "No locations in this library yet."
@@ -7937,7 +7937,7 @@ msgstr "هیچ پوشه‌ای مطابقت ندارد"
 
 #: src/app/pages/admin/LocationOrganization.tsx:112
 msgid "No matching tags."
-msgstr ""
+msgstr "هیچ برچسبی مطابقت ندارد."
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:125
 msgid "no measurement yet (CPU)"
@@ -8074,7 +8074,7 @@ msgstr "هنوز انتشاری وجود ندارد"
 #: src/app/pages/admin/PluginsAdmin.tsx:299
 #: src/app/pages/sfw/MailDirectory.tsx:58
 msgid "No results"
-msgstr ""
+msgstr "بدون نتیجه"
 
 #: src/modules/search/components/SearchResultsPanel.tsx:240
 msgid "No results for “"
@@ -8167,11 +8167,11 @@ msgstr "هیچ مهر زمانی یافت نشد"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:78
 msgid "No titles have conflicting types."
-msgstr ""
+msgstr "هیچ اثری نوع‌های متعارض ندارد."
 
 #: src/app/pages/admin/LocationConflictReview.tsx:79
 msgid "No unclassified titles."
-msgstr ""
+msgstr "هیچ اثر دسته‌بندی‌نشده‌ای نیست."
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:97
 msgid "No unique available file matched this path."
@@ -8203,7 +8203,7 @@ msgstr "هیچ"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:64
 msgid "None in 24 hours"
-msgstr ""
+msgstr "هیچ‌کدام در 24 ساعت"
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:420
 msgid "None named"
@@ -8333,7 +8333,7 @@ msgstr "در حالت محتاطانه در آغاز خاموش است."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:87
 msgid "Official plugin"
-msgstr ""
+msgstr "افزونهٔ رسمی"
 
 #: src/components/settings/AccountSyncSettings.tsx:112
 msgid "Offline settings sync needs an enabled server storage provider and current permission."
@@ -8361,7 +8361,7 @@ msgstr "قدیمی‌ترین سررسید"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:53
 msgid "Oldest due before policy limits"
-msgstr ""
+msgstr "قدیمی‌ترین مورد سررسیدشده، پیش از محدودیت‌های سیاست"
 
 #: src/components/BrowseFilterPanel.tsx:160
 msgid "Oldest first"
@@ -8382,7 +8382,7 @@ msgstr "فقط هنگام نیاز"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:62
 msgid "On hold"
-msgstr ""
+msgstr "متوقف‌شده"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:244
 msgid "On record {recordName}"
@@ -8430,11 +8430,11 @@ msgstr "فقط صحنه‌های انتخاب‌شده و بارگیری‌شد�
 
 #: src/app/pages/admin/LocationOrganization.tsx:72
 msgid "Only the selected provider searches new titles when active. Otherwise Velvet uses the library defaults."
-msgstr ""
+msgstr "وقتی ارائه‌دهندهٔ انتخاب‌شده فعال باشد، فقط همان اثرهای تازه را جستجو می‌کند. در غیر این صورت Velvet از پیش‌فرض‌های کتابخانه استفاده می‌کند."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:509
 msgid "Open"
-msgstr ""
+msgstr "باز کردن"
 
 #. placeholder {0}: active.target.name
 #. placeholder {0}: gallery.name
@@ -8461,7 +8461,7 @@ msgstr "باز کردن {short} در {provider}"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:92
 msgid "Open a title to choose Scene or Film in its editor."
-msgstr ""
+msgstr "اثری را باز کنید تا در ویرایشگر آن «صحنه» یا «فیلم» را انتخاب کنید."
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:737
 msgid "Open both on StashDB:"
@@ -8523,7 +8523,7 @@ msgstr "باز کردن VR Hub"
 #: src/app/pages/Admin.tsx:494
 #: src/app/pages/Settings.tsx:361
 msgid "Open-source credits"
-msgstr ""
+msgstr "فهرست نرم‌افزارهای متن‌باز"
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:252
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:297
@@ -8989,7 +8989,7 @@ msgstr "برچسب‌های سنجاق‌شده"
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:118
 msgid "Pinned tags appear first on Categories. Velvet fills the remaining slots automatically. Hidden tags stay in All tags."
-msgstr ""
+msgstr "برچسب‌های سنجاق‌شده در «دسته‌بندی‌ها» ابتدا نمایش داده می‌شوند. Velvet جاهای باقی‌مانده را خودکار پر می‌کند. برچسب‌های پنهان در «همهٔ برچسب‌ها» می‌مانند."
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:48
 msgid "Pinned tags: {pins}. Tiles shown: {limit}. Unpin a tag or show more tiles."
@@ -9283,7 +9283,7 @@ msgstr "ترجیحات"
 
 #: src/app/pages/admin/LocationOrganization.tsx:48
 msgid "Preferred discovery provider"
-msgstr ""
+msgstr "ارائه‌دهندهٔ ترجیحی برای جستجو"
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:193
 msgid "Preferred for playback"
@@ -9396,7 +9396,7 @@ msgstr "سیاست حفظ حریم خصوصی"
 
 #: src/app/pages/admin/PluginReviewBadge.tsx:12
 msgid "Private"
-msgstr ""
+msgstr "خصوصی"
 
 #: src/platform/admin/pluginUpdateChanges.ts:93
 msgid "Private account storage"
@@ -9434,7 +9434,7 @@ msgstr "شدت پردازش"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:72
 msgid "Processing the full backlog as capacity allows."
-msgstr ""
+msgstr "در حال پردازش همهٔ موارد عقب‌افتاده، به اندازهٔ ظرفیت موجود."
 
 #: src/components/SceneArtworkPicker.tsx:116
 #: src/components/StudioArtworkPicker.tsx:137
@@ -9657,19 +9657,19 @@ msgstr "تا زمانی که پیشرفت قابل اندازه‌گیری گز�
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:61
 #: src/app/pages/admin/ProviderHistory.tsx:86
 msgid "Rate limited (429)"
-msgstr ""
+msgstr "محدودیت نرخ (429)"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:28
 msgid "Rate-limited retries (24 h)"
-msgstr ""
+msgstr "تلاش‌های دوباره به دلیل محدودیت نرخ (24 ساعت)"
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:234
 msgid "Re-probe GPUs"
-msgstr ""
+msgstr "آزمایش دوبارهٔ GPUها"
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:238
 msgid "Re-probing. A GPU busy with playback is re-probed once it is idle."
-msgstr ""
+msgstr "در حال آزمایش دوباره. GPUای که مشغول پخش است، به‌محض آزاد شدن دوباره آزمایش می‌شود."
 
 #: src/app/pages/sceneDetailSections.tsx:299
 msgid "Read full description"
@@ -9746,7 +9746,7 @@ msgstr "خطاهای اخیر"
 #. placeholder {0}: limits.length
 #: src/app/pages/admin/ProviderHistory.tsx:75
 msgid "Recent events: {count} · Rate limits: {0}"
-msgstr ""
+msgstr "رویدادهای اخیر: {count} · محدودیت‌های نرخ: {0}"
 
 #: src/app/pages/admin/PeopleIdentificationAdmin.tsx:606
 msgid "Recent evidence and decisions"
@@ -9763,7 +9763,7 @@ msgstr "جستجوهای اخیر"
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:239
 msgid "Recent starts since the last server restart."
-msgstr ""
+msgstr "شروع‌های اخیر از آخرین راه‌اندازی دوبارهٔ سرور."
 
 #: src/components/VR180ProjectionSurface.tsx:450
 msgid "Recenter"
@@ -9898,7 +9898,7 @@ msgstr "تازه‌سازی نتایج"
 #: src/app/pages/admin/LocationConflictReview.tsx:73
 #: src/app/pages/admin/LocationTypeReview.tsx:136
 msgid "Refresh review"
-msgstr ""
+msgstr "تازه‌سازی بازبینی"
 
 #: src/components/EntityMetadataRefresh.tsx:525
 msgid "Refresh started"
@@ -10016,7 +10016,7 @@ msgstr "رابطه"
 
 #: src/app/pages/admin/LocationOrganization.tsx:153
 msgid "Relative folder {n}"
-msgstr ""
+msgstr "پوشهٔ نسبی {n}"
 
 #. placeholder {0}: item.code
 #: src/app/pages/NewReleases.tsx:216
@@ -10086,7 +10086,7 @@ msgstr "حذف {label}: {value}"
 
 #: src/app/pages/admin/LocationOrganization.tsx:98
 msgid "Remove {name}"
-msgstr ""
+msgstr "حذف {name}"
 
 #: src/app/pages/Galleries.tsx:83
 msgid "Remove {name} from favorites in this tab"
@@ -10141,7 +10141,7 @@ msgstr "حذف فیلتر: {typeLabel} {label}"
 
 #: src/app/pages/admin/LocationOrganization.tsx:168
 msgid "Remove folder rule {n}"
-msgstr ""
+msgstr "حذف قاعدهٔ پوشهٔ {n}"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:825
 #: src/app/pages/CanonicalSceneDetail.tsx:268
@@ -10451,7 +10451,7 @@ msgstr "جزئیات تلاش دوباره"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:167
 msgid "Retry eligible"
-msgstr ""
+msgstr "تلاش دوباره برای موارد واجد شرایط"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:185
 msgid "Retry failed"
@@ -10525,7 +10525,7 @@ msgstr "بازبینی در زمانی دیگر"
 #: src/app/pages/admin/LocationTypeReview.tsx:76
 #: src/app/pages/admin/LocationTypeReview.tsx:187
 msgid "Review location types"
-msgstr ""
+msgstr "بازبینی نوع مکان‌ها"
 
 #: src/components/ProviderIdDetails.tsx:271
 msgid "Review match"
@@ -10603,7 +10603,7 @@ msgstr "وضعیت زندهٔ اجزا و جدیدترین نتایج مجوزد
 
 #: src/app/pages/admin/LocationTypeReview.tsx:121
 msgid "Review the locations again before applying changes."
-msgstr ""
+msgstr "پیش از اعمال تغییرات، مکان‌ها را دوباره بازبینی کنید."
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:424
 msgid "Review the technical details below."
@@ -10692,7 +10692,7 @@ msgstr "مانند {name}: {fields}"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:40
 msgid "Same name"
-msgstr ""
+msgstr "نام یکسان"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:32
 msgid "Same name on a scene"
@@ -10952,7 +10952,7 @@ msgstr "اسکن از رسانه‌ها فهرست موجودی تهیه می‌
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:627
 msgid "Scanning…"
-msgstr ""
+msgstr "در حال اسکن…"
 
 #: src/app/pages/CanonicalSceneDetail.tsx:1138
 #: src/components/SceneEditDialog.tsx:391
@@ -11331,7 +11331,7 @@ msgstr "انتخاب {0} اثر هنری {1}"
 #. placeholder {0}: itemTitle(item)
 #: src/app/pages/admin/PerformerReviewQueue.tsx:459
 msgid "Select {0} to mark as seen"
-msgstr ""
+msgstr "انتخاب {0} برای علامت‌گذاری به‌عنوان دیده‌شده"
 
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:293
 msgid "Select {name}"
@@ -11388,7 +11388,7 @@ msgstr "ابتدا یک تصویر انتخاب کنید."
 
 #: src/app/pages/admin/LocationTypeReview.tsx:125
 msgid "Select up to 500 changes at once."
-msgstr ""
+msgstr "هر بار تا 500 تغییر را انتخاب کنید."
 
 #: src/components/EntityMetadataRefresh.tsx:685
 msgid "Selected"
@@ -11508,7 +11508,7 @@ msgstr "پوشهٔ سرور"
 
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:35
 msgid "Server name"
-msgstr ""
+msgstr "نام سرور"
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:177
 #: src/app/pages/admin/PerformanceAdmin.tsx:191
@@ -11846,7 +11846,7 @@ msgstr "به محتوای اصلی بروید"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:22
 msgid "Slow seek — retry deferred"
-msgstr ""
+msgstr "جابه‌جایی زمانی کند — تلاش دوباره به بعد موکول شد"
 
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:62
 msgid "Slow trickle"
@@ -11855,7 +11855,7 @@ msgstr "قطره‌قطره"
 #. placeholder {0}: data.previewGeneration.tricklePerHour
 #: src/app/pages/admin/MediaProcessingTools.tsx:69
 msgid "Slow trickle allows up to {0} background starts per hour for each kind. Visible items take priority."
-msgstr ""
+msgstr "حالت قطره‌قطرهٔ آهسته برای هر نوع تا {0} شروع پس‌زمینه در ساعت را مجاز می‌کند. موارد قابل مشاهده اولویت دارند."
 
 #: src/app/pages/Settings.tsx:143
 msgid "Small"
@@ -11867,7 +11867,7 @@ msgstr "نرم‌افزاری"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:24
 msgid "Software generation failed"
-msgstr ""
+msgstr "تولید نرم‌افزاری ناموفق بود"
 
 #: src/hooks/usePerformerDetailsForm.ts:200
 msgid "Some changes could not be saved. Your unsaved edits are kept. Try again."
@@ -11961,7 +11961,7 @@ msgstr "نوع منبع"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:20
 msgid "Source unavailable — check the storage connection"
-msgstr ""
+msgstr "منبع در دسترس نیست — اتصال فضای ذخیره‌سازی را بررسی کنید"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:852
 msgid "Source URL"
@@ -12162,15 +12162,15 @@ msgstr "احتمالاً StashDB این شخص را دو بار فهرست کر�
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:625
 msgid "StashDB links directly to the TMDB person. Compare the credits and birth dates before accepting the match."
-msgstr ""
+msgstr "StashDB مستقیماً به شخص TMDB پیوند می‌دهد. پیش از پذیرفتن تطابق، آثار و تاریخ تولد را مقایسه کنید."
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:624
 msgid "StashDB links to the TMDB person, but other evidence conflicts. Check the linked profiles and move only the incorrect ID, or keep the records separate."
-msgstr ""
+msgstr "StashDB به شخص TMDB پیوند می‌دهد، اما شواهد دیگر با آن در تعارض‌اند. نمایه‌های پیوندشده را بررسی کنید و فقط شناسهٔ نادرست را جابه‌جا کنید، یا رکوردها را جدا نگه دارید."
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:46
 msgid "StashDB links to this TMDB person"
-msgstr ""
+msgstr "StashDB به این شخص TMDB پیوند می‌دهد"
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:60
 msgid "StashDB lists different performers"
@@ -12262,7 +12262,7 @@ msgstr "پایان انتظار"
 
 #: src/app/pages/admin/PerformerReviewQueue.tsx:447
 msgid "Stopped before all reviews were saved. Check the remaining selections."
-msgstr ""
+msgstr "پیش از ذخیرهٔ همهٔ بازبینی‌ها متوقف شد. انتخاب‌های باقی‌مانده را بررسی کنید."
 
 #: src/components/ExternalPlaybackActions.tsx:179
 msgid "Stopping external playback…"
@@ -12414,7 +12414,7 @@ msgstr "موفق"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:77
 msgid "Successful"
-msgstr ""
+msgstr "موفق"
 
 #: src/app/pages/SceneMediaDetails.tsx:101
 msgid "Suction"
@@ -12422,7 +12422,7 @@ msgstr "مکش"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:77
 msgid "Suggestions use folder names. Choose Mixed to skip a type change. Counts include available videos without manual overrides. Copies can appear in more than one location."
-msgstr ""
+msgstr "پیشنهادها بر اساس نام پوشه‌ها هستند. برای رد شدن از تغییر نوع، «ترکیبی» را انتخاب کنید. شمارش‌ها ویدیوهای موجود بدون تغییر دستی را در بر می‌گیرند. نسخه‌ها می‌توانند در بیش از یک مکان باشند."
 
 #: src/app/pages/SceneMediaDetails.tsx:105
 msgid "Surge"
@@ -12489,11 +12489,11 @@ msgstr "برچسب ها"
 
 #: src/app/pages/admin/LocationOrganization.tsx:46
 msgid "Tags and provider preferences apply to newly scanned titles. Existing tags stay in place."
-msgstr ""
+msgstr "برچسب‌ها و ترجیحات ارائه‌دهنده روی اثرهای تازه‌اسکن‌شده اعمال می‌شوند. برچسب‌های موجود سر جای خود می‌مانند."
 
 #: src/app/pages/admin/LocationOrganization.tsx:110
 msgid "Tags could not be loaded."
-msgstr ""
+msgstr "برچسب‌ها بارگیری نشد."
 
 #: src/app/pages/admin/ArtworkLifecycleAdmin.tsx:108
 msgid "Target ID"
@@ -12803,7 +12803,7 @@ msgstr "درون‌ریزی فراداده نهایی نشد."
 
 #: src/platform/admin/pluginSourcesApi.ts:52
 msgid "The official plugin index is expired or older than one this server already saw. Try again later."
-msgstr ""
+msgstr "فهرست رسمی افزونه‌ها منقضی شده یا از فهرستی که این سرور پیش‌تر دیده قدیمی‌تر است. بعداً دوباره تلاش کنید."
 
 #: src/platform/admin/pluginSourcesApi.ts:60
 msgid "The official release is signed by an untrusted identity."
@@ -12851,7 +12851,7 @@ msgstr "افزونه در حین این عملیات تغییر کرد. صفحه
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:153
 msgid "The plugin connection could not be saved. Check the settings and try again."
-msgstr "The plugin connection could not be saved. Check the settings and try again."
+msgstr "اتصال افزونه ذخیره نشد. تنظیمات را بررسی کنید و دوباره تلاش کنید."
 
 #: src/platform/admin/pluginSourcesApi.ts:108
 msgid "The plugin operation could not be completed. Please retry."
@@ -12912,7 +12912,7 @@ msgstr "ناشر این نسخه را لغو کرده است. نسخهٔ دیگ�
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:242
 msgid "The re-probe could not start."
-msgstr ""
+msgstr "آزمایش دوباره آغاز نشد."
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:105
 msgid "The referenced performer, studio, or tag was absent from the Stash export."
@@ -12922,7 +12922,7 @@ msgstr "اجراکننده، استودیو یا برچسب ارجاع‌شده 
 #: src/app/pages/admin/PluginsAdmin.tsx:444
 #: src/app/pages/admin/PluginsAdmin.tsx:476
 msgid "The release index is verified. Velvet verifies the package at installation. {0}"
-msgstr ""
+msgstr "فهرست نسخه‌ها تأیید شده است. Velvet بسته را هنگام نصب تأیید می‌کند. {0}"
 
 #: src/app/pages/admin/PlaybackDeliveryAdmin.tsx:243
 msgid "The remembered failures could not be cleared."
@@ -13042,11 +13042,11 @@ msgstr "سرویس درخواست‌ها را محدود کرد، بنابرای
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:202
 msgid "The service's address as Velvet Server reaches it, including any port and path prefix."
-msgstr "The service's address as Velvet Server reaches it, including any port and path prefix."
+msgstr "نشانی سرویس، آن‌گونه که Velvet Server به آن دسترسی دارد، همراه با درگاه و پیشوند مسیر در صورت وجود."
 
 #: src/app/pages/admin/PluginConnectionSetup.tsx:207
 msgid "The service's HTTPS address as Velvet Server reaches it, including any path prefix."
-msgstr "The service's HTTPS address as Velvet Server reaches it, including any path prefix."
+msgstr "نشانی HTTPS سرویس، آن‌گونه که Velvet Server به آن دسترسی دارد، همراه با پیشوند مسیر در صورت وجود."
 
 #: src/app/pages/admin/ProblemReportsAdmin.tsx:226
 msgid "The settings couldn't be saved."
@@ -13259,7 +13259,7 @@ msgstr "جداسازی‌های این اجراکننده بارگیری نشد.
 
 #: src/app/pages/admin/PluginsAdmin.tsx:465
 msgid "This plugin comes from the official Velvet Project catalog."
-msgstr ""
+msgstr "این افزونه از کاتالوگ رسمی Velvet Project است."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1037
 msgid "This plugin handles sensitive data. Review its privacy, retention, export and erasure behavior before activation."
@@ -13325,7 +13325,7 @@ msgstr "این گزارش هنگام رسیدن ناموفق بود ({failureCod
 
 #: src/app/pages/admin/LocationConflictReview.tsx:64
 msgid "This review could not be completed."
-msgstr ""
+msgstr "این بازبینی کامل نشد."
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:425
 msgid "This scan only retained aggregate file counts. Run a targeted retry after checking that every enabled location is online."
@@ -13341,7 +13341,7 @@ msgstr "این صحنه در دسترس نیست."
 
 #: src/platform/admin/pluginSourcesApi.ts:96
 msgid "This server does not support this version of the app. Update Velvet."
-msgstr ""
+msgstr "این سرور از این نسخهٔ برنامه پشتیبانی نمی‌کند. Velvet را به‌روزرسانی کنید."
 
 #: src/components/problemReports/ProblemReportDialog.tsx:92
 msgid "This server isn't accepting problem reports."
@@ -13489,7 +13489,7 @@ msgstr "مهرهای زمانی تازه‌سازی شدند"
 
 #: src/app/pages/admin/ProviderHistory.tsx:81
 msgid "Timing includes retries and local processing. Only unique request and result pairs are timed."
-msgstr ""
+msgstr "زمان، تلاش‌های دوباره و پردازش محلی را در بر می‌گیرد. فقط جفت‌های یکتای درخواست و نتیجه زمان‌سنجی می‌شوند."
 
 #: src/app/pages/admin/PerformanceAdmin.tsx:122
 msgid "Timings by platform. Only durations are collected."
@@ -13509,7 +13509,7 @@ msgstr "کنش‌های این اثر"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:340
 msgid "Title credits"
-msgstr ""
+msgstr "دست‌اندرکاران اثرها"
 
 #: src/app/pages/ProvisionalTitles.tsx:158
 msgid "Titles come from filenames. Play prioritizes verification and opens the video when ready."
@@ -13614,7 +13614,7 @@ msgstr "مرد ترنس"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:297
 msgid "Transcode resolution"
-msgstr ""
+msgstr "وضوح ترنسکد"
 
 #: src/components/sfw/SFWSidebar.tsx:68
 msgid "Trash"
@@ -13730,7 +13730,7 @@ msgstr "برای حذف دائمی داده‌های مشتق از اطلاعا�
 
 #: src/app/pages/admin/LocationTypeReview.tsx:105
 msgid "Type for {name}"
-msgstr ""
+msgstr "نوع برای {name}"
 
 #: src/app/pages/SceneMediaDetails.tsx:480
 msgid "unavailable"
@@ -13751,11 +13751,11 @@ msgstr "در دسترس نیست"
 
 #: src/app/pages/admin/LocationOrganization.tsx:60
 msgid "Unavailable provider"
-msgstr ""
+msgstr "ارائه‌دهنده در دسترس نیست"
 
 #: src/app/pages/admin/LocationOrganization.tsx:92
 msgid "Unavailable tag"
-msgstr ""
+msgstr "برچسب در دسترس نیست"
 
 #: src/app/pages/SceneMediaDetails.tsx:282
 msgid "Unbind"
@@ -13763,7 +13763,7 @@ msgstr "لغو اتصال"
 
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:43
 msgid "Under 1 h"
-msgstr ""
+msgstr "کمتر از 1 ساعت"
 
 #: src/components/BrowseFilterPanel.tsx:200
 msgid "Under 10 minutes"
@@ -13868,7 +13868,7 @@ msgstr "بک‌اند پایگاه دادهٔ پشتیبانی‌نشده"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:27
 msgid "Unsupported or unreadable video"
-msgstr ""
+msgstr "ویدیوی پشتیبانی‌نشده یا ناخوانا"
 
 #: src/platform/admin/hardwareStallCopy.ts:138
 msgid "Until {until}, its work runs on another healthy GPU, else in software."
@@ -13881,7 +13881,7 @@ msgstr "تا <0>{0}</0>"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:170
 msgid "Untitled"
-msgstr ""
+msgstr "بدون عنوان"
 
 #: src/components/CatalogImageGrid.tsx:213
 #: src/components/CatalogImageGrid.tsx:225
@@ -13937,7 +13937,7 @@ msgstr "به‌روزرسانی‌شده"
 #. placeholder {1}: installation.manifest.version
 #: src/app/pages/admin/PluginsAdmin.tsx:193
 msgid "Updated {0} to {1}."
-msgstr ""
+msgstr "{0} به {1} به‌روزرسانی شد."
 
 #: src/app/pages/admin/JobOperationsAdmin.tsx:483
 #: src/app/pages/admin/PluginsAdmin.tsx:282
@@ -13985,7 +13985,7 @@ msgstr "از یک نشانی HTTPS عمومی برای یک فهرست افزو�
 
 #: src/app/pages/admin/ServerIdentityAdmin.tsx:77
 msgid "Use at most {SERVER_NAME_MAX_LENGTH} characters."
-msgstr ""
+msgstr "حداکثر {SERVER_NAME_MAX_LENGTH} نویسه به کار ببرید."
 
 #: src/components/SceneArtworkPicker.tsx:140
 msgid "Use automatic cover"
@@ -14003,7 +14003,7 @@ msgstr "استفاده از فریم فعلی در {0}"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:926
 msgid "Use folder defaults"
-msgstr ""
+msgstr "استفاده از پیش‌فرض‌های پوشه"
 
 #: src/components/SceneArtworkPicker.tsx:199
 msgid "Use image URL"
@@ -14164,7 +14164,7 @@ msgstr "Velvet داده‌های همگام‌شده را در این سرور �
 
 #: src/app/pages/admin/PluginsAdmin.tsx:464
 msgid "Velvet includes this official plugin with the server."
-msgstr ""
+msgstr "Velvet این افزونهٔ رسمی را همراه سرور ارائه می‌کند."
 
 #: src/components/CanonicalSceneCard.tsx:474
 msgid "Velvet is still matching this scene's details"
@@ -14184,7 +14184,7 @@ msgstr "مکان Velvet"
 
 #: src/app/pages/admin/PluginsAdmin.tsx:393
 msgid "Velvet Project"
-msgstr ""
+msgstr "Velvet Project"
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:205
 msgid "Velvet record"
@@ -14192,7 +14192,7 @@ msgstr "رکورد Velvet"
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:192
 msgid "Velvet skips a tag when this percentage of its scenes already appears in an earlier tile."
-msgstr ""
+msgstr "Velvet برچسبی را که این درصد از صحنه‌هایش پیش‌تر در کاشی قبلی آمده باشد رد می‌کند."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:140
 msgid "Velvet stopped while updating to {version}. The previous version cannot safely run on data the update may have migrated, so this plugin is disabled until the update is retried."
@@ -14360,7 +14360,7 @@ msgstr "مشاهدهٔ خرابی‌ها"
 
 #: src/components/AdminCardActions.tsx:77
 msgid "View file information"
-msgstr ""
+msgstr "مشاهدهٔ اطلاعات فایل"
 
 #: src/components/TitleActions.tsx:40
 msgid "View film"
@@ -14447,7 +14447,7 @@ msgstr "واقعیت مجازی با زاویهٔ {viewAngle}°"
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:577
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:910
 msgid "VR detection"
-msgstr ""
+msgstr "تشخیص VR"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:49
 #: src/app/pages/admin/PreviewGenerationAdmin.tsx:181
@@ -14476,7 +14476,7 @@ msgstr "طبقه‌بندی دوبارهٔ VR"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:301
 msgid "VR transcode width"
-msgstr ""
+msgstr "عرض ترنسکد VR"
 
 #: src/components/VR180ProjectionSurface.tsx:413
 msgid "VR view"
@@ -14555,7 +14555,7 @@ msgstr "در انتظار همگام‌سازی."
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:71
 msgid "Waiting until someone views an item."
-msgstr ""
+msgstr "در انتظار تا کسی موردی را ببیند."
 
 #: src/app/pages/NewReleases.tsx:71
 #: src/app/pages/NewReleases.tsx:231
