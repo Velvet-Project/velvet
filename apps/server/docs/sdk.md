@@ -291,7 +291,9 @@ already hidden or absent. Any later resume write, including account sync or Undo
 `putSceneResume`, makes the scene eligible for Continue again.
 
 **Hide watched scenes.** When `SystemInfo.userData.watchedFilterAvailable` is true, `listCanonicalScenes`
-takes `watched=hide` and leaves every scene the caller has watched out of the page and the total, however many.
+takes `watched=hide` and leaves the caller's watched scenes out of the page and the total: the newest 100 of the
+history, and every scene really watched, however long ago. A lasting mark needs `activeWatchSeconds` in the
+history a client sends, as the running total of the entry; a position alone never sets one.
 Send it for a signed-in account only, and not in a private session or while personalization is off. The answer is
 personal (`private, no-store`): keep it in no shared cache. When the flag is missing or false, or the read answers
 503, fall back to `excludeSceneId` with the newest history entries. A server without the flag ignores the

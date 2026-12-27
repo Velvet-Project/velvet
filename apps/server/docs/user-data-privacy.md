@@ -52,7 +52,7 @@ who can change the running software, read memory or obtain the keys and files ca
    Missing or incorrect keys, a missing seed, or a failed record check disable server sync.
    The rest of Core can still start and other plugins keep their identities. Recover the
    matching seed and key before retrying. Never remove the migration marker.
-   Upgrade Core before installing User Data 0.11.0. A compatibility adapter enforces the same
+   Upgrade Core before installing User Data 0.12.0. A compatibility adapter enforces the same
    account boundaries for existing 0.10.0 packages.
 4. Upgrade all Web replicas together. Retire old sessions and sign in again. Review the hosting
    warning, then let users opt in. Confirm a synthetic account can resume on a second browser

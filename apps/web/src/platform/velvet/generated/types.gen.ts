@@ -14397,7 +14397,7 @@ export type ListCanonicalScenesData = {
      */
     featuredCategory?: string;
     /**
-     * hide leaves out every scene the caller has marked as watched, from the page and the total. The answer is then personal and must not be stored. Needs a signed-in account; send it only when capabilities.userData.watchedFilterAvailable is true, else this answers 503. Not with ids.
+     * hide leaves out the caller's watched scenes, from the page and the total: the newest entries of the history, and for good every scene the User Data plugin counts as really watched. The answer is then personal and must not be stored. Needs a signed-in account; send it only when capabilities.userData.watchedFilterAvailable is true, else this answers 503. Not with ids.
      */
     watched?: 'hide';
     excludeSceneId?: Array<string>;

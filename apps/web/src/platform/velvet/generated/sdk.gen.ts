@@ -4335,7 +4335,7 @@ export const recordViewingHistory = <ThrowOnError extends boolean = false>(
 /**
  * Say whether the caller has a scene marked as watched
  *
- * Requires home-rails.v13; ask only when capabilities.userData.watchedFilterAvailable is true. A mark outlives the history entry, so this is how a client offers removeViewingHistoryEntry for a scene watched long ago. An unknown scene is not marked.
+ * Requires home-rails.v13; ask only when capabilities.userData.watchedFilterAvailable is true. True for a scene in the history and for one with a lasting mark, which outlives its history entry. This is how a client offers removeViewingHistoryEntry for a scene watched long ago. An unknown scene is not marked.
  *
  */
 export const getSceneWatched = <ThrowOnError extends boolean = false>(

@@ -497,7 +497,7 @@ acknowledgment, individual consent and storage migration. Core blocks the generi
 export and restore routes for this plugin. The restore rules below apply to operator backup
 recovery.
 
-User Data 0.11.0 declares `privateStorage.contract: account-documents.v1` in the signed manifest.
+User Data 0.12.0 declares `privateStorage.contract: account-documents.v1` in the signed manifest.
 The host currently supports this contract only for User Data. A declaration change requires review.
 The plugin owns document contents, migrations, erasure and synchronization. Each declared
 directory contains `<actor>.json`. The optional `sidecars` directory also exposes that actor's
@@ -533,8 +533,10 @@ a client that asks for it with `page`.
 
 Leaving out watched scenes (`list_watched`) and taking a scene out of the history (`remove_history`) need
 `home-rails.v13`; an older plugin answers `user_data_upgrade_required` for them alone, and
-`capabilities.userData.watchedFilterAvailable` is false. The plugin decides what counts as watched. Its marks go
-into one catalog query and are never stored, cached or logged by Core. A `catalog:query` call with `watched`
+`capabilities.userData.watchedFilterAvailable` is false. The plugin decides what counts as watched. User Data
+0.12.0 answers the newest 100 of the history, and for good every scene watched for a minute, or for a quarter
+of its length if it is shorter than four minutes. The answer goes into one catalog query and is never stored,
+cached or logged by Core. A `catalog:query` call with `watched`
 is denied: comparing the two lists would show what a person watched.
 
 A saved clip (`home-rails.v8`, user-data 0.6.0: `list_clips`, `put_clip`, `delete_clip`, and the
