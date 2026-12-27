@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { plural } from '@lingui/core/macro';
 
 import { dynamicActivate } from '../runtime';
-import { formatRemainingTime } from '../../hooks/usePlaybackProgress';
+import { formatRemainingTime } from '../../hooks/formatRemainingTime';
 
 // The macro below produces the same message id as the scene count in CanonicalScenes
 // (`{total, plural, one {# scene} other {# scenes}}`), so these assertions read the

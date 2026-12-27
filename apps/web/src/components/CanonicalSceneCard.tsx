@@ -33,7 +33,7 @@ import { summaryCardMedia } from '../platform/velvet/sceneCardMedia';
 import { libraryAssetUrl } from '../platform/velvet/generatedAssetUrl';
 import { useSceneCoverDisplay } from '../platform/velvet/sceneCoverDisplay';
 import SceneCardScrubber from './SceneCardScrubber';
-import { formatRemainingTime } from '../hooks/usePlaybackProgress';
+import { formatRemainingTime } from '../hooks/formatRemainingTime';
 import { usePlaybackWarmIntent } from '../hooks/usePlaybackWarmIntent';
 import { startJourneyOnLinkActivation } from '../platform/performance/useJourney';
 import {

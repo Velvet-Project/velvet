@@ -76,6 +76,8 @@ vi.mock('../../../modules/homepage/hooks/useHomepageFeaturedPerformer', () => ({
     performerRailIds: new Set<string>(),
   }),
 }));
+// Loaded on demand: whether it arrives within a test is a matter of timing.
+vi.mock('../../../modules/homepage/components/VerticalShelf', () => ({ default: () => null }));
 vi.mock('../../../modules/homepage/components/HomepageRecommendationRail', () => ({
   default: ({
     performerList,
