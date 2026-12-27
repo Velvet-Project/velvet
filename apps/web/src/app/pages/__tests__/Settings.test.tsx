@@ -391,8 +391,10 @@ describe('Settings page', () => {
     );
 
     renderSettings({ path: '/settings#privacy' });
+    // The page focuses the section's heading one frame after it opens. Typing begun before that would be cut off.
+    await waitFor(() => expect(privacyHeading()).toHaveFocus());
 
-    await user.type(await screen.findByLabelText('Block scenes'), 'Search');
+    await user.type(screen.getByLabelText('Block scenes'), 'Search');
     await user.click(await screen.findByRole('button', { name: 'Block scene Search Scene' }));
 
     await user.type(screen.getByLabelText('Block performers'), 'Search');
@@ -415,6 +417,30 @@ describe('Settings page', () => {
       id: 'tag-2',
       name: 'Search Tag',
     });
+  });
+
+  it('shows the result of the last word typed when answers are slow and out of order', async () => {
+    const user = userEvent.setup();
+    const answers = new Map<string, () => void>();
+    mockSearchVelvetCatalog.mockImplementation(
+      (_libraryId: string, { query }: { query: string }) =>
+        new Promise((resolve) => {
+          const item = { id: query, title: `Found ${query}` };
+          answers.set(query, () => resolve({ items: [item], total: 1, nextCursor: null }));
+        })
+    );
+    renderSettings({ path: '/settings#privacy' });
+    await waitFor(() => expect(privacyHeading()).toHaveFocus());
+
+    await user.type(screen.getByLabelText('Block scenes'), 'Sear');
+    await waitFor(() => expect([...answers.keys()]).toEqual(['Se', 'Sea', 'Sear']));
+    expect(screen.getByText('Searching...')).toBeInTheDocument();
+    await act(async () => answers.get('Sear')?.());
+    await act(async () => answers.get('Se')?.());
+    await act(async () => answers.get('Sea')?.());
+    expect(screen.getByRole('button', { name: 'Block scene Found Sear' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Block scene/ })).toHaveLength(1);
+    expect(screen.queryByText('Searching...')).toBeNull();
   });
 
   it('hides the Arabic flag easter egg unless the setting is enabled', async () => {
