@@ -190,6 +190,90 @@ func TestPrivateTaskAndAccountScopes(t *testing.T) {
 	}
 }
 
+func TestPersonalCallsMayCreateOneSideFile(t *testing.T) {
+	r, _ := NewRegistry(t.TempDir())
+	defer r.Close()
+	if err := r.ConfigureUserDataPrivacy(t.Context(), bytes.Repeat([]byte{12}, 32), nil); err != nil {
+		t.Fatal(err)
+	}
+	manifest := userDataProviderManifest(UserDataPluginID)
+	root := t.TempDir()
+	for _, dir := range accountLayout(manifest).Directories {
+		if err := os.Mkdir(filepath.Join(root, dir), 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a, b := strings.Repeat("a", 64), strings.Repeat("b", 64)
+	mine, other := "users/"+a+".json.watched", "users/"+b+".json.watched"
+	if err := os.WriteFile(filepath.Join(root, other), []byte("other"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	scope, err := r.documentScope(root, manifest, Request{Kind: "resource", Actor: &Actor{ID: a, Role: "user"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mount := func(limit int64) *rootedFS {
+		t.Helper()
+		f, err := openQuotaFS(root, limit)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = f.Close() })
+		f.documents = scope
+		return f
+	}
+	save := func(f *rootedFS, name, text string) wazerosys.Errno {
+		file, errno := f.OpenFile(name+".tmp", wazerosys.O_WRONLY|wazerosys.O_TRUNC|wazerosys.O_CREAT, 0600)
+		if errno != 0 {
+			return errno
+		}
+		_, errno = file.Write([]byte(text))
+		if closed := file.Close(); errno == 0 {
+			errno = closed
+		}
+		if errno != 0 {
+			return errno
+		}
+		return f.Rename(name+".tmp", name)
+	}
+	f := mount(4096)
+	for _, text := range []string{"first text", "second text"} {
+		if errno := save(f, mine, text); errno != 0 {
+			t.Fatal("the plugin cannot write its side file: ", errno)
+		}
+		file, errno := f.OpenFile(mine, wazerosys.O_RDONLY, 0)
+		if errno != 0 {
+			t.Fatal(errno)
+		}
+		read := make([]byte, 64)
+		n, errno := file.Read(read)
+		_ = file.Close()
+		if errno != 0 || string(read[:n]) != text {
+			t.Fatal("read back", string(read[:n]), errno)
+		}
+		if raw, err := os.ReadFile(filepath.Join(root, mine)); err != nil || !bytes.HasPrefix(raw, []byte(recordPrefix)) || bytes.Contains(raw, []byte(text)) {
+			t.Fatal("the side file is not sealed", err)
+		}
+	}
+	for _, name := range []string{other, "users/" + a + ".json.other", "collections/" + a + ".json.watched"} {
+		if _, errno := f.OpenFile(name, wazerosys.O_RDONLY, 0); errno == 0 || save(f, name, "x") == 0 {
+			t.Fatal("reached", name)
+		}
+	}
+	for _, name := range []string{userdata.ReleaseScheduleTask, userdata.ClearGenerationsTask} {
+		task, err := r.documentScope(root, manifest, Request{Kind: "task", Name: name, Actor: &Actor{ID: a, Role: "system"}, userDataCall: &userdata.Call{}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if task.visible(mine) || task.visible(other) {
+			t.Fatal(name, "sees a side file")
+		}
+	}
+	if errno := save(mount(1), mine, "too much"); errno == 0 {
+		t.Fatal("the side file is outside the storage limit")
+	}
+}
+
 func TestPrivateStorageContractReview(t *testing.T) {
 	m := userDataProviderManifest(UserDataPluginID)
 	m.Tasks = []string{userdata.ReleaseScheduleTask}

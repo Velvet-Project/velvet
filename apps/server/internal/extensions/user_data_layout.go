@@ -140,6 +140,8 @@ func (r *Registry) documentScope(workspace string, m Manifest, req Request) (*do
 		}
 		grant(name)
 		if dir == layout.Sidecars {
+			// The one side file a plugin may create. The others below are only exposed once they exist.
+			grant(name + ".watched")
 			files, err := entries(dir)
 			if err != nil {
 				return nil, err

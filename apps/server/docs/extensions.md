@@ -501,7 +501,8 @@ User Data 0.11.0 declares `privateStorage.contract: account-documents.v1` in the
 The host currently supports this contract only for User Data. A declaration change requires review.
 The plugin owns document contents, migrations, erasure and synchronization. Each declared
 directory contains `<actor>.json`. The optional `sidecars` directory also exposes that actor's
-existing legacy sidecars. Only the `scheduled` directory can supply opted-in records to the
+existing legacy sidecars and lets the plugin create one more file, `<actor>.json.watched`, sealed
+like every other document. Only the `scheduled` directory can supply opted-in records to the
 release task. The clear-generation directories remain reserved for recovery metadata.
 
 The host provides a filtered view of `/data`. Read or replace a whole encrypted document.
