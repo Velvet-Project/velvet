@@ -13710,7 +13710,7 @@ msgstr "Désactiver la synchronisation et effacer les données"
 
 #: src/components/settings/SyncConsentSettings.tsx:61
 msgid "Turn off sync and erase all your personal data stored by this plugin on the server? This cannot be undone. Existing backups and local copies may remain."
-msgstr "Désactiver la synchronisation et effacer toutes vos données personnelles stockées par ce plugin sur le serveur ? Cette action ne peut pas être annulée. Les sauvegardes existantes et les copies locales peuvent subsister."
+msgstr "Désactiver la synchronisation et effacer toutes vos données personnelles stockées par ce plugin sur le serveur ? Cette action ne peut pas être annulée. Les sauvegardes existantes et les copies locales peuvent subsister."
 
 #: src/app/pages/SceneMediaDetails.tsx:109
 msgid "Twist"
