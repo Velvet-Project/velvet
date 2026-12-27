@@ -81,8 +81,8 @@ msgid "{label}: you can block up to {max}. Unblock one to block another."
 msgstr "{label}: você pode bloquear até {max}. Remova um bloqueio para adicionar outro."
 
 #: src/components/BlockLimitNote.tsx:39
-msgid "{label}: {count} blocked, but only the first {max} work on Scenes, Images, Galleries and in search. Not working: {idle}. Unblock some you no longer need."
-msgstr "{label}: {count} bloqueios, mas só os primeiros {max} funcionam em Cenas, Imagens, Galerias e na busca. Não funcionam: {idle}. Remova os que você não precisa mais."
+msgid "{label}: {count} blocked, but only the first {max} work on Scenes, Images, Galleries, Performers, Studios, Categories and in search. Not working there: {idle}. Unblock some you no longer need."
+msgstr "{label}: {count} bloqueios, mas só os primeiros {max} funcionam em Cenas, Imagens, Galerias, Artistas, Estúdios, Categorias e na busca. Não funcionam nesses lugares: {idle}. Remova os que você não precisa mais."
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
@@ -13761,6 +13761,10 @@ msgstr "Tag indisponível"
 msgid "Unbind"
 msgstr "Desvincular"
 
+#: src/app/pages/CanonicalEntityDetail.tsx:1120
+msgid "Unblock in Settings"
+msgstr "Remover o bloqueio em Configurações"
+
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:43
 msgid "Under 1 h"
 msgstr "Menos de 1 h"
@@ -14714,6 +14718,10 @@ msgstr "Você já tem {limit} pesquisas salvas, o máximo que uma conta pode man
 #: src/components/DevicePairingPanel.tsx:38
 msgid "You already have several unused pairing codes. Use one, or wait for them to expire."
 msgstr "Você já tem vários códigos de pareamento sem uso. Use um ou espere que expirem."
+
+#: src/app/pages/CanonicalEntityDetail.tsx:1115
+msgid "You blocked this."
+msgstr "Você bloqueou este perfil."
 
 #: src/app/pages/Playlists.tsx:230
 msgid "You haven’t created any lists yet"

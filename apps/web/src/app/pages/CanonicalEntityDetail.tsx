@@ -258,7 +258,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
   const canonicalIdentity = canonicalIdPattern.test(id);
   const librariesQuery = useQuery({ ...librariesQueryOptions(), enabled: !canonicalIdentity });
   const legacyLibraryId = resolveLibraryId(librariesQuery.data, requestedLibrary);
-  const { vrFilter } = useSettings();
+  const { vrFilter, excludedEntities } = useSettings();
   const blocks = useSentExclusions();
   const video = canonicalVideoFilter(vrFilter);
   const identityQuery = useQuery({
@@ -375,9 +375,13 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
   }
 
   const galleries = galleriesQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const youBlockedThis = excludedEntities[kind === 'studio' ? 'studios' : 'performers'].some(
+    ({ id }) => id === graph.entity.id
+  );
   const subStudios = graph.children.filter(
     (studio) => !blocks.excludeStudioId?.includes(studio.id)
   );
+  const subStudioCount = graph.childCount - (graph.children.length - subStudios.length);
 
   const profileClaims = selectProfileClaims(graph.metadataClaims);
   const claimValue = (field: string) => profileClaims.get(field)?.value;
@@ -582,7 +586,8 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
     (selectedSection === 'films' && !showFilms) ||
     (selectedSection === 'scenes' && !showScenes) ||
     (selectedSection === 'galleries' && (!clientPolicy.galleriesAllowed || !showGalleries)) ||
-    (selectedSection === 'studios' && subStudios.length === 0)
+    (selectedSection === 'studios' && subStudios.length === 0) ||
+    (selectedSection === 'recommended' && youBlockedThis)
       ? defaultSection
       : selectedSection;
   const aboutExpanded = performerProfile
@@ -611,7 +616,8 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
           ...(clientPolicy.galleriesAllowed && showGalleries
             ? [{ section: 'galleries' as const, label: t`Galleries` }]
             : []),
-          { section: 'recommended' as const, label: t`Recommended` },
+          // Nothing is recommended for a performer the viewer blocked.
+          ...(youBlockedThis ? [] : [{ section: 'recommended' as const, label: t`Recommended` }]),
         ];
   // A single section is not a choice: no tab bar, and its heading labels its panel. With tabs,
   // each tab shows its count and labels its panel; the panel's heading stays for screen
@@ -788,21 +794,25 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
                 {kind === 'studio' && !mobileStudio && (
                   <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-pearl-400">
                     {titleCounts}
-                    {graph.childCount > 0 && (
+                    {subStudioCount > 0 && (
                       <>
-                        <span className="text-pearl-600" aria-hidden="true">
-                          ·
-                        </span>
+                        {titleTotal > 0 && (
+                          <span className="text-pearl-600" aria-hidden="true">
+                            ·
+                          </span>
+                        )}
                         <span>
-                          {graph.childCount} {t`Sub-Studios`}
+                          {subStudioCount} {t`Sub-Studios`}
                         </span>
                       </>
                     )}
-                    {links.map((link) => (
+                    {links.map((link, index) => (
                       <span key={link.href} className="contents">
-                        <span className="text-pearl-600" aria-hidden="true">
-                          ·
-                        </span>
+                        {(index > 0 || titleTotal > 0 || subStudioCount > 0) && (
+                          <span className="text-pearl-600" aria-hidden="true">
+                            ·
+                          </span>
+                        )}
                         <a
                           href={link.href}
                           target="_blank"
@@ -1019,9 +1029,9 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
 
               {mobileStudio && (
                 <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm text-pearl-400">
-                  {graph.childCount > 0 && (
+                  {subStudioCount > 0 && (
                     <span>
-                      {graph.childCount} {t`Sub-Studios`}
+                      {subStudioCount} {t`Sub-Studios`}
                     </span>
                   )}
                   {links.map((link) => (
@@ -1090,6 +1100,27 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
           </div>
         </div>
       </header>
+
+      {/* Always there, so that a screen reader announces the note when a block arrives. */}
+      <p
+        role="status"
+        className={
+          youBlockedThis
+            ? 'mt-4 flex flex-wrap items-center gap-x-3 rounded-lg border border-noir-700 bg-noir-850 px-4 py-1 text-sm text-pearl-200'
+            : undefined
+        }
+      >
+        {youBlockedThis && (
+          <>
+            {t`You blocked this.`}
+            <Link
+              to="/settings"
+              hash="privacy"
+              className="inline-flex min-h-11 items-center text-crimson-300 underline underline-offset-4 hover:text-crimson-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
+            >{t`Unblock in Settings`}</Link>
+          </>
+        )}
+      </p>
 
       {sectionNavigation}
 
@@ -1216,7 +1247,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
         </section>
       )}
 
-      {performerProfile && (
+      {performerProfile && !youBlockedThis && (
         <section
           id={`${profileTabsId}-recommended-panel`}
           role="tabpanel"

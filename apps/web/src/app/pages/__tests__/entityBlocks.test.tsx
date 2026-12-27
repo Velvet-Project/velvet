@@ -53,6 +53,7 @@ const entity = (entityId: string, kind: string, name: string) => ({
   updatedAt: '2026-08-11T00:00:00Z',
 });
 const studioId = id('e', 1);
+const performerId = id('e', 2);
 const parameters = {
   performer: 'performers',
   studio: 'studios',
@@ -108,8 +109,14 @@ beforeEach(() => {
       return Response.json({ items, total: items.length });
     }
     if (url.pathname.endsWith('/scenes')) {
-      const total =
-        (query.get('contentType') === 'film' ? 4 : 9) - (query.has('excludeTagId') ? 3 : 0);
+      // As the server does: nothing is left of a performer or studio that is blocked itself.
+      const own = query.get('performerId') ?? query.get('studioId') ?? '';
+      const hidden = ['excludePerformerId', 'excludeStudioId'].some((name) =>
+        query.getAll(name).includes(own)
+      );
+      const total = hidden
+        ? 0
+        : (query.get('contentType') === 'film' ? 4 : 9) - (query.has('excludeTagId') ? 3 : 0);
       return Response.json({ items: [], total, targets: [], nextCursor: null });
     }
     if (url.pathname.endsWith('/galleries'))
@@ -125,6 +132,21 @@ beforeEach(() => {
         scenes: [],
         markers: [],
         childCount: 2,
+        sceneCount: 9,
+        markerCount: 0,
+        externalAliasCount: 0,
+        metadataClaimCount: 0,
+        externalAliases: [],
+        metadataClaims: [],
+      });
+    if (url.pathname.endsWith(`/entities/${performerId}`))
+      return Response.json({
+        entity: entity(performerId, 'performer', 'Ada Reed'),
+        parent: null,
+        children: [],
+        scenes: [],
+        markers: [],
+        childCount: 0,
         sceneCount: 9,
         markerCount: 0,
         externalAliasCount: 0,
@@ -198,7 +220,71 @@ describe('a studio page', () => {
     expect(tab()).toHaveTextContent('Sub-Studios2');
     change({ ...DEFAULT_EXCLUDED_ENTITIES, studios: list('c', 1) });
     expect(tab()).toHaveTextContent('Sub-Studios1');
+    // The header counts what is left, too.
+    expect(screen.getByText('1 Sub-Studios')).toBeInTheDocument();
+    const header = () => screen.getByText('1 Sub-Studios').closest('p');
+    await waitFor(() => expect(header()?.textContent).toMatch(/\d+ \S+·1 Sub-Studios$/));
+    // With no counts before it, it starts without a dot.
+    change({
+      ...DEFAULT_EXCLUDED_ENTITIES,
+      studios: [...list('c', 1), { id: studioId, name: 'Parent studio' }],
+    });
+    await waitFor(() => expect(header()?.textContent).toBe('1 Sub-Studios'));
     change({ ...DEFAULT_EXCLUDED_ENTITIES, studios: list('c', 2) });
     expect(tab()).toBeNull();
+  });
+});
+
+describe('the page of a blocked performer or studio', () => {
+  it.each([
+    ['performer', 'performers', performerId, 'Ada Reed'],
+    ['studio', 'studios', studioId, 'Parent studio'],
+  ] as const)(
+    'says so and leads to Settings, until it is unblocked: %s',
+    async (kind, type, own, name) => {
+      const change = renderPage(<CanonicalEntityDetail kind={kind} />, `/${kind}/${own}`);
+      await screen.findByRole('heading', { level: 1, name });
+      expect(await screen.findByRole('tab', { name: 'Films' })).toBeInTheDocument();
+      // Blocking somebody else says nothing here.
+      change({ ...DEFAULT_EXCLUDED_ENTITIES, [type]: list('f', 2) });
+      expect(screen.queryByText(/You blocked this/)).toBeNull();
+      // A screen reader announces what changes inside an element that was there before.
+      const status = screen.getAllByRole('status').find((element) => element.tagName === 'P');
+      expect(status).toBeEmptyDOMElement();
+
+      // The note also comes for one beyond the 50 that the lists apply.
+      change({ ...DEFAULT_EXCLUDED_ENTITIES, [type]: [...list('f', 60), { id: own, name }] });
+      expect(screen.getByText(/You blocked this/)).toBeInTheDocument();
+
+      change({ ...DEFAULT_EXCLUDED_ENTITIES, [type]: [{ id: own, name }] });
+      const note = screen.getByText(/You blocked this/);
+      expect(note).toBe(status);
+      expect(within(note).getByRole('link', { name: 'Unblock in Settings' })).toHaveAttribute(
+        'href',
+        '/settings#privacy'
+      );
+      expect(await screen.findByText('No related scenes are available.')).toBeInTheDocument();
+      // Nothing on the page counts, offers or recommends what is hidden.
+      expect(screen.queryByText(/^\d+ (scene|film)s?$/)).toBeNull();
+      expect(screen.queryByRole('tab', { name: 'Films' })).toBeNull();
+      expect(screen.queryByRole('tab', { name: 'Recommended' })).toBeNull();
+
+      change(DEFAULT_EXCLUDED_ENTITIES);
+      expect(screen.queryByText(/You blocked this/)).toBeNull();
+      expect(await screen.findByRole('tab', { name: 'Films' })).toBeInTheDocument();
+    }
+  );
+
+  it('opens its scenes when its address asks for recommendations', async () => {
+    blocked.current = {
+      ...DEFAULT_EXCLUDED_ENTITIES,
+      performers: [{ id: performerId, name: 'Ada Reed' }],
+    };
+    renderPage(
+      <CanonicalEntityDetail kind="performer" />,
+      `/performer/${performerId}?tab=recommended`
+    );
+    expect(await screen.findByText('No related scenes are available.')).toBeVisible();
+    expect(requests.some((url) => url.pathname.endsWith('/recommendations'))).toBe(false);
   });
 });
