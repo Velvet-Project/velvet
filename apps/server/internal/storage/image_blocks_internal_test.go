@@ -416,7 +416,7 @@ func TestBlocksFollowMerges(t *testing.T) {
 	left(blocked, scene)
 }
 
-// A search's cursor and filters stay outside the full join. Inside they would make it an anti join, which PostgreSQL
+// A search with blocks reads its matches once, and its cursor and filters stay outside the full join. Inside they would make it an anti join, which PostgreSQL
 // without statistics can run row by row: 17 seconds for 24,000 galleries of which half are hidden.
 func TestSearchesWithBlocksKeepTheFullJoin(t *testing.T) {
 	t.Parallel()
@@ -448,7 +448,9 @@ func TestSearchesWithBlocksKeepTheFullJoin(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if plan := strings.Join(lines, "\n"); strings.Contains(plan, "Anti Join") || !strings.Contains(plan, "Full Join") {
+				// The counts and the page share the matches, so that what is hidden is collected once.
+				if plan := strings.Join(lines, "\n"); strings.Contains(plan, "Anti Join") || !strings.Contains(plan, "Full Join") ||
+					strings.Count(plan, "CTE matched\n") != 1 {
 					t.Errorf("%s of %s:\n%s", name, kind, plan)
 				}
 			}

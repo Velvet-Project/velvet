@@ -256,7 +256,15 @@ func discoverySortedPage(params SearchCatalogParams, base, where string, args []
 	}
 	direction := strings.ToUpper(params.Direction)
 	order := sortColumn + " " + direction + ",kind " + direction + ",id " + direction
-	query := `WITH discovery AS NOT MATERIALIZED (SELECT * FROM (` + base + `) union_results` + where + `),
+	// The counts and the page both read the matches. What blocks hide is collected with them, so with blocks that is
+	// done once and kept.
+	stored := "NOT MATERIALIZED"
+	if !params.blocks().Empty() && slices.ContainsFunc(params.Kinds, func(kind DiscoveryKind) bool {
+		return kind == DiscoveryImage || kind == DiscoveryGallery || kind == DiscoveryFolder
+	}) {
+		stored = "MATERIALIZED"
+	}
+	query := `WITH discovery AS ` + stored + ` (SELECT * FROM (` + base + `) union_results` + where + `),
  counted AS (SELECT kind,COUNT(*) AS total FROM discovery GROUP BY kind)
  SELECT counts.value,page.kind,page.id,page.title,page.subtitle,page.created_at,page.updated_at,page.` + sortColumn + `,page.score
  FROM (SELECT COALESCE(json_object_agg(kind,total),'{}')::text AS value FROM counted) counts
