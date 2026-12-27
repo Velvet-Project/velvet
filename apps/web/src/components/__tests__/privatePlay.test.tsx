@@ -7,6 +7,7 @@ import type { CoreResumeProtection } from '../../modules/playback/coreResumeProt
 // player, real Vidstack, real saves; only the media element and the server are simulated.
 
 const PIN = '61'.padStart(64, '0');
+const SESSION = '00000000-0000-4000-8000-000000000001';
 interface Entry {
   playCount: number;
   watchedSeconds: number;
@@ -18,6 +19,9 @@ const server = {
   history: new Map<string, Entry>(),
   resume: undefined as number | undefined,
   puts: [] as string[],
+  // The playback session of the stream, as the server keeps it, and the requests about it.
+  activity: { sequence: 0, kind: '', positionMs: 0 },
+  reports: [] as string[],
 };
 const json = (status: number, body: unknown) =>
   new Response(status === 204 ? null : JSON.stringify(body), {
@@ -54,6 +58,24 @@ const serve = async (input: RequestInfo | URL, init?: RequestInit): Promise<Resp
     return json(200, {
       items: [...server.history].map(([sceneId, entry]) => ({ sceneId, ...entry })),
     });
+  if (pathname.startsWith('/api/v1/playback-sessions/')) {
+    if (request.method === 'GET') {
+      server.reports.push('read');
+      return json(200, { sessionId: SESSION, activity: server.activity });
+    }
+    const event = await request.json();
+    const known = server.activity;
+    const follows = ['', 'stopped'].includes(known.kind)
+      ? event.kind === 'started'
+      : event.kind !== 'started';
+    if (event.sequence !== known.sequence + 1 || !follows) {
+      server.reports.push(`refused ${event.kind} ${event.sequence}`);
+      return json(409, { error: { code: 'activity_conflict', message: 'Out of sequence' } });
+    }
+    server.activity = event;
+    server.reports.push(`${event.kind} ${event.sequence} at ${event.positionMs / 1000}s`);
+    return json(200, event);
+  }
   if (request.method === 'PUT') {
     const body = await request.json();
     if (pathname.endsWith('/resume')) {
@@ -102,6 +124,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   Object.assign(server, { user: true, history: new Map(), resume: undefined, puts: [] });
+  Object.assign(server, { activity: { sequence: 0, kind: '', positionMs: 0 }, reports: [] });
   vi.stubGlobal('fetch', vi.fn(serve));
   vi.stubGlobal('PointerEvent', MouseEvent);
   vi.stubGlobal('VTTCue', class {});
@@ -195,6 +218,7 @@ const open = async ({ readHistory = true, isPrivate = true, at }: Opening = {}) 
       load="eager"
       reportingSceneId="scene-1"
       libraryId="library-1"
+      sessionId={SESSION}
       initialPosition={position}
       coreResumeProtection={protection}
       onPlaybackStateChange={(_playing: boolean, current?: CoreResumeProtection) => {
@@ -315,6 +339,7 @@ const ways: [string, (page: Page) => Promise<void>][] = [
 ];
 const nothing = async (page: Page) => {
   expect(server.puts).toEqual([]);
+  expect(server.reports).toEqual([]);
   expect(await page.browser()).toEqual([]);
   expect(page.history()).toEqual([]);
 };
@@ -368,14 +393,16 @@ describe('a play that was private', () => {
       return page;
     };
     const asBefore = async (page: Page, go: () => Promise<void>) => {
-      const before = structuredClone([server.puts, server.resume, [...server.history]]);
+      const sent = () => [server.puts, server.resume, [...server.history], server.reports];
+      const before = structuredClone(sent());
       const shown = page.history();
       await go();
       await page.run(10);
       await page.pause();
       await page.moveTo(200);
       await page.close();
-      expect([server.puts, server.resume, [...server.history]]).toEqual(before);
+      // The server's row keeps the last report from before, and hears of no end.
+      expect(sent()).toEqual(before);
       expect(page.history()).toEqual(shown);
       expect(await page.browser()).toEqual([]);
     };
@@ -452,6 +479,27 @@ describe('a play that was private', () => {
     });
   });
 
+  it('is followed by a new play that reports on in the same stream', async () => {
+    const page = await open({ isPrivate: false });
+    await page.play();
+    await page.run(20);
+    const last = server.activity.sequence;
+    expect(last).toBeGreaterThan(0);
+    page.setSessionMode('ghost');
+    await page.run(20);
+    await page.pause();
+    page.setSessionMode('local');
+    expect(server.activity.sequence).toBe(last);
+    server.reports.length = 0;
+    await page.openAnew();
+    await page.play();
+    await page.run(20);
+    await page.pause();
+    expect(server.reports[0]).toMatch(new RegExp(`^progress ${last + 1} at `));
+    expect(server.reports.at(-1)).toMatch(/ at 20s$/);
+    expect(server.reports.filter((report) => report.startsWith('refused'))).toEqual([]);
+  });
+
   it('leaves an older resume point as it was', async () => {
     const page = await open({ at: 300 });
     server.resume = 300;
@@ -489,6 +537,8 @@ describe('a play that was private', () => {
       await page.pause();
       expect(server.resume).toBe(20);
       expect([...server.history.values()]).toMatchObject([{ playCount: 1, watchedSeconds: 20 }]);
+      expect(server.activity.positionMs).toBe(20_000);
+      expect(server.reports.filter((report) => report.startsWith('refused'))).toEqual([]);
     }
   );
 });
@@ -504,6 +554,21 @@ it('changes nothing with Personalization on throughout', async () => {
   await page.handOver();
   await page.moveTo(100);
   await page.close();
+  expect(server.reports).toMatchInlineSnapshot(`
+    [
+      "read",
+      "started 1 at 2s",
+      "progress 2 at 15s",
+      "progress 3 at 20s",
+      "progress 4 at 20s",
+      "progress 5 at 35s",
+      "stopped 6 at 40s",
+      "read",
+      "started 7 at 40s",
+      "progress 8 at 40s",
+      "progress 9 at 100s",
+    ]
+  `);
   expect(server.puts).toMatchInlineSnapshot(`
     [
       "resume 2s",

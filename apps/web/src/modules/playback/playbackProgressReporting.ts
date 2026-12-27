@@ -30,7 +30,7 @@ import {
   type ViewedSceneInput,
 } from '../user-data/viewingHistory';
 import { getSessionMode, isPrivatePlay, SESSION_MODES } from '../user-data/sessionMode';
-import { recordSessionPlaybackEvent, type PlaybackLifecycleKind } from './playbackLifecycle';
+import { recordSessionPlaybackEvent } from './playbackLifecycle';
 
 export type { PlaybackProgress } from '../../hooks/playbackProgressStore';
 
@@ -236,27 +236,15 @@ export function mergePlaybackProgressItems(progressItems: PlaybackProgress[]): v
   playbackProgressStore.setLastFetchTime(Date.now());
 }
 
+/**
+ * Whom a play is recorded for. Every save and every report to the server asks here first. Null: for
+ * nobody, because the account changed, or the play was private at any moment and stays unrecorded.
+ */
 const accountForPosition = (context: PlaybackTrustRuntimeContext): AccountToken | null => {
+  if (isPrivatePlay(context.privacyMark)) return null;
   const account = captureAccount();
   const epoch = context.resumeAccountEpoch;
   return epoch === undefined || (epoch === account.epoch && account.settled) ? account : null;
-};
-
-/**
- * Every save of a play asks here, or in flushPlaybackProgressOnHide. A play that was private at any
- * moment is recorded nowhere, to its end; only its running stream still hears where it is.
- */
-const accountToSaveFor = (
-  kind: PlaybackLifecycleKind,
-  sceneId: string,
-  positionSeconds: number,
-  durationSeconds: number,
-  context: PlaybackTrustRuntimeContext
-): AccountToken | null => {
-  const account = accountForPosition(context);
-  if (!account || !isPrivatePlay(context.privacyMark)) return account;
-  recordSessionPlaybackEvent(kind, sceneId, positionSeconds, durationSeconds, context);
-  return null;
 };
 
 export async function savePlaybackProgress(
@@ -265,7 +253,7 @@ export async function savePlaybackProgress(
   durationSeconds: number,
   context: PlaybackTrustRuntimeContext = {}
 ): Promise<void> {
-  const account = accountToSaveFor('progress', sceneId, positionSeconds, durationSeconds, context);
+  const account = accountForPosition(context);
   if (!account) return;
   await persistProgress(
     {
@@ -299,13 +287,7 @@ export async function reportPlaybackStarted(
   durationSeconds?: number,
   context: PlaybackTrustRuntimeContext = {}
 ): Promise<void> {
-  const account = accountToSaveFor(
-    'started',
-    sceneId,
-    positionSeconds,
-    durationSeconds ?? 0,
-    context
-  );
+  const account = accountForPosition(context);
   if (!account) return;
   if (durationSeconds) {
     recordSessionPlaybackEvent('started', sceneId, positionSeconds, durationSeconds, context);
@@ -330,7 +312,7 @@ export async function reportPlaybackStopped(
   durationSeconds: number,
   context: PlaybackTrustRuntimeContext = {}
 ): Promise<void> {
-  const account = accountToSaveFor('stopped', sceneId, positionSeconds, durationSeconds, context);
+  const account = accountForPosition(context);
   if (!account) return;
   recordSessionPlaybackEvent('stopped', sceneId, positionSeconds, durationSeconds, context);
   recordViewingHistory(
@@ -368,7 +350,6 @@ export async function flushPlaybackProgressOnHide(
   const account = accountForPosition(context);
   if (
     !account?.settled ||
-    isPrivatePlay(context.privacyMark) ||
     preservesCoreResume(positionSeconds, context) ||
     isClearingCategory(account.subject, 'resume')
   )

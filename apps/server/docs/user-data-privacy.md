@@ -126,6 +126,10 @@ visible. Timing and repeated pseudonyms can still link activity. Anyone who obta
 shared installation identity key and knows an issuer and subject can derive the corresponding
 pseudonym. Keep that key out of general-purpose file shares, support bundles and logs.
 
+Playing a scene, with Personalization on or off, leaves a row with the scene, a hash of the account
+and the start position for about six hours, and opening a scene can queue a metadata lookup at a
+provider.
+
 PostgreSQL can contain authorization and playback records, device ownership and legacy rows
 pending handoff. The sync key covers plugin documents only. Restrict access to PostgreSQL,
 logs, proxies and snapshots. Web encrypts session contents using its own key. Session IDs,

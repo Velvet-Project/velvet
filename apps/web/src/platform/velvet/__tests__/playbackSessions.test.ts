@@ -155,6 +155,22 @@ describe('browser playback session leases', () => {
     next.release();
   });
 
+  it('stops a started conversion at the end while Personalization is off', async () => {
+    localStorage.setItem('sessionMode', 'ghost');
+    try {
+      const player = acquirePlaybackSession(
+        scene,
+        browserPlaybackRequest('edition', 'presentation', 'rendition')
+      );
+      const { sessionId } = await player.ready;
+      player.release();
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(revokeCanonicalPlayback).toHaveBeenCalledExactlyOnceWith(sessionId);
+    } finally {
+      localStorage.removeItem('sessionMode');
+    }
+  });
+
   it('hands a speculative session to the selected player and reuses it across a remount', async () => {
     warmPlaybackSession(scene, browserPlaybackRequest());
     const first = acquirePlaybackSession(
