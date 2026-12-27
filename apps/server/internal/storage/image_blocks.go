@@ -33,6 +33,7 @@ type blockTarget int
 const (
 	blockedGalleries blockTarget = iota
 	blockedImages
+	blockedScenes
 )
 
 // hiddenRowSQL is the condition that the item whose ID is in column is hidden. It follows the item's own few links:
@@ -60,9 +61,20 @@ func (blocks ContentBlocks) hiddenRowSQL(target blockTarget, column string) (str
 		}
 		return strings.Join(conditions, " OR "), args
 	}
-	if target == blockedGalleries {
+	switch target {
+	case blockedGalleries:
 		condition, args := gallery(column)
 		return `(` + condition + `)`, args
+	case blockedScenes:
+		conditions, args := []string{}, []any{}
+		if len(blocks.SceneIDs) > 0 {
+			conditions, args = append(conditions, column+`=ANY(?::varchar[])`), append(args, blocks.SceneIDs)
+		}
+		if len(blocks.EntityIDs) > 0 {
+			conditions = append(conditions, among("entity_id", "scene_entity_relationships", "scene_id", column))
+			args = append(args, blocks.EntityIDs)
+		}
+		return `(` + strings.Join(conditions, " OR ") + `)`, args
 	}
 	condition, args := gallery("item.gallery_id")
 	condition = `EXISTS (SELECT 1 FROM (SELECT gallery_id FROM gallery_items WHERE image_id=` + column + ` ORDER BY gallery_id OFFSET 0) item WHERE ` + condition + `)`
@@ -78,6 +90,10 @@ func (blocks ContentBlocks) hiddenRowSQL(target blockTarget, column string) (str
 // It finds the links of the blocked items first and follows their scenes by an index. Left to join the tables as it
 // likes, PostgreSQL can compare them row by row when statistics are missing or old.
 func (blocks ContentBlocks) hiddenSetSQL(target blockTarget) (string, []any) {
+	if target == blockedScenes {
+		return `SELECT unnest(?::varchar[]) AS id UNION ALL SELECT scene_id FROM scene_entity_relationships WHERE entity_id=ANY(?::varchar[])`,
+			[]any{blocks.SceneIDs, blocks.EntityIDs}
+	}
 	galleries, args := []string{}, []any{}
 	if len(blocks.EntityIDs) > 0 {
 		galleries = append(galleries, `SELECT gallery_id AS id FROM gallery_catalog_entities WHERE entity_id=ANY(?::varchar[])`,
@@ -142,6 +158,10 @@ func (blocks ContentBlocks) allowedPageSQL(target blockTarget, rows string, rowA
 	hidden, hiddenArgs := blocks.hiddenRowSQL(target, "candidate.id")
 	set, setArgs := blocks.allowedSetSQL(target, rows, rowArgs, `(SELECT yes FROM hidden_run)`)
 	window := strconv.Itoa(blockedWindow)
+	if target == blockedScenes {
+		// A filter makes each scene cost more to find, so only a few pages' worth are looked through.
+		window = strconv.Itoa(3 * limit)
+	}
 	return `WITH looked AS MATERIALIZED (` + rows + ` ORDER BY ` + order + ` LIMIT ` + window + `),
 		passed AS MATERIALIZED (SELECT * FROM looked candidate WHERE NOT ` + hidden + ` ORDER BY ` + order + ` LIMIT ?),
 		hidden_run AS MATERIALIZED (SELECT (SELECT COUNT(*) FROM looked)=` + window + ` AND (SELECT COUNT(*) FROM passed)<? AS yes)

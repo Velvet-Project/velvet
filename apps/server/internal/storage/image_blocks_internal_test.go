@@ -199,6 +199,21 @@ func TestBlocksHideImagesAndGalleriesLikeTheReference(t *testing.T) {
 			}
 		}
 
+		wantScenes := slices.DeleteFunc(slices.Clone(fixture.scenes), func(scene string) bool {
+			return slices.Contains(blocks.SceneIDs, scene) ||
+				slices.ContainsFunc(fixture.sceneEntities[scene], func(id string) bool { return slices.Contains(blocks.EntityIDs, id) })
+		})
+		if !blocks.Empty() {
+			scenes := `SELECT id FROM scenes WHERE library_id=?`
+			for _, limit := range []int{5, 200} {
+				query, args := blocks.allowedPageSQL(blockedScenes, scenes, []any{defaultLibraryID}, "id", limit)
+				read(fmt.Sprintf("%d scenes", limit), `SELECT id FROM (`+query+`) page ORDER BY id`, args, wantScenes[:min(limit, len(wantScenes))])
+			}
+			query, args := blocks.allowedCountSQL(blockedScenes, scenes, []any{defaultLibraryID})
+			read("scene total", query, args, []string{fmt.Sprint(len(wantScenes))})
+		}
+		fixture.checkScenes(t, blocks, wantScenes)
+
 		got, after, afterID := []string{}, time.Time{}, ""
 		for more := true; more; {
 			page, err := database.ListAllowedCatalogImages(ctx, defaultLibraryID, after, afterID, 7, blocks)
@@ -321,6 +336,42 @@ func TestBlocksHideImagesAndGalleriesLikeTheReference(t *testing.T) {
 	}
 	if hiddenRounds < 20 {
 		t.Errorf("only %d rounds hid both images and galleries", hiddenRounds)
+	}
+}
+
+// checkScenes compares the scene list in every order, page by page and with a filter, with the list without blocks.
+func (fixture *blockFixture) checkScenes(t *testing.T, blocks ContentBlocks, allowed []string) {
+	t.Helper()
+	for _, sort := range []string{"created_at", "updated_at", "title", "duration", SceneSortReleaseDate} {
+		for name, params := range map[string]ListScenesPageParams{"all": {}, "typed": {ContentType: "scene"}, "unclassified": {ContentType: "unclassified"},
+			"of a performer": {PerformerIDs: fixture.entities[:1]}, "search": {Query: "scene"}} {
+			params.LibraryID, params.Sort, params.Direction, params.Limit = defaultLibraryID, sort, "desc", 50
+			whole, err := fixture.database.ListScenesPage(context.Background(), params)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := []string{}
+			for _, scene := range whole.Items {
+				if slices.Contains(allowed, scene.ID) {
+					want = append(want, scene.ID)
+				}
+			}
+			params.ExcludeSceneIDs, params.ExcludeTagIDs = blocks.SceneIDs, blocks.EntityIDs
+			for _, limit := range []int{4, 50} {
+				params.Limit = limit
+				page, err := fixture.database.ListScenesPage(context.Background(), params)
+				if err != nil {
+					t.Fatal(err)
+				}
+				got := []string{}
+				for _, scene := range page.Items {
+					got = append(got, scene.ID)
+				}
+				if !slices.Equal(got, want[:min(limit, len(want))]) || page.Total != int64(len(want)) || page.HasMore != (len(want) > limit) {
+					t.Fatalf("%s by %s with %+v: %v of %d, want %v of %d", name, sort, blocks, got, page.Total, want, len(want))
+				}
+			}
+		}
 	}
 }
 
@@ -457,6 +508,43 @@ func TestSearchesWithBlocksKeepTheFullJoin(t *testing.T) {
 			if explained != 1 {
 				t.Errorf("%s of %s: %d statements with the join", name, kind, explained)
 			}
+		}
+	}
+}
+
+// A scene list collects what is blocked once, whatever PostgreSQL expects: every full join stays one. As a condition of
+// each scene, with statistics from before a large scan, it was collected again for every scene.
+func TestSceneListsWithBlocksKeepTheFullJoin(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	fixture := newBlockFixture(t, rand.New(rand.NewSource(8)))
+	traced, trace := tracedDatabase(t, fixture.database)
+	for name, params := range map[string]ListScenesPageParams{"by date": {}, "by title": {Sort: "title"}, "by length": {Sort: "duration"},
+		"by release date": {Sort: SceneSortReleaseDate}, "typed": {ContentType: "scene"}, "search": {Query: "scene"},
+		"of a performer": {PerformerIDs: fixture.entities[:1]}, "later": {AfterValue: "2026-01-01T00:09:00Z", AfterID: "scene-01"}} {
+		params.LibraryID, params.Limit = defaultLibraryID, 5
+		params.ExcludeSceneIDs, params.ExcludeTagIDs = fixture.scenes[:2], fixture.entities[:3]
+		trace.statements = nil
+		if _, err := traced.ListScenesPage(ctx, params); err != nil {
+			t.Fatal(err)
+		}
+		explained := 0
+		for _, statement := range slices.Clone(trace.statements) {
+			joins := strings.Count(statement.SQL, "FULL JOIN")
+			if joins == 0 {
+				continue
+			}
+			explained++
+			lines, err := traced.readIDs(ctx, traced.sql, "EXPLAIN "+statement.SQL, statement.Args)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if plan := strings.Join(lines, "\n"); strings.Count(plan, "Full Join") != joins {
+				t.Errorf("%s: want %d full joins\n%s", name, joins, plan)
+			}
+		}
+		if explained != 2 {
+			t.Errorf("%s: %d statements with the join, want the total and the page", name, explained)
 		}
 	}
 }

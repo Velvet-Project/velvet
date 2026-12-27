@@ -1047,20 +1047,10 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		appendCondition(` AND EXISTS (SELECT 1 FROM scene_entity_relationships rel JOIN catalog_entities ent ON ent.id=rel.entity_id
 			WHERE rel.scene_id=scene.id AND ent.kind=? AND ent.id IN (`+placeholders+`))`, values...)
 	}
-	for _, id := range params.ExcludeSceneIDs {
-		appendCondition(` AND scene.id<>?`, id)
-	}
-	for _, filter := range []struct {
-		kind string
-		ids  []string
-	}{{string(CatalogEntityPerformer), params.ExcludePerformerIDs},
-		{string(CatalogEntityStudio), params.ExcludeStudioIDs},
-		{string(CatalogEntityTag), params.ExcludeTagIDs}} {
-		for _, id := range filter.ids {
-			appendCondition(` AND NOT EXISTS (SELECT 1 FROM scene_entity_relationships rel JOIN catalog_entities ent ON ent.id=rel.entity_id
-				WHERE rel.scene_id=scene.id AND ent.kind=? AND ent.id=?)`, filter.kind, id)
-		}
-	}
+	// What the viewer blocked is no condition like the others: when PostgreSQL expects few scenes, it would collect
+	// everything blocked again for each. The total joins it once, and the page looks at its next scenes one by one.
+	blocks := ContentBlocks{SceneIDs: params.ExcludeSceneIDs,
+		EntityIDs: slices.Concat(params.ExcludePerformerIDs, params.ExcludeStudioIDs, params.ExcludeTagIDs)}
 	if params.Portrait {
 		appendCondition(portraitSceneFilter, params.LibraryID)
 	}
@@ -1213,6 +1203,12 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	if !lengthStored {
 		appendLength(sceneLengthSQL("scene.id"))
 	}
+	if params.ContentType != "" && !blocks.Empty() {
+		// Without the stored types, one statement finds the scenes of a type, their total and the page.
+		hidden, hiddenArgs := blocks.hiddenRowSQL(blockedScenes, "scene.id")
+		appendCondition(" AND NOT "+hidden, hiddenArgs...)
+		blocks = ContentBlocks{}
+	}
 	pageTx := browseTx
 	if len(planMode) > 0 && params.ContentType == "" {
 		var err error
@@ -1223,7 +1219,11 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		reader = pageTx
 	}
 	if params.ContentType == "" && !params.PageCountOnly {
-		if err := reader.QueryRowContext(ctx, database.bind(countQuery), slices.Concat(planMode, countArguments)...).Scan(&total); err != nil {
+		values := countArguments
+		if !blocks.Empty() {
+			countQuery, values = blocks.allowedCountSQL(blockedScenes, strings.Replace(countQuery, `SELECT COUNT(*)`, `SELECT scene.id`, 1), values)
+		}
+		if err := reader.QueryRowContext(ctx, database.bind(countQuery), slices.Concat(planMode, values)...).Scan(&total); err != nil {
 			return ScenePage{}, fmt.Errorf("count scene page: %w", err)
 		}
 	}
@@ -1290,6 +1290,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 	if simpleScenePage {
 		filtered = `browse_page_members scene WHERE scene.library_id=? AND scene.kind=?` + conditions
 	}
+	pageSource, pageKey, pageOrderBy := filtered+cursorCondition, sortExpression, orderBy
 	var query string
 	arguments := make([]any, 0, len(planMode)+len(keyArguments)+len(countArguments)+len(cursorArguments)+3)
 	arguments = append(arguments, planMode...)
@@ -1300,6 +1301,15 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		arguments = append(arguments, yearArgs...)
 	}
 	arguments = append(arguments, cursorArguments...)
+	if !blocks.Empty() {
+		keyOrder := `sort_value ` + direction + `,id ` + direction
+		allowed, values := blocks.allowedPageSQL(blockedScenes, `SELECT scene.id,`+sortExpression+` AS sort_value FROM `+pageSource,
+			arguments[len(planMode):], keyOrder, params.Limit+1)
+		pageSource, pageKey = `(`+allowed+`) scene`, `scene.sort_value`
+		// Named with its table: the page selects the key as text too, and by that 10 comes before 9.
+		pageOrderBy = ` ORDER BY scene.sort_value ` + direction + `,scene.id ` + direction
+		arguments = slices.Concat(planMode, values)
+	}
 	arguments = append(arguments, params.Limit+1)
 	if params.LinksOnly {
 		if !params.AvailableOnly || !params.PageCountOnly || params.Sort != "created_at" || kind != "" || params.Before {
@@ -1307,7 +1317,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		}
 		// The initial index has a shorter deadline than the metadata scan.
 		// Use the same filtered keys, without hydrating summaries for every title.
-		links := "SELECT scene.id,scene.created_at FROM " + filtered + cursorCondition + orderBy + " LIMIT ?"
+		links := "SELECT scene.id," + pageKey + " FROM " + pageSource + pageOrderBy + " LIMIT ?"
 		rows, err := reader.QueryContext(ctx, database.bind(links), arguments...)
 		if err != nil {
 			return ScenePage{}, fmt.Errorf("list available scene links: %w", err)
@@ -1346,7 +1356,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
  AND (scene.content_type_override='film' OR scene.id=ANY(?::varchar[])) OFFSET 0) scene WHERE `+sceneContentTypeSQL+`=?`, sortExpression, cursorCondition, direction, yearCondition, params.PageCountOnly)}
 			}
 		} else {
-			keyQuery = `SELECT scene.id,` + sortExpression + `::text FROM ` + filtered + cursorCondition + orderBy + ` LIMIT ?`
+			keyQuery = `SELECT scene.id,` + pageKey + `::text FROM ` + pageSource + pageOrderBy + ` LIMIT ?`
 		}
 		var keyErr error
 		pageOrder, pageSortKeys, keyErr = database.readScenePageKeys(ctx, keyQuery, arguments, params.ContentType != "", &total, sparse, reader)
@@ -1365,7 +1375,7 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 			arguments[index] = id
 		}
 	} else {
-		pageKeys := `SELECT scene.id FROM ` + filtered + cursorCondition + orderBy + ` LIMIT ?`
+		pageKeys := `SELECT scene.id FROM ` + pageSource + pageOrderBy + ` LIMIT ?`
 		query = sceneSummaryPageSQL(pageKeys, orderBy)
 		summaries = reader
 	}
