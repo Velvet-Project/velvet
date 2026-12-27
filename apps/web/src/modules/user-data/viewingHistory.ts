@@ -7,7 +7,6 @@ import {
   clearViewingHistory as clearCoreViewingHistory,
   listViewingHistory,
   recordViewingHistory,
-  removeViewingHistoryEntry,
   type ViewingHistoryEntry,
   type ViewingHistoryInput,
 } from '../../platform/velvet/accountCollectionsSdk';
@@ -336,19 +335,17 @@ const writeBrowserRecord = (
 // the time before it along. A time counted twice could mark a scene as watched for good.
 const playedSoFar = new Map<string, number>();
 // This page's copy of the history does not notice a scene that is unmarked in another tab or on another device. A play
-// that starts on an older copy sends only its own time, held here, until its next save has read the history again.
-// Core keeps the higher value, so nothing is lost meanwhile.
+// that starts on an older copy, or goes on after a pause, sends only its own new time, held here, until its next save has
+// read the history again. Core keeps the higher value, so nothing is lost meanwhile.
 const SURE_MS = 60_000;
 let readAt = -Infinity;
 const ownTime = new Map<string, number>();
+const sentAt = new Map<string, number>();
 const takeNewTime = ({ watchSessionId, activeWatchSeconds }: ViewedSceneInput) => {
   if (!watchSessionId || !Number.isFinite(activeWatchSeconds) || activeWatchSeconds! < 0)
     return undefined;
-  if (
-    !playedSoFar.has(watchSessionId) &&
-    currentHistorySnapshot()?.records &&
-    Date.now() - readAt > SURE_MS
-  )
+  const last = Math.max(readAt, sentAt.get(watchSessionId) ?? -Infinity);
+  if (currentHistorySnapshot()?.records && Date.now() - last > SURE_MS)
     ownTime.set(watchSessionId, 0);
   const before = playedSoFar.get(watchSessionId) ?? 0;
   // The player used longest ago makes room.
@@ -357,6 +354,7 @@ const takeNewTime = ({ watchSessionId, activeWatchSeconds }: ViewedSceneInput) =
     const oldest = playedSoFar.keys().next().value!;
     playedSoFar.delete(oldest);
     ownTime.delete(oldest);
+    sentAt.delete(oldest);
   }
   playedSoFar.set(watchSessionId, Math.max(before, activeWatchSeconds!));
   return Math.max(0, activeWatchSeconds! - before);
@@ -376,12 +374,14 @@ const buildView = (
   const plays = countsAsPlay || existing.length === 0 ? 1 : 0;
   const playCount = existing.reduce((count, record) => count + (record.playCount ?? 1), 0) + plays;
   const details = input.details ?? {};
-  const own = ownTime.get(input.watchSessionId ?? '');
+  const session = input.watchSessionId ?? '';
+  const own = ownTime.get(session);
+  sentAt.set(session, Date.now());
   const activeWatchSeconds =
     newTime === undefined
       ? primary?.activeWatchSeconds
       : Math.min(1_000_000, (own ?? primary?.activeWatchSeconds ?? 0) + newTime);
-  if (own !== undefined && newTime !== undefined) ownTime.set(input.watchSessionId!, own + newTime);
+  if (own !== undefined && newTime !== undefined) ownTime.set(session, own + newTime);
   const next: LocalViewingHistoryRecord = {
     id: primary?.id ?? input.sceneId,
     sceneId: input.sceneId,
@@ -553,9 +553,9 @@ const writeViewedScene = (
 // A scene that is unmarked while it is open in a player is held: that player's saves would only mark it
 // again, and so would the mini player that carries it on after the page is left. A play that starts
 // later marks it on purpose, and so does any play of a scene that was not being saved just before.
-const CARRIED_ON_MS = 30_000;
-const savedAt = new Map<string, number>();
-const heldAt = new Map<string, number>();
+export const CARRIED_ON_MS = 30_000;
+export const savedAt = new Map<string, number>();
+export const heldAt = new Map<string, number>();
 subscribeAccountEpoch(() => {
   savedAt.clear();
   heldAt.clear();
@@ -602,8 +602,7 @@ export function flushSceneWatchProgress(input: ViewedSceneInput, token: AccountT
   const newTime = takeNewTime(input);
   const { next } = buildView(input, newTime, false, snapshot.records, Date.now() / 1000);
   // Paused since the last save: the scene was last watched then, not now.
-  const watched = (next.activeWatchSeconds ?? 0) - (last.activeWatchSeconds ?? 0);
-  const paused = input.activeWatchSeconds !== undefined && watched < 1;
+  const paused = newTime !== undefined && newTime < 1;
   if (paused) next.viewedAt = last.viewedAt;
   const viewedAt = paused ? new Date(last.viewedAt * 1000).toISOString() : undefined;
   historySnapshot = {
@@ -633,19 +632,8 @@ export function flushSceneWatchProgress(input: ViewedSceneInput, token: AccountT
   return true;
 }
 
-/** Takes a scene out of the account's history in Core, where it is then unwatched too. */
-export const markUnwatched = async (sceneId: string): Promise<void> => {
-  const token = captureAccount();
-  if (Date.now() - (savedAt.get(sceneId) ?? -Infinity) <= CARRIED_ON_MS)
-    heldAt.set(sceneId, Date.now());
-  try {
-    await writes?.promise;
-    await removeViewingHistoryEntry(sceneId, token);
-  } catch (error) {
-    heldAt.delete(sceneId);
-    throw error;
-  }
-  if (!accountCurrent(token)) return;
+/** Drops a scene from this page's copy of the history, once Core has taken it out. */
+export const dropFromHistory = (sceneId: string): void => {
   const snapshot = currentHistorySnapshot();
   if (snapshot?.records)
     historySnapshot = {

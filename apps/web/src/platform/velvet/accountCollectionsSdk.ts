@@ -8,7 +8,6 @@ import {
   deleteUserSettings as sdkDeleteUserSettings,
   eraseUserData as sdkEraseUserData,
   getPlaylist as sdkGetPlaylist,
-  getSceneWatched as sdkGetSceneWatched,
   getUserSettings as sdkGetUserSettings,
   listEntityFavorites as sdkListEntityFavorites,
   listPlaylists as sdkListPlaylists,
@@ -17,7 +16,6 @@ import {
   putPlaylist as sdkPutPlaylist,
   putUserSettings as sdkPutUserSettings,
   recordViewingHistory as sdkRecordViewingHistory,
-  removeViewingHistoryEntry as sdkRemoveViewingHistoryEntry,
   type EntityFavorite,
   type EntityFavoriteInput,
   type Playlist,
@@ -90,7 +88,7 @@ const withClearGeneration = async <T>(
     account,
     expectedAccount,
   });
-const writeForAccount = async <T>(
+export const writeForAccount = async <T>(
   category: AccountSyncCategory,
   account: AccountToken,
   send: (query: ClearGenerationQuery, options: ClearRequestBinding['options']) => Promise<T>,
@@ -99,10 +97,10 @@ const writeForAccount = async <T>(
 const entityCategory = (kind: EntityFavoriteKind): AccountSyncCategory =>
   `entity_favorites.${kind}`;
 
-const call = <T>(request: () => Promise<VelvetSdkResponse<T>>): Promise<T> =>
+export const call = <T>(request: () => Promise<VelvetSdkResponse<T>>): Promise<T> =>
   withUserData(() => callSdk(request));
 
-const readBound = async <T>(
+export const readBound = async <T>(
   bound: AccountBoundRequest,
   request: (options: ReturnType<typeof accountBoundOptions>) => Promise<VelvetSdkResponse<T>>
 ): Promise<T> => {
@@ -331,25 +329,6 @@ export const recordViewingHistory = async (
     keepalive
   );
 };
-
-/** Whether the account has the scene marked as watched, also long after its history entry is gone. */
-export const isSceneWatched = async (
-  sceneId: string,
-  bound: AccountBoundRequest
-): Promise<boolean> =>
-  (
-    await readBound(bound, (options) =>
-      sdkGetSceneWatched({ path: { sceneId }, ...options, throwOnError: true })
-    )
-  ).watched;
-
-/** Takes a scene out of the history and marks it as unwatched (home-rails.v13). */
-export const removeViewingHistoryEntry = (sceneId: string, account: AccountToken): Promise<void> =>
-  call(() =>
-    writeForAccount('history', account, (query, options) =>
-      sdkRemoveViewingHistoryEntry({ path: { sceneId }, query, ...options, throwOnError: true })
-    )
-  ).then(() => undefined);
 
 // `bound` binds a destructive request to the account it is made for (see AccountBoundRequest).
 export const clearViewingHistory = (bound?: AccountBoundRequest): Promise<void> =>

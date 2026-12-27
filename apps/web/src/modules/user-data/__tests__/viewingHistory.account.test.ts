@@ -17,9 +17,14 @@ vi.mock(
   '../../../platform/velvet/accountCollectionsSdk',
   () => import('../../../test/accountCollectionsFake')
 );
+// The same stand-in, not a second one.
+vi.mock(
+  '../../../platform/velvet/sceneWatchedSdk',
+  () => import('../../../platform/velvet/accountCollectionsSdk')
+);
 
 type Fake = typeof import('../../../test/accountCollectionsFake');
-type Owner = typeof import('../viewingHistory');
+type Owner = typeof import('../viewingHistory') & typeof import('../markUnwatched');
 
 const observeSession = async () => {
   const { observeOfflineAccount } = await import('../accountState');
@@ -34,7 +39,10 @@ const loadPage = async (hydrate = true): Promise<{ owner: Owner; core: Fake }> =
   vi.resetModules();
   (await observeSession())();
   const core = (await import('../../../platform/velvet/accountCollectionsSdk')) as unknown as Fake;
-  const owner = await import('../viewingHistory');
+  const owner = {
+    ...(await import('../viewingHistory')),
+    ...(await import('../markUnwatched')),
+  };
   if (hydrate) {
     const { bootstrapUserDataModule } = await import('../module');
     await bootstrapUserDataModule();
@@ -518,6 +526,40 @@ describe('viewing history per account', () => {
     clock.mockRestore();
     record.mockImplementation(save);
     page.listViewingHistory.mockImplementation(list);
+  });
+
+  it.each<[string, boolean, number]>([
+    ['an ordinary pause', false, 507],
+    ['unmarked on another device meanwhile', true, 7],
+  ])('goes on after an hour: %s', async (_name, unmarked, want) => {
+    session.user = { id: 'alice', sub: 'alice-sub' };
+    const { owner, core } = await loadPage();
+    const start = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => start);
+    const watched = (activeWatchSeconds: number) => ({
+      ...view('scene-a', 5),
+      activeWatchSeconds,
+      watchSessionId: 'one',
+    });
+    owner.recordSceneView(watched(0));
+    owner.recordSceneWatchProgress(watched(500));
+    await owner.viewingHistorySettled();
+    // Short pauses read nothing again.
+    core.listViewingHistory.mockClear();
+    clock.mockImplementation(() => start + 59_000);
+    owner.recordSceneWatchProgress(watched(500));
+    await owner.viewingHistorySettled();
+    expect(core.listViewingHistory).not.toHaveBeenCalled();
+    core.coreCollections.state.history = unmarked
+      ? []
+      : [{ ...core.coreCollections.state.history[0], activeWatchSeconds: 500 }];
+    clock.mockImplementation(() => start + 3_600_000);
+    owner.recordSceneWatchProgress(watched(507));
+    await owner.viewingHistorySettled();
+    clock.mockRestore();
+    const sent = () => vi.mocked(core.recordViewingHistory).mock.lastCall?.[1].activeWatchSeconds;
+    expect(sent()).toBe(want);
+    expect(core.listViewingHistory).toHaveBeenCalledTimes(1);
   });
 
   it('says nothing about the time of a play that was not measured', async () => {

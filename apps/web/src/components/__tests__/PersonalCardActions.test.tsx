@@ -10,8 +10,8 @@ import {
   listPlaylistFolders,
 } from '../../platform/query/playlistQueryOptions';
 import type { CanonicalSceneListItem } from '../../platform/velvet/canonicalScenesSdk';
-import { isSceneWatched } from '../../platform/velvet/accountCollectionsSdk';
-import { markUnwatched } from '../../modules/user-data/viewingHistory';
+import { isSceneWatched } from '../../platform/velvet/sceneWatchedSdk';
+import { markUnwatched } from '../../modules/user-data/markUnwatched';
 import PersonalCardActions from '../PersonalCardActions';
 
 const state = vi.hoisted(() => ({ mode: 'local', marks: false as boolean | undefined }));
@@ -21,8 +21,8 @@ vi.mock('../../platform/velvet/userDataCapability', () => ({
     queryFn: async () => ({ available: true, watchedFilterAvailable: state.marks }),
   }),
 }));
-vi.mock('../../modules/user-data/viewingHistory', () => ({ markUnwatched: vi.fn() }));
-vi.mock('../../platform/velvet/accountCollectionsSdk', () => ({ isSceneWatched: vi.fn() }));
+vi.mock('../../modules/user-data/markUnwatched', () => ({ markUnwatched: vi.fn() }));
+vi.mock('../../platform/velvet/sceneWatchedSdk', () => ({ isSceneWatched: vi.fn() }));
 vi.mock('../../app/context/SettingsProvider', () => ({
   useSettings: () => ({ sessionMode: state.mode }),
 }));
