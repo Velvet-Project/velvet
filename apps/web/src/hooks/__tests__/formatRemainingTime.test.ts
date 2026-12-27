@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatRemainingTime } from '../usePlaybackProgress';
+import { formatRemainingTime } from '../formatRemainingTime';
 
 describe('formatRemainingTime', () => {
   it('formats remaining playback time through the translation catalog', () => {
