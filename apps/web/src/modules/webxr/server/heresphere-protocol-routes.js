@@ -395,10 +395,10 @@ export function createHereSphereRouter({
 
   const planner = createPlaybackEventPlanner({ now });
 
-  // Saves what an event calls for, only while the owner has personalization on.
-  async function savePlayback(coreHeaders, sceneId, writes) {
+  // Saves what an event calls for, unless its play is unrecorded.
+  async function savePlayback(coreHeaders, grant, sceneId, writes) {
     const owner = { json: (path) => playback.ownerJson(coreHeaders, path) };
-    if (!(await createHeadsetLibrary({ catalog, owner }).personalizationOn())) return;
+    if (!(await planner.mayRecord(grant, owner))) return;
     const userData = createOwnerUserData({
       request: playback.ownerRequest,
       coreHeaders,
@@ -462,7 +462,7 @@ export function createHereSphereRouter({
     const writes = planner.plan(req.params.grant, event, durationMs);
     if (writes.history || writes.resume) {
       try {
-        await savePlayback(coreHeaders, claims.sceneId, writes);
+        await savePlayback(coreHeaders, req.params.grant, claims.sceneId, writes);
       } catch (error) {
         logger.warn?.('HereSphere playback not saved:', error.message);
       }

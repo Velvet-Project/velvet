@@ -104,6 +104,21 @@ describe('createPlaybackEventPlanner', () => {
     expect(plan('g', HEADSET_EVENT.pause, 30_000, 0)).toEqual({});
   });
 
+  it('keeps a grant unrecorded once personalization was off, and no other grant', async () => {
+    const events = createPlaybackEventPlanner({ now: () => 0 });
+    const owner = (mode) => ({ json: async () => ({ value: { recommendationMode: mode } }) });
+    const unreadable = { json: () => Promise.reject(new Error('down')) };
+    const play = (key) => events.plan(key, { event: HEADSET_EVENT.play, timeMs: 0 }, 60_000);
+    expect(await events.mayRecord('g', owner('account'))).toBe(true);
+    expect(await events.mayRecord('g', unreadable)).toBe(false);
+    expect(await events.mayRecord('g', owner('account'))).toBe(true);
+    expect(await events.mayRecord('g', owner('off'))).toBe(false);
+    expect(await events.mayRecord('g', owner('account'))).toBe(false);
+    expect(play('g')).toEqual({});
+    expect(await events.mayRecord('other', owner('account'))).toBe(true);
+    expect(play('other').history.plays).toBe(1);
+  });
+
   it('forgets the least recently used grant past its limit', () => {
     const events = createPlaybackEventPlanner({ now: () => 0, maxSessions: 2 });
     const play = (key) => events.plan(key, { event: HEADSET_EVENT.play, timeMs: 0 }, 60_000);

@@ -1,5 +1,7 @@
 // Maps a headset's playback events to the resume and history writes they call for, per grant.
 // HereSphere sends open (0), play (1, also seeks and speed changes), pause (2) and close (3).
+import { headsetPersonalizationOn, quietly } from './headset-library.js';
+
 export const HEADSET_EVENT = Object.freeze({ open: 0, play: 1, pause: 2, close: 3 });
 // HereSphere has no field for where to start: a point this early never replaces a saved one.
 export const HEADSET_RESUME_MIN_MS = 10_000;
@@ -33,6 +35,7 @@ export function createPlaybackEventPlanner({
     const session = known || {
       counted: false,
       closed: false,
+      unrecorded: false,
       lastWriteAt: -Infinity,
       lastResumeAt: -Infinity,
     };
@@ -53,6 +56,7 @@ export function createPlaybackEventPlanner({
         return {};
       }
       const session = sessionOf(key);
+      if (session.unrecorded) return {};
       const at = now();
       const closing = event === HEADSET_EVENT.close;
       if (closing ? session.closed : at - session.lastWriteAt < HEADSET_WRITE_GAP_MS) return {};
@@ -75,6 +79,17 @@ export function createPlaybackEventPlanner({
       if (writes.history || writes.resume) session.lastWriteAt = at;
       session.closed = closing;
       return writes;
+    },
+    /**
+     * Whether planned writes may be saved: only while the owner has personalization on. One grant is
+     * one play, and a play seen with it off stays unrecorded. Unreadable settings save nothing now,
+     * but decide nothing for later events.
+     */
+    async mayRecord(key, owner) {
+      const settings = await quietly(() => owner.json('/api/v1/user-settings/preferences'));
+      const session = sessionOf(key);
+      if (settings && !headsetPersonalizationOn(settings.value)) session.unrecorded = true;
+      return Boolean(settings) && !session.unrecorded;
     },
   };
 }

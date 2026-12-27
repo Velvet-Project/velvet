@@ -1292,6 +1292,49 @@ describe('/api/headset/v1 scenes, playback and personal writes', () => {
     expect(fixture.owner.state.resume.get(sceneId)?.positionMs).toBe(30_000);
   });
 
+  describe('a viewing that was private', () => {
+    let clock;
+    const send = async (play, type, positionMs) => {
+      clock += 40_000;
+      expect((await call('POST', eventsOf(play), { type, positionMs })).status).toBe(204);
+    };
+    const open = async (id = sceneId, more = {}) =>
+      (await call('POST', `/scenes/${id}/play`, { limits: QUEST3_LIMITS, ...more })).body;
+    // Off at the start, on again before the rest.
+    const startPrivate = async () => {
+      fixture.owner.state.mode = 'off';
+      const play = await open();
+      await send(play, 'start', 0);
+      fixture.owner.state.mode = 'account';
+      return play;
+    };
+    beforeEach(async () => {
+      clock = Date.now();
+      await start({ now: () => clock });
+    });
+
+    it('stays unrecorded after personalization is turned on, also in another quality', async () => {
+      const play = await startPrivate();
+      await send(play, 'progress', 20_000);
+      await send(play, 'seek', 30_000);
+      const again = await open(sceneId, { viewing: play.events });
+      expect(again.events).toBe(play.events);
+      await send(again, 'start', 30_000);
+      await send(again, 'pause', 40_000);
+      await send(again, 'end', 50_000);
+      expect(fixture.owner.writes()).toEqual([]);
+    });
+
+    it('is followed by a recorded viewing when the scene is opened again', async () => {
+      await send(await startPrivate(), 'end', 20_000);
+      const play = await open();
+      await send(play, 'start', 0);
+      await send(play, 'end', 25_000);
+      expect(fixture.owner.state.history.map((entry) => entry.plays)).toEqual([1, 0]);
+      expect(fixture.owner.state.resume.get(sceneId).positionMs).toBe(25_000);
+    });
+  });
+
   it('answers 400 for an event body it cannot read', async () => {
     await start();
     const play = (await call('POST', `/scenes/${sceneId}/play`, { limits: QUEST3_LIMITS })).body;

@@ -316,11 +316,11 @@ export function mountHeadsetSceneRoutes(
     })
   );
 
-  // Saves what an event calls for while personalization is on, as HereSphere does. Only the
+  // Saves what an event calls for unless its play is unrecorded, as HereSphere does. Only the
   // outcome names are logged.
   const savePlayback = async (req, sceneId, writes) => {
     const { catalog, owner } = req.headset;
-    if (!(await createHeadsetLibrary({ catalog, owner }).personalizationOn())) return;
+    if (!(await planner.mayRecord(req.params.grant, owner))) return;
     const outcomes = await asOwner(req, async (userData) => {
       const saved = [];
       if (writes.history) {

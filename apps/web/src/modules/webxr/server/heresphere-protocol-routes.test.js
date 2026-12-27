@@ -790,6 +790,89 @@ describe('HereSphere protocol routes', () => {
     expect(owner.writes()).toEqual([]);
   });
 
+  describe('a play that was private', () => {
+    // Off at the first play, on again before the pause and the close.
+    const privatePlay = async (server) => {
+      owner.state.mode = 'off';
+      await send(server, 0, 0);
+      await send(server, 1, 0);
+      owner.state.mode = 'account';
+      for (const [event, time] of [
+        [1, 20_000],
+        [2, 30_000],
+        [3, 40_000],
+      ]) {
+        clock += 40_000;
+        expect((await send(server, event, time)).status).toBe(200);
+      }
+    };
+    const record = async (server) => {
+      await send(server, 1, 0);
+      clock += 20_000;
+      await send(server, 3, 20_000);
+    };
+
+    it('stays unrecorded after personalization is turned on', async () => {
+      await privatePlay(await eventServerOf());
+      expect(owner.writes()).toEqual([]);
+    });
+
+    it('is followed by a recorded play when the scene is opened again', async () => {
+      await privatePlay(await eventServerOf());
+      await record(await eventServerOf());
+      expect(owner.state.history.map((entry) => entry.plays)).toEqual([1, 0]);
+      expect(owner.state.resume.get(sceneId).positionMs).toBe(20_000);
+    });
+
+    it('is followed by a recorded play of the next scene', async () => {
+      await privatePlay(await eventServerOf());
+      await record(await eventServerOf(cubeId));
+      expect(owner.state.history.map((entry) => entry.sceneId)).toEqual([cubeId, cubeId]);
+    });
+
+    it('does not touch another play that runs meanwhile', async () => {
+      const other = await eventServerOf();
+      await privatePlay(await eventServerOf());
+      await record(other);
+      expect(owner.state.history.map((entry) => entry.plays)).toEqual([1, 0]);
+    });
+
+    it('keeps what was saved before it was turned off, and nothing after', async () => {
+      const server = await eventServerOf();
+      await send(server, 1, 0);
+      clock += 20_000;
+      await send(server, 2, 20_000);
+      const before = owner.writes().length;
+      owner.state.mode = 'off';
+      clock += 5_000;
+      await send(server, 2, 25_000);
+      owner.state.mode = 'account';
+      clock += 40_000;
+      await send(server, 1, 30_000);
+      await send(server, 3, 50_000);
+      expect(owner.writes()).toHaveLength(before);
+      expect(owner.state.resume.get(sceneId).positionMs).toBe(20_000);
+    });
+  });
+
+  it('saves nothing while the setting cannot be read, and goes on once it can', async () => {
+    const server = await eventServerOf();
+    await send(server, 1, 0);
+    const before = owner.writes().length;
+    const read = owner.request.getMockImplementation();
+    owner.request.mockImplementation(async (headers, path, options) => {
+      if (path === '/api/v1/user-settings/preferences') throw new Error('core down');
+      return read(headers, path, options);
+    });
+    clock += 20_000;
+    await send(server, 2, 20_000);
+    expect(owner.writes()).toHaveLength(before);
+    owner.request.mockImplementation(read);
+    clock += 20_000;
+    await send(server, 2, 30_000);
+    expect(owner.state.resume.get(sceneId).positionMs).toBe(30_000);
+  });
+
   it('drops resume and history writes a clear refused, and still answers 200', async () => {
     const server = await eventServerOf();
     // A clear lands after the client reads the generations, so the write is refused (409).
