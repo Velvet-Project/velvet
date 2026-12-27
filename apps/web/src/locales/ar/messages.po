@@ -14576,6 +14576,10 @@ msgstr "سجل المشاهدة ومواضع الاستئناف"
 msgid "Watched scenes"
 msgstr "مشاهد شاهدتها"
 
+#: src/app/pages/Settings.tsx:1
+msgid "Watched scenes are not hidden while Personalization is off."
+msgstr "لا يتم إخفاء المشاهد التي تمت مشاهدتها ما دام التخصيص متوقفا."
+
 #: src/components/PersonalCardActions.tsx:60
 msgid "Watchlist"
 msgstr "للمشاهدة لاحقا"

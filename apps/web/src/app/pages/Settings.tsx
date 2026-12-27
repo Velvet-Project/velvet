@@ -285,7 +285,11 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
                   />
                   <SettingsChoiceGroup
                     label={t`Watched scenes`}
-                    description={t`Choose whether discovery lists include scenes from your viewing history.`}
+                    description={
+                      watchedSceneVisibility === 'hide' && recommendationMode === 'off'
+                        ? t`Watched scenes are not hidden while Personalization is off.`
+                        : t`Choose whether discovery lists include scenes from your viewing history.`
+                    }
                     options={watchedSceneVisibilityOptions}
                     value={watchedSceneVisibility}
                     onChange={setWatchedSceneVisibility}

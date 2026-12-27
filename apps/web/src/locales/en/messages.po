@@ -14576,6 +14576,10 @@ msgstr "Watch history and resume positions"
 msgid "Watched scenes"
 msgstr "Watched scenes"
 
+#: src/app/pages/Settings.tsx:1
+msgid "Watched scenes are not hidden while Personalization is off."
+msgstr "Watched scenes are not hidden while Personalization is off."
+
 #: src/components/PersonalCardActions.tsx:60
 msgid "Watchlist"
 msgstr "Watchlist"

@@ -22,6 +22,8 @@ const mockAddExcludedEntity = vi.fn();
 const mockRemoveExcludedEntity = vi.fn();
 const mockSetLocale = vi.fn();
 let mockEasterEggsEnabled = false;
+let mockWatchedSceneVisibility = 'show';
+let mockRecommendationMode = 'account';
 let mockVersionInfo: { version: string } | null = null;
 let mockUser: Record<string, unknown> | null = null;
 const mockSearchVelvetCatalog = vi.fn();
@@ -50,11 +52,11 @@ vi.mock('../../context/SettingsProvider', () => ({
     setContentCategory: mockSetContentCategory,
     vrFilter: 'all',
     setVRFilter: mockSetVRFilter,
-    watchedSceneVisibility: 'show',
+    watchedSceneVisibility: mockWatchedSceneVisibility,
     setWatchedSceneVisibility: mockSetWatchedSceneVisibility,
     videoPlayerType: 'vidstack',
     setVideoPlayerType: mockSetVideoPlayerType,
-    recommendationMode: 'account',
+    recommendationMode: mockRecommendationMode,
     setRecommendationMode: mockSetRecommendationMode,
     excludedEntities: {
       scenes: [{ id: 'scene-1', name: 'Blocked Scene' }],
@@ -161,6 +163,8 @@ const sectionLinks = (): string[] =>
 describe('Settings page', () => {
   beforeEach(() => {
     mockEasterEggsEnabled = false;
+    mockWatchedSceneVisibility = 'show';
+    mockRecommendationMode = 'account';
     mockVersionInfo = null;
     mockUser = null;
     vi.clearAllMocks();
@@ -313,6 +317,28 @@ describe('Settings page', () => {
     expect(mockSetRecommendationMode).toHaveBeenCalledWith('off');
     expect(mockRemoveExcludedEntity).toHaveBeenCalledWith('scenes', 'scene-1');
   });
+
+  it.each([
+    ['hide', 'off', true],
+    ['hide', 'account', false],
+    ['show', 'off', false],
+  ])(
+    'says that watched scenes are not hidden: %s with personalization %s: %s',
+    async (visibility, mode, said) => {
+      mockWatchedSceneVisibility = visibility;
+      mockRecommendationMode = mode;
+      renderSettings({ path: '/settings#browsing' });
+
+      const group = await screen.findByRole('group', { name: 'Watched scenes' });
+      expect(within(group).getByRole('button', { name: 'Hide watched scenes' })).toBeEnabled();
+      expect(
+        screen.queryAllByText('Watched scenes are not hidden while Personalization is off.')
+      ).toHaveLength(said ? 1 : 0);
+      expect(screen.queryAllByText(/^Choose whether discovery lists include/)).toHaveLength(
+        said ? 0 : 1
+      );
+    }
+  );
 
   it('applies a thumbnail size at once, with no save button', async () => {
     const user = userEvent.setup();

@@ -14576,6 +14576,10 @@ msgstr "視聴履歴と再開位置"
 msgid "Watched scenes"
 msgstr "視聴したシーン"
 
+#: src/app/pages/Settings.tsx:1
+msgid "Watched scenes are not hidden while Personalization is off."
+msgstr "パーソナライゼーションがオフの間は、視聴したシーンは非表示になりません。"
+
 #: src/components/PersonalCardActions.tsx:60
 msgid "Watchlist"
 msgstr "後で見る"

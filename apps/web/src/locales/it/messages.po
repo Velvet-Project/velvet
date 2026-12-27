@@ -14576,6 +14576,10 @@ msgstr "Cronologia di visione e posizioni di ripresa"
 msgid "Watched scenes"
 msgstr "Scene guardate"
 
+#: src/app/pages/Settings.tsx:1
+msgid "Watched scenes are not hidden while Personalization is off."
+msgstr "Le scene guardate non vengono nascoste finché la personalizzazione è disattivata."
+
 #: src/components/PersonalCardActions.tsx:60
 msgid "Watchlist"
 msgstr "Da guardare"

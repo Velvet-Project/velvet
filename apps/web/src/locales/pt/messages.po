@@ -14576,6 +14576,10 @@ msgstr "Histórico de exibição e posições de retomada"
 msgid "Watched scenes"
 msgstr "Cenas assistidas"
 
+#: src/app/pages/Settings.tsx:1
+msgid "Watched scenes are not hidden while Personalization is off."
+msgstr "As cenas assistidas não são ocultadas enquanto a personalização estiver desativada."
+
 #: src/components/PersonalCardActions.tsx:60
 msgid "Watchlist"
 msgstr "Para assistir"

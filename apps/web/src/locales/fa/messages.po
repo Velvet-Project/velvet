@@ -14576,6 +14576,10 @@ msgstr "سابقه تماشا و موقعیت‌های ادامه پخش"
 msgid "Watched scenes"
 msgstr "صحنه‌های تماشاشده"
 
+#: src/app/pages/Settings.tsx:1
+msgid "Watched scenes are not hidden while Personalization is off."
+msgstr "تا وقتی شخصی‌سازی خاموش است، صحنه‌های تماشاشده پنهان نمی‌شوند."
+
 #: src/components/PersonalCardActions.tsx:60
 msgid "Watchlist"
 msgstr "برای تماشا"

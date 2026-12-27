@@ -14576,6 +14576,10 @@ msgstr "היסטוריית צפייה ונקודות המשך"
 msgid "Watched scenes"
 msgstr "סצנות שנצפו"
 
+#: src/app/pages/Settings.tsx:1
+msgid "Watched scenes are not hidden while Personalization is off."
+msgstr "סצנות שנצפו לא מוסתרות כל עוד ההתאמה האישית כבויה."
+
 #: src/components/PersonalCardActions.tsx:60
 msgid "Watchlist"
 msgstr "לצפייה בהמשך"
