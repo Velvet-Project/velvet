@@ -397,7 +397,6 @@ func TestQueuedAdmissionRejectsDisabledAuthorityBeforeRecovery(t *testing.T) {
 	guest := buildTestGuest(t, "abort-guest")
 	for attempt := 0; attempt < 12; attempt++ {
 		registry, item, _ := recoveryFixture(t, []byte("temporary journal"))
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		enabled, err := func() (Installation, error) {
 			// Restore enabled authority solely to set up the pre-existing fence. Enable
 			// correctly refuses this fixture, so publish the captured row under lock.
@@ -412,18 +411,20 @@ func TestQueuedAdmissionRejectsDisabledAuthorityBeforeRecovery(t *testing.T) {
 			return items[0], registry.save(items)
 		}()
 		if err != nil {
-			cancel()
 			t.Fatal(err)
 		}
 		module := filepath.Join(registry.extensionRoot(item.Manifest.ID), "package", item.Digest, item.Manifest.Executable)
 		if err := os.Chmod(module, 0o600); err != nil {
-			cancel()
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(module, guest, 0o600); err != nil {
-			cancel()
 			t.Fatal(err)
 		}
+		// A call is admitted only once its module is compiled, which the time limit below is not for.
+		if err := registry.compiler.wait(t.Context(), item.Manifest, module, registry.compilationCacheDir()); err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		request := Request{Version: ContractVersion, RequestID: "prior", Kind: "task", Name: "fail", Payload: json.RawMessage(`{}`)}
 		if err := registry.writeDurableInvocation(enabled, StateEnabled, filepath.Join(registry.extensionRoot(item.Manifest.ID), "runtime", "workspaces", "queued"), "module-pending", request, nil); err != nil {
 			cancel()

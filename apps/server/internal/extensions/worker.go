@@ -75,6 +75,9 @@ func runWorker(ctx context.Context, modulePath, workspace, compilationCache stri
 		return fmt.Errorf("compile extension module: %w", err)
 	}
 	defer compiled.Close(ctx)
+	if workspace == compileOnly {
+		return nil
+	}
 	invoke := func(workspace string, readOnly bool, documents *documentScope, stdin io.Reader, stdout, stderr io.Writer) error {
 		storageBytes := limits.StorageBytes
 		if readOnly {

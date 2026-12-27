@@ -16,7 +16,7 @@ import (
 // module, outside the copied/deleted workspace; no production hook is needed.
 func runTestWorkerCommand(arguments []string) error {
 	positional, _, err := parseWorkerArguments(arguments)
-	if err != nil || len(positional) < 2 {
+	if err != nil || len(positional) < 2 || positional[1] == compileOnly { // No guest runs then.
 		return RunWorkerCommand(context.Background(), arguments, os.Stdin, os.Stdout, os.Stderr)
 	}
 	gate := positional[0] + ".test-continuation-gate"
