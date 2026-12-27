@@ -78,11 +78,11 @@ msgstr "{administration} ← {section}"
 
 #: src/components/BlockLimitNote.tsx:40
 msgid "{label}: you can block up to {max}. Unblock one to block another."
-msgstr "{label}: אפשר לחסום עד {max}. בטלו חסימה אחת כדי להוסיף אחרת."
+msgstr "{label}: אפשר לחסום עד {max}. בטל חסימה אחת כדי להוסיף אחרת."
 
 #: src/components/BlockLimitNote.tsx:39
-msgid "{label}: {count} blocked, but only the first {max} work on Scenes, Images, Galleries and in search. Not working: {idle}. Unblock some you no longer need."
-msgstr "{label}: {count} חסומים, אבל רק {max} הראשונים פועלים בסצנות, בתמונות, בגלריות ובחיפוש. לא פועלים: {idle}. בטלו חסימות שכבר אינן נחוצות."
+msgid "{label}: {count} blocked, but only the first {max} work on Scenes, Images, Galleries, Performers, Studios, Categories and in search. Not working there: {idle}. Unblock some you no longer need."
+msgstr "{label}: {count} חסומים, אבל רק {max} הראשונים פועלים בסצנות, בתמונות, בגלריות, במבצעים, באולפנים, בקטגוריות ובחיפוש. לא פועלים שם: {idle}. בטל חסימות שכבר אינן נחוצות."
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
@@ -13761,6 +13761,10 @@ msgstr "התג אינו זמין"
 msgid "Unbind"
 msgstr "בטל קישור"
 
+#: src/app/pages/CanonicalEntityDetail.tsx:1120
+msgid "Unblock in Settings"
+msgstr "בטל את החסימה בהגדרות"
+
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:43
 msgid "Under 1 h"
 msgstr "פחות משעה"
@@ -14714,6 +14718,10 @@ msgstr "כבר יש לך המספר המרבי של חיפושים שמורים 
 #: src/components/DevicePairingPanel.tsx:38
 msgid "You already have several unused pairing codes. Use one, or wait for them to expire."
 msgstr "כבר יש לכם כמה קודי צימוד שלא נוצלו. השתמשו באחד מהם, או המתינו עד שיפוג תוקפם."
+
+#: src/app/pages/CanonicalEntityDetail.tsx:1115
+msgid "You blocked this."
+msgstr "חסמת את זה."
 
 #: src/app/pages/Playlists.tsx:230
 msgid "You haven’t created any lists yet"

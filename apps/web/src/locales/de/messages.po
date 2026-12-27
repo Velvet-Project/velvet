@@ -78,11 +78,11 @@ msgstr "{administration} → {section}"
 
 #: src/components/BlockLimitNote.tsx:40
 msgid "{label}: you can block up to {max}. Unblock one to block another."
-msgstr "{label}: Du kannst höchstens {max} blockieren. Hebe eine Blockierung auf, um etwas anderes zu blockieren."
+msgstr "{label}: Sie können höchstens {max} blockieren. Heben Sie eine Blockierung auf, um etwas anderes zu blockieren."
 
 #: src/components/BlockLimitNote.tsx:39
-msgid "{label}: {count} blocked, but only the first {max} work on Scenes, Images, Galleries and in search. Not working: {idle}. Unblock some you no longer need."
-msgstr "{label}: {count} blockiert, aber nur die ersten {max} wirken unter „Szenen“, „Bilder“ und „Galerien“ und in der Suche. Ohne Wirkung: {idle}. Hebe Blockierungen auf, die du nicht mehr brauchst."
+msgid "{label}: {count} blocked, but only the first {max} work on Scenes, Images, Galleries, Performers, Studios, Categories and in search. Not working there: {idle}. Unblock some you no longer need."
+msgstr "{label}: {count} blockiert, aber nur die ersten {max} wirken unter „Szenen“, „Bilder“, „Galerien“, „Darsteller“, „Studios“ und „Kategorien“ und in der Suche. Dort ohne Wirkung: {idle}. Heben Sie Blockierungen auf, die Sie nicht mehr brauchen."
 
 #: src/components/ABLoopMenu.tsx:41
 msgid "· B:"
@@ -13761,6 +13761,10 @@ msgstr "Tag nicht verfügbar"
 msgid "Unbind"
 msgstr "Bindung aufheben"
 
+#: src/app/pages/CanonicalEntityDetail.tsx:1120
+msgid "Unblock in Settings"
+msgstr "Blockierung in den Einstellungen aufheben"
+
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:43
 msgid "Under 1 h"
 msgstr "Unter 1 h"
@@ -14714,6 +14718,10 @@ msgstr "Sie haben bereits {limit} gespeicherte Suchen, die Höchstzahl pro Konto
 #: src/components/DevicePairingPanel.tsx:38
 msgid "You already have several unused pairing codes. Use one, or wait for them to expire."
 msgstr "Sie haben bereits mehrere unbenutzte Kopplungscodes. Verwenden Sie einen davon oder warten Sie, bis sie ablaufen."
+
+#: src/app/pages/CanonicalEntityDetail.tsx:1115
+msgid "You blocked this."
+msgstr "Sie haben dieses Profil blockiert."
 
 #: src/app/pages/Playlists.tsx:230
 msgid "You haven’t created any lists yet"

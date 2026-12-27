@@ -310,6 +310,10 @@ const renderPage = (child: React.ReactNode, entry: string, client = createTestCl
   );
 };
 
+// The status element that says something; one for a blocked performer or studio is always there.
+const notice = (_text: string, element: Element | null) =>
+  element?.getAttribute('role') === 'status' && element.textContent !== '';
+
 describe('canonical scene workflow', () => {
   beforeEach(() => {
     observeOfflineAccount(null);
@@ -1443,8 +1447,8 @@ describe('canonical scene workflow', () => {
       expect(screen.queryByText('A studio description.')).not.toBeVisible();
       await userEvent.click(screen.getByRole('button', { name: 'Actions' }));
       await userEvent.click(screen.getByRole('menuitem', { name: 'Force refresh metadata' }));
-      expect(await screen.findByRole('status')).toHaveTextContent('Queued 2 metadata refreshes');
-      expect(screen.getByRole('status')).toBeVisible();
+      expect(await screen.findByText(notice)).toHaveTextContent('Queued 2 metadata refreshes');
+      expect(screen.getByText(notice)).toBeVisible();
       expect(screen.queryByRole('tab', { name: 'Recommended' })).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'About this studio' }));
       expect(await screen.findByRole('region', { name: 'About this studio' })).toBeVisible();
@@ -1537,7 +1541,7 @@ describe('canonical scene workflow', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Force missing fingerprints' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    expect(await screen.findByText(notice)).toHaveTextContent(
       "35 already queued — moved to the front. 1 can't be fingerprinted (damaged file)."
     );
   });
@@ -1648,20 +1652,20 @@ describe('canonical scene workflow', () => {
     expect(screen.queryByText('Profile feature')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Refresh metadata' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    expect(await screen.findByText(notice)).toHaveTextContent(
       'Queued 26 metadata refreshes for this performer and their scenes.'
     );
     await userEvent.click(screen.getByRole('button', { name: 'Actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Refresh metadata' }));
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(
+      expect(screen.getByText(notice)).toHaveTextContent(
         "This performer's metadata refresh is already queued."
       )
     );
     await userEvent.click(screen.getByRole('button', { name: 'Actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Force missing fingerprints' }));
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(
+      expect(screen.getByText(notice)).toHaveTextContent(
         "Queued 1 fingerprint job. 2 already queued — moved to the front. 1 already running. 1 can't be fingerprinted (damaged file)."
       )
     );

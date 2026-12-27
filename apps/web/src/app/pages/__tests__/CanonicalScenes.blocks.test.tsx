@@ -97,7 +97,7 @@ describe('Scenes for a viewer with more blocks than a read takes', () => {
     // Filtering by a performer is not limited by the blocks.
     expect(within(panel).getByLabelText('Performer')).toBeEnabled();
     expect(within(panel).getByText(/^Performers: 51 blocked/)).toHaveTextContent(
-      'Not working: b 51.'
+      'Not working there: b 51.'
     );
     expect(within(panel).getByText(/^Studios: you can block up to 50/)).toBeVisible();
     expect(within(panel).queryByText(/^Tags: /)).toBeNull();
