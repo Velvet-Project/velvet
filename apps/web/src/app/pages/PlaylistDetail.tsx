@@ -77,6 +77,9 @@ const titledScene = (scene: PlaylistItem['scene']): PlaylistItem['scene'] =>
     ? { ...scene, title: scene.unavailable ? t`Unavailable scene` : t`Untitled` }
     : scene;
 
+// The message sits above the list; a change can fail far below it.
+const revealMessage = (box: HTMLElement | null) => box?.scrollIntoView?.({ block: 'nearest' });
+
 const DeleteConfirmDialog: React.FC<{
   isOpen: boolean;
   playlistName: string;
@@ -209,6 +212,7 @@ const PlaylistDetail: React.FC = () => {
       navigate({ to: '/playlists' });
     },
     onError: (error) => {
+      setShowDeleteConfirm(false);
       setActionError(t`Couldn’t delete this list — try again`);
       console.error('Error deleting playlist:', error);
     },
@@ -236,9 +240,9 @@ const PlaylistDetail: React.FC = () => {
       await invalidatePlaylistCaches(queryClient, variables.playlistId);
     },
     onError: async (error, variables) => {
-      await invalidatePlaylistCaches(queryClient, variables.playlistId);
       setActionError(t`Couldn’t save the new order — try again`);
       console.error('Error reordering items:', error);
+      await invalidatePlaylistCaches(queryClient, variables.playlistId);
     },
   });
 
@@ -270,8 +274,7 @@ const PlaylistDetail: React.FC = () => {
   };
 
   const missing = playlistError instanceof PlaylistMissingError;
-  const error =
-    actionError || (playlistError && !missing ? t`Couldn’t load this list — try refreshing` : null);
+  const loadError = playlistError && !missing ? t`Couldn’t load this list — try refreshing` : null;
   const saving = updatePlaylistMutation.isPending;
 
   const handleDragStart = (e: React.DragEvent, itemId: string) => {
@@ -359,7 +362,7 @@ const PlaylistDetail: React.FC = () => {
     );
   }
 
-  if (error || missing || !playlist) {
+  if (loadError || missing || !playlist) {
     return (
       <div className="min-h-screen bg-noir-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -371,8 +374,10 @@ const PlaylistDetail: React.FC = () => {
             {t`Back to Lists`}
           </Link>
           <div className="text-center py-16">
-            <h1 className="text-2xl font-bold text-pearl-50 mb-2">{error || t`List not found`}</h1>
-            {!error && (
+            <h1 className="text-2xl font-bold text-pearl-50 mb-2">
+              {loadError || t`List not found`}
+            </h1>
+            {!loadError && (
               <p className="text-pearl-400">
                 {t`The list you're looking for doesn't exist or has been deleted.`}
               </p>
@@ -438,6 +443,7 @@ const PlaylistDetail: React.FC = () => {
                 </button>
                 <button
                   onClick={() => {
+                    setActionError(null);
                     setIsEditing(false);
                     setEditName(playlist.name);
                     setEditDescription(playlist.description || '');
@@ -501,9 +507,13 @@ const PlaylistDetail: React.FC = () => {
         </div>
 
         {/* Error Message */}
-        {error && (
-          <div className="bg-crimson-900/30 border border-crimson-700 rounded-lg p-4 mb-6 text-crimson-300">
-            {error}
+        {actionError && (
+          <div
+            ref={revealMessage}
+            role="alert"
+            className="scroll-mt-24 bg-crimson-900/30 border border-crimson-700 rounded-lg p-4 mb-6 text-crimson-300"
+          >
+            {actionError}
           </div>
         )}
 

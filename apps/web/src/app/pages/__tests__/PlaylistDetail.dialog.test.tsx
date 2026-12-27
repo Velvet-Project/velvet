@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TanStackRouterTestProvider } from '../../../test/TanStackRouterTestProvider';
 import { describe, expect, it, vi } from 'vitest';
@@ -191,5 +191,74 @@ describe('PlaylistDetail load errors', () => {
   it('shows no internal message, and does not call the list deleted, when loading fails', async () => {
     expect(await show(new Error('internal'))).toBe('Couldn’t load this list — try refreshing');
     expect(screen.queryByText(/doesn't exist or has been deleted/)).toBeNull();
+  });
+});
+
+describe('PlaylistDetail failed changes', () => {
+  const open = async (list: object = playlist) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const client = new QueryClient();
+    vi.spyOn(playlistQueries, 'playlistQueryOptions').mockReturnValue({
+      queryKey: ['playlists', 'open'],
+      queryFn: () => Promise.resolve(list),
+    } as never);
+    render(
+      <QueryClientProvider client={client}>
+        <TanStackRouterTestProvider initialEntries={['/playlist/weekend']}>
+          <PlaylistDetail />
+        </TanStackRouterTestProvider>
+      </QueryClientProvider>
+    );
+    await screen.findByRole('heading', { name: 'Weekend picks' });
+    return userEvent.setup();
+  };
+
+  it('keeps the list and the edited name when saving fails', async () => {
+    vi.spyOn(playlistQueries, 'updatePlaylist').mockRejectedValue(new Error('internal'));
+    const user = await open();
+    await user.click(screen.getByTitle('Edit list'));
+    await user.type(screen.getByDisplayValue('Weekend picks'), ' 2');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Couldn’t save your changes — try again')).toBeVisible();
+    expect(screen.getByDisplayValue('Weekend picks 2')).toBeVisible();
+    expect(screen.getByText('No scenes yet')).toBeVisible();
+  });
+
+  it('keeps the list and closes the question when deleting fails', async () => {
+    vi.spyOn(playlistQueries, 'deletePlaylist').mockRejectedValue(new Error('internal'));
+    const user = await open();
+    await user.click(screen.getByTitle('Delete list'));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByText('Couldn’t delete this list — try again')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Weekend picks' })).toBeVisible();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('keeps the list and reports a failed reorder without waiting for the refetch', async () => {
+    vi.spyOn(playlistQueries, 'reorderPlaylistItems').mockRejectedValue(new Error('internal'));
+    vi.spyOn(playlistQueries, 'invalidatePlaylistCaches').mockReturnValue(new Promise(() => {}));
+    await open({
+      ...playlist,
+      itemCount: 2,
+      items: ['Scene A', 'Scene B'].map((title, position) => ({
+        id: title,
+        sceneId: title,
+        position,
+        addedAt: 1_700_000_000,
+        scene: { id: title, title, paths: {} },
+      })),
+    });
+    const card = (title: string) => screen.getByText(title).closest('[draggable]')!;
+    fireEvent.dragStart(card('Scene A'), { dataTransfer: {} });
+    fireEvent.dragOver(card('Scene B'));
+    fireEvent.dragEnd(card('Scene A'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Couldn’t save the new order — try again'
+    );
+    expect(screen.getByText('Scene A')).toBeVisible();
+    expect(screen.getByText('Scene B')).toBeVisible();
   });
 });
