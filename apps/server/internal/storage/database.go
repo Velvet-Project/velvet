@@ -61,7 +61,8 @@ type Database struct {
 	vrTagNames atomic.Pointer[[]string]
 	// contentCategoryChurn counts the stored content category rows written since the refresh
 	// last analyzed them (contentCategoryAnalyzeChurn).
-	contentCategoryChurn atomic.Int64
+	contentCategoryChurn   atomic.Int64
+	contentCategoryAnalyze contentCategoryAnalyze
 	// studioMembershipsReady is set once the studio content membership repair is complete,
 	// so a studio read under a category no longer reads its state.
 	studioMembershipsReady atomic.Bool

@@ -182,12 +182,8 @@ func (database *Database) RefreshContentCategories(ctx context.Context) (Content
 	if result.Pending {
 		return result, nil
 	}
-	if database.contentCategoryChurn.Load() >= contentCategoryAnalyzeChurn {
-		if _, err := database.sql.ExecContext(ctx, `ANALYZE scenes, performer_content_memberships,
-			studio_content_memberships`); err != nil {
-			return result, fmt.Errorf("analyze the stored content categories: %w", err)
-		}
-		database.contentCategoryChurn.Store(0)
+	if err := database.analyzeContentCategories(ctx); err != nil {
+		return result, fmt.Errorf("analyze the stored content categories: %w", err)
 	}
 	result.Drained = database.contentCategoryDrained.take()
 	checked, requeued, err := database.reconcileContentCategoriesStep(ctx)
@@ -196,6 +192,79 @@ func (database *Database) RefreshContentCategories(ctx context.Context) (Content
 	}
 	result.Reconciled, result.Pending = checked, requeued > 0
 	return result, nil
+}
+
+// contentCategoryTables are the tables the reads filter on.
+var contentCategoryTables = []string{"scenes", "performer_content_memberships", "studio_content_memberships"}
+
+// contentCategoryAnalyzePause is how long a table that something else held is left alone: PostgreSQL logs every try that
+// finds it held as an error, and an index build can hold it for hours.
+const contentCategoryAnalyzePause = 30 * time.Second
+
+// contentCategoryAnalyze is what is still to be analyzed after a large drain, and from when each table may be tried.
+type contentCategoryAnalyze struct {
+	mutex sync.Mutex
+	due   map[string]time.Time
+	clock func() time.Time // time.Now unless a test sets it
+}
+
+// analyzeContentCategories analyzes the tables the reads filter on after a large drain. One that something else holds,
+// an index build or an autovacuum, stays due for a later pass.
+func (database *Database) analyzeContentCategories(ctx context.Context) error {
+	analyze := &database.contentCategoryAnalyze
+	analyze.mutex.Lock()
+	defer analyze.mutex.Unlock()
+	if churn := database.contentCategoryChurn.Load(); churn >= contentCategoryAnalyzeChurn {
+		database.contentCategoryChurn.Add(-churn)
+		if analyze.due == nil {
+			analyze.due = map[string]time.Time{}
+		}
+		for _, table := range contentCategoryTables {
+			if _, waits := analyze.due[table]; !waits {
+				analyze.due[table] = time.Time{}
+			}
+		}
+	}
+	now := time.Now()
+	if analyze.clock != nil {
+		now = analyze.clock()
+	}
+	for _, table := range contentCategoryTables {
+		if from, due := analyze.due[table]; !due || now.Before(from) {
+			continue
+		}
+		analyzed, err := database.analyzeUnlessHeld(ctx, table)
+		if err != nil {
+			return err
+		}
+		if analyzed {
+			delete(analyze.due, table)
+		} else {
+			analyze.due[table] = now.Add(contentCategoryAnalyzePause)
+		}
+	}
+	return nil
+}
+
+// analyzeUnlessHeld analyzes a table unless something else holds it, and reports whether it did. It never waits for the
+// table: CREATE INDEX CONCURRENTLY holds it and waits for every older snapshot, and an ANALYZE that waits has one, so
+// both would wait for each other.
+func (database *Database) analyzeUnlessHeld(ctx context.Context, table string) (bool, error) {
+	tx, err := database.sql.BeginTx(ctx, nil)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `LOCK TABLE `+table+` IN SHARE UPDATE EXCLUSIVE MODE NOWAIT`); err != nil {
+		if lockNotAvailable(err) {
+			return false, nil
+		}
+		return false, err
+	}
+	if _, err := tx.ExecContext(ctx, `ANALYZE `+table); err != nil {
+		return false, err
+	}
+	return true, tx.Commit()
 }
 
 // RefreshContentCategoriesNow drains every queue. A pass that finds only rows a writer still holds

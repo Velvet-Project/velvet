@@ -84,7 +84,7 @@ func migrate(ctx context.Context, database *Database) error {
 				return fmt.Errorf("commit migrations before concurrent indexes: %w", err)
 			}
 			for _, index := range indexes {
-				if err := index.build(ctx, conn); err != nil {
+				if err := retryIndexBuild(ctx, index.name, func() error { return index.build(ctx, conn) }); err != nil {
 					return fmt.Errorf("apply migration %d (%s), index %s: %w", migration.version, migration.name, index.name, err)
 				}
 			}
@@ -188,8 +188,7 @@ func (index concurrentMigrationIndex) build(ctx context.Context, conn *sql.Conn)
 			return fmt.Errorf("remove mismatched or invalid migration index: %w", err)
 		}
 	}
-	_, err = conn.ExecContext(ctx, index.statement())
-	return err
+	return runIndexBuild(ctx, conn, index.name, index.statement())
 }
 
 // MigrationDigest identifies the migration registry: every migration's

@@ -832,6 +832,14 @@ func (database *Database) prepareSearchMatching(ctx context.Context) error {
 		return fmt.Errorf("open search preparation connection: %w", err)
 	}
 	defer conn.Close()
+	if pool == database.searchSetup {
+		// A time limit set on the database or the role would stop a long index build and leave the index invalid. This
+		// connection closes afterwards.
+		if _, err := conn.ExecContext(ctx, `SELECT set_config(name, '0', FALSE) FROM pg_settings
+			WHERE name IN ('statement_timeout', 'lock_timeout', 'transaction_timeout')`); err != nil {
+			return fmt.Errorf("lift the time limits of the search preparation: %w", err)
+		}
+	}
 	for {
 		var locked bool
 		if err := conn.QueryRowContext(ctx, `SELECT pg_try_advisory_lock($1)`, searchPreparationLockKey).Scan(&locked); err != nil {
@@ -891,8 +899,58 @@ func prepareCatalogTrigrams(ctx context.Context, conn *sql.Conn) error {
 	return nil
 }
 
+// indexBuildAttempts is how often a concurrent index build runs in all when it loses deadlocks, and indexBuildPause how
+// long it waits before each new try. A variable for tests.
+const indexBuildAttempts = 5
+
+var indexBuildPause = 5 * time.Second
+
+// retryIndexBuild runs a concurrent index build again when it lost a deadlock, to an ANALYZE or VACUUM somebody else
+// started, say. A lost build leaves an invalid index that no query uses; build removes it before it starts again.
+func retryIndexBuild(ctx context.Context, index string, build func() error) error {
+	for attempt := 1; ; attempt++ {
+		started := time.Now()
+		err := build()
+		if !deadlockDetected(err) || attempt == indexBuildAttempts {
+			if err == nil && attempt > 1 {
+				slog.Info("database index build succeeded after a lost deadlock", "index", index, "attempt", attempt)
+			}
+			return err
+		}
+		slog.Warn("database index build lost a deadlock and starts again", "index", index, "attempt", attempt,
+			"attempts", indexBuildAttempts, "duration", time.Since(started).Round(time.Millisecond).String(), "error", err)
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(indexBuildPause):
+		}
+	}
+}
+
+// indexBuildQuiet is how long an index build runs before it is logged: a new database builds dozens at once.
+const indexBuildQuiet = time.Second
+
+// runIndexBuild runs a CREATE INDEX CONCURRENTLY and logs one that takes long, while it runs and at its end. Reads work
+// without the index meanwhile.
+func runIndexBuild(ctx context.Context, conn *sql.Conn, index, statement string) error {
+	started := time.Now()
+	announcement := time.AfterFunc(indexBuildQuiet, func() {
+		slog.Info("building a database index; reads that use it are slower until it is done", "index", index)
+	})
+	_, err := conn.ExecContext(ctx, statement)
+	if quiet := announcement.Stop(); err != nil || quiet {
+		return err
+	}
+	slog.Info("built a database index", "index", index, "duration", time.Since(started).Round(time.Millisecond).String())
+	return nil
+}
+
 // buildSearchTrigramIndex builds an index that is missing or invalid.
 func buildSearchTrigramIndex(ctx context.Context, conn *sql.Conn, index searchTrigramIndex) error {
+	return retryIndexBuild(ctx, index.name, func() error { return tryBuildSearchTrigramIndex(ctx, conn, index) })
+}
+
+func tryBuildSearchTrigramIndex(ctx context.Context, conn *sql.Conn, index searchTrigramIndex) error {
 	var valid bool
 	err := conn.QueryRowContext(ctx, `SELECT indisvalid FROM pg_index WHERE indexrelid = to_regclass($1)`,
 		index.name).Scan(&valid)
@@ -907,7 +965,7 @@ func buildSearchTrigramIndex(ctx context.Context, conn *sql.Conn, index searchTr
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return fmt.Errorf("inspect index %s: %w", index.name, err)
 	}
-	if _, err := conn.ExecContext(ctx, index.statement); err != nil {
+	if err := runIndexBuild(ctx, conn, index.name, index.statement); err != nil {
 		return fmt.Errorf("build index %s: %w", index.name, err)
 	}
 	return nil
