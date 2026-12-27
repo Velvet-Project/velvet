@@ -12684,9 +12684,9 @@ msgstr "Die GPU ist seit 24 Stunden nicht verfügbar. Aufwendige VR-Aufgaben lau
 msgid "The GPU has recovered since"
 msgstr "Die GPU hat sich seitdem erholt"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:224
-msgid "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
-msgstr "Host und Port müssen sich auf diesem Computer oder in Ihrem lokalen Netzwerk befinden. Velvet löst den Namen bei jeder neuen Verbindung auf und lehnt öffentliche Adressen ab. Ein Schlüssel wird nur an diesen Host und Port gesendet. Aktivieren Sie dies nur für einen Server, den Sie selbst betreiben."
+#: src/app/pages/admin/PluginConnectionSetup.tsx:236
+msgid "The host and port must be on the computer that runs Velvet Server or on its local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
+msgstr "Host und Port müssen sich auf dem Computer, auf dem Velvet Server läuft, oder in dessen lokalem Netzwerk befinden. Velvet löst den Namen bei jeder neuen Verbindung auf und lehnt öffentliche Adressen ab. Ein Schlüssel wird nur an diesen Host und Port gesendet. Aktivieren Sie dies nur für einen Server, den Sie selbst betreiben."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:293
 msgid "The host approval could not be saved for every library. Check the status and try again."
@@ -13195,9 +13195,9 @@ msgstr ""
 msgid "This film is unavailable."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1027
-msgid "This is a browser app for signed-in users. It runs no code on the server, has no permissions and stores no data on this server."
-msgstr "Dies ist eine Browser-App für angemeldete Benutzer. Sie führt keinen Code auf dem Server aus, hat keine Berechtigungen und speichert keine Daten auf diesem Server."
+#: src/app/pages/admin/PluginsAdmin.tsx:1044
+msgid "This is an official browser app for signed-in users, with a verified signature. It runs no code on the server and gets no plugin permissions. Like Velvet's own pages, it works with the account of the person who opens it and can read and change everything that person can. If an administrator opens it, that includes administration."
+msgstr "Dies ist eine offizielle Browser-App für angemeldete Benutzer mit verifizierter Signatur. Sie führt keinen Code auf dem Server aus und erhält keine Plugin-Berechtigungen. Wie die Seiten von Velvet selbst arbeitet sie mit dem Konto der Person, die sie öffnet, und kann alles lesen und ändern, was diese Person lesen und ändern kann. Öffnet ein Administrator sie, gehört dazu auch die Administration."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:115
 msgid "This is a downgrade from {installedVersion} to {version}. Older versions may not understand data written by newer versions."
@@ -13229,8 +13229,8 @@ msgid "This official release is not signed. Velvet installs official plugins onl
 msgstr "Dieses offizielle Release ist nicht signiert. Velvet installiert offizielle Plugins nur aus signierten Releases."
 
 #: src/platform/admin/pluginSourcesApi.ts:90
-msgid "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
-msgstr "Dieses Paket stammt aus einer anderen Art von Quelle als das installierte Plugin. Deinstallieren Sie zuerst das Plugin; nach einer Neuinstallation aus einer anderen Art von Quelle beginnt es mit leeren Daten."
+msgid "This package comes from a different kind of source than the installed plugin, so it cannot replace it. The installed plugin would have to be uninstalled first, and its current data would be erased, not carried over."
+msgstr "Dieses Paket stammt aus einer anderen Art von Quelle als das installierte Plugin und kann es daher nicht ersetzen. Das installierte Plugin müsste zuerst deinstalliert werden, und seine aktuellen Daten würden dabei gelöscht, nicht übernommen."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1106
 msgid "This package isn't from a listed source. Only upload a package you trust. Installation still requires permission review before it can run."

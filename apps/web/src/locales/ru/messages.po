@@ -12684,9 +12684,9 @@ msgstr "Графический процессор недоступен 24 час
 msgid "The GPU has recovered since"
 msgstr "GPU с тех пор восстановился"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:224
-msgid "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
-msgstr "Хост и порт должны находиться на этом компьютере или в вашей локальной сети. Velvet определяет адрес по имени при каждом новом подключении и отклоняет публичные адреса. Ключ отправляется только на этот хост и порт. Включайте это только для сервера, которым управляете вы сами."
+#: src/app/pages/admin/PluginConnectionSetup.tsx:236
+msgid "The host and port must be on the computer that runs Velvet Server or on its local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
+msgstr "Хост и порт должны находиться на компьютере, где работает Velvet Server, или в его локальной сети. Velvet определяет адрес по имени при каждом новом подключении и отклоняет публичные адреса. Ключ отправляется только на этот хост и порт. Включайте это только для сервера, которым управляете вы сами."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:293
 msgid "The host approval could not be saved for every library. Check the status and try again."
@@ -13195,9 +13195,9 @@ msgstr ""
 msgid "This film is unavailable."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1027
-msgid "This is a browser app for signed-in users. It runs no code on the server, has no permissions and stores no data on this server."
-msgstr "Это браузерное приложение для пользователей, выполнивших вход. Оно не выполняет код на сервере, не имеет разрешений и не хранит данные на этом сервере."
+#: src/app/pages/admin/PluginsAdmin.tsx:1044
+msgid "This is an official browser app for signed-in users, with a verified signature. It runs no code on the server and gets no plugin permissions. Like Velvet's own pages, it works with the account of the person who opens it and can read and change everything that person can. If an administrator opens it, that includes administration."
+msgstr "Это официальное браузерное приложение для пользователей, выполнивших вход, с подтверждённой подписью. Оно не выполняет код на сервере и не получает разрешений плагина. Как и страницы самого Velvet, оно работает от имени учётной записи того, кто его открыл, и может читать и изменять всё, что доступно этому человеку. Если его откроет администратор, это включает и администрирование."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:115
 msgid "This is a downgrade from {installedVersion} to {version}. Older versions may not understand data written by newer versions."
@@ -13229,8 +13229,8 @@ msgid "This official release is not signed. Velvet installs official plugins onl
 msgstr "Этот официальный выпуск не подписан. Velvet устанавливает официальные плагины только из подписанных выпусков."
 
 #: src/platform/admin/pluginSourcesApi.ts:90
-msgid "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
-msgstr "Этот пакет получен из источника другого типа, чем установленный плагин. Сначала удалите плагин; после переустановки из источника другого типа он начнёт работу с пустыми данными."
+msgid "This package comes from a different kind of source than the installed plugin, so it cannot replace it. The installed plugin would have to be uninstalled first, and its current data would be erased, not carried over."
+msgstr "Этот пакет получен из источника другого типа, чем установленный плагин, поэтому не может его заменить. Сначала пришлось бы удалить установленный плагин, а его текущие данные были бы стёрты, а не перенесены."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1106
 msgid "This package isn't from a listed source. Only upload a package you trust. Installation still requires permission review before it can run."

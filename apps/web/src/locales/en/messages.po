@@ -12684,9 +12684,9 @@ msgstr "The GPU has been unavailable for 24 hours; heavy VR work is running on t
 msgid "The GPU has recovered since"
 msgstr "The GPU has recovered since"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:224
-msgid "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
-msgstr "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
+#: src/app/pages/admin/PluginConnectionSetup.tsx:236
+msgid "The host and port must be on the computer that runs Velvet Server or on its local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
+msgstr "The host and port must be on the computer that runs Velvet Server or on its local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:293
 msgid "The host approval could not be saved for every library. Check the status and try again."
@@ -13195,9 +13195,9 @@ msgstr "This film could not be loaded."
 msgid "This film is unavailable."
 msgstr "This film is unavailable."
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1027
-msgid "This is a browser app for signed-in users. It runs no code on the server, has no permissions and stores no data on this server."
-msgstr "This is a browser app for signed-in users. It runs no code on the server, has no permissions and stores no data on this server."
+#: src/app/pages/admin/PluginsAdmin.tsx:1044
+msgid "This is an official browser app for signed-in users, with a verified signature. It runs no code on the server and gets no plugin permissions. Like Velvet's own pages, it works with the account of the person who opens it and can read and change everything that person can. If an administrator opens it, that includes administration."
+msgstr "This is an official browser app for signed-in users, with a verified signature. It runs no code on the server and gets no plugin permissions. Like Velvet's own pages, it works with the account of the person who opens it and can read and change everything that person can. If an administrator opens it, that includes administration."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:115
 msgid "This is a downgrade from {installedVersion} to {version}. Older versions may not understand data written by newer versions."
@@ -13229,8 +13229,8 @@ msgid "This official release is not signed. Velvet installs official plugins onl
 msgstr "This official release is not signed. Velvet installs official plugins only from signed releases."
 
 #: src/platform/admin/pluginSourcesApi.ts:90
-msgid "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
-msgstr "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
+msgid "This package comes from a different kind of source than the installed plugin, so it cannot replace it. The installed plugin would have to be uninstalled first, and its current data would be erased, not carried over."
+msgstr "This package comes from a different kind of source than the installed plugin, so it cannot replace it. The installed plugin would have to be uninstalled first, and its current data would be erased, not carried over."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1106
 msgid "This package isn't from a listed source. Only upload a package you trust. Installation still requires permission review before it can run."

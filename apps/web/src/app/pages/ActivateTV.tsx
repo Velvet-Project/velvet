@@ -36,9 +36,9 @@ export default function ActivateTV({ config }: { config: RuntimeConfig }) {
           {appName}
         </div>
         <h1 className="font-display text-2xl font-semibold text-pearl-50">{t`Sign in on your TV`}</h1>
+        <p>{t`Only approve a request you started on your own TV. Check that the code matches before you approve.`}</p>
         {page ? (
           <>
-            <p>{t`Only approve a request you started on your own TV. Check that the code matches before you approve.`}</p>
             <p className="break-words text-pearl-300">
               {t`Sign-in provider`} <bdi className="font-semibold">{page.host}</bdi>
             </p>

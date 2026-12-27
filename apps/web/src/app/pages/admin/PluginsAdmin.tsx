@@ -1041,7 +1041,7 @@ const PluginsAdmin: React.FC = () => {
             )}
             {reviewIsClient && (
               <p>
-                {t`This is a browser app for signed-in users. It runs no code on the server, has no permissions and stores no data on this server.`}
+                {t`This is an official browser app for signed-in users, with a verified signature. It runs no code on the server and gets no plugin permissions. Like Velvet's own pages, it works with the account of the person who opens it and can read and change everything that person can. If an administrator opens it, that includes administration.`}
               </p>
             )}
             {!reviewIsClient && reviewStorage && (

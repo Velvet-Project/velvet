@@ -12684,9 +12684,9 @@ msgstr "המעבד הגרפי אינו זמין כבר 24 שעות. משימות
 msgid "The GPU has recovered since"
 msgstr "ה-GPU התאושש מאז"
 
-#: src/app/pages/admin/PluginConnectionSetup.tsx:224
-msgid "The host and port must be on this computer or your local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
-msgstr "המארח והפורט חייבים להיות במחשב הזה או ברשת המקומית שלך. Velvet מאתר את השם בכל חיבור חדש ודוחה כתובות ציבוריות. כל מפתח נשלח רק למארח ולפורט האלה. הפעל את האפשרות הזו רק עבור שרת שאתה מפעיל בעצמך."
+#: src/app/pages/admin/PluginConnectionSetup.tsx:236
+msgid "The host and port must be on the computer that runs Velvet Server or on its local network. Velvet looks up the name on each new connection and refuses public addresses. Any key goes only to this host and port. Turn this on only for a server you run."
+msgstr "המארח והפורט חייבים להיות במחשב שבו פועל Velvet Server או ברשת המקומית שלו. Velvet מאתר את השם בכל חיבור חדש ודוחה כתובות ציבוריות. כל מפתח נשלח רק למארח ולפורט האלה. הפעל את האפשרות הזו רק עבור שרת שאתה מפעיל בעצמך."
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:293
 msgid "The host approval could not be saved for every library. Check the status and try again."
@@ -13195,9 +13195,9 @@ msgstr ""
 msgid "This film is unavailable."
 msgstr ""
 
-#: src/app/pages/admin/PluginsAdmin.tsx:1027
-msgid "This is a browser app for signed-in users. It runs no code on the server, has no permissions and stores no data on this server."
-msgstr "זו אפליקציית דפדפן למשתמשים מחוברים. היא אינה מריצה קוד בשרת, אין לה הרשאות והיא אינה שומרת נתונים בשרת הזה."
+#: src/app/pages/admin/PluginsAdmin.tsx:1044
+msgid "This is an official browser app for signed-in users, with a verified signature. It runs no code on the server and gets no plugin permissions. Like Velvet's own pages, it works with the account of the person who opens it and can read and change everything that person can. If an administrator opens it, that includes administration."
+msgstr "זו אפליקציית דפדפן רשמית למשתמשים מחוברים, עם חתימה מאומתת. היא אינה מריצה קוד בשרת ואינה מקבלת הרשאות תוסף. כמו הדפים של Velvet עצמו, היא פועלת עם החשבון של מי שפותח אותה, ויכולה לקרוא ולשנות את כל מה שאותו אדם יכול לקרוא ולשנות. אם מנהל מערכת פותח אותה, זה כולל גם את הניהול."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:115
 msgid "This is a downgrade from {installedVersion} to {version}. Older versions may not understand data written by newer versions."
@@ -13229,8 +13229,8 @@ msgid "This official release is not signed. Velvet installs official plugins onl
 msgstr "הגרסה הרשמית הזו אינה חתומה. Velvet מתקין תוספים רשמיים רק מגרסאות חתומות."
 
 #: src/platform/admin/pluginSourcesApi.ts:90
-msgid "This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data."
-msgstr "החבילה הזו מגיעה מסוג מקור שונה מזה של התוסף המותקן. הסר תחילה את התקנת התוסף; התקנה מחדש מסוג מקור אחר מתחילה עם נתונים ריקים."
+msgid "This package comes from a different kind of source than the installed plugin, so it cannot replace it. The installed plugin would have to be uninstalled first, and its current data would be erased, not carried over."
+msgstr "החבילה הזו מגיעה מסוג מקור שונה מזה של התוסף המותקן, ולכן אינה יכולה להחליף אותו. תחילה צריך להסיר את התקנת התוסף המותקן, והנתונים הנוכחיים שלו יימחקו ולא יועברו."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1106
 msgid "This package isn't from a listed source. Only upload a package you trust. Installation still requires permission review before it can run."

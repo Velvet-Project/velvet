@@ -234,9 +234,10 @@ const PluginForm = ({
                   <Trans>Allow a server on my local network</Trans>
                   <span className="mt-1 block text-xs text-pearl-400">
                     <Trans>
-                      The host and port must be on this computer or your local network. Velvet looks
-                      up the name on each new connection and refuses public addresses. Any key goes
-                      only to this host and port. Turn this on only for a server you run.
+                      The host and port must be on the computer that runs Velvet Server or on its
+                      local network. Velvet looks up the name on each new connection and refuses
+                      public addresses. Any key goes only to this host and port. Turn this on only
+                      for a server you run.
                     </Trans>
                   </span>
                   {/^http:/i.test(baseURL.trim()) ? (

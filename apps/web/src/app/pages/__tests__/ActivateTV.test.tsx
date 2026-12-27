@@ -15,6 +15,7 @@ describe('TV activation', () => {
     render(<ActivateTV config={config} />);
     expect(screen.getByRole('link')).toHaveAttribute('href', config.VELVET_DEVICE_VERIFICATION_URI);
     expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByText(/^Only approve a request you started/)).toBeInTheDocument();
   });
 
   it('only sends the typed code to the configured provider after a click', () => {
@@ -50,6 +51,7 @@ describe('TV activation', () => {
   ])('keeps QR fallback for %s', (url) => {
     render(<ActivateTV config={{ ...config, VELVET_DEVICE_VERIFICATION_URI: url }} />);
     expect(screen.getByText(/QR code/)).toBeInTheDocument();
+    expect(screen.getByText(/^Only approve a request you started/)).toBeInTheDocument();
     expect(screen.queryByRole('link')).toBeNull();
   });
 });

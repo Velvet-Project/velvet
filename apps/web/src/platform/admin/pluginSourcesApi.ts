@@ -87,7 +87,7 @@ export const pluginErrorCodeMessage = (code: string | undefined): string => {
     case 'extension_reserved_id':
       return t`This plugin ID is reserved for official plugins. Install it from the official source.`;
     case 'extension_origin_mismatch':
-      return t`This package comes from a different kind of source than the installed plugin. Uninstall the plugin first; reinstalling from another kind of source starts with empty data.`;
+      return t`This package comes from a different kind of source than the installed plugin, so it cannot replace it. The installed plugin would have to be uninstalled first, and its current data would be erased, not carried over.`;
     case 'client_plugin_official_only':
       return t`Client apps install only from the official source with a verified signature.`;
     case 'client_plugin_slug_taken':
