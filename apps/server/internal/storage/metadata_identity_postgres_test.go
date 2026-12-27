@@ -186,7 +186,8 @@ func postgresWriteBarrier(t *testing.T, ctx context.Context, raw *sql.DB, table,
 		for {
 			var pid int
 			err := raw.QueryRowContext(ctx, `SELECT pid FROM pg_locks WHERE locktype='advisory'
-				AND objid=$1 AND NOT granted`, key).Scan(&pid)
+				AND objid=$1 AND NOT granted
+				AND database=(SELECT oid FROM pg_database WHERE datname=current_database())`, key).Scan(&pid)
 			if err == nil {
 				return pid
 			}
