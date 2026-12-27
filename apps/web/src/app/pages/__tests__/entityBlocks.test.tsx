@@ -190,4 +190,15 @@ describe('a studio page', () => {
       expect(searchParams.getAll('excludeTagId')).toHaveLength(50);
     }
   });
+
+  it('leaves out blocked sub-studios', async () => {
+    const change = renderPage(<CanonicalEntityDetail kind="studio" />, `/studio/${studioId}`);
+    const tabs = await screen.findByRole('tablist', { name: 'Studio sections' });
+    const tab = () => within(tabs).queryByRole('tab', { name: 'Sub-Studios' });
+    expect(tab()).toHaveTextContent('Sub-Studios2');
+    change({ ...DEFAULT_EXCLUDED_ENTITIES, studios: list('c', 1) });
+    expect(tab()).toHaveTextContent('Sub-Studios1');
+    change({ ...DEFAULT_EXCLUDED_ENTITIES, studios: list('c', 2) });
+    expect(tab()).toBeNull();
+  });
 });

@@ -375,6 +375,9 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
   }
 
   const galleries = galleriesQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const subStudios = graph.children.filter(
+    (studio) => !blocks.excludeStudioId?.includes(studio.id)
+  );
 
   const profileClaims = selectProfileClaims(graph.metadataClaims);
   const claimValue = (field: string) => profileClaims.get(field)?.value;
@@ -548,7 +551,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
   const profileIdentity = `${libraryId}:${graph.entity.id}`;
   const defaultSection = !showScenes
     ? 'films'
-    : kind === 'studio' && titleTotal === 0 && !scenesQuery.isPending && graph.children.length > 0
+    : kind === 'studio' && titleTotal === 0 && !scenesQuery.isPending && subStudios.length > 0
       ? 'studios'
       : performerProfile && titleTotal === 0 && !scenesQuery.isPending && galleries.length > 0
         ? 'galleries'
@@ -579,7 +582,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
     (selectedSection === 'films' && !showFilms) ||
     (selectedSection === 'scenes' && !showScenes) ||
     (selectedSection === 'galleries' && (!clientPolicy.galleriesAllowed || !showGalleries)) ||
-    (selectedSection === 'studios' && graph.children.length === 0)
+    (selectedSection === 'studios' && subStudios.length === 0)
       ? defaultSection
       : selectedSection;
   const aboutExpanded = performerProfile
@@ -598,7 +601,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
           ...(clientPolicy.galleriesAllowed && showGalleries
             ? [{ section: 'galleries' as const, label: t`Galleries` }]
             : []),
-          ...(graph.children.length > 0
+          ...(subStudios.length > 0
             ? [{ section: 'studios' as const, label: t`Sub-Studios` }]
             : []),
         ]
@@ -625,7 +628,7 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
         : section === 'galleries'
           ? (galleriesQuery.data?.pages[0]?.total ?? 0)
           : section === 'studios'
-            ? graph.children.length
+            ? subStudios.length
             : null;
 
   const sectionNavigation = sectionTabs ? (
@@ -1101,13 +1104,13 @@ const CanonicalEntityDetail: React.FC<CanonicalEntityDetailProps> = ({ kind }) =
         >
           <h2 id="related-studios-heading" className={sectionHeadingClass}>
             {t`Sub-Studios`}{' '}
-            <span className="font-normal text-pearl-500">({graph.children.length})</span>
+            <span className="font-normal text-pearl-500">({subStudios.length})</span>
           </h2>
-          {graph.children.length === 0 && (
+          {subStudios.length === 0 && (
             <p className="mt-5 text-sm text-pearl-500">{t`No studios found`}</p>
           )}
           <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
-            {graph.children.map((studio) => (
+            {subStudios.map((studio) => (
               <Link
                 key={studio.id}
                 to="/studio/$id"
