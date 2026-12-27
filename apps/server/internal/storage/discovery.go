@@ -161,6 +161,9 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 	if _, err := database.GetLibrary(ctx, params.LibraryID); err != nil {
 		return DiscoveryPage{}, err
 	}
+	if err := database.followMerges(ctx, &params.ExcludeSceneIDs, &params.ExcludePerformerIDs, &params.ExcludeStudioIDs, &params.ExcludeTagIDs); err != nil {
+		return DiscoveryPage{}, err
+	}
 	if params.ParentID != "" {
 		var parentID string
 		if err := database.sql.QueryRowContext(ctx, database.bind(`SELECT id FROM catalog_entities

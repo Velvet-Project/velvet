@@ -350,6 +350,72 @@ func (fixture *blockFixture) checkGallery(t *testing.T, blocks ContentBlocks, al
 	}
 }
 
+// A client keeps the ID it blocked. After a merge the block follows the item into what it became, also through a
+// second merge, in the scene list and search as well, and an undone merge no longer counts.
+func TestBlocksFollowMerges(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	fixture := newSearchInternalFixture(t)
+	for _, scene := range []string{"first", "second", "third", "other"} {
+		fixture.scene(scene, "Harbor "+scene)
+	}
+	for _, entity := range []string{"blocked", "between", "final"} {
+		fixture.entity(entity, "performer", "Harbor "+entity)
+	}
+	fixture.link("first", "final")
+	now := formatTime(time.Now().UTC())
+	fixture.run(`INSERT INTO catalog_galleries (id,library_id,identity_namespace,identity_key,name,description,gallery_kind,origin_digest,created_at,updated_at,provider_content_role)
+		VALUES ('of-final',?,'test','a','Harbor a','','manual','',?,?,''),('of-third',?,'test','b','Harbor b','','manual','',?,?,'')`,
+		defaultLibraryID, now, now, defaultLibraryID, now, now)
+	fixture.run(`INSERT INTO gallery_catalog_entities (gallery_id,entity_id) VALUES ('of-final','final')`)
+	fixture.run(`INSERT INTO catalog_gallery_scenes (gallery_id,scene_id,created_at) VALUES ('of-third','third',?)`, now)
+	left := func(performers, blockedScenes []string) string {
+		t.Helper()
+		scenes, err := fixture.database.ListScenesPage(ctx, ListScenesPageParams{LibraryID: defaultLibraryID, Limit: 10, ExcludePerformerIDs: performers,
+			ExcludeSceneIDs: blockedScenes})
+		if err != nil {
+			t.Fatal(err)
+		}
+		found, err := fixture.database.SearchCatalog(ctx, SearchCatalogParams{LibraryID: defaultLibraryID, Query: "harbor", Limit: 20,
+			Kinds: []DiscoveryKind{DiscoveryScene, DiscoveryGallery}, ExcludePerformerIDs: performers, ExcludeSceneIDs: blockedScenes})
+		if err != nil {
+			t.Fatal(err)
+		}
+		galleries, err := fixture.database.ListAllowedCatalogGalleries(ctx, defaultLibraryID, time.Time{}, "", 10, "",
+			ContentBlocks{SceneIDs: blockedScenes, EntityIDs: performers})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fmt.Sprintf("%d scenes, %d found, %d galleries", scenes.Total, len(found.Items), galleries.Total)
+	}
+	blocked, scene := []string{"blocked"}, []string{"second"}
+	if got := left(blocked, scene); got != "3 scenes, 5 found, 2 galleries" {
+		t.Fatalf("before a merge: %s", got)
+	}
+	for _, pair := range [][2]string{{"between", "blocked"}, {"final", "between"}} {
+		if _, err := fixture.database.MergeCatalogEntities(ctx, pair[0], pair[1], "test"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := left(blocked, nil); got != "3 scenes, 4 found, 1 galleries" {
+		t.Errorf("after two merges: %s", got)
+	}
+	if _, err := fixture.database.UnmergeCatalogEntity(ctx, "final"); err != nil {
+		t.Fatal(err)
+	}
+	if got := left(blocked, nil); got != "4 scenes, 6 found, 2 galleries" {
+		t.Errorf("after one was undone: %s", got)
+	}
+	fixture.run(`INSERT INTO scene_identity_merges (source_scene_id,canonical_scene_id,namespace,external_id,merged_at) VALUES ('second','third','test','x',?)`, now)
+	if got := left(nil, scene); got != "2 scenes, 3 found, 1 galleries" {
+		t.Errorf("after a scene merge: %s", got)
+	}
+	// A circle ends.
+	fixture.run(`INSERT INTO catalog_entity_merge_events (id,library_id,kind,destination_id,source_id,reason,occurred_at)
+		VALUES ('circle',?,'performer','blocked','between','test',?)`, defaultLibraryID, now)
+	left(blocked, scene)
+}
+
 // A search's cursor and filters stay outside the full join. Inside they would make it an anti join, which PostgreSQL
 // without statistics can run row by row: 17 seconds for 24,000 galleries of which half are hidden.
 func TestSearchesWithBlocksKeepTheFullJoin(t *testing.T) {

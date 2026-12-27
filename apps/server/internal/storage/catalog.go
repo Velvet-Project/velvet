@@ -966,6 +966,9 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		len(params.SourceIDs) > 50 || len(params.SceneIDs) > 50 {
 		return ScenePage{}, fmt.Errorf("%w: scene page parameters are not valid", ErrInvalidCanonicalGraph)
 	}
+	if err := database.followMerges(ctx, &params.ExcludeSceneIDs, &params.ExcludePerformerIDs, &params.ExcludeStudioIDs, &params.ExcludeTagIDs); err != nil {
+		return ScenePage{}, err
+	}
 	countQuery := `SELECT COUNT(*) FROM scenes scene WHERE scene.library_id=?
 		AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=scene.id)`
 	countArguments := []any{params.LibraryID}

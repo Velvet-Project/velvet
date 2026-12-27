@@ -177,6 +177,10 @@ func (database *Database) ListAllowedCatalogImages(ctx context.Context, libraryI
 	if limit < 1 || limit > imageGalleryPageLimit {
 		return CatalogImagePage{}, ErrImageInvalid
 	}
+	blocks, err := blocks.followed(ctx, database)
+	if err != nil {
+		return CatalogImagePage{}, err
+	}
 	tx, err := database.browseSnapshot(ctx, "image")
 	if err != nil {
 		return CatalogImagePage{}, err
@@ -232,6 +236,10 @@ func allowedImagePageSQL(ready bool, blocks ContentBlocks, libraryID string, aft
 
 // GetAllowedCatalogImage is GetCatalogImage for a viewer with blocks: a hidden image is not found.
 func (database *Database) GetAllowedCatalogImage(ctx context.Context, libraryID, imageID string, blocks ContentBlocks) (CatalogImage, error) {
+	blocks, err := blocks.followed(ctx, database)
+	if err != nil {
+		return CatalogImage{}, err
+	}
 	if hidden, err := database.hides(ctx, blocks, blockedImages, imageID); err != nil {
 		return CatalogImage{}, err
 	} else if hidden {
@@ -257,6 +265,10 @@ func (database *Database) hides(ctx context.Context, blocks ContentBlocks, targe
 // GetAllowedCatalogGallery is GetCatalogGallery for a viewer with blocks. A hidden gallery is not found. The images,
 // performers, studios, tags and scenes that are blocked are left out of another one, and so is a cover made of one.
 func (database *Database) GetAllowedCatalogGallery(ctx context.Context, libraryID, galleryID string, blocks ContentBlocks) (CatalogGallery, error) {
+	blocks, err := blocks.followed(ctx, database)
+	if err != nil {
+		return CatalogGallery{}, err
+	}
 	if hidden, err := database.hides(ctx, blocks, blockedGalleries, galleryID); err != nil {
 		return CatalogGallery{}, err
 	} else if hidden {
@@ -338,6 +350,10 @@ func (database *Database) dropBlockedArtwork(ctx context.Context, blocks Content
 // else its first image that is allowed, and it counts its allowed images; one without any stays, empty.
 func (database *Database) ListAllowedCatalogGalleries(ctx context.Context, libraryID string, after time.Time, afterID string,
 	limit int, entityID string, blocks ContentBlocks) (CatalogGalleryPage, error) {
+	blocks, err := blocks.followed(ctx, database)
+	if err != nil {
+		return CatalogGalleryPage{}, err
+	}
 	return database.listCatalogGalleries(ctx, libraryID, after, afterID, limit, entityID, blocks)
 }
 
