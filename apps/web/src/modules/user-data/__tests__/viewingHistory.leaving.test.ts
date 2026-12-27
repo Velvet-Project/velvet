@@ -20,6 +20,15 @@ const core = {
   history: new Map<string, Entry>(),
   sent: [] as { body: Record<string, unknown>; keepalive: boolean }[],
 };
+// Everything sent has been answered, and nothing new follows. A fixed time is too short on a busy machine.
+let onTheWay = 0;
+let settledHistory: () => Promise<unknown> = async () => undefined;
+const settle = async () => {
+  for (let quiet = 0; quiet < 3; quiet = onTheWay ? 0 : quiet + 1) {
+    await settledHistory();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+};
 const answer = (status: number, body: unknown) =>
   new Response(status === 204 ? null : JSON.stringify(body), {
     status,
@@ -29,6 +38,14 @@ const answer = (status: number, body: unknown) =>
     },
   });
 const serve = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  onTheWay++;
+  try {
+    return await reply(input, init);
+  } finally {
+    onTheWay--;
+  }
+};
+const reply = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
   const request =
     input instanceof Request ? input : new Request(new URL(String(input), location.origin), init);
   const { pathname, searchParams } = new URL(request.url);
@@ -91,7 +108,6 @@ const serve = async (input: RequestInfo | URL, init?: RequestInit): Promise<Resp
   return answer(200, {});
 };
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 const view = (positionSeconds: number, activeWatchSeconds = positionSeconds) => ({
   sceneId: SCENE,
   positionSeconds,
@@ -109,6 +125,7 @@ const openPage = async () => {
   const { queryKeys } = await import('../../../platform/query/keys');
   const generations = await import('../clearGenerations');
   const history = await import('../viewingHistory');
+  settledHistory = history.viewingHistorySettled;
   const observe = async () => {
     const user = await fetchSessionUser();
     queryClient.setQueryData(queryKeys.session(), user);
@@ -436,7 +453,9 @@ describe('the history save of a page that is leaving', () => {
 
           paused = false;
           runtime.dispatch({ type: 'play', time, duration: 100 }, context);
-          play(3);
+          play(1);
+          await settle(); // The save at the start reads the history again after so long a pause.
+          play(2);
           await hide();
           expect(core.history.get(SCENE)).toMatchObject({
             watchedSeconds: 9,
