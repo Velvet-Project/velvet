@@ -90,8 +90,12 @@ func TestListsWithoutWatchedScenesMatchPlainFiltering(t *testing.T) {
 		for _, sort := range []string{"created_at", "updated_at", "title", "duration", SceneSortReleaseDate} {
 			for _, direction := range []string{"desc", "asc"} {
 				for filter, change := range map[string]func(*ListScenesPageParams){
-					"none":    func(*ListScenesPageParams) {},
-					"tag":     func(params *ListScenesPageParams) { params.TagIDs = []string{"tag"} },
+					"none": func(*ListScenesPageParams) {},
+					"tag":  func(params *ListScenesPageParams) { params.TagIDs = []string{"tag"} },
+					// Blocks and watched marks together, each with an ID from before a merge.
+					"blocked tag and scenes": func(params *ListScenesPageParams) {
+						params.ExcludeTagIDs, params.ExcludeSceneIDs = []string{"tag"}, append([]string{"s0008"}, all[60:75]...)
+					},
 					"upright": func(params *ListScenesPageParams) { params.Portrait = true },
 					"blocked": func(params *ListScenesPageParams) { params.ExcludeSceneIDs, params.DurationMaxMS = all[2:9], &shorter },
 				} {
@@ -125,8 +129,8 @@ func TestListsWithoutWatchedScenesMatchPlainFiltering(t *testing.T) {
 			}
 		}
 	}
-	// Backward, from a scene that has become watched since its page was shown.
-	params := ListScenesPageParams{LibraryID: defaultLibraryID, Sort: "created_at", Direction: "desc", Limit: 25}
+	// Backward and with blocks, from a scene that has become watched since its page was shown.
+	params := ListScenesPageParams{LibraryID: defaultLibraryID, Sort: "created_at", Direction: "desc", Limit: 25, ExcludeSceneIDs: all[30:41]}
 	last, err := db.ListScenesPage(t.Context(), ListScenesPageParams{LibraryID: defaultLibraryID, Sort: "created_at", Direction: "asc", Limit: 1})
 	if err != nil {
 		t.Fatal(err)
@@ -134,7 +138,7 @@ func TestListsWithoutWatchedScenesMatchPlainFiltering(t *testing.T) {
 	marks := append(every(4, 0), last.Items[0].ID)
 	params.Before, params.AfterID, params.AfterValue, params.WatchedSceneIDs = true, last.Items[0].ID, formatTime(last.Items[0].CreatedAt), marks
 	got, total := walkWatchedScenes(t, db, params)
-	want := slices.DeleteFunc(slices.Clone(all), func(id string) bool { return slices.Contains(marks, id) })
+	want := slices.DeleteFunc(slices.Clone(all), func(id string) bool { return slices.Contains(marks, id) || slices.Contains(all[30:41], id) })
 	if !slices.Equal(got, want) || total != int64(len(want)) {
 		t.Fatalf("backward: %d scenes and a total of %d, want %d", len(got), total, len(want))
 	}
@@ -168,11 +172,26 @@ func TestEveryListWithWatchedScenesSetsBothGuards(t *testing.T) {
 	db.sql = stdlib.OpenDB(*config)
 	t.Cleanup(func() { _ = db.sql.Close(); db.sql = plain })
 	for _, kind := range []string{"scene", "film", "", "unclassified"} {
-		for _, tags := range [][]string{nil, {"tag"}} {
+		for _, change := range []func(*ListScenesPageParams){
+			func(*ListScenesPageParams) {},
+			func(params *ListScenesPageParams) { params.TagIDs = []string{"tag"} },
+			func(params *ListScenesPageParams) {
+				params.ExcludeTagIDs, params.ExcludeSceneIDs = []string{"tag"}, []string{"s0003", "s0008"}
+			},
+			func(params *ListScenesPageParams) { params.Sort = "duration" },
+			func(params *ListScenesPageParams) { params.Sort = SceneSortReleaseDate },
+			func(params *ListScenesPageParams) { params.Sort = "title" },
+			func(params *ListScenesPageParams) { params.Portrait, params.ContentType = true, "scene" },
+			func(params *ListScenesPageParams) { // The headset's short list, which has no content type.
+				params.ContentType = ""
+				params.AvailableOnly, params.PageCountOnly, params.LinksOnly = true, true, true
+			},
+		} {
 			for _, marks := range [][]string{nil, {"s0001", "s0002"}} {
 				trace.statements, trace.pids = nil, nil
-				if _, err := db.ListScenesPage(t.Context(), ListScenesPageParams{LibraryID: defaultLibraryID, Limit: 20, ContentType: kind,
-					TagIDs: tags, WatchedSceneIDs: marks}); err != nil {
+				params := ListScenesPageParams{LibraryID: defaultLibraryID, Limit: 20, ContentType: kind, WatchedSceneIDs: marks}
+				change(&params)
+				if _, err := db.ListScenesPage(t.Context(), params); err != nil {
 					t.Fatal(err)
 				}
 				guarded, hiding := map[uint32]bool{}, 0
@@ -298,5 +317,67 @@ func TestOnlyTheSimpleProtocolPutsValuesIntoStatements(t *testing.T) {
 			t.Errorf("%q: %t", mode, got)
 		}
 		_ = db.Close()
+	}
+}
+
+// A page looks at its next few scenes for blocks one by one, and joins everything blocked when that is not enough. Those
+// few must be unwatched ones: someone who has watched the newest scenes would otherwise need the join on every page.
+func TestWatchedScenesStayOutBeforeTheBlocks(t *testing.T) {
+	fixture := newLengthFixture(t)
+	fixture.seed(280)
+	db, ctx := fixture.db, t.Context()
+	traced, trace := tracedDatabase(t, db)
+	for _, sort := range []string{"created_at", "updated_at", "title", "duration", SceneSortReleaseDate} {
+		for _, kind := range []string{"", "scene"} {
+			params := ListScenesPageParams{LibraryID: defaultLibraryID, ContentType: kind, Sort: sort, Direction: "desc", Limit: 5}
+			all, _ := walkWatchedScenes(t, db, ListScenesPageParams{LibraryID: defaultLibraryID, ContentType: kind, Sort: sort, Direction: "desc", Limit: 200})
+			for name, test := range map[string]struct {
+				watched, blocked int
+				joins            bool
+			}{"behind many watched scenes": {watched: 60, blocked: 1}, "and a run of blocked ones": {watched: 60, blocked: 40, joins: true}} {
+				params.WatchedSceneIDs, params.ExcludeSceneIDs = all[:test.watched], all[test.watched:test.watched+test.blocked]
+				trace.statements = nil
+				page, err := traced.ListScenesPage(ctx, params)
+				if err != nil {
+					t.Fatal(err)
+				}
+				got := []string{}
+				for _, item := range page.Items {
+					got = append(got, item.ID)
+				}
+				if rest := all[test.watched+test.blocked:]; !slices.Equal(got, rest[:5]) || page.Total != int64(len(rest)) {
+					t.Fatalf("%q by %s, %s: %v of %d, want %v of %d", kind, sort, name, got, page.Total, rest[:5], len(rest))
+				}
+				if kind == "" || sort != "created_at" {
+					// The plan is the same question for every list; two of them answer it.
+					if kind != "" || sort != "title" {
+						continue
+					}
+				}
+				carried := 0
+				for _, statement := range slices.Clone(trace.statements) {
+					marks := strings.Count(statement.SQL, "NOT IN (SELECT unnest(")
+					if marks == 0 {
+						continue
+					}
+					carried++
+					lines, err := db.readIDs(ctx, db.sql, "EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) "+statement.SQL, statement.Args)
+					if err != nil {
+						t.Fatal(err)
+					}
+					plan := strings.Join(lines, "\n")
+					if hashed := strings.Count(plan, "hashed SubPlan"); hashed < marks || !strings.Contains(plan, "Full Join") {
+						t.Errorf("%q by %s, %s: %d of %d conditions are hashed, or the join is gone\n%s", kind, sort, name, hashed, marks, plan)
+					}
+					// An unused join still appears in the plan, but nothing blocked is read for it.
+					if page := strings.Contains(statement.SQL, "hidden_run"); page && strings.Contains(plan, "ProjectSet (never executed)") == test.joins {
+						t.Errorf("%q by %s, %s: everything blocked is read: want %t\n%s", kind, sort, name, test.joins, plan)
+					}
+				}
+				if carried != 2 {
+					t.Errorf("%q by %s, %s: %d statements carry the marks, want the total and the page", kind, sort, name, carried)
+				}
+			}
+		}
 	}
 }
