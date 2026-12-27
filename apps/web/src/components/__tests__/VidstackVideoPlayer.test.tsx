@@ -2174,6 +2174,119 @@ describe('Vidstack resume persistence', () => {
       expect(state.resume).toBe(160);
     });
 
+    describe('when its last save was not accepted', () => {
+      // Also moves the clock on while the page's own timers stand still, as in sleep.
+      const later = (ms: number) => {
+        const now = Date.now() + ms;
+        vi.spyOn(Date, 'now').mockReturnValue(now);
+      };
+
+      it('leaves a later position of another device alone', async () => {
+        const { state, sent } = await pausedAt(160, { refused: true });
+        later(30_000);
+        state.resume = 200;
+        fireEvent(window, new Event('pagehide'));
+        await settle();
+        expect(sent()).toEqual([]);
+        expect(state.resume).toBe(200);
+      });
+
+      it('still rescues the position when the page is closed soon after', async () => {
+        const { state, sent } = await pausedAt(160, { refused: true });
+        later(4_000);
+        fireEvent(window, new Event('pagehide'));
+        await settle();
+        expect(sent()).toEqual([160_000]);
+        expect(state.resume).toBe(160);
+      });
+
+      it('counts from the first save there, not from a tab switch in between', async () => {
+        const view = await pausedAt(160, { refused: true });
+        const serve = vi.mocked(fetch).getMockImplementation()!;
+        const refuse = vi.fn(() =>
+          Response.json({ error: { code: 'busy', message: 'Busy' } }, { status: 503 })
+        );
+        vi.mocked(fetch).mockImplementation(async (input, init) =>
+          input instanceof Request && input.method === 'PUT' && input.url.includes('/resume')
+            ? refuse()
+            : serve(input, init)
+        );
+        later(3_000);
+        const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+        fireEvent(document, new Event('visibilitychange'));
+        await settle();
+        expect(refuse).toHaveBeenCalledTimes(1);
+        visibility.mockReturnValue('visible');
+        fireEvent(document, new Event('visibilitychange'));
+        vi.mocked(fetch).mockImplementation(serve);
+        later(3_000);
+        view.state.resume = 200;
+        fireEvent(window, new Event('pagehide'));
+        await settle();
+        expect(view.state.resume).toBe(200);
+      });
+
+      it('starts again when the scene is played and paused at the same spot', async () => {
+        const { video, sent } = await pausedAt(160, { refused: true });
+        const serve = vi.mocked(fetch).getMockImplementation()!;
+        const refuse = vi.fn(() =>
+          Response.json({ error: { code: 'busy', message: 'Busy' } }, { status: 503 })
+        );
+        vi.mocked(fetch).mockImplementation(async (input, init) =>
+          input instanceof Request && input.method === 'PUT' && input.url.includes('/resume')
+            ? refuse()
+            : serve(input, init)
+        );
+        later(30_000);
+        fireEvent.play(video);
+        fireEvent.pause(video);
+        await settle();
+        expect(refuse).toHaveBeenCalled();
+        vi.mocked(fetch).mockImplementation(serve);
+        fireEvent(window, new Event('pagehide'));
+        await settle();
+        expect(sent()).toEqual([160_000]);
+      });
+
+      it('sends what was watched since, however late', async () => {
+        const { video, state, sent } = await pausedAt(160, { refused: true });
+        later(3_600_000);
+        video.currentTime = 162;
+        fireEvent(window, new Event('pagehide'));
+        await settle();
+        expect(sent()).toEqual([162_000]);
+        expect(state.resume).toBe(162);
+      });
+
+      it('leaves another device alone after two quick seeks, both accepted', async () => {
+        const { video, state, resumeWrites } = await pausedAt(160);
+        const serve = vi.mocked(fetch).getMockImplementation()!;
+        vi.mocked(fetch).mockImplementation(async (input, init) => {
+          if (input instanceof Request && input.method === 'PUT' && input.url.includes('/resume'))
+            await new Promise((resolve) => setTimeout(resolve, 150));
+          return serve(input, init);
+        });
+        const seek = (to: number) => {
+          video.currentTime = to;
+          fireEvent.seeked(video);
+        };
+        const wait = (ms: number) =>
+          act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+        seek(170);
+        await wait(100);
+        seek(180);
+        await wait(400);
+        expect(state.resume).toBe(180);
+        const before = resumeWrites().length;
+        later(30_000);
+        state.resume = 200;
+        fireEvent(window, new Event('pagehide'));
+        await wait(250);
+        expect(resumeWrites()).toHaveLength(before);
+        expect(state.resume).toBe(200);
+      });
+    });
+
     it('sends the position of another version of the scene', async () => {
       const { sent } = await pausedAt(160);
       await flushPlaybackProgressOnHide('scene-1', 160, 3000, { libraryId: 'library-1' });

@@ -126,6 +126,11 @@ interface OpenSave extends ResumeInput {
   ended?: boolean;
 }
 const openSaves = new Map<string, OpenSave[]>();
+// When playback last saved each scene's position. A page that is hidden or left repeats one that
+// was not accepted, or is in doubt, only this long: enough for a save that failed just before the
+// page is closed, and too short to go on watching on another device.
+const savedAt = new Map<string, number>();
+const RESCUE_MS = 5_000;
 
 // A clear can refuse a write after it was prepared. The dropped position is kept nowhere.
 const upsertCoreSceneResume = async (
@@ -149,7 +154,10 @@ const upsertCoreSceneResume = async (
   const positionMs = Math.min(Math.max(0, Math.round(positionSeconds * 1000)), durationMs);
   const body: OpenSave = { positionMs, durationMs };
   const repeats = isSame(acceptedResumes.get(sceneId), body);
-  if (onDispatch && repeats) {
+  // This clock runs on while the device sleeps. Setting it ends the time as well.
+  const now = Date.now();
+  if (!onDispatch || !isSame(lastSaves.get(sceneId), body)) savedAt.set(sceneId, now);
+  if (onDispatch && (repeats || Math.abs(now - savedAt.get(sceneId)!) > RESCUE_MS)) {
     onDispatch();
     return true;
   }
