@@ -1,6 +1,8 @@
+import { useMemo, useRef } from 'react';
+
 import { readSceneResume } from './scenePlayback';
 import { captureAccount } from '../user-data/accountState';
-import { getSessionMode, SESSION_MODES } from '../user-data/sessionMode';
+import { getSessionMode, privacyMark, SESSION_MODES } from '../user-data/sessionMode';
 
 export interface CoreResumeProtection {
   sceneId: string;
@@ -9,20 +11,47 @@ export interface CoreResumeProtection {
   /** Undefined until Core answers. Zero means Core has no resume or the viewer chose a position. */
   earliestPosition?: number;
   pendingSeek?: { position: number; restartSource?: string };
+  /** Belongs to the play, which this object goes along with from player to player. */
+  privacyMark: number;
 }
 
-export function coreResumeProtectionFor(
+function coreResumeProtectionFor(
   sceneId: string,
   libraryId?: string,
   accountEpoch?: number,
-  handoff?: CoreResumeProtection
+  handoff?: CoreResumeProtection,
+  last?: CoreResumeProtection
 ): CoreResumeProtection {
   return handoff &&
     handoff.sceneId === sceneId &&
     handoff.libraryId === libraryId &&
     handoff.accountEpoch === accountEpoch
     ? handoff
-    : { sceneId, libraryId, accountEpoch };
+    : {
+        sceneId,
+        libraryId,
+        accountEpoch,
+        // Another version drops what was handed over, but it is still the same play.
+        privacyMark:
+          [handoff, last].find((play) => play?.sceneId === sceneId)?.privacyMark ?? privacyMark(),
+      };
+}
+
+/** The protection of a player's scene, for as long as it is open in this player or handed on. */
+export function useCoreResumeProtection(
+  sceneId: string | undefined,
+  libraryId?: string,
+  accountEpoch?: number,
+  handoff?: CoreResumeProtection
+): CoreResumeProtection | undefined {
+  const last = useRef<CoreResumeProtection>(undefined);
+  return useMemo(
+    () =>
+      (last.current = sceneId
+        ? coreResumeProtectionFor(sceneId, libraryId, accountEpoch, handoff, last.current)
+        : undefined),
+    [sceneId, libraryId, accountEpoch, handoff]
+  );
 }
 
 const RETRY_DELAYS_MS = [2_000, 5_000, 10_000, 20_000, 40_000];

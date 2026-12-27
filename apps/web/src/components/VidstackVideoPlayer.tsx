@@ -36,7 +36,7 @@ import ABLoopMenu from './ABLoopMenu';
 import PlaybackConnection from './PlaybackConnection';
 import type { LoopRange, LoopRequest } from '../modules/clips/clipRange';
 import {
-  coreResumeProtectionFor,
+  useCoreResumeProtection,
   retryCoreResumeRead,
   type CoreResumeProtection,
 } from '../modules/playback/coreResumeProtection';
@@ -423,17 +423,11 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   const onCurrentTimeChangeRef = useRef(onCurrentTimeChange);
   const onPlaybackStateChangeRef = useRef(onPlaybackStateChange);
   const progressSceneId = sceneId ?? reportingSceneId;
-  const coreResumeProtection = useMemo<CoreResumeProtection | undefined>(
-    () =>
-      progressSceneId
-        ? coreResumeProtectionFor(
-            progressSceneId,
-            libraryId,
-            resumeAccountEpoch,
-            handedOffResumeProtection
-          )
-        : undefined,
-    [handedOffResumeProtection, libraryId, progressSceneId, resumeAccountEpoch]
+  const coreResumeProtection = useCoreResumeProtection(
+    progressSceneId,
+    libraryId,
+    resumeAccountEpoch,
+    handedOffResumeProtection
   );
   const [isRecovering, setIsRecovering] = useState(false);
   const [recoveryFailed, setRecoveryFailed] = useState(false);
@@ -1053,11 +1047,17 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       });
     };
 
+    // Goes along when another player carries this play on.
+    const playMark = coreResumeProtection && {
+      sceneId: coreResumeProtection.sceneId,
+      privacyMark: coreResumeProtection.privacyMark,
+    };
     const playbackContext = () => ({
       sceneId: progressSceneId,
       libraryId,
       keepSavedResume,
       coreResumeProtection,
+      privacyMark: coreResumeProtection?.privacyMark,
       resumeAccountEpoch,
       duration: getResolvedFiniteDuration(),
       lengthUnknown: !finiteDuration,
@@ -1250,7 +1250,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
         stopResumeRetry ??= retryCoreResumeRead(coreResumeProtection);
       onPlaybackStateChangeRef.current?.(
         true,
-        keepSavedResume ? coreResumeProtection : undefined,
+        keepSavedResume ? coreResumeProtection : playMark,
         position ?? effectiveInitialPosition
       );
     };
@@ -1341,7 +1341,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
 
       stopResumeRetry?.();
       stopResumeRetry = undefined;
-      onPlaybackStateChangeRef.current?.(false);
+      onPlaybackStateChangeRef.current?.(false, playMark);
 
       const position = getReportablePosition();
       dispatchPlaybackTrust({
@@ -1360,7 +1360,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
 
       stopResumeRetry?.();
       stopResumeRetry = undefined;
-      onPlaybackStateChangeRef.current?.(false);
+      onPlaybackStateChangeRef.current?.(false, playMark);
 
       const position = getReportablePosition();
       const duration = position === undefined ? undefined : getResolvedFiniteDuration();

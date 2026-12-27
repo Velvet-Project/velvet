@@ -2,6 +2,10 @@ import { isSeekableVodPlan } from '../platform/velvet/playbackSessions';
 import { loadHlsLibrary } from './playerChunks';
 import { installReadyManifest } from '../platform/velvet/readyManifest';
 import React, { useCallback, useRef, useEffect, useState } from 'react';
+import {
+  useCoreResumeProtection,
+  type CoreResumeProtection,
+} from '../modules/playback/coreResumeProtection';
 import type Hls from 'hls.js';
 import { configService } from '../config/runtime';
 import LoadErrorState from './LoadErrorState';
@@ -115,6 +119,8 @@ interface NativeVideoPlayerProps {
    * because the page could not read it. Progress is still kept locally.
    */
   keepSavedResume?: boolean;
+  /** Handed over with a play that goes on here. */
+  coreResumeProtection?: CoreResumeProtection;
   resumeAccountEpoch?: number;
   editionId?: string;
   presentationId?: string;
@@ -172,6 +178,7 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
   sceneId,
   libraryId,
   keepSavedResume = false,
+  coreResumeProtection,
   resumeAccountEpoch,
   editionId,
   presentationId,
@@ -305,6 +312,14 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
   const keepSavedResumeRef = useRef(keepSavedResume);
   const resumeAccountEpochRef = useRef(resumeAccountEpoch);
   keepSavedResumeRef.current = keepSavedResume;
+  const playMark = useCoreResumeProtection(
+    sceneId,
+    libraryId,
+    resumeAccountEpoch,
+    coreResumeProtection
+  )?.privacyMark;
+  const privacyMarkRef = useRef(playMark);
+  privacyMarkRef.current = playMark;
   const interactive = useTimedActionPlugin(
     videoElement,
     effectiveSource || '',
@@ -403,6 +418,7 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
         libraryId: libraryIdRef.current,
         keepSavedResume: keepSavedResumeRef.current,
         resumeAccountEpoch: resumeAccountEpochRef.current,
+        privacyMark: privacyMarkRef.current,
         duration: 'duration' in event ? event.duration : undefined,
         lengthUnknown: !(authorizedDuration! > 0),
         getCurrentTime: () => videoElement.currentTime,

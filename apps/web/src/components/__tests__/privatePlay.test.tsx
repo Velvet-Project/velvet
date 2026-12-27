@@ -1,0 +1,530 @@
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { CoreResumeProtection } from '../../modules/playback/coreResumeProtection';
+
+// A play during which Personalization was off at any moment is recorded nowhere, to its end. Real
+// player, real Vidstack, real saves; only the media element and the server are simulated.
+
+const PIN = '61'.padStart(64, '0');
+interface Entry {
+  playCount: number;
+  watchedSeconds: number;
+  activeWatchSeconds: number;
+  viewedAt: string;
+}
+const server = {
+  user: true,
+  history: new Map<string, Entry>(),
+  resume: undefined as number | undefined,
+  puts: [] as string[],
+};
+const json = (status: number, body: unknown) =>
+  new Response(status === 204 ? null : JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json', 'Velvet-Account': server.user ? PIN : '' },
+  });
+const serve = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const request =
+    input instanceof Request ? input : new Request(new URL(String(input), location.origin), init);
+  const { pathname } = new URL(request.url);
+  if (pathname === '/auth/user')
+    return json(
+      200,
+      server.user
+        ? {
+            authenticated: true,
+            user: { id: 'a', sub: 'a', issuer: 'https://id.example', accountPin: PIN },
+          }
+        : { authenticated: false }
+    );
+  if (pathname === '/api/v1/system/info')
+    return json(200, {
+      serverName: '',
+      userData: {
+        enabled: true,
+        available: true,
+        syncAvailable: true,
+        measuredHistoryAvailable: true,
+      },
+    });
+  if (pathname === '/api/v1/user-data')
+    return json(200, { clearGenerations: { resume: 1, history: 1 } });
+  if (pathname === '/api/v1/history')
+    return json(200, {
+      items: [...server.history].map(([sceneId, entry]) => ({ sceneId, ...entry })),
+    });
+  if (request.method === 'PUT') {
+    const body = await request.json();
+    if (pathname.endsWith('/resume')) {
+      server.resume = body.positionMs / 1000;
+      server.puts.push(`resume ${server.resume}s`);
+    } else if (pathname.startsWith('/api/v1/history/')) {
+      server.puts.push(
+        `history plays=${body.plays} position=${body.watchedSeconds} watched=${body.activeWatchSeconds?.toFixed(0)}`
+      );
+      const id = pathname.split('/').pop()!;
+      const entry = server.history.get(id) ?? {
+        playCount: 0,
+        watchedSeconds: 0,
+        activeWatchSeconds: 0,
+      };
+      server.history.set(id, {
+        playCount: Math.max(1, entry.playCount + body.plays),
+        watchedSeconds: Math.max(entry.watchedSeconds, body.watchedSeconds),
+        activeWatchSeconds: Math.max(entry.activeWatchSeconds, body.activeWatchSeconds ?? 0),
+        viewedAt: new Date().toISOString(),
+      });
+    }
+    return json(204, null);
+  }
+  return json(200, {});
+};
+
+const medias = new WeakMap<object, { time: number; paused: boolean }>();
+const stateOf = (media: object) => {
+  let state = medias.get(media);
+  if (!state) medias.set(media, (state = { time: 0, paused: true }));
+  return state;
+};
+const wait = (ms = 80) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+const later = (ms: number) => vi.setSystemTime(Date.now() + ms);
+/** Another tab turns Personalization off or on: this one gets an event. */
+const setPrivate = (on: boolean) => {
+  const newValue = on ? 'ghost' : 'local';
+  localStorage.setItem('sessionMode', newValue);
+  window.dispatchEvent(new StorageEvent('storage', { key: 'sessionMode', newValue }));
+};
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-27T08:00:00Z') });
+  localStorage.clear();
+  sessionStorage.clear();
+  Object.assign(server, { user: true, history: new Map(), resume: undefined, puts: [] });
+  vi.stubGlobal('fetch', vi.fn(serve));
+  vi.stubGlobal('PointerEvent', MouseEvent);
+  vi.stubGlobal('VTTCue', class {});
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    media: query,
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+  }));
+  const Observer = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  vi.stubGlobal('ResizeObserver', Observer);
+  vi.stubGlobal('IntersectionObserver', Observer);
+  const media = HTMLMediaElement.prototype;
+  vi.spyOn(media, 'currentTime', 'get').mockImplementation(function (this: HTMLMediaElement) {
+    return stateOf(this).time;
+  });
+  vi.spyOn(media, 'currentTime', 'set').mockImplementation(function (
+    this: HTMLMediaElement,
+    seconds: number
+  ) {
+    stateOf(this).time = seconds;
+    this.dispatchEvent(new Event('seeking'));
+    setTimeout(() => this.dispatchEvent(new Event('seeked')), 0);
+  });
+  vi.spyOn(media, 'paused', 'get').mockImplementation(function (this: HTMLMediaElement) {
+    return stateOf(this).paused;
+  });
+  vi.spyOn(media, 'duration', 'get').mockReturnValue(600);
+  vi.spyOn(media, 'readyState', 'get').mockReturnValue(4);
+  vi.spyOn(media, 'seekable', 'get').mockReturnValue({ length: 1, start: () => 0, end: () => 600 });
+  vi.spyOn(media, 'load').mockImplementation(() => undefined);
+  vi.spyOn(media, 'play').mockImplementation(async function (this: HTMLMediaElement) {
+    if (!stateOf(this).paused) return;
+    stateOf(this).paused = false;
+    this.dispatchEvent(new Event('play'));
+    this.dispatchEvent(new Event('playing'));
+  });
+  vi.spyOn(media, 'pause').mockImplementation(function (this: HTMLMediaElement) {
+    if (stateOf(this).paused) return;
+    stateOf(this).paused = true;
+    this.dispatchEvent(new Event('pause'));
+  });
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  vi.spyOn(console, 'debug').mockImplementation(() => undefined);
+});
+afterEach(async () => {
+  await act(async () => cleanup());
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+interface Opening {
+  /** Whether this page has read the history. */
+  readHistory?: boolean;
+  isPrivate?: boolean;
+  at?: number;
+}
+/** Opens the scene on a new page. */
+const open = async ({ readHistory = true, isPrivate = true, at }: Opening = {}) => {
+  const { observeOfflineAccount, captureAccount } =
+    await import('../../modules/user-data/accountState');
+  const { accountSubject } = await import('../../platform/query/accountSubject');
+  const { fetchSessionUser } = await import('../../platform/query/sessionAuthQueryOptions');
+  const { queryClient } = await import('../../platform/query/client');
+  const { queryKeys } = await import('../../platform/query/keys');
+  const generations = await import('../../modules/user-data/clearGenerations');
+  const history = await import('../../modules/user-data/viewingHistory');
+  const local = await import('../../modules/user-data/localPlaybackProgress');
+  const { default: Player } = await import('../VidstackVideoPlayer');
+  const { setSessionMode } = await import('../../modules/user-data/sessionMode');
+  localStorage.setItem('sessionMode', isPrivate ? 'ghost' : 'local');
+  const user = await fetchSessionUser();
+  queryClient.setQueryData(queryKeys.session(), user);
+  observeOfflineAccount(accountSubject(user), user ? PIN : null);
+  if (user) await generations.learnClearGenerationsAtSignIn();
+  if (readHistory) await history.hydrateViewingHistory();
+  let handover: CoreResumeProtection | undefined;
+  const player = (source: string, protection?: CoreResumeProtection, position?: number) => (
+    <Player
+      src={source}
+      duration={600}
+      autoPlay={false}
+      load="eager"
+      reportingSceneId="scene-1"
+      libraryId="library-1"
+      initialPosition={position}
+      coreResumeProtection={protection}
+      onPlaybackStateChange={(_playing: boolean, current?: CoreResumeProtection) => {
+        handover = current;
+      }}
+    />
+  );
+  let video!: HTMLVideoElement;
+  let view!: ReturnType<typeof render>;
+  const ready = async (source: string) => {
+    video = await waitFor(() => {
+      const found = view.container.querySelector('video');
+      expect(found?.getAttribute('src')).toContain(source);
+      return found!;
+    });
+    await act(async () => {
+      for (const type of ['loadstart', 'loadedmetadata', 'canplay'])
+        video.dispatchEvent(new Event(type));
+    });
+  };
+  view = render(player('/f.mp4', undefined, at));
+  await ready('/f.mp4');
+  await screen.findByRole('button', { name: 'Forward 10 seconds' });
+  await wait();
+  return {
+    setSessionMode,
+    /** Another quality or version, or a recovery with a new stream. */
+    changeSource: async (source: string) => {
+      view.rerender(player(source, undefined, stateOf(video).time));
+      await ready(source);
+      await wait();
+    },
+    /** The player ends here and another one carries the play on: the mini player, or back. */
+    handOver: async () => {
+      const [protection, position] = [handover, stateOf(video).time];
+      await act(async () => view.unmount());
+      view = render(player('/f.mp4', protection, position));
+      await ready('/f.mp4');
+      await wait();
+    },
+    /** The scene is closed and opened anew on the same page. */
+    openAnew: async () => {
+      await act(async () => view.unmount());
+      await wait();
+      view = render(player('/f.mp4'));
+      await ready('/f.mp4');
+      await wait();
+    },
+    play: () => act(async () => video.play()),
+    pause: async () => {
+      await act(async () => video.pause());
+      await wait();
+    },
+    /** Plays on for whole seconds, by the test's clock. */
+    run: async (seconds: number) => {
+      for (let second = 0; second < seconds; second++)
+        await act(async () => {
+          later(1000);
+          stateOf(video).time += 1;
+          video.dispatchEvent(new Event('timeupdate'));
+        });
+      await wait();
+    },
+    moveTo: async (seconds: number) => {
+      await act(async () => {
+        video.currentTime = seconds;
+      });
+      await wait();
+    },
+    leaveInApp: async () => {
+      await act(async () => view.unmount());
+      await wait();
+    },
+    close: async () => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        window.dispatchEvent(new Event('pagehide'));
+      });
+      await wait();
+    },
+    /** Resume points this browser holds. */
+    browser: async () =>
+      (await local.loadLocalPlaybackProgress('x', captureAccount())).map(
+        (item) => `${item.sceneId}@${item.positionSeconds}s`
+      ),
+    /** The history as this page has it; signed out, that is the browser's own. */
+    history: () =>
+      history
+        .exportViewingHistory()
+        .map(
+          (entry) =>
+            `plays=${entry.playCount} position=${entry.watchDuration} watched=${entry.activeWatchSeconds?.toFixed(0)}`
+        ),
+  };
+};
+type Page = Awaited<ReturnType<typeof open>>;
+
+const ways: [string, (page: Page) => Promise<void>][] = [
+  ['tab closed or hidden', (page) => page.close()],
+  ['left inside the app', (page) => page.leaveInApp()],
+  ['position moved', (page) => page.moveTo(100)],
+  [
+    'position moved, then closed',
+    async (page) => {
+      await page.moveTo(100);
+      await page.close();
+    },
+  ],
+  [
+    'played on 10 s, then paused',
+    async (page) => {
+      await page.play();
+      await page.run(10);
+      await page.pause();
+    },
+  ],
+];
+const nothing = async (page: Page) => {
+  expect(server.puts).toEqual([]);
+  expect(await page.browser()).toEqual([]);
+  expect(page.history()).toEqual([]);
+};
+
+// recent: history read under a minute ago; old: longer ago; never: not read by this page.
+const cases = (['recent', 'old', 'never', 'signed out'] as const).flatMap((read) =>
+  ways.map(([name, go]) => [read, name, go] as const)
+);
+
+describe('a play that was private', () => {
+  // Played 40 s in private and paused; private is turned off; then `go`.
+  it.each(cases)('leaves nothing: %s / %s', async (read, _name, go) => {
+    server.user = read !== 'signed out';
+    const page = await open({ readHistory: read === 'recent' || read === 'old' });
+    await page.play();
+    await page.run(40);
+    await page.pause();
+    await nothing(page);
+    later(read === 'old' ? 61_000 : 5_000);
+    setPrivate(false);
+    later(5_000);
+    await go(page);
+    await nothing(page);
+  });
+
+  it.each([31, 38, 45])('leaves nothing when it is turned off at %i s', async (seconds) => {
+    const page = await open();
+    await page.play();
+    await page.run(seconds);
+    setPrivate(false);
+    await page.run(10);
+    await page.pause();
+    await nothing(page);
+  });
+
+  it('leaves nothing when it stays private to the end', async () => {
+    const page = await open();
+    await page.play();
+    await page.run(40);
+    await page.pause();
+    await page.close();
+    await nothing(page);
+  });
+
+  describe('that began with Personalization on', () => {
+    const played20 = async () => {
+      const page = await open({ isPrivate: false });
+      await page.play();
+      await page.run(20);
+      expect(server.puts.length).toBeGreaterThan(0);
+      return page;
+    };
+    const asBefore = async (page: Page, go: () => Promise<void>) => {
+      const before = structuredClone([server.puts, server.resume, [...server.history]]);
+      const shown = page.history();
+      await go();
+      await page.run(10);
+      await page.pause();
+      await page.moveTo(200);
+      await page.close();
+      expect([server.puts, server.resume, [...server.history]]).toEqual(before);
+      expect(page.history()).toEqual(shown);
+      expect(await page.browser()).toEqual([]);
+    };
+
+    it('keeps what was saved before, and nothing after it', async () => {
+      const page = await played20();
+      await asBefore(page, async () => {
+        page.setSessionMode('ghost');
+        await page.run(20);
+        page.setSessionMode('local');
+      });
+    });
+
+    // No save falls between off and on: the play has to notice by itself.
+    it.each(['this tab', 'another tab'])(
+      'notices a moment between two saves in %s',
+      async (tab) => {
+        const page = await played20();
+        await asBefore(page, async () => {
+          const set = (on: boolean) =>
+            tab === 'this tab' ? page.setSessionMode(on ? 'ghost' : 'local') : setPrivate(on);
+          set(true);
+          await page.run(1);
+          set(false);
+        });
+      }
+    );
+
+    it('notices it while paused', async () => {
+      const page = await played20();
+      await page.pause();
+      await asBefore(page, async () => {
+        page.setSessionMode('ghost');
+        page.setSessionMode('local');
+        await page.play();
+      });
+    });
+  });
+
+  describe('is the same play', () => {
+    const afterwards = async (page: Page, go: () => Promise<void>) => {
+      await page.play();
+      await page.run(20);
+      setPrivate(false);
+      await go();
+      await page.play();
+      await page.run(20);
+      await page.pause();
+      await page.close();
+      await nothing(page);
+    };
+    it('with another quality or version, or a new stream after an error', async () => {
+      const page = await open();
+      await afterwards(page, () => page.changeSource('/other.mp4'));
+    });
+    it('in the mini player and back', async () => {
+      const page = await open();
+      await afterwards(page, async () => {
+        await page.handOver();
+        await page.play();
+        await page.pause();
+        await page.handOver();
+      });
+    });
+    it('with another version after it came back from the mini player', async () => {
+      const page = await open();
+      await afterwards(page, async () => {
+        await page.handOver();
+        await page.changeSource('/other.mp4');
+        await page.play();
+        await page.pause();
+        await page.handOver();
+      });
+    });
+  });
+
+  it('leaves an older resume point as it was', async () => {
+    const page = await open({ at: 300 });
+    server.resume = 300;
+    await page.play();
+    await page.run(40);
+    setPrivate(false);
+    await page.pause();
+    await page.close();
+    expect(server.resume).toBe(300);
+    await nothing(page);
+  });
+
+  it.each([
+    ['opened anew on the same page', (page: Page) => page.openAnew().then(() => page)],
+    [
+      'opened after a reload',
+      () => {
+        cleanup();
+        vi.resetModules();
+        return open({ isPrivate: false });
+      },
+    ],
+  ] as [string, (page: Page) => Promise<Page>][])(
+    'ends with it: the scene is recorded when %s',
+    async (_name, again) => {
+      const first = await open();
+      await first.play();
+      await first.run(20);
+      setPrivate(false);
+      await first.pause();
+      await nothing(first);
+      const page = await again(first);
+      await page.play();
+      await page.run(20);
+      await page.pause();
+      expect(server.resume).toBe(20);
+      expect([...server.history.values()]).toMatchObject([{ playCount: 1, watchedSeconds: 20 }]);
+    }
+  );
+});
+
+it('changes nothing with Personalization on throughout', async () => {
+  const page = await open({ isPrivate: false });
+  await page.play();
+  await page.run(20);
+  await page.changeSource('/other.mp4');
+  await page.play();
+  await page.run(20);
+  await page.pause();
+  await page.handOver();
+  await page.moveTo(100);
+  await page.close();
+  expect(server.puts).toMatchInlineSnapshot(`
+    [
+      "resume 2s",
+      "resume 15s",
+      "history plays=1 position=2 watched=2",
+      "history plays=0 position=15 watched=15",
+      "resume 20s",
+      "resume 20s",
+      "history plays=1 position=20 watched=15",
+      "history plays=0 position=20 watched=15",
+      "resume 35s",
+      "history plays=0 position=35 watched=29",
+      "resume 40s",
+      "resume 40s",
+      "history plays=0 position=40 watched=34",
+      "history plays=0 position=40 watched=34",
+      "resume 40s",
+      "history plays=0 position=40 watched=34",
+      "resume 100s",
+      "history plays=0 position=100 watched=34",
+    ]
+  `);
+  expect(await page.browser()).toEqual([]);
+});

@@ -89,6 +89,8 @@ export interface PlaybackTrustRuntimeContext {
   coreResumeProtection?: CoreResumeProtection;
   /** The account epoch of the player that supplied this playback position. */
   resumeAccountEpoch?: number;
+  /** Tells whether the play was private at any moment (sessionMode.ts). */
+  privacyMark?: number;
   duration?: number;
   /** The length of the scene is not known: duration is the stream's, which grows while it is converted. */
   lengthUnknown?: boolean;

@@ -11,6 +11,7 @@ import { resolveCanonicalPlayback } from '../../velvet/canonicalScenesSdk';
 import { accountEpoch, observeOfflineAccount } from '../../../modules/user-data/accountState';
 import { resetPlaybackLifecycleForTests } from '../../../modules/playback/playbackLifecycle';
 import type { PlaybackActivityInput } from '../../velvet/playbackLifecycleSdk';
+import type { CoreResumeProtection } from '../../../modules/playback/coreResumeProtection';
 import { playbackProgressStore } from '../../../modules/playback/playbackProgressReporting';
 import { readViewingHistory } from '../../../modules/user-data/viewingHistory';
 import { peekConditionalVideoPlayer } from '../../../components/playerChunks';
@@ -206,6 +207,8 @@ vi.mock('@vidstack/react/player/layouts/default', () => ({
 
 // The scene page wires its player through the real handoff hook, as CanonicalSceneDetail does.
 let pinnedRenditionId: string | undefined;
+let pagePlay: CoreResumeProtection | undefined;
+let handedBack: CoreResumeProtection | undefined;
 const ScenePage: React.FC = () => {
   const handoff = useSceneMiniPlayerHandoff({
     sceneId: SCENE,
@@ -216,6 +219,7 @@ const ScenePage: React.FC = () => {
     title: 'Scene 42',
     duration: 600,
   });
+  handedBack = handoff.coreResumeProtection;
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
   const { onReady } = handoff;
   React.useEffect(() => {
@@ -232,7 +236,7 @@ const ScenePage: React.FC = () => {
           const video = videoRef.current!;
           Object.defineProperty(video, 'paused', { value: false, configurable: true });
           Object.defineProperty(video, 'currentTime', { value: 0, configurable: true });
-          handoff.onPlaybackStateChange(true, false, accountEpoch());
+          handoff.onPlaybackStateChange(true, false, accountEpoch(), pagePlay);
         }}
       >
         Play page player
@@ -301,6 +305,7 @@ const renderApp = (initialPath: string) => {
 describe('persistent mini player across shell navigation', () => {
   beforeEach(() => {
     observeOfflineAccount(null);
+    pagePlay = handedBack = undefined;
     playbackProgressStore.clear();
     media.videos.length = 0;
     media.sourceLoads.length = 0;
@@ -386,6 +391,25 @@ describe('persistent mini player across shell navigation', () => {
       await waitFor(() =>
         expect(readViewingHistory().find((entry) => entry.id === SCENE)?.watchDuration).toBe(95)
       );
+    }
+  );
+
+  it.each(['Close mini player', 'Return to page player'])(
+    'saves nothing of a play that was private on the page: %s',
+    async (action) => {
+      pagePlay = { sceneId: SCENE, privacyMark: -1 };
+      const before = readViewingHistory();
+      const { video } = await dockAt30();
+      video.currentTime = 95;
+      fireEvent.click(screen.getByRole('button', { name: action }));
+      await act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
+
+      expect(playbackProgressStore.getSceneProgress(SCENE)).toBeNull();
+      expect(readViewingHistory()).toEqual(before);
+      if (action === 'Return to page player') {
+        await screen.findByRole('heading', { name: 'Scene detail page' });
+        expect(handedBack).toEqual(pagePlay);
+      }
     }
   );
 

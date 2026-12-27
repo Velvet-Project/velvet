@@ -1,9 +1,9 @@
 import { isSeekableVodPlan } from '../platform/velvet/playbackSessions';
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { t } from '@lingui/core/macro';
 
 import {
-  coreResumeProtectionFor,
+  useCoreResumeProtection,
   type CoreResumeProtection,
 } from '../modules/playback/coreResumeProtection';
 import { useSceneSubtitleTracks } from '../hooks/useSceneSubtitleTracks';
@@ -158,9 +158,11 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
   // The live playhead. A replacement session (another version, a network shift, a converted plan)
   // starts and resumes from it, on the same player.
   const playhead = useRef(initialPosition);
-  const resumeProtection = useMemo(
-    () => coreResumeProtectionFor(sceneId, libraryId, resumeAccountEpoch, coreResumeProtection),
-    [sceneId, libraryId, resumeAccountEpoch, coreResumeProtection]
+  const resumeProtection = useCoreResumeProtection(
+    sceneId,
+    libraryId,
+    resumeAccountEpoch,
+    coreResumeProtection
   );
   const trackPosition = useCallback(
     (position: number) => {

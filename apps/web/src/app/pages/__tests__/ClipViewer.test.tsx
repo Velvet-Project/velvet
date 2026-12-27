@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { CanonicalSceneListItem } from '../../../platform/velvet/canonicalScenesSdk';
+import type { CoreResumeProtection } from '../../../modules/playback/coreResumeProtection';
 import ClipViewer from '../ClipViewer';
 
 const { read, clearSession, activateSession, reduce } = vi.hoisted(() => ({
@@ -30,8 +31,10 @@ vi.mock('../../../components/CanonicalPlaybackPlayer', () => ({
     onReady: (video: HTMLVideoElement | null) => void;
     initialPosition: number;
     keepSavedResume: boolean;
+    onPlaybackStateChange: (playing: boolean, play?: CoreResumeProtection) => void;
   }) => (
     <video
+      onPause={() => p.onPlaybackStateChange(false, { sceneId: p.sceneId, privacyMark: 7 })}
       ref={p.onReady}
       data-testid="active"
       data-id={p.sceneId}
@@ -121,6 +124,7 @@ it('hands just the current vertical clip to the portrait mini player on explicit
   const video = screen.getByTestId('active') as HTMLVideoElement;
   video.currentTime = 27;
   Object.defineProperty(video, 'paused', { value: false });
+  fireEvent.pause(video);
   expect(activateSession).not.toHaveBeenCalled();
   const minimize = screen.getByRole('button', { name: 'Go to mini player' });
   expect(minimize.parentElement).toBe(screen.getByRole('heading', { name: 'two' }).parentElement);
@@ -138,6 +142,8 @@ it('hands just the current vertical clip to the portrait mini player on explicit
       isPlaying: true,
       portraitRatio: 9 / 16,
       keepSavedResume: true,
+      // Whether the play was private goes along.
+      coreResumeProtection: { sceneId: 'two', privacyMark: 7 },
     })
   );
   expect(onClose).toHaveBeenCalledOnce();

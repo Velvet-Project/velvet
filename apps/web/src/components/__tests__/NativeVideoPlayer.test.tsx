@@ -676,6 +676,25 @@ describe('NativeVideoPlayer', () => {
     }
   );
 
+  it('carries on a play with its privacy, and begins its own for another scene', () => {
+    const { container, rerender } = render(
+      <NativeVideoPlayer
+        src="/video.mp4"
+        sceneId="scene-1"
+        coreResumeProtection={{ sceneId: 'scene-1', privacyMark: 7 }}
+      />
+    );
+    const mark = () => {
+      fireEvent(container.querySelector('video')!, new Event('play'));
+      return trustDispatch.mock.lastCall?.[1].privacyMark;
+    };
+    expect(mark()).toBe(7);
+    rerender(<NativeVideoPlayer src="/other.mp4" sceneId="scene-1" />);
+    expect(mark()).toBe(7);
+    rerender(<NativeVideoPlayer src="/video.mp4" sceneId="scene-2" />);
+    expect(mark()).toBe(0);
+  });
+
   it('starts playback after metadata loads when mounted with autoPlay', () => {
     const { container } = render(<NativeVideoPlayer src="/video.mp4" autoPlay />);
     const video = container.querySelector('video') as HTMLVideoElement & {
