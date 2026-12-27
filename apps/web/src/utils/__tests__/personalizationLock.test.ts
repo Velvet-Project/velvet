@@ -152,8 +152,8 @@ describe('the device-local personalization lock', () => {
     );
     expect(storedMode()).toBe('account');
     expect(shown()).toBe('off');
-    // Shown off by the lock only: the account's history here is not cleared for it.
-    expect(readKnownPreferences()?.lockedOff).toBe(true);
+    // The PIN status is known, so this is no passing state.
+    expect(readKnownPreferences()?.pinPending).toBe(false);
   });
 
   it('stays on after the PIN unlocks it and the account is read back', async () => {
@@ -298,7 +298,6 @@ describe('the device-local personalization lock', () => {
     await vi.waitFor(() => expect(storedMode()).toBe('account'));
 
     expect(await remoteMode('off')).toBe('off');
-    expect(readKnownPreferences()?.lockedOff).toBe(false);
     expect(await remoteMode('account')).toBe('off');
   });
 

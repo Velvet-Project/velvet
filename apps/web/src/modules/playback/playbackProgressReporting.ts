@@ -29,7 +29,8 @@ import {
   type ViewedSceneDetails,
   type ViewedSceneInput,
 } from '../user-data/viewingHistory';
-import { getSessionMode, isPrivatePlay, SESSION_MODES } from '../user-data/sessionMode';
+import { getSessionMode, SESSION_MODES } from '../user-data/sessionMode';
+import { isPrivatePlay } from './privatePlay';
 import { recordSessionPlaybackEvent } from './playbackLifecycle';
 
 export type { PlaybackProgress } from '../../hooks/playbackProgressStore';

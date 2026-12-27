@@ -188,10 +188,17 @@ interface Opening {
   /** Whether this page has read the history. */
   readHistory?: boolean;
   isPrivate?: boolean;
+  /** The account's setting is still being read; `isPrivate` is only what the browser has stored. */
+  reading?: boolean;
   at?: number;
 }
 /** Opens the scene on a new page. */
-const open = async ({ readHistory = true, isPrivate = true, at }: Opening = {}) => {
+const open = async ({
+  readHistory = true,
+  isPrivate = true,
+  reading = false,
+  at,
+}: Opening = {}) => {
   const { observeOfflineAccount, captureAccount } =
     await import('../../modules/user-data/accountState');
   const { accountSubject } = await import('../../platform/query/accountSubject');
@@ -202,11 +209,12 @@ const open = async ({ readHistory = true, isPrivate = true, at }: Opening = {}) 
   const history = await import('../../modules/user-data/viewingHistory');
   const local = await import('../../modules/user-data/localPlaybackProgress');
   const { default: Player } = await import('../VidstackVideoPlayer');
-  const { setSessionMode } = await import('../../modules/user-data/sessionMode');
-  localStorage.setItem('sessionMode', isPrivate ? 'ghost' : 'local');
+  const { setSessionMode, awaitSessionMode } = await import('../../modules/user-data/sessionMode');
   const user = await fetchSessionUser();
   queryClient.setQueryData(queryKeys.session(), user);
   observeOfflineAccount(accountSubject(user), user ? PIN : null);
+  setSessionMode(isPrivate ? 'ghost' : 'local', reading);
+  awaitSessionMode(reading ? 10_000 : 0);
   if (user) await generations.learnClearGenerationsAtSignIn();
   if (readHistory) await history.hydrateViewingHistory();
   let handover: CoreResumeProtection | undefined;
@@ -245,6 +253,7 @@ const open = async ({ readHistory = true, isPrivate = true, at }: Opening = {}) 
   await wait();
   return {
     setSessionMode,
+    awaitSessionMode,
     /** Another quality or version, or a recovery with a new stream. */
     changeSource: async (source: string) => {
       view.rerender(player(source, undefined, stateOf(video).time));
@@ -500,6 +509,15 @@ describe('a play that was private', () => {
     expect(server.reports.filter((report) => report.startsWith('refused'))).toEqual([]);
   });
 
+  it('stays unrecorded when another device turns Personalization on', async () => {
+    const page = await open();
+    page.setSessionMode('local', false);
+    await page.play();
+    await page.run(20);
+    await page.pause();
+    await nothing(page);
+  });
+
   it('leaves an older resume point as it was', async () => {
     const page = await open({ at: 300 });
     server.resume = 300;
@@ -541,6 +559,81 @@ describe('a play that was private', () => {
       expect(server.reports.filter((report) => report.startsWith('refused'))).toEqual([]);
     }
   );
+});
+
+describe.each([
+  ['off', true],
+  ['on', false],
+])('a scene opened while the setting is read, with "%s" left in the browser', (_left, left) => {
+  const played8 = async () => {
+    const page = await open({ isPrivate: left, reading: true });
+    await page.play();
+    await page.run(8);
+    await nothing(page);
+    return page;
+  };
+  const isRecorded = (seconds: number) => {
+    expect(server.resume).toBe(seconds);
+    expect([...server.history.values()]).toMatchObject([
+      { playCount: 1, watchedSeconds: seconds, activeWatchSeconds: seconds },
+    ]);
+    expect(server.activity.positionMs).toBe(seconds * 1000);
+  };
+
+  it('is private from its opening when the setting is off', async () => {
+    const page = await played8();
+    page.setSessionMode('ghost', false);
+    page.awaitSessionMode(0);
+    await page.run(10);
+    page.setSessionMode('local');
+    await page.run(20);
+    await page.pause();
+    await page.close();
+    await nothing(page);
+  });
+
+  it('is recorded from its opening when the setting is on', async () => {
+    const page = await played8();
+    page.setSessionMode('local', false);
+    page.awaitSessionMode(0);
+    await page.run(4);
+    await page.pause();
+    isRecorded(12);
+  });
+
+  it('goes by what is left in the browser when the setting cannot be read', async () => {
+    const page = await played8();
+    page.awaitSessionMode(0);
+    await page.run(4);
+    await page.pause();
+    if (!left) return isRecorded(12);
+    await nothing(page);
+    // Read later after all, and it is on: nobody had turned it off.
+    page.setSessionMode('local', false);
+    await page.play();
+    await page.run(4);
+    await page.pause();
+    isRecorded(16);
+  });
+
+  it('is private when the person had to turn it on', async () => {
+    const page = await played8();
+    page.awaitSessionMode(0);
+    page.setSessionMode('ghost', true);
+    page.setSessionMode('local');
+    await page.run(20);
+    await page.pause();
+    await page.close();
+    await nothing(page);
+  });
+
+  it('does not wait for a slow answer longer than ten seconds', async () => {
+    const page = await played8();
+    await page.run(4);
+    await page.pause();
+    if (left) await nothing(page);
+    else isRecorded(12);
+  });
 });
 
 it('changes nothing with Personalization on throughout', async () => {

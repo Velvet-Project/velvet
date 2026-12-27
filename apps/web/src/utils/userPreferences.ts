@@ -19,9 +19,11 @@ import {
   lastUserDataHomeFor,
   type UserDataScope,
 } from '../modules/user-data/userDataHome';
+import { awaitSessionMode } from '../modules/user-data/sessionMode';
 import { readPersonalizationPinRequired } from '../platform/velvet/personalizationPinSdk';
 import {
   observePersonalizationMode,
+  personalizationPinRequiredFor,
   recordPersonalizationPinRequired,
   shownMode,
   unlockPersonalizationFor,
@@ -419,9 +421,8 @@ export interface KnownPreferences {
   preferences: UserPreferences;
   account: AccountToken;
   digest: string | null;
-  /** The mode shows "off" only because of this device's personalization lock: the account's
-   * own mode is on, so nothing of the account (its history here, for one) is cleared for it. */
-  lockedOff: boolean;
+  /** The mode shows "off" only until the PIN status is known: the account's own mode is on. */
+  pinPending: boolean;
 }
 const knownOf = (account: PreferencesAccount | null): KnownPreferences | null => {
   const preferences = account ? preferencesOf(account) : null;
@@ -431,10 +432,9 @@ const knownOf = (account: PreferencesAccount | null): KnownPreferences | null =>
         preferences,
         account: account.token,
         digest: account.digest,
-        lockedOff:
-          preferences.recommendationMode === 'off' &&
-          !!stored &&
-          stored.recommendationMode !== 'off',
+        pinPending:
+          preferences.recommendationMode !== stored?.recommendationMode &&
+          personalizationPinRequiredFor(account.digest) === null,
       }
     : null;
 };
@@ -535,6 +535,7 @@ export const resetUserPreferences = () => {
 export const loadPreferencesFromCore = async (): Promise<UserPreferences> => {
   const token = captureAccount();
   const ticket = takeTicket();
+  awaitSessionMode(10_000);
   try {
     // In order with this account's writes: a change made before the load is written before the
     // load reads, so the load never publishes a document older than it.
@@ -560,6 +561,9 @@ export const loadPreferencesFromCore = async (): Promise<UserPreferences> => {
     if (shown) return shown;
   } catch (e) {
     console.warn('Failed to load preferences from Velvet Core:', e);
+  } finally {
+    // Known by now, or it cannot be read: then the stored mode decides.
+    if (accountCurrent(token)) awaitSessionMode(0);
   }
   return getUserPreferences();
 };

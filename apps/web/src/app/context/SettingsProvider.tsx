@@ -718,10 +718,8 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({ children }) 
     // the mode shown does not change (a known 'local' over a shown 'local').
     setKnownRevision((revision) => revision + 1);
     const nextSessionMode = getRecommendationSessionMode(prefs.recommendationMode);
-    if (getSessionMode() !== nextSessionMode) {
-      setSessionMode(nextSessionMode);
-      setSessionModeState(nextSessionMode);
-    }
+    setSessionMode(nextSessionMode, known.pinPending);
+    setSessionModeState(nextSessionMode);
   }, []);
   // Whenever this tab comes to know its account (signed in, or signed out), its preferences are
   // read again once its bucket is resolved.

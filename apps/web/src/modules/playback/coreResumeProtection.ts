@@ -2,7 +2,8 @@ import { useMemo, useRef } from 'react';
 
 import { readSceneResume } from './scenePlayback';
 import { captureAccount } from '../user-data/accountState';
-import { getSessionMode, privacyMark, SESSION_MODES } from '../user-data/sessionMode';
+import { privacyMark } from './privatePlay';
+import { getSessionMode, SESSION_MODES } from '../user-data/sessionMode';
 
 export interface CoreResumeProtection {
   sceneId: string;
