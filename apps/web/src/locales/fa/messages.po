@@ -2175,7 +2175,7 @@ msgstr "چون تماشا میکنی"
 
 #: src/modules/homepage/components/HomepageFeed.tsx:47
 msgid "Because You Watched"
-msgstr "چون تماشا کرده‌اید"
+msgstr "بر اساس آنچه تماشا کرده‌اید"
 
 #. placeholder {0}: reason.because
 #: src/components/FeedReasonChip.tsx:19

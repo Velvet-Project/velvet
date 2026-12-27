@@ -1477,7 +1477,7 @@ msgstr "כל האולפנים"
 
 #: src/app/pages/CanonicalEntities.tsx:570
 msgid "All tags"
-msgstr "כל התגיות"
+msgstr "כל התגים"
 
 #: src/components/BrowseFilterPanel.tsx:185
 msgid "All time"
@@ -2175,7 +2175,7 @@ msgstr "כי אתה צופה"
 
 #: src/modules/homepage/components/HomepageFeed.tsx:47
 msgid "Because You Watched"
-msgstr "כי צפית"
+msgstr "לפי מה שצפית"
 
 #. placeholder {0}: reason.because
 #: src/components/FeedReasonChip.tsx:19
@@ -14725,7 +14725,7 @@ msgstr "לא תוכל לראות את הקוד הזה שוב."
 
 #: src/platform/router/appRouter.tsx:196
 msgid "You’re offline. Reconnect to load your collection."
-msgstr "אתה במצב לא מקוון. התחבר מחדש כדי לטעון את האוסף שלך."
+msgstr "אתה במצב לא מקוון. התחבר מחדש לאינטרנט כדי לטעון את האוסף שלך."
 
 #: src/components/problemReports/ProblemReportDialog.tsx:81
 msgid "You're signed in as someone else now, so this report wasn't sent."

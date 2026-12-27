@@ -2175,7 +2175,7 @@ msgstr "Perché guardi"
 
 #: src/modules/homepage/components/HomepageFeed.tsx:47
 msgid "Because You Watched"
-msgstr "Perché hai guardato"
+msgstr "In base a ciò che hai guardato"
 
 #. placeholder {0}: reason.because
 #: src/components/FeedReasonChip.tsx:19
@@ -8361,7 +8361,7 @@ msgstr "Scadenza più vecchia"
 
 #: src/app/pages/admin/MediaProcessingTools.tsx:53
 msgid "Oldest due before policy limits"
-msgstr "In scadenza da più tempo, prima dei limiti della policy"
+msgstr "Elemento in attesa da più tempo, prima dei limiti della policy"
 
 #: src/components/BrowseFilterPanel.tsx:160
 msgid "Oldest first"
@@ -13197,7 +13197,7 @@ msgstr "Questo film non è disponibile."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1044
 msgid "This is an official browser app for signed-in users, with a verified signature. It runs no code on the server and gets no plugin permissions. Like Velvet's own pages, it works with the account of the person who opens it and can read and change everything that person can. If an administrator opens it, that includes administration."
-msgstr "Questa è un'app del browser ufficiale per gli utenti che hanno effettuato l'accesso, con una firma verificata. Non esegue codice sul server e non riceve permessi di plugin. Come le pagine di Velvet, funziona con l'account della persona che la apre e può leggere e modificare tutto ciò che quella persona può leggere e modificare. Se la apre un amministratore, questo include l'amministrazione."
+msgstr "Questa è un'app ufficiale per il browser, con una firma verificata, per gli utenti che hanno effettuato l'accesso. Non esegue codice sul server e non riceve permessi di plugin. Come le pagine di Velvet, funziona con l'account della persona che la apre e può leggere e modificare tutto ciò che quella persona può leggere e modificare. Se la apre un amministratore, questo include l'amministrazione."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:115
 msgid "This is a downgrade from {installedVersion} to {version}. Older versions may not understand data written by newer versions."

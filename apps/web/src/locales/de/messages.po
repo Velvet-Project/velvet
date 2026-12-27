@@ -2175,7 +2175,7 @@ msgstr "Weil Sie ansehen"
 
 #: src/modules/homepage/components/HomepageFeed.tsx:47
 msgid "Because You Watched"
-msgstr "Weil Sie gesehen haben"
+msgstr "Passend zu Ihrem Verlauf"
 
 #. placeholder {0}: reason.because
 #: src/components/FeedReasonChip.tsx:19
@@ -11867,7 +11867,7 @@ msgstr "Software"
 
 #: src/app/pages/admin/LibraryFingerprintsAdmin.tsx:24
 msgid "Software generation failed"
-msgstr "Softwaregenerierung fehlgeschlagen"
+msgstr "Generierung per Software fehlgeschlagen"
 
 #: src/hooks/usePerformerDetailsForm.ts:200
 msgid "Some changes could not be saved. Your unsaved edits are kept. Try again."
@@ -13197,7 +13197,7 @@ msgstr "Dieser Film ist nicht verfügbar."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1044
 msgid "This is an official browser app for signed-in users, with a verified signature. It runs no code on the server and gets no plugin permissions. Like Velvet's own pages, it works with the account of the person who opens it and can read and change everything that person can. If an administrator opens it, that includes administration."
-msgstr "Dies ist eine offizielle Browser-App für angemeldete Benutzer mit verifizierter Signatur. Sie führt keinen Code auf dem Server aus und erhält keine Plugin-Berechtigungen. Wie die Seiten von Velvet selbst arbeitet sie mit dem Konto der Person, die sie öffnet, und kann alles lesen und ändern, was diese Person lesen und ändern kann. Öffnet ein Administrator sie, gehört dazu auch die Administration."
+msgstr "Dies ist eine offizielle Browser-App mit verifizierter Signatur für angemeldete Benutzer. Sie führt keinen Code auf dem Server aus und erhält keine Plugin-Berechtigungen. Wie die Seiten von Velvet selbst arbeitet sie mit dem Konto der Person, die sie öffnet, und kann alles lesen und ändern, was diese Person lesen und ändern kann. Öffnet ein Administrator sie, gehört dazu auch die Administration."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:115
 msgid "This is a downgrade from {installedVersion} to {version}. Older versions may not understand data written by newer versions."

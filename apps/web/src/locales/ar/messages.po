@@ -1096,22 +1096,22 @@ msgstr "عن"
 #. placeholder {0}: formatCount(Math.ceil(hours / 24))
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:45
 msgid "About {0} days"
-msgstr "حوالي {0} يوم"
+msgstr "عدد الأيام التقريبي: {0}"
 
 #. placeholder {0}: formatCount(Math.ceil(hours))
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:44
 msgid "About {0} h"
-msgstr "حوالي {0} ساعة"
+msgstr "عدد الساعات التقريبي: {0}"
 
 #. placeholder {0}: format(Math.ceil(minutes / 60))
 #: src/app/pages/admin/ProcessingQueue.tsx:86
 msgid "About {0} hr left"
-msgstr "بقي حوالي {0} ساعة"
+msgstr "الساعات المتبقية تقريبا: {0}"
 
 #. placeholder {0}: format(minutes)
 #: src/app/pages/admin/ProcessingQueue.tsx:87
 msgid "About {0} min left"
-msgstr "بقي حوالي {0} دقيقة"
+msgstr "الدقائق المتبقية تقريبا: {0}"
 
 #: src/components/BackgroundTaskMonitor.tsx:159
 msgid "About {minutes} min at the current pace"
@@ -1477,7 +1477,7 @@ msgstr "كل الاستوديوهات"
 
 #: src/app/pages/CanonicalEntities.tsx:570
 msgid "All tags"
-msgstr "كل الوسوم"
+msgstr "كل العلامات"
 
 #: src/components/BrowseFilterPanel.tsx:185
 msgid "All time"
@@ -2175,7 +2175,7 @@ msgstr "لأنك تشاهد"
 
 #: src/modules/homepage/components/HomepageFeed.tsx:47
 msgid "Because You Watched"
-msgstr "لأنك شاهدت"
+msgstr "بناء على ما شاهدته"
 
 #. placeholder {0}: reason.because
 #: src/components/FeedReasonChip.tsx:19

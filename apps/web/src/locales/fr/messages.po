@@ -1477,7 +1477,7 @@ msgstr "Tous les studios"
 
 #: src/app/pages/CanonicalEntities.tsx:570
 msgid "All tags"
-msgstr "Toutes les étiquettes"
+msgstr "Tous les tags"
 
 #: src/components/BrowseFilterPanel.tsx:185
 msgid "All time"
@@ -2175,7 +2175,7 @@ msgstr "Parce que vous regardez"
 
 #: src/modules/homepage/components/HomepageFeed.tsx:47
 msgid "Because You Watched"
-msgstr "Parce que vous avez regardé"
+msgstr "D’après vos visionnages"
 
 #. placeholder {0}: reason.because
 #: src/components/FeedReasonChip.tsx:19
@@ -7385,7 +7385,7 @@ msgstr "Plus de détails"
 
 #: src/components/RelatedSceneRecommendations.tsx:173
 msgid "More from {name}"
-msgstr "Plus de {name}"
+msgstr "Autres titres de {name}"
 
 #: src/modules/homepage/components/HomepageFeed.tsx:48
 msgid "More From Your Favorite Studios"
@@ -7410,11 +7410,11 @@ msgstr "Autres actions du titre"
 #. placeholder {0}: reason.performerName
 #: src/components/FeedReasonChip.tsx:29
 msgid "More with {0}"
-msgstr "Plus avec {0}"
+msgstr "Autres titres avec {0}"
 
 #: src/components/RelatedSceneRecommendations.tsx:173
 msgid "More with {name}"
-msgstr "Plus avec {name}"
+msgstr "Autres titres avec {name}"
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:158
 msgid "Most tiles"
@@ -8985,7 +8985,7 @@ msgstr "Épinglée"
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:251
 msgid "Pinned tags"
-msgstr "Balises épinglées"
+msgstr "Tags épinglés"
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:118
 msgid "Pinned tags appear first on Categories. Velvet fills the remaining slots automatically. Hidden tags stay in All tags."
@@ -8993,7 +8993,7 @@ msgstr "Les tags épinglés apparaissent en premier dans Catégories. Velvet rem
 
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:48
 msgid "Pinned tags: {pins}. Tiles shown: {limit}. Unpin a tag or show more tiles."
-msgstr "Balises épinglées : {pins}. Tuiles affichées : {limit}. Désépinglez une balise ou affichez plus de tuiles."
+msgstr "Tags épinglés : {pins}. Tuiles affichées : {limit}. Désépinglez un tag ou affichez plus de tuiles."
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:133
 msgid "pinned to another device"
@@ -10828,11 +10828,11 @@ msgstr "Enregistré"
 #: src/components/SceneClips.tsx:24
 #: src/components/settings/ModuleAvailabilitySettings.tsx:25
 msgid "Saved clips"
-msgstr "Extraits enregistrés"
+msgstr "Clips enregistrés"
 
 #: src/components/ClipsSection.tsx:42
 msgid "Saved clips could not be loaded. Try refreshing."
-msgstr "Les extraits enregistrés n’ont pas pu être chargés. Essayez d’actualiser."
+msgstr "Les clips enregistrés n’ont pas pu être chargés. Essayez d’actualiser."
 
 #: src/app/pages/NewReleases.tsx:243
 msgid "Saved in this browser"
@@ -12166,7 +12166,7 @@ msgstr "StashDB renvoie directement à la personne TMDB. Comparez les crédits e
 
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:624
 msgid "StashDB links to the TMDB person, but other evidence conflicts. Check the linked profiles and move only the incorrect ID, or keep the records separate."
-msgstr "StashDB renvoie à la personne TMDB, mais d’autres indices se contredisent. Examinez les profils liés et déplacez uniquement l’identifiant incorrect, ou gardez les fiches séparées."
+msgstr "StashDB renvoie à la personne TMDB, mais d’autres indices le contredisent. Examinez les profils liés et déplacez uniquement l’identifiant incorrect, ou gardez les fiches séparées."
 
 #: src/app/pages/admin/performerReview/reviewLabels.ts:46
 msgid "StashDB links to this TMDB person"
@@ -13169,7 +13169,7 @@ msgstr "Cette modification n’a pas été enregistrée, car ces données ont é
 
 #: src/app/pages/ClipViewer.tsx:61
 msgid "This clip is unavailable."
-msgstr "Cet extrait n’est pas disponible."
+msgstr "Ce clip n’est pas disponible."
 
 #: src/components/settings/AccountSyncSettings.tsx:145
 msgid "This device can’t apply this stored change. Update the app, or discard it."

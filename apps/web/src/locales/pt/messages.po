@@ -2175,7 +2175,7 @@ msgstr "Porque você assiste"
 
 #: src/modules/homepage/components/HomepageFeed.tsx:47
 msgid "Because You Watched"
-msgstr "Porque você assistiu"
+msgstr "Com base no que você assistiu"
 
 #. placeholder {0}: reason.because
 #: src/components/FeedReasonChip.tsx:19
@@ -13197,7 +13197,7 @@ msgstr "Este filme está indisponível."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:1044
 msgid "This is an official browser app for signed-in users, with a verified signature. It runs no code on the server and gets no plugin permissions. Like Velvet's own pages, it works with the account of the person who opens it and can read and change everything that person can. If an administrator opens it, that includes administration."
-msgstr "Este é um aplicativo de navegador oficial para usuários conectados, com uma assinatura verificada. Ele não executa código no servidor e não recebe permissões de plugin. Como as próprias páginas do Velvet, ele funciona com a conta da pessoa que o abre e pode ler e alterar tudo o que essa pessoa pode ler e alterar. Se um administrador o abrir, isso inclui a administração."
+msgstr "Este é um aplicativo oficial de navegador, com uma assinatura verificada, para usuários conectados. Ele não executa código no servidor e não recebe permissões de plugin. Como as próprias páginas do Velvet, ele funciona com a conta da pessoa que o abre e pode ler e alterar tudo o que essa pessoa pode ler e alterar. Se um administrador o abrir, isso inclui a administração."
 
 #: src/app/pages/admin/PluginsAdmin.tsx:115
 msgid "This is a downgrade from {installedVersion} to {version}. Older versions may not understand data written by newer versions."
