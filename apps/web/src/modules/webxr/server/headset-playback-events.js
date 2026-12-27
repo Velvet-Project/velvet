@@ -82,14 +82,19 @@ export function createPlaybackEventPlanner({
     },
     /**
      * Whether planned writes may be saved: only while the owner has personalization on. One grant is
-     * one play, and a play seen with it off stays unrecorded. Unreadable settings save nothing now,
-     * but decide nothing for later events.
+     * one play, and a play seen with it off stays unrecorded. It is off until someone turns it on,
+     * so never stored is off too. Unreadable settings save nothing now, but decide nothing for later
+     * events. `request` answers a Core path with `{ status, json }`.
      */
-    async mayRecord(key, owner) {
-      const settings = await quietly(() => owner.json('/api/v1/user-settings/preferences'));
+    async mayRecord(key, request) {
+      const answer = await quietly(() => request('/api/v1/user-settings/preferences'));
+      const read = answer?.status >= 200 && answer.status < 300;
+      const on = read && headsetPersonalizationOn(answer.json?.value);
+      const neverStored =
+        answer?.status === 404 && answer.json?.error?.code === 'settings_not_found';
       const session = sessionOf(key);
-      if (settings && !headsetPersonalizationOn(settings.value)) session.unrecorded = true;
-      return Boolean(settings) && !session.unrecorded;
+      if (neverStored || (read && !on)) session.unrecorded = true;
+      return on && !session.unrecorded;
     },
   };
 }

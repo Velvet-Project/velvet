@@ -824,6 +824,16 @@ describe('HereSphere protocol routes', () => {
       expect(owner.state.resume.get(sceneId).positionMs).toBe(20_000);
     });
 
+    it('stays unrecorded when personalization is turned on for the first time during it', async () => {
+      const server = await eventServerOf();
+      owner.state.mode = null;
+      await send(server, 1, 0);
+      owner.state.mode = 'account';
+      clock += 40_000;
+      await send(server, 3, 40_000);
+      expect(owner.writes()).toEqual([]);
+    });
+
     it('is followed by a recorded play of the next scene', async () => {
       await privatePlay(await eventServerOf());
       await record(await eventServerOf(cubeId));

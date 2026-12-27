@@ -1325,6 +1325,15 @@ describe('/api/headset/v1 scenes, playback and personal writes', () => {
       expect(fixture.owner.writes()).toEqual([]);
     });
 
+    it('stays unrecorded when personalization is turned on for the first time during it', async () => {
+      fixture.owner.state.mode = null;
+      const play = await open();
+      await send(play, 'start', 0);
+      fixture.owner.state.mode = 'account';
+      await send(play, 'end', 40_000);
+      expect(fixture.owner.writes()).toEqual([]);
+    });
+
     it('is followed by a recorded viewing when the scene is opened again', async () => {
       await send(await startPrivate(), 'end', 20_000);
       const play = await open();

@@ -87,7 +87,10 @@ export function createFakeOwnerCore({
       return answer(200, { clearGenerations: { ...state.generations } });
     }
     if (url.pathname === '/api/v1/user-settings/preferences') {
-      return answer(200, { value: { recommendationMode: state.mode } });
+      // Null: never stored.
+      return state.mode === null
+        ? refusal(404, 'settings_not_found')
+        : answer(200, { value: { recommendationMode: state.mode } });
     }
     if (url.pathname === '/api/v1/history') {
       return answer(200, { items: state.history.map((entry) => ({ ...entry })) });

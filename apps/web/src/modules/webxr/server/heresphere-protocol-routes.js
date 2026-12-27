@@ -397,8 +397,8 @@ export function createHereSphereRouter({
 
   // Saves what an event calls for, unless its play is unrecorded.
   async function savePlayback(coreHeaders, grant, sceneId, writes) {
-    const owner = { json: (path) => playback.ownerJson(coreHeaders, path) };
-    if (!(await planner.mayRecord(grant, owner))) return;
+    const read = (path) => playback.ownerRequest(coreHeaders, path);
+    if (!(await planner.mayRecord(grant, read))) return;
     const userData = createOwnerUserData({
       request: playback.ownerRequest,
       coreHeaders,

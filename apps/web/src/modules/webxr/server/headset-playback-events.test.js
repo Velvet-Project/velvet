@@ -106,8 +106,11 @@ describe('createPlaybackEventPlanner', () => {
 
   it('keeps a grant unrecorded once personalization was off, and no other grant', async () => {
     const events = createPlaybackEventPlanner({ now: () => 0 });
-    const owner = (mode) => ({ json: async () => ({ value: { recommendationMode: mode } }) });
-    const unreadable = { json: () => Promise.reject(new Error('down')) };
+    const owner = (mode) => async () => ({
+      status: 200,
+      json: { value: { recommendationMode: mode } },
+    });
+    const unreadable = () => Promise.reject(new Error('down'));
     const play = (key) => events.plan(key, { event: HEADSET_EVENT.play, timeMs: 0 }, 60_000);
     expect(await events.mayRecord('g', owner('account'))).toBe(true);
     expect(await events.mayRecord('g', unreadable)).toBe(false);
@@ -117,6 +120,18 @@ describe('createPlaybackEventPlanner', () => {
     expect(play('g')).toEqual({});
     expect(await events.mayRecord('other', owner('account'))).toBe(true);
     expect(play('other').history.plays).toBe(1);
+  });
+
+  it.each([
+    ['never stored', 404, { error: { code: 'settings_not_found' } }, true],
+    ['an unknown route', 404, { error: { code: 'not_found' } }, false],
+    ['a 404 without a body', 404, null, false],
+    ['the plugin missing', 503, { error: { code: 'user_data_unavailable' } }, false],
+  ])('takes %s for off, or decides nothing', async (_name, status, json, off) => {
+    const events = createPlaybackEventPlanner({ now: () => 0 });
+    expect(await events.mayRecord('g', async () => ({ status, json }))).toBe(false);
+    const on = async () => ({ status: 200, json: { value: { recommendationMode: 'account' } } });
+    expect(await events.mayRecord('g', on)).toBe(!off);
   });
 
   it('forgets the least recently used grant past its limit', () => {
