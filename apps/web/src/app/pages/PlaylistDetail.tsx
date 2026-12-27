@@ -18,6 +18,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import {
   deletePlaylist as deletePlaylistRequest,
   invalidatePlaylistCaches,
+  PlaylistMissingError,
   playlistQueryOptions,
   reorderPlaylistItems,
   removePlaylistItem,
@@ -42,6 +43,7 @@ interface PlaylistItem {
   scene: {
     id: string;
     title: string;
+    unavailable?: boolean;
     date: string;
     paths: {
       screenshot?: string;
@@ -68,6 +70,12 @@ interface Playlist {
   updatedAt: number;
   items: PlaylistItem[];
 }
+
+// Titles that Core did not give are named here, in the page's language.
+const titledScene = (scene: PlaylistItem['scene']): PlaylistItem['scene'] =>
+  scene.unavailable || !scene.title
+    ? { ...scene, title: scene.unavailable ? t`Unavailable scene` : t`Untitled` }
+    : scene;
 
 const DeleteConfirmDialog: React.FC<{
   isOpen: boolean;
@@ -188,7 +196,7 @@ const PlaylistDetail: React.FC = () => {
       await invalidatePlaylistCaches(queryClient, variables.playlistId);
     },
     onError: (error) => {
-      setActionError('Couldn\u2019t save your changes — try again');
+      setActionError(t`Couldn’t save your changes — try again`);
       console.error('Error updating playlist:', error);
     },
   });
@@ -201,7 +209,7 @@ const PlaylistDetail: React.FC = () => {
       navigate({ to: '/playlists' });
     },
     onError: (error) => {
-      setActionError('Couldn\u2019t delete this list — try again');
+      setActionError(t`Couldn’t delete this list — try again`);
       console.error('Error deleting playlist:', error);
     },
   });
@@ -215,7 +223,7 @@ const PlaylistDetail: React.FC = () => {
       await invalidatePlaylistCaches(queryClient, variables.playlistId);
     },
     onError: (error) => {
-      setActionError('Couldn\u2019t remove this scene — try again');
+      setActionError(t`Couldn’t remove this scene — try again`);
       console.error('Error removing item:', error);
     },
   });
@@ -229,7 +237,7 @@ const PlaylistDetail: React.FC = () => {
     },
     onError: async (error, variables) => {
       await invalidatePlaylistCaches(queryClient, variables.playlistId);
-      setActionError('Couldn\u2019t save the new order — try again');
+      setActionError(t`Couldn’t save the new order — try again`);
       console.error('Error reordering items:', error);
     },
   });
@@ -261,13 +269,9 @@ const PlaylistDetail: React.FC = () => {
     if (playlist) removeItemMutation.mutate({ playlistId: playlist.id, itemId });
   };
 
+  const missing = playlistError instanceof PlaylistMissingError;
   const error =
-    actionError ||
-    (playlistError
-      ? playlistError instanceof Error
-        ? playlistError.message
-        : 'Couldn\u2019t load this list — try refreshing'
-      : null);
+    actionError || (playlistError && !missing ? t`Couldn’t load this list — try refreshing` : null);
   const saving = updatePlaylistMutation.isPending;
 
   const handleDragStart = (e: React.DragEvent, itemId: string) => {
@@ -367,10 +371,12 @@ const PlaylistDetail: React.FC = () => {
             {t`Back to Lists`}
           </Link>
           <div className="text-center py-16">
-            <h1 className="text-2xl font-bold text-pearl-50 mb-2">{error || 'List not found'}</h1>
-            <p className="text-pearl-400">
-              {t`The list you're looking for doesn't exist or has been deleted.`}
-            </p>
+            <h1 className="text-2xl font-bold text-pearl-50 mb-2">{error || t`List not found`}</h1>
+            {!error && (
+              <p className="text-pearl-400">
+                {t`The list you're looking for doesn't exist or has been deleted.`}
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -428,7 +434,7 @@ const PlaylistDetail: React.FC = () => {
                   disabled={!editName.trim() || saving}
                   className="px-4 py-2 bg-crimson-600 hover:bg-crimson-700 disabled:bg-noir-600 disabled:cursor-not-allowed text-pearl-50 rounded transition-colors"
                 >
-                  {saving ? 'Saving...' : 'Save'}
+                  {saving ? t`Saving…` : t`Save`}
                 </button>
                 <button
                   onClick={() => {
@@ -557,7 +563,7 @@ const PlaylistDetail: React.FC = () => {
 
                 {item.sceneId ? (
                   <SceneCard
-                    scene={item.scene}
+                    scene={titledScene(item.scene)}
                     verticalPoster={verticalList}
                     onOpen={() => {
                       const continuation = playlistContinuationQuery.data;
@@ -571,7 +577,7 @@ const PlaylistDetail: React.FC = () => {
                 ) : (
                   // An Unavailable Entry: the same unavailable card, but nothing to open.
                   <div inert>
-                    <SceneCard scene={item.scene} showProgress={false} />
+                    <SceneCard scene={titledScene(item.scene)} showProgress={false} />
                   </div>
                 )}
               </div>

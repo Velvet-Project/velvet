@@ -61,7 +61,7 @@ const Playlists: React.FC = () => {
       navigate({ to: '/playlist/$id', params: { id: playlist.id } });
     },
     onError: (error) => {
-      setActionError('Couldn\u2019t create your list — try again');
+      setActionError(t`Couldn’t create your list — try again`);
       console.error('Error creating playlist:', error);
     },
   });
@@ -74,7 +74,7 @@ const Playlists: React.FC = () => {
       await invalidatePlaylistCaches(queryClient, playlistId);
     },
     onError: (error) => {
-      setActionError('Couldn\u2019t delete this list — try again');
+      setActionError(t`Couldn’t delete this list — try again`);
       console.error('Error deleting playlist:', error);
     },
   });
@@ -89,7 +89,7 @@ const Playlists: React.FC = () => {
   const deletePlaylist = (id: string) => deletePlaylistMutation.mutate(id);
 
   const error =
-    actionError || (playlistsError ? 'Couldn\u2019t load your lists — try refreshing' : null);
+    actionError || (playlistsError ? t`Couldn’t load your lists — try refreshing` : null);
   const creating = createPlaylistMutation.isPending;
 
   const formatDate = (timestamp: number) => {
@@ -140,10 +140,10 @@ const Playlists: React.FC = () => {
 
         {!loading && playlists.length > 0 && (
           <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <PlaylistStatCard label="Lists" value={playlists.length} />
-            <PlaylistStatCard label="Queued scenes" value={totalScenes} />
+            <PlaylistStatCard label={t`Lists`} value={playlists.length} />
+            <PlaylistStatCard label={t`Queued scenes`} value={totalScenes} />
             <PlaylistStatCard
-              label="Average size"
+              label={t`Average size`}
               value={Math.round(totalScenes / Math.max(1, playlists.length))}
             />
           </div>
@@ -198,7 +198,7 @@ const Playlists: React.FC = () => {
                   disabled={!newPlaylistName.trim() || creating}
                   className="rounded-lg bg-crimson-600 px-4 py-2 text-pearl-50 transition-colors duration-150 hover:bg-crimson-500 disabled:cursor-not-allowed disabled:bg-noir-700 disabled:text-pearl-500"
                 >
-                  {creating ? 'Creating...' : 'Create'}
+                  {creating ? t`Creating…` : t`Create`}
                 </button>
               </div>
             </div>

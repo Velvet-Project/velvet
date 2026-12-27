@@ -1957,6 +1957,10 @@ msgstr "Доступно вам"
 msgid "Average {rate} {unit}/min for this job"
 msgstr "В среднем {rate} {unit}/мин для этого задания"
 
+#: src/app/pages/Playlists.tsx:146
+msgid "Average size"
+msgstr "В среднем сцен в списке"
+
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:41
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:166
 msgid "Awaiting review"
@@ -3362,9 +3366,26 @@ msgstr "Не удалось подтвердить код — повторите
 msgid "Couldn’t check your PIN. Try again."
 msgstr "Не удалось проверить PIN-код. Повторите попытку."
 
+#: src/app/pages/Playlists.tsx:64
+msgid "Couldn’t create your list — try again"
+msgstr "Не удалось создать список — повторите попытку"
+
+#: src/app/pages/PlaylistDetail.tsx:212
+#: src/app/pages/Playlists.tsx:77
+msgid "Couldn’t delete this list — try again"
+msgstr "Не удалось удалить этот список — повторите попытку"
+
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:68
 msgid "Couldn’t load media players — try refreshing"
 msgstr "Не удалось загрузить медиаплееры — обновите страницу"
+
+#: src/app/pages/PlaylistDetail.tsx:274
+msgid "Couldn’t load this list — try refreshing"
+msgstr "Не удалось загрузить этот список — обновите страницу"
+
+#: src/app/pages/Playlists.tsx:92
+msgid "Couldn’t load your lists — try refreshing"
+msgstr "Не удалось загрузить ваши списки — обновите страницу"
 
 #: src/components/DevicePairingPanel.tsx:63
 msgid "Couldn’t make a pairing code — try again"
@@ -3382,6 +3403,18 @@ msgstr "Не удалось связаться с сервером. Провер
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:41
 msgid "Couldn’t remove this player — try again"
 msgstr "Не удалось удалить этот плеер — повторите попытку"
+
+#: src/app/pages/PlaylistDetail.tsx:226
+msgid "Couldn’t remove this scene — try again"
+msgstr "Не удалось убрать эту сцену — повторите попытку"
+
+#: src/app/pages/PlaylistDetail.tsx:240
+msgid "Couldn’t save the new order — try again"
+msgstr "Не удалось сохранить новый порядок — повторите попытку"
+
+#: src/app/pages/PlaylistDetail.tsx:199
+msgid "Couldn’t save your changes — try again"
+msgstr "Не удалось сохранить изменения — повторите попытку"
 
 #: src/components/DevicePairingPanel.tsx:99
 msgid "Couldn’t sign the devices out — try again"
@@ -3445,6 +3478,10 @@ msgstr "CPU (программно)"
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:119
 msgid "CPU faster"
 msgstr "CPU быстрее"
+
+#: src/app/pages/Playlists.tsx:201
+msgid "Create"
+msgstr "Создать"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:960
 msgid "Create a library before adding media locations."
@@ -6364,6 +6401,10 @@ msgstr "Ссылки"
 #: src/app/pages/admin/performerReview/reviewLabels.ts:52
 msgid "Links the other's provider page"
 msgstr "Ссылается на страницу другого у поставщика"
+
+#: src/app/pages/PlaylistDetail.tsx:374
+msgid "List not found"
+msgstr "Список не найден"
 
 #: src/app/pages/Playlists.tsx:123
 #: src/components/CollectionNavigation.tsx:18
@@ -9612,6 +9653,10 @@ msgstr "Поставлено в очередь 1 задание создания
 #: src/components/SceneGenerationPanel.tsx:719
 msgid "Queued 1 targeted scan."
 msgstr "Поставлено в очередь 1 целевое сканирование."
+
+#: src/app/pages/Playlists.tsx:144
+msgid "Queued scenes"
+msgstr "Сцены в списках"
 
 #: src/components/SceneGenerationPanel.tsx:91
 msgid "Queued."
@@ -13760,6 +13805,10 @@ msgstr "Недоступно"
 #: src/app/pages/admin/LocationOrganization.tsx:60
 msgid "Unavailable provider"
 msgstr "Поставщик недоступен"
+
+#: src/app/pages/PlaylistDetail.tsx:77
+msgid "Unavailable scene"
+msgstr "Сцена недоступна"
 
 #: src/app/pages/admin/LocationOrganization.tsx:92
 msgid "Unavailable tag"

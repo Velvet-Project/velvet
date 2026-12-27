@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import PlaylistDetail from '../PlaylistDetail';
 import { queryKeys } from '../../../platform/query/keys';
+import * as playlistQueries from '../../../platform/query/playlistQueryOptions';
 
 vi.mock('../../context/SessionAuthProvider', () => ({
   useSessionAuth: () => ({ isAuthenticated: true }),
@@ -15,6 +16,8 @@ vi.mock('../../context/SessionAuthProvider', () => ({
 vi.mock('../../context/SettingsProvider', () => ({
   useSettings: () => ({ thumbnailSize: 'medium', recommendationMode: 'smart' }),
 }));
+
+vi.mock('../../../platform/query/playlistQueryOptions', { spy: true });
 
 vi.mock('../../../components/SceneCard', () => ({
   default: ({ scene }: { scene: { title?: string } }) => <a href="#scene">{scene.title}</a>,
@@ -70,7 +73,7 @@ describe('PlaylistDetail Unavailable Entries', () => {
           unavailable: true,
           position: 0,
           addedAt: 1_700_000_000,
-          scene: { id: 'hidden', title: 'Unavailable scene', paths: {} },
+          scene: { id: 'hidden', title: '', unavailable: true, paths: {} },
         },
         {
           id: 'listed',
@@ -136,4 +139,33 @@ it('plays only vertical clips in saved order from a mixed list', async () => {
   );
   await user.click(await screen.findByRole('button', { name: 'Play verticals' }));
   expect(await screen.findByRole('dialog')).toHaveTextContent('second,first');
+});
+
+describe('PlaylistDetail load errors', () => {
+  const show = async (failure: Error) => {
+    vi.spyOn(playlistQueries, 'playlistQueryOptions').mockReturnValue({
+      queryKey: ['playlists', 'failing'],
+      queryFn: () => Promise.reject(failure),
+    } as never);
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <TanStackRouterTestProvider initialEntries={['/playlist/weekend']}>
+          <PlaylistDetail />
+        </TanStackRouterTestProvider>
+      </QueryClientProvider>
+    );
+    return (await screen.findByRole('heading')).textContent;
+  };
+
+  it('says that a missing list is gone', async () => {
+    expect(await show(new playlistQueries.PlaylistMissingError('internal'))).toBe('List not found');
+    expect(screen.getByText(/doesn't exist or has been deleted/)).toBeVisible();
+  });
+
+  it('shows no internal message, and does not call the list deleted, when loading fails', async () => {
+    expect(await show(new Error('internal'))).toBe('Couldn’t load this list — try refreshing');
+    expect(screen.queryByText(/doesn't exist or has been deleted/)).toBeNull();
+  });
 });

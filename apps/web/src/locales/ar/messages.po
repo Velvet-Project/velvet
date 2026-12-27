@@ -1957,6 +1957,10 @@ msgstr "متاح لك"
 msgid "Average {rate} {unit}/min for this job"
 msgstr "متوسط {rate} {unit}/دقيقة لهذه المهمة"
 
+#: src/app/pages/Playlists.tsx:146
+msgid "Average size"
+msgstr "متوسط المشاهد لكل قائمة"
+
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:41
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:166
 msgid "Awaiting review"
@@ -3362,9 +3366,26 @@ msgstr "تعذّر اعتماد الرمز — حاول مرة أخرى"
 msgid "Couldn’t check your PIN. Try again."
 msgstr "تعذر التحقق من رمز PIN. حاول مرة أخرى."
 
+#: src/app/pages/Playlists.tsx:64
+msgid "Couldn’t create your list — try again"
+msgstr "تعذر إنشاء قائمتك — حاول مرة أخرى"
+
+#: src/app/pages/PlaylistDetail.tsx:212
+#: src/app/pages/Playlists.tsx:77
+msgid "Couldn’t delete this list — try again"
+msgstr "تعذر حذف هذه القائمة — حاول مرة أخرى"
+
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:68
 msgid "Couldn’t load media players — try refreshing"
 msgstr "تعذّر تحميل مشغلات الوسائط — حدّث الصفحة"
+
+#: src/app/pages/PlaylistDetail.tsx:274
+msgid "Couldn’t load this list — try refreshing"
+msgstr "تعذر تحميل هذه القائمة — أعد تحميل الصفحة"
+
+#: src/app/pages/Playlists.tsx:92
+msgid "Couldn’t load your lists — try refreshing"
+msgstr "تعذر تحميل قوائمك — أعد تحميل الصفحة"
 
 #: src/components/DevicePairingPanel.tsx:63
 msgid "Couldn’t make a pairing code — try again"
@@ -3382,6 +3403,18 @@ msgstr "تعذر الوصول إلى الخادم. راجع اتصالك وحا�
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:41
 msgid "Couldn’t remove this player — try again"
 msgstr "تعذّرت إزالة هذا المشغل — حاول مرة أخرى"
+
+#: src/app/pages/PlaylistDetail.tsx:226
+msgid "Couldn’t remove this scene — try again"
+msgstr "تعذرت إزالة هذا المشهد — حاول مرة أخرى"
+
+#: src/app/pages/PlaylistDetail.tsx:240
+msgid "Couldn’t save the new order — try again"
+msgstr "تعذر حفظ الترتيب الجديد — حاول مرة أخرى"
+
+#: src/app/pages/PlaylistDetail.tsx:199
+msgid "Couldn’t save your changes — try again"
+msgstr "تعذر حفظ تغييراتك — حاول مرة أخرى"
 
 #: src/components/DevicePairingPanel.tsx:99
 msgid "Couldn’t sign the devices out — try again"
@@ -3445,6 +3478,10 @@ msgstr "CPU (برمجي)"
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:119
 msgid "CPU faster"
 msgstr "CPU أسرع"
+
+#: src/app/pages/Playlists.tsx:201
+msgid "Create"
+msgstr "إنشاء"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:960
 msgid "Create a library before adding media locations."
@@ -6364,6 +6401,10 @@ msgstr "روابط"
 #: src/app/pages/admin/performerReview/reviewLabels.ts:52
 msgid "Links the other's provider page"
 msgstr "يربط بصفحة المزود الخاصة بالآخر"
+
+#: src/app/pages/PlaylistDetail.tsx:374
+msgid "List not found"
+msgstr "لم يتم العثور على القائمة"
 
 #: src/app/pages/Playlists.tsx:123
 #: src/components/CollectionNavigation.tsx:18
@@ -9612,6 +9653,10 @@ msgstr "أضيفت مهمة بصمة واحدة إلى قائمة الانتظا
 #: src/components/SceneGenerationPanel.tsx:719
 msgid "Queued 1 targeted scan."
 msgstr "تمت إضافة عملية فحص مستهدفة واحدة إلى قائمة الانتظار."
+
+#: src/app/pages/Playlists.tsx:144
+msgid "Queued scenes"
+msgstr "المشاهد في القوائم"
 
 #: src/components/SceneGenerationPanel.tsx:91
 msgid "Queued."
@@ -13760,6 +13805,10 @@ msgstr "غير متاح"
 #: src/app/pages/admin/LocationOrganization.tsx:60
 msgid "Unavailable provider"
 msgstr "المزود غير متاح"
+
+#: src/app/pages/PlaylistDetail.tsx:77
+msgid "Unavailable scene"
+msgstr "مشهد غير متاح"
 
 #: src/app/pages/admin/LocationOrganization.tsx:92
 msgid "Unavailable tag"

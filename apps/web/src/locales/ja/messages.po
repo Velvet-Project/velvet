@@ -1957,6 +1957,10 @@ msgstr "利用できる機能"
 msgid "Average {rate} {unit}/min for this job"
 msgstr "このジョブの平均 {rate} {unit}/分"
 
+#: src/app/pages/Playlists.tsx:146
+msgid "Average size"
+msgstr "リストあたりの平均シーン数"
+
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:41
 #: src/app/pages/admin/GpuQuarantineAdmin.tsx:166
 msgid "Awaiting review"
@@ -3362,9 +3366,26 @@ msgstr "コードを承認できませんでした。もう一度お試しくだ
 msgid "Couldn’t check your PIN. Try again."
 msgstr "PIN を確認できませんでした。もう一度お試しください。"
 
+#: src/app/pages/Playlists.tsx:64
+msgid "Couldn’t create your list — try again"
+msgstr "リストを作成できませんでした。もう一度お試しください"
+
+#: src/app/pages/PlaylistDetail.tsx:212
+#: src/app/pages/Playlists.tsx:77
+msgid "Couldn’t delete this list — try again"
+msgstr "このリストを削除できませんでした。もう一度お試しください"
+
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:68
 msgid "Couldn’t load media players — try refreshing"
 msgstr "メディアプレーヤーを読み込めませんでした。ページを更新してください"
+
+#: src/app/pages/PlaylistDetail.tsx:274
+msgid "Couldn’t load this list — try refreshing"
+msgstr "このリストを読み込めませんでした。ページを更新してください"
+
+#: src/app/pages/Playlists.tsx:92
+msgid "Couldn’t load your lists — try refreshing"
+msgstr "リストを読み込めませんでした。ページを更新してください"
 
 #: src/components/DevicePairingPanel.tsx:63
 msgid "Couldn’t make a pairing code — try again"
@@ -3382,6 +3403,18 @@ msgstr "サーバーに接続できませんでした。接続を確認して、
 #: src/app/pages/admin/MediaPlayersAdmin.tsx:41
 msgid "Couldn’t remove this player — try again"
 msgstr "このプレーヤーを削除できませんでした。もう一度お試しください"
+
+#: src/app/pages/PlaylistDetail.tsx:226
+msgid "Couldn’t remove this scene — try again"
+msgstr "このシーンをリストから削除できませんでした。もう一度お試しください"
+
+#: src/app/pages/PlaylistDetail.tsx:240
+msgid "Couldn’t save the new order — try again"
+msgstr "新しい並び順を保存できませんでした。もう一度お試しください"
+
+#: src/app/pages/PlaylistDetail.tsx:199
+msgid "Couldn’t save your changes — try again"
+msgstr "変更を保存できませんでした。もう一度お試しください"
 
 #: src/components/DevicePairingPanel.tsx:99
 msgid "Couldn’t sign the devices out — try again"
@@ -3445,6 +3478,10 @@ msgstr "CPU (ソフトウェア)"
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:119
 msgid "CPU faster"
 msgstr "CPU の方が高速"
+
+#: src/app/pages/Playlists.tsx:201
+msgid "Create"
+msgstr "作成"
 
 #: src/app/pages/admin/LibrarySourcesAdmin.tsx:960
 msgid "Create a library before adding media locations."
@@ -6364,6 +6401,10 @@ msgstr "リンク"
 #: src/app/pages/admin/performerReview/reviewLabels.ts:52
 msgid "Links the other's provider page"
 msgstr "もう一方のプロバイダーページにリンクしています"
+
+#: src/app/pages/PlaylistDetail.tsx:374
+msgid "List not found"
+msgstr "リストが見つかりません"
 
 #: src/app/pages/Playlists.tsx:123
 #: src/components/CollectionNavigation.tsx:18
@@ -9612,6 +9653,10 @@ msgstr "フィンガープリントのジョブを 1 件キューに追加しま
 #: src/components/SceneGenerationPanel.tsx:719
 msgid "Queued 1 targeted scan."
 msgstr "1 件の対象スキャンをキューに追加しました。"
+
+#: src/app/pages/Playlists.tsx:144
+msgid "Queued scenes"
+msgstr "リスト内のシーン"
 
 #: src/components/SceneGenerationPanel.tsx:91
 msgid "Queued."
@@ -13760,6 +13805,10 @@ msgstr "利用不可"
 #: src/app/pages/admin/LocationOrganization.tsx:60
 msgid "Unavailable provider"
 msgstr "プロバイダーを利用できません"
+
+#: src/app/pages/PlaylistDetail.tsx:77
+msgid "Unavailable scene"
+msgstr "利用できないシーン"
 
 #: src/app/pages/admin/LocationOrganization.tsx:92
 msgid "Unavailable tag"

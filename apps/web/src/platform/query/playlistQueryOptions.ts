@@ -34,6 +34,8 @@ export interface PlaylistScene {
   artworkWaiting?: CanonicalSceneListItem['artworkWaiting'];
   id: string;
   title: string;
+  /** The scene could not be loaded; the page names it in its language. */
+  unavailable?: boolean;
   date?: string;
   libraryId?: string;
   releaseDate?: string;
@@ -377,9 +379,11 @@ const withPlaylists = async <T>(
   }
 };
 
+export class PlaylistMissingError extends Error {}
+
 const requirePlaylist = async (store: PlaylistStore, id: string): Promise<StoredPlaylist> => {
   const playlist = await store.get(id);
-  if (!playlist) throw new Error('This list doesn’t exist or was removed');
+  if (!playlist) throw new PlaylistMissingError('This list doesn’t exist or was removed');
   return playlist;
 };
 
@@ -419,6 +423,7 @@ export const moveBrowserPlaylistsToCore = async (): Promise<boolean> => {
 const unavailableScene = (id: string): PlaylistScene => ({
   id,
   title: 'Unavailable scene',
+  unavailable: true,
   paths: {},
 });
 
