@@ -169,6 +169,8 @@ type EntityDirectoryFilters struct {
 	// Parent keeps studios without a parent ("top") or with one ("subsidiary");
 	// empty keeps both.
 	Parent string
+	// ExcludeIDs are entities to leave out: what a viewer blocked (FollowedCatalogEntityIDs).
+	ExcludeIDs []string
 }
 
 // DirectoryLetterStart is where a letter begins in a directory read by name:
@@ -1117,7 +1119,7 @@ func (database *Database) entityDirectorySQLSelecting(libraryID string, kind Cat
 	}
 	onlyChoice := choice && strings.TrimSpace(filters.Query) == "" && filters.Parent == "" &&
 		len(filters.Gender)+len(filters.Country)+len(filters.Ethnicity)+len(filters.EyeColor)+len(filters.HairColor) == 0 &&
-		!filters.ActiveOnly && filters.Organized == nil
+		!filters.ActiveOnly && filters.Organized == nil && len(filters.ExcludeIDs) == 0
 	for _, filter := range []struct {
 		field  string
 		values []string
@@ -1171,6 +1173,10 @@ func (database *Database) entityDirectorySQLSelecting(libraryID string, kind Cat
 			condition = `NOT ` + condition
 		}
 		where += ` AND ` + condition
+	}
+	if len(filters.ExcludeIDs) > 0 {
+		where += ` AND NOT catalog_entities.id=ANY(?::varchar[])`
+		arguments = append(arguments, filters.ExcludeIDs)
 	}
 	countQuery = `SELECT COUNT(*)` + where
 	countArguments = append([]any(nil), arguments...)

@@ -49,3 +49,9 @@ func (blocks ContentBlocks) followed(ctx context.Context, database *Database) (C
 	err := database.followMerges(ctx, &blocks.SceneIDs, &blocks.EntityIDs)
 	return blocks, err
 }
+
+// FollowedCatalogEntityIDs are the performers, studios or tags a viewer blocked, with what they were merged into.
+func (database *Database) FollowedCatalogEntityIDs(ctx context.Context, ids []string) ([]string, error) {
+	err := database.followMerges(ctx, &[]string{}, &ids)
+	return ids, err
+}

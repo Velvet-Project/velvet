@@ -25,6 +25,7 @@ import AlsoKnownAs from '../../components/AlsoKnownAs';
 import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
 import { useSessionAuth } from '../context/SessionAuthProvider';
 import { useSettings } from '../context/SettingsProvider';
+import { useSentExclusions } from '../../hooks/useSentExclusions';
 import { canonicalVideoFilter } from '../../utils/canonicalVideoFilter';
 import { contentCategoryParameter } from '../../utils/contentCategory';
 import { hasAdminAccess } from '../../platform/admin/access';
@@ -196,7 +197,14 @@ const CanonicalEntities: React.FC<CanonicalEntitiesProps> = ({ kind, featured = 
   const clientPolicy = useScopedClientPolicy(libraryId);
   const directoryRef = useRef<HTMLDivElement | null>(null);
   const pendingLetterJump = useRef(false);
+  const blocks = useSentExclusions();
+  const blocked = {
+    performer: blocks.excludePerformerId,
+    studio: blocks.excludeStudioId,
+    tag: blocks.excludeTagId,
+  }[kind];
   const directoryFilters = {
+    ...(blocked ? { excludeEntityId: blocked } : {}),
     ...(video ? { video } : {}),
     ...(category ? { category } : {}),
     ...(organization ? { organization } : {}),

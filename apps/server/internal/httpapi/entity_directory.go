@@ -38,6 +38,9 @@ import (
 // cannot add entries. Every entry counts its key, body, ETag, snapshot and a fixed overhead
 // against directoryCacheBytes, and at most directoryCacheEntries are kept, least recently used
 // first out.
+//
+// What a viewer blocked (excludeEntityId) is left out of the shared snapshot as its pages, total
+// and letters are read, so it is no part of a cache key or a cursor, and nothing is kept per viewer.
 
 const (
 	// directorySnapshotTTL keeps a generation's order for a browse session. Rows are read fresh on
@@ -73,6 +76,43 @@ func (snapshot *directorySnapshot) size() int {
 	size += len(snapshot.sceneCounts) * 2 * (16 + 8 + 40)
 	size += len(snapshot.letters) * 32
 	return size
+}
+
+// positions are where the entities with these IDs stand in the order, ascending.
+func (snapshot *directorySnapshot) positions(ids []string) []int {
+	if len(ids) == 0 {
+		return nil
+	}
+	wanted := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		wanted[id] = true
+	}
+	positions := make([]int, 0, len(ids))
+	for position, id := range snapshot.ids {
+		if wanted[id] {
+			positions = append(positions, position)
+		}
+	}
+	return positions
+}
+
+// page is up to limit IDs (all without one) from start on, without those at the blocked positions, and where the
+// next page starts: the end of the order when only blocked ones follow.
+func (snapshot *directorySnapshot) page(start, limit int, blocked []int) ([]string, int) {
+	end := min(start, len(snapshot.ids))
+	next, _ := slices.BinarySearch(blocked, end)
+	ids := []string{}
+	for ; end < len(snapshot.ids); end++ {
+		if next < len(blocked) && blocked[next] == end {
+			next++
+			continue
+		}
+		if limit > 0 && len(ids) == limit {
+			break
+		}
+		ids = append(ids, snapshot.ids[end])
+	}
+	return ids, end
 }
 
 type directoryCacheEntry struct {
@@ -283,7 +323,12 @@ type entityDirectoryQuery struct {
 	filters   storage.EntityDirectoryFilters
 	shape     directoryShape
 	cursor    *entityDirectoryCursor
+	// blocked are the entities the viewer blocked, with what those were merged into.
+	blocked []string
 }
+
+// maxBlockedEntities is how many entities one read leaves out, as many as the scene list takes of a type.
+const maxBlockedEntities = 50
 
 // canonicalEncoder writes each field as <length>:<value>, so no value can run into the next.
 type canonicalEncoder struct{ builder strings.Builder }
@@ -306,8 +351,8 @@ func (encoder *canonicalEncoder) list(values []string) {
 	}
 }
 
-// canonical is every field that selects or orders the directory (not paging or row shape), in a
-// fixed order: the snapshot's identity and what a cursor is bound to. It includes the search text
+// canonical is every field that selects or orders the directory (not paging, row shape or what the
+// viewer blocked), in a fixed order: the snapshot's identity and what a cursor is bound to. It includes the search text
 // and the random seed; requests with either are never cached.
 func (query entityDirectoryQuery) canonical() string {
 	filters := query.filters
@@ -501,7 +546,12 @@ func (handler *Handler) parseEntityDirectoryQuery(response http.ResponseWriter, 
 	if filters.Sort == "random" {
 		filters.Direction = "asc"
 	}
-	query := entityDirectoryQuery{libraryID: libraryID, kind: kind, filters: filters, shape: shape}
+	if len(values["excludeEntityId"]) > maxBlockedEntities {
+		return invalid("The catalog directory request is not valid: excludeEntityId takes at most " +
+			strconv.Itoa(maxBlockedEntities) + " values.")
+	}
+	query := entityDirectoryQuery{libraryID: libraryID, kind: kind, filters: filters, shape: shape,
+		blocked: lowerIDs(values["excludeEntityId"])}
 	if shape == directoryLetters && (filters.Sort != "name" || filters.Limit != 0 || values.Get("cursor") != "") {
 		return invalid("The letter index reads the directory by name, without limit or cursor.")
 	}
@@ -553,7 +603,13 @@ func (handler *Handler) serveCatalogEntityDirectory(response http.ResponseWriter
 		handler.writeCatalogEntityError(response, request, err)
 		return
 	}
-	firstPage := query.cacheable() && query.cursor == nil && shape != directoryLetters
+	if len(query.blocked) > 0 {
+		if query.blocked, err = handler.catalogEntities.FollowedCatalogEntityIDs(request.Context(), query.blocked); err != nil {
+			handler.writeCatalogEntityError(response, request, err)
+			return
+		}
+	}
+	firstPage := query.cacheable() && query.cursor == nil && shape != directoryLetters && len(query.blocked) == 0
 	if firstPage {
 		if entry, ok := handler.entityDirectory.body(firstPageKey(query, generation), time.Now()); ok {
 			writeEntityDirectoryBody(response, request, entry.etag, entry.body)
@@ -648,28 +704,34 @@ func (handler *Handler) readDirectorySnapshotPage(request *http.Request, query e
 		}
 		snapshot = built
 	}
-	total := len(snapshot.ids)
+	blocked := snapshot.positions(query.blocked)
+	total := len(snapshot.ids) - len(blocked)
 	if query.shape == directoryLetters {
 		letters := make([]map[string]string, 0, len(snapshot.letters))
-		for _, start := range snapshot.letters {
+		for index, start := range snapshot.letters {
+			end := len(snapshot.ids)
+			if index+1 < len(snapshot.letters) {
+				end = snapshot.letters[index+1].Index
+			}
+			before, _ := slices.BinarySearch(blocked, start.Index)
+			through, _ := slices.BinarySearch(blocked, end)
+			if through-before == end-start.Index {
+				continue // every entity under this letter is blocked
+			}
 			letter := map[string]string{"letter": start.Letter}
-			if start.Index > 0 {
+			if start.Index > before {
 				letter["cursor"] = query.encodeCursor(entityDirectoryCursor{Generation: snapshotGeneration, Mode: "s", Position: start.Index})
 			}
 			letters = append(letters, letter)
 		}
 		return map[string]any{"letters": letters}, "", nil
 	}
-	end := total
-	if query.filters.Limit > 0 {
-		end = min(start+query.filters.Limit, total)
-	}
-	start = min(start, total)
+	ids, end := snapshot.page(start, query.filters.Limit, blocked)
 	entities := []storage.CatalogEntity{}
-	for from := start; from < end; from += storage.MaxEntityDirectoryLimit {
-		to := min(from+storage.MaxEntityDirectoryLimit, end)
+	for from := 0; from < len(ids); from += storage.MaxEntityDirectoryLimit {
+		to := min(from+storage.MaxEntityDirectoryLimit, len(ids))
 		rows, err := handler.catalogEntities.CatalogEntityDirectoryRows(request.Context(), query.libraryID,
-			snapshot.ids[from:to], snapshot.sceneCounts)
+			ids[from:to], snapshot.sceneCounts)
 		if err != nil {
 			return nil, "", err
 		}
@@ -682,7 +744,7 @@ func (handler *Handler) readDirectorySnapshotPage(request *http.Request, query e
 		body["items"] = mapCatalogEntities(entities)
 	}
 	needs := ""
-	if query.filters.Limit > 0 && end < total {
+	if query.filters.Limit > 0 && end < len(snapshot.ids) {
 		body["nextCursor"] = query.encodeCursor(entityDirectoryCursor{Generation: snapshotGeneration, Mode: "s", Position: end})
 		needs = snapshotKey(query, snapshotGeneration)
 	}
@@ -696,6 +758,7 @@ func (handler *Handler) readDirectoryKeysetPage(request *http.Request, query ent
 	if query.cursor != nil && query.filters.Sort != "random" && query.cursor.Generation != generation {
 		return nil, errDirectoryCursorExpired
 	}
+	query.filters.ExcludeIDs = query.blocked
 	if query.shape == directoryLetters {
 		starts, err := handler.catalogEntities.ListCatalogEntityDirectoryLetters(request.Context(), query.libraryID, query.kind, query.filters)
 		if err != nil {

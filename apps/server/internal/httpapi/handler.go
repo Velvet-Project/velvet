@@ -269,6 +269,7 @@ type CatalogEntityStore interface {
 	ListCatalogEntityDirectoryLetters(context.Context, string, storage.CatalogEntityKind, storage.EntityDirectoryFilters) ([]storage.DirectoryLetterStart, error)
 	ListCatalogEntityDirectoryOrder(context.Context, string, storage.CatalogEntityKind, storage.EntityDirectoryFilters) (storage.DirectoryOrder, error)
 	CatalogEntityDirectoryRows(context.Context, string, []string, map[string]int64) ([]storage.CatalogEntity, error)
+	FollowedCatalogEntityIDs(context.Context, []string) ([]string, error)
 	DirectoryChoicePending(context.Context, string, storage.CatalogEntityKind, storage.EntityDirectoryFilters) (bool, error)
 	CatalogChangeGeneration(context.Context) (int64, error)
 	UpdateCatalogEntity(context.Context, string, storage.UpdateCatalogEntityParams) (storage.CatalogEntity, error)

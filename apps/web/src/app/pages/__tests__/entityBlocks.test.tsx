@@ -9,6 +9,7 @@ import {
   DEFAULT_EXCLUDED_ENTITIES,
   type ExcludedEntities,
 } from '../../../platform/settings/entityExclusions';
+import CanonicalEntities from '../CanonicalEntities';
 import CanonicalEntityDetail from '../CanonicalEntityDetail';
 import { SurfaceProvider } from '../../context/SurfaceProvider';
 import { SettingsProvider } from '../../context/SettingsProvider';
@@ -52,6 +53,11 @@ const entity = (entityId: string, kind: string, name: string) => ({
   updatedAt: '2026-08-11T00:00:00Z',
 });
 const studioId = id('e', 1);
+const parameters = {
+  performer: 'performers',
+  studio: 'studios',
+  tag: 'tags',
+} as const;
 
 let requests: URL[];
 const sent = (path: string) => requests.filter((url) => url.pathname.endsWith(path));
@@ -93,6 +99,14 @@ beforeEach(() => {
     const query = url.searchParams;
     if (url.pathname === '/api/v1/libraries')
       return Response.json({ items: [{ id: libraryId, name: 'Main library' }], nextCursor: null });
+    if (url.pathname.endsWith('/letters'))
+      return Response.json({ letters: query.has('excludeEntityId') ? [] : [{ letter: 'L' }] });
+    if (url.pathname.endsWith('/entity-directory')) {
+      const items = query.has('excludeEntityId')
+        ? []
+        : [entity(id('b', 0), query.get('kind')!, 'Left')];
+      return Response.json({ items, total: items.length });
+    }
     if (url.pathname.endsWith('/scenes')) {
       const total =
         (query.get('contentType') === 'film' ? 4 : 9) - (query.has('excludeTagId') ? 3 : 0);
@@ -122,6 +136,37 @@ beforeEach(() => {
   });
 });
 afterEach(() => vi.restoreAllMocks());
+
+describe('performer, studio and tag lists', () => {
+  it.each(['performer', 'studio', 'tag'] as const)(
+    'leave out blocked entries of their kind: %s',
+    async (kind) => {
+      const change = renderPage(<CanonicalEntities kind={kind} />, `/${kind}s`);
+      expect(await screen.findByText(`1 ${kind}`)).toBeInTheDocument();
+      expect(requests.some((url) => url.searchParams.has('excludeEntityId'))).toBe(false);
+
+      // Only the first 50 of a longer list are sent, of this kind, for the page and for the letters.
+      const type = parameters[kind];
+      change({
+        scenes: list('a', 3),
+        performers: list('b', 3),
+        studios: list('c', 3),
+        tags: list('d', 3),
+        [type]: list('f', 52),
+      });
+      expect(await screen.findByText(`0 ${kind}s`)).toBeInTheDocument();
+      const first50 = list('f', 50).map((item) => item.id);
+      for (const path of ['/entity-directory', '/entity-directory/letters']) {
+        await waitFor(() =>
+          expect(sent(path).at(-1)?.searchParams.getAll('excludeEntityId')).toEqual(first50)
+        );
+      }
+
+      change(DEFAULT_EXCLUDED_ENTITIES);
+      expect(await screen.findByText(`1 ${kind}`)).toBeInTheDocument();
+    }
+  );
+});
 
 describe('a studio page', () => {
   it('leaves blocked scenes and films out of its lists and their counts', async () => {

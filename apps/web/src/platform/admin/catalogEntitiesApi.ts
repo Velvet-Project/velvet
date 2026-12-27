@@ -56,6 +56,8 @@ export interface CatalogEntityDirectoryFilters {
   limit?: number;
   /** Studios only: top-level studios or subsidiaries. */
   parent?: 'top' | 'subsidiary';
+  /** What the viewer blocked, at most 50. */
+  excludeEntityId?: string[];
 }
 
 export const listCatalogEntities = async (

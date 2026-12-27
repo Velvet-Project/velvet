@@ -935,6 +935,7 @@ export type {
   EntityDirectoryCursor,
   EntityDirectoryDirection,
   EntityDirectoryEthnicity,
+  EntityDirectoryExclude,
   EntityDirectoryEyeColor,
   EntityDirectoryGender,
   EntityDirectoryHairColor,

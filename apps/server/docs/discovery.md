@@ -89,3 +89,10 @@ This is a display filter for the viewer who sends the lists, not an access rule:
 request without them returns everything, and image files stay reachable by their address. To edit a gallery, load
 it without them, because an update replaces all its items. A performer without a portrait of their own can still
 be shown with one borrowed from a gallery that is hidden.
+
+## Blocks on the directories
+
+The performer, studio and tag directory, its summary and its letters take `excludeEntityId`, at most 50. They leave
+out these entities and the ones they were merged into, from the pages, the total and the letters. Scene counts
+still count every scene. The sorted order Core keeps per catalog state is shared by everyone: what one viewer
+blocked is left out as a page is read, so it is no part of a cache key or a cursor.

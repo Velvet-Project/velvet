@@ -7063,6 +7063,11 @@ export type EntityDirectoryParent = 'top' | 'subsidiary';
 export type EntityDirectoryQuery = string;
 
 /**
+ * Leave out these entities (what a viewer blocked) and the ones they were merged into, from the page, the total and the letters. A display filter, not an access rule. Scene counts still count every scene.
+ */
+export type EntityDirectoryExclude = Array<string>;
+
+/**
  * The nextCursor of the previous page, or a letter's cursor, to read the next page. It continues only the request it came from (the same kind, filters, category, video, search, sort, direction and random seed; limit may change) and requires limit; anything else answers 400. A walk follows the order of the catalog generation it started in: without a search or attribute filter, later pages slice that generation's snapshot, so they never repeat or skip an entity while the catalog changes (rows are read as they are now; a deleted entity is left out). With a search or attribute filter the walk continues only while the catalog is unchanged; a random order continues across changes, its keys being fixed. A directory whose order is too large for the server to keep (on the order of 100,000 entries) pages the same way as a search: later pages continue while the catalog is unchanged. When the order a cursor walks is gone (the snapshot was evicted or expired, the server restarted, or a search walk's catalog changed) the page answers 409 directory_cursor_expired: read the directory again from the first page, without a cursor.
  */
 export type EntityDirectoryCursor = string;
@@ -19962,6 +19967,10 @@ export type ListCatalogEntityDirectoryData = {
      */
     q?: string;
     /**
+     * Leave out these entities (what a viewer blocked) and the ones they were merged into, from the page, the total and the letters. A display filter, not an access rule. Scene counts still count every scene.
+     */
+    excludeEntityId?: Array<string>;
+    /**
      * The nextCursor of the previous page, or a letter's cursor, to read the next page. It continues only the request it came from (the same kind, filters, category, video, search, sort, direction and random seed; limit may change) and requires limit; anything else answers 400. A walk follows the order of the catalog generation it started in: without a search or attribute filter, later pages slice that generation's snapshot, so they never repeat or skip an entity while the catalog changes (rows are read as they are now; a deleted entity is left out). With a search or attribute filter the walk continues only while the catalog is unchanged; a random order continues across changes, its keys being fixed. A directory whose order is too large for the server to keep (on the order of 100,000 entries) pages the same way as a search: later pages continue while the catalog is unchanged. When the order a cursor walks is gone (the snapshot was evicted or expired, the server restarted, or a search walk's catalog changed) the page answers 409 directory_cursor_expired: read the directory again from the first page, without a cursor.
      */
     cursor?: string;
@@ -20052,6 +20061,10 @@ export type ListCatalogEntityDirectorySummaryData = {
      */
     q?: string;
     /**
+     * Leave out these entities (what a viewer blocked) and the ones they were merged into, from the page, the total and the letters. A display filter, not an access rule. Scene counts still count every scene.
+     */
+    excludeEntityId?: Array<string>;
+    /**
      * The nextCursor of the previous page, or a letter's cursor, to read the next page. It continues only the request it came from (the same kind, filters, category, video, search, sort, direction and random seed; limit may change) and requires limit; anything else answers 400. A walk follows the order of the catalog generation it started in: without a search or attribute filter, later pages slice that generation's snapshot, so they never repeat or skip an entity while the catalog changes (rows are read as they are now; a deleted entity is left out). With a search or attribute filter the walk continues only while the catalog is unchanged; a random order continues across changes, its keys being fixed. A directory whose order is too large for the server to keep (on the order of 100,000 entries) pages the same way as a search: later pages continue while the catalog is unchanged. When the order a cursor walks is gone (the snapshot was evicted or expired, the server restarted, or a search walk's catalog changed) the page answers 409 directory_cursor_expired: read the directory again from the first page, without a cursor.
      */
     cursor?: string;
@@ -20136,6 +20149,10 @@ export type ListCatalogEntityDirectoryLettersData = {
      * Keep entities whose name contains this text, ignoring case, or, from three characters, one of whose aliases does (pickers search with it and a limit). Name matches come first, then alias matches, each in the requested sort; an alias match carries matchedAlias. Searches are never cached; their answers still carry an ETag.
      */
     q?: string;
+    /**
+     * Leave out these entities (what a viewer blocked) and the ones they were merged into, from the page, the total and the letters. A display filter, not an access rule. Scene counts still count every scene.
+     */
+    excludeEntityId?: Array<string>;
   };
   url: '/api/v1/libraries/{libraryId}/entity-directory/letters';
 };

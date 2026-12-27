@@ -5941,6 +5941,7 @@ paths:
         - $ref: '#/components/parameters/EntityDirectoryLimit'
         - $ref: '#/components/parameters/EntityDirectoryParent'
         - $ref: '#/components/parameters/EntityDirectoryQuery'
+        - $ref: '#/components/parameters/EntityDirectoryExclude'
         - $ref: '#/components/parameters/EntityDirectoryCursor'
       responses:
         '200':
@@ -5996,6 +5997,7 @@ paths:
         - $ref: '#/components/parameters/EntityDirectoryLimit'
         - $ref: '#/components/parameters/EntityDirectoryParent'
         - $ref: '#/components/parameters/EntityDirectoryQuery'
+        - $ref: '#/components/parameters/EntityDirectoryExclude'
         - $ref: '#/components/parameters/EntityDirectoryCursor'
       responses:
         '200':
@@ -6051,6 +6053,7 @@ paths:
         - $ref: '#/components/parameters/EntityDirectoryDirection'
         - $ref: '#/components/parameters/EntityDirectoryParent'
         - $ref: '#/components/parameters/EntityDirectoryQuery'
+        - $ref: '#/components/parameters/EntityDirectoryExclude'
       responses:
         '200':
           description: The letters present and where each starts.
@@ -9503,6 +9506,16 @@ components:
         alias matches, each in the requested sort; an alias match carries matchedAlias. Searches are never cached; their
         answers still carry an ETag.
       schema: { type: string, minLength: 1, maxLength: 200 }
+    EntityDirectoryExclude:
+      name: excludeEntityId
+      in: query
+      required: false
+      style: form
+      explode: true
+      description: >-
+        Leave out these entities (what a viewer blocked) and the ones they were merged into, from the page, the
+        total and the letters. A display filter, not an access rule. Scene counts still count every scene.
+      schema: { type: array, maxItems: 50, items: { type: string, format: uuid } }
     EntityDirectoryCursor:
       name: cursor
       in: query
