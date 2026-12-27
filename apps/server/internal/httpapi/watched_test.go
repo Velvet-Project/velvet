@@ -30,6 +30,7 @@ type marksPlugin struct {
 	calls     []userdata.Call
 	hold      chan struct{}
 	fail      bool
+	aborted   int
 }
 
 func (*marksPlugin) Activated(context.Context) bool                   { return true }
@@ -51,6 +52,7 @@ func (plugin *marksPlugin) Invoke(ctx context.Context, _ userdata.Provider, call
 		select {
 		case <-hold:
 		case <-ctx.Done():
+			plugin.set(func() { plugin.aborted++ })
 			return userdata.Reply{}, ctx.Err()
 		}
 	}
@@ -267,13 +269,26 @@ func TestWatchedScenesFailClosed(t *testing.T) {
 	}
 	fixture.plugin.set(func() { fixture.plugin.fail = true })
 	expect("a failing plugin", fixture.serve(fixture.routes, "alice", http.MethodGet, path+"hide"), http.StatusServiceUnavailable, "user_data_unavailable")
-	fixture.plugin.set(func() { fixture.plugin.fail, fixture.plugin.hold = false, make(chan struct{}) })
+	hold := make(chan struct{})
+	fixture.plugin.set(func() { fixture.plugin.fail, fixture.plugin.hold = false, hold })
 	started := time.Now()
 	expect("a slow plugin", fixture.serve(fixture.routes, "alice", http.MethodGet, path+"hide"), http.StatusServiceUnavailable, "user_data_unavailable")
 	if waited := time.Since(started); waited < time.Second || waited > 4*time.Second {
 		t.Errorf("a slow plugin held the list for %s", waited)
 	}
 	fixture.plugin.set(func() { fixture.plugin.hold = nil })
+	time.Sleep(50 * time.Millisecond)
+	fixture.plugin.set(func() {
+		if fixture.plugin.aborted != 0 {
+			t.Error("the read ended with the list: a plugin that is slow once would stay slow")
+		}
+	})
+	// A later list gets the answer of the read that is still under way.
+	fixture.plugin.operations()
+	time.AfterFunc(100*time.Millisecond, func() { close(hold) })
+	if _, total, _ := fixture.list(t, "alice", "watched=hide"); total != 6 || len(fixture.plugin.operations()) != 0 {
+		t.Errorf("the next list shows %d scenes, or asked again", total)
+	}
 
 	flag := func(routes http.Handler) any {
 		var body struct{ UserData map[string]any }

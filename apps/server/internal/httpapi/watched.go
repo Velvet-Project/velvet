@@ -81,9 +81,9 @@ func (handler *Handler) watchedRead(ctx context.Context, subject, role string) (
 	ctx, cancel := context.WithTimeout(ctx, watchedReadTimeout)
 	defer cancel()
 	return awaitSharedRead(ctx, handler.watchedReads.DoChan(watchedReadKey(subject, role), func() (any, error) {
-		read, cancel := context.WithTimeout(context.WithoutCancel(ctx), watchedReadTimeout)
-		defer cancel()
-		return handler.homeRails.Invoke(read, subject, role, userdata.Request{Operation: userdata.OpListWatched})
+		// A list stops waiting, but the read goes on to the plugin's own limit. Ending it ends the plugin's
+		// process, and a version that is still being compiled for its first call would never get further.
+		return handler.homeRails.Invoke(context.WithoutCancel(ctx), subject, role, userdata.Request{Operation: userdata.OpListWatched})
 	}))
 }
 
