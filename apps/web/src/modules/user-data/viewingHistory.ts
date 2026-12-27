@@ -335,13 +335,29 @@ const writeBrowserRecord = (
 // empties or replaces the history meanwhile, or keeps a report out of it (a private session, another account), takes
 // the time before it along. A time counted twice could mark a scene as watched for good.
 const playedSoFar = new Map<string, number>();
+// This page's copy of the history does not notice a scene that is unmarked in another tab or on another device. A play
+// that starts on an older copy sends only its own time, held here, until its next save has read the history again.
+// Core keeps the higher value, so nothing is lost meanwhile.
+const SURE_MS = 60_000;
+let readAt = -Infinity;
+const ownTime = new Map<string, number>();
 const takeNewTime = ({ watchSessionId, activeWatchSeconds }: ViewedSceneInput) => {
   if (!watchSessionId || !Number.isFinite(activeWatchSeconds) || activeWatchSeconds! < 0)
     return undefined;
+  if (
+    !playedSoFar.has(watchSessionId) &&
+    currentHistorySnapshot()?.records &&
+    Date.now() - readAt > SURE_MS
+  )
+    ownTime.set(watchSessionId, 0);
   const before = playedSoFar.get(watchSessionId) ?? 0;
   // The player used longest ago makes room.
   playedSoFar.delete(watchSessionId);
-  if (playedSoFar.size >= 100) playedSoFar.delete(playedSoFar.keys().next().value!);
+  if (playedSoFar.size >= 100) {
+    const oldest = playedSoFar.keys().next().value!;
+    playedSoFar.delete(oldest);
+    ownTime.delete(oldest);
+  }
   playedSoFar.set(watchSessionId, Math.max(before, activeWatchSeconds!));
   return Math.max(0, activeWatchSeconds! - before);
 };
@@ -360,10 +376,12 @@ const buildView = (
   const plays = countsAsPlay || existing.length === 0 ? 1 : 0;
   const playCount = existing.reduce((count, record) => count + (record.playCount ?? 1), 0) + plays;
   const details = input.details ?? {};
+  const own = ownTime.get(input.watchSessionId ?? '');
   const activeWatchSeconds =
     newTime === undefined
       ? primary?.activeWatchSeconds
-      : Math.min(1_000_000, (primary?.activeWatchSeconds ?? 0) + newTime);
+      : Math.min(1_000_000, (own ?? primary?.activeWatchSeconds ?? 0) + newTime);
+  if (own !== undefined && newTime !== undefined) ownTime.set(input.watchSessionId!, own + newTime);
   const next: LocalViewingHistoryRecord = {
     id: primary?.id ?? input.sceneId,
     sceneId: input.sceneId,
@@ -382,8 +400,38 @@ const buildView = (
   return { next, duplicates, plays };
 };
 
-const loadCoreRecords = async (token: AccountToken): Promise<HistoryRecord[]> =>
-  (await listViewingHistory(accountBoundRequest(token))).map(fromCoreEntry);
+const loadCoreRecords = async (token: AccountToken): Promise<HistoryRecord[]> => {
+  const asked = Date.now();
+  const records = (await listViewingHistory(accountBoundRequest(token))).map(fromCoreEntry);
+  readAt = asked;
+  return records;
+};
+
+/** Reads the history again for a play that has sent only its own time so far, and adds the time from before it. */
+const readForPlay = async (session: string, sceneId: string, token: AccountToken) => {
+  const records = await loadCoreRecords(token);
+  const own = ownTime.get(session) ?? 0;
+  ownTime.delete(session);
+  return records.map((record) => {
+    if (record.sceneId !== sceneId) return record;
+    // No more than this play has sent: then it may be this play's own time, and is not added to it.
+    const earlier = record.activeWatchSeconds ?? 0;
+    return { ...record, activeWatchSeconds: (earlier > own ? earlier : 0) + own };
+  });
+};
+
+/** A play that was not measured says nothing about the time; this page's copy of it may be out of date. */
+const measuredInput = (
+  record: LocalViewingHistoryRecord,
+  plays: number,
+  newTime: number | undefined,
+  viewedAt?: string
+) =>
+  coreInput(
+    newTime === undefined ? { ...record, activeWatchSeconds: undefined } : record,
+    plays,
+    viewedAt
+  );
 
 const writeViewedScene = (
   input: ViewedSceneInput,
@@ -434,8 +482,11 @@ const writeViewedScene = (
   const snapshot = currentHistorySnapshot();
   // The first write on an idle Core snapshot is visible immediately. A write that starts
   // during hydration waits for its base so the read cannot hide it or inflate its play count.
+  // So does one that reads the history again: never a play's first, which must not add a request.
+  const session = input.watchSessionId ?? '';
+  const readsAgain = !countsAsPlay && ownTime.get(session) !== undefined && Boolean(newTime);
   const optimistic =
-    !previousWrite && !pendingRead && snapshot?.digest && snapshot.records
+    !previousWrite && !pendingRead && !readsAgain && snapshot?.digest && snapshot.records
       ? applyCoreView(snapshot.digest, snapshot.records)
       : null;
 
@@ -454,10 +505,13 @@ const writeViewedScene = (
           notifyViewingHistoryChanged();
           records = await loadCoreRecords(token);
         }
+        if (readsAgain && ownTime.has(session))
+          // Without an answer the play goes on with its own time, and its next save asks again.
+          records = await readForPlay(session, input.sceneId, token).catch(() => records!);
         if (!accountCurrent(token)) throw new AccountChangedError();
         if (version !== clearVersion) return;
         const { next, plays } = optimistic ?? applyCoreView(account, records);
-        await recordViewingHistory(input.sceneId, coreInput(next, plays), token);
+        await recordViewingHistory(input.sceneId, measuredInput(next, plays, newTime), token);
       },
       async ({ account }) => {
         const collection = historyBuckets.forAccount(account);
@@ -558,15 +612,21 @@ export function flushSceneWatchProgress(input: ViewedSceneInput, token: AccountT
   };
   savedAt.set(input.sceneId, Date.now());
   notifyViewingHistoryChanged();
-  void recordViewingHistory(input.sceneId, coreInput(next, 0, viewedAt), token, true).catch(() => {
+  void recordViewingHistory(
+    input.sceneId,
+    measuredInput(next, 0, newTime, viewedAt),
+    token,
+    true
+  ).catch(() => {
     // The document may already be gone. An unconfirmed save must not replace the known snapshot.
     if (historySnapshot?.records?.[0] === next) {
       historySnapshot = snapshot;
+      // Its time is still to be saved.
       if (newTime)
-        playedSoFar.set(
-          input.watchSessionId!,
-          playedSoFar.get(input.watchSessionId!)! - newTime // It is still to be saved.
-        );
+        for (const times of [playedSoFar, ownTime]) {
+          const time = times.get(input.watchSessionId!);
+          if (time !== undefined) times.set(input.watchSessionId!, Math.max(0, time - newTime));
+        }
       notifyViewingHistoryChanged();
     }
   });

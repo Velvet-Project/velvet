@@ -462,6 +462,75 @@ describe('viewing history per account', () => {
     expect(vi.mocked(core.recordViewingHistory).mock.lastCall?.[1].activeWatchSeconds).toBe(want);
   });
 
+  // 500 seconds were saved long ago; what the server has by now is not what this page shows.
+  it.each<[string, number | null, boolean, number[]]>([
+    ['unmarked on another device', null, false, [0, 7, 12]],
+    ['still there', 500, false, [0, 507, 512]],
+    ['watched on another device', 800, false, [0, 807, 812]],
+    ['unmarked, and the history cannot be read', null, true, [0, 7, 12]],
+  ])('starts a play on an old copy of the history: %s', async (_name, stored, fails, want) => {
+    session.user = { id: 'alice', sub: 'alice-sub' };
+    const entry = {
+      sceneId: 'scene-a',
+      viewedAt: '2026-12-01T00:00:00.000Z',
+      watchedSeconds: 500,
+      playCount: 1,
+    };
+    const core =
+      (await import('../../../platform/velvet/accountCollectionsSdk')) as unknown as Fake;
+    core.coreCollections.state.history = [{ ...entry, activeWatchSeconds: 500 }];
+    const { owner, core: page } = await loadPage();
+    page.coreCollections.state.history = [{ ...entry, activeWatchSeconds: 500 }];
+    await owner.hydrateViewingHistory();
+    const later = Date.now() + 61_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => later);
+    page.coreCollections.state.history = stored ? [{ ...entry, activeWatchSeconds: stored }] : [];
+    // The stand-in keeps the higher time, as the plugin does.
+    const record = vi.mocked(page.recordViewingHistory);
+    const sent: (number | undefined)[] = [];
+    const save = record.getMockImplementation()!;
+    record.mockImplementation(async (id, input, ...rest) => {
+      sent.push(input.activeWatchSeconds);
+      const before = page.coreCollections.state.history[0]?.activeWatchSeconds ?? 0;
+      await save(id, input, ...rest);
+      page.coreCollections.state.history[0].activeWatchSeconds = Math.max(
+        before,
+        input.activeWatchSeconds ?? 0
+      );
+    });
+    page.listViewingHistory.mockClear();
+    const list = page.listViewingHistory.getMockImplementation()!;
+    if (fails) page.listViewingHistory.mockRejectedValue(new Error('down'));
+    const watched = (activeWatchSeconds: number) => ({
+      ...view('scene-a', 5),
+      activeWatchSeconds,
+      watchSessionId: 'new',
+    });
+    owner.recordSceneView(watched(0));
+    await owner.viewingHistorySettled();
+    expect(page.listViewingHistory).not.toHaveBeenCalled(); // Nothing more on the way to playback.
+    for (const seconds of [7, 12]) {
+      owner.recordSceneWatchProgress(watched(seconds));
+      await owner.viewingHistorySettled();
+    }
+    expect(sent).toEqual(want);
+    expect(page.listViewingHistory).toHaveBeenCalledTimes(fails ? 2 : 1);
+    clock.mockRestore();
+    record.mockImplementation(save);
+    page.listViewingHistory.mockImplementation(list);
+  });
+
+  it('says nothing about the time of a play that was not measured', async () => {
+    session.user = { id: 'alice', sub: 'alice-sub' };
+    const { owner, core } = await loadPage();
+    owner.recordSceneView({ ...view('scene-a'), activeWatchSeconds: 70, watchSessionId: 'one' });
+    owner.recordSceneView(view('scene-a'));
+    await owner.viewingHistorySettled();
+    expect(
+      vi.mocked(core.recordViewingHistory).mock.calls.map(([, input]) => input.activeWatchSeconds)
+    ).toEqual([70, undefined]);
+  });
+
   it('counts nothing twice when sync is turned on while a player is open', async () => {
     session.user = { id: 'alice', sub: 'alice-sub' };
     session.coreHasUserData = false;
