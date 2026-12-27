@@ -220,6 +220,10 @@ func TestListJobsReadsOnlyAPageOfJobs(t *testing.T) {
 	ctx := context.Background()
 	const limit = 21
 	database, libraries := openJobListDatabase(t, "Finished", "Pending", "Few")
+	// An autovacuum between the inserts would analyze some of the libraries only.
+	if _, err := database.sql.ExecContext(ctx, `ALTER TABLE operational_jobs SET (autovacuum_enabled = off)`); err != nil {
+		t.Fatal(err)
+	}
 	asset := `CASE WHEN i<=1000 THEN 'metadata_provider' ELSE 'generated_asset' END`
 	seedJobList(t, database, libraries[0], 20_000, asset, `CASE WHEN i%9999=0 THEN 'running' WHEN i%50=0 THEN 'failed' ELSE 'succeeded' END`, `i`)
 	seedJobList(t, database, libraries[1], 20_000, asset, `CASE WHEN i<20 THEN 'succeeded' ELSE 'queued' END`, `i`)
