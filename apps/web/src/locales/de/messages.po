@@ -174,7 +174,7 @@ msgstr "{0, plural, one {# Bericht gespeichert, {storedSize}.} other {# Berichte
 #. placeholder {0}: bulkResult.failed.length
 #: src/app/pages/CanonicalScenes.tsx:939
 msgid "{0, plural, one {# request could not be queued. Retry the selected films.} other {# requests could not be queued. Retry the selected films.}}"
-msgstr ""
+msgstr "{0, plural, one {# Anfrage konnte nicht in die Warteschlange gestellt werden. Versuchen Sie es für die ausgewählten Filme erneut.} other {# Anfragen konnten nicht in die Warteschlange gestellt werden. Versuchen Sie es für die ausgewählten Filme erneut.}}"
 
 #. placeholder {0}: bulkResult.failed.length
 #: src/app/pages/CanonicalScenes.tsx:943
@@ -207,7 +207,7 @@ msgstr "{0, plural, one {# ausgewählt} other {# ausgewählt}}"
 #. placeholder {0}: entity.sceneCount
 #: src/components/SceneLinkReviews.tsx:179
 msgid "{0, plural, one {# title} other {# titles}}"
-msgstr ""
+msgstr "{0, plural, one {# Titel} other {# Titel}}"
 
 #. placeholder {0}: retired.length
 #: src/components/ProviderIdDetails.tsx:372
@@ -517,7 +517,7 @@ msgstr "{count, plural, one {# Szene} other {# Szenen}}"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:85
 msgid "{count, plural, one {# title has copies with different types.} other {# titles have copies with different types.}}"
-msgstr ""
+msgstr "{count, plural, one {# Titel hat Kopien mit unterschiedlichen Typen.} other {# Titel haben Kopien mit unterschiedlichen Typen.}}"
 
 #: src/components/EntityMetadataRefresh.tsx:1562
 msgid "{count, plural, one {Also: # retired {providerName} ID, merged on {providerName}} other {Also: # retired {providerName} IDs, merged on {providerName}}}"
@@ -525,7 +525,7 @@ msgstr "{count, plural, one {Außerdem: # stillgelegte {providerName}-ID, auf {p
 
 #: src/app/pages/admin/LocationTypeReview.tsx:146
 msgid "{count, plural, one {Apply to # location} other {Apply to # locations}}"
-msgstr ""
+msgstr "{count, plural, one {Auf # Speicherort anwenden} other {Auf # Speicherorte anwenden}}"
 
 #: src/components/studioFingerprintMessage.ts:47
 msgid "{damaged} can't be fingerprinted (damaged files)."
@@ -557,7 +557,7 @@ msgstr "{failedCount} in den letzten 24 Stunden fehlgeschlagen"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:513
 msgid "{filmTotal, plural, one {# film} other {# films}}"
-msgstr ""
+msgstr "{filmTotal, plural, one {# Film} other {# Filme}}"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:158
 msgid "{held, plural, one {{name} holds # scene cover until its plugin is ready.} other {{name} holds # scene covers until its plugin is ready.}}"
@@ -841,11 +841,11 @@ msgstr "Vorschauclip von {title}"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:90
 msgid "{titleCount, plural, one {# eligible title} other {# eligible titles}}"
-msgstr ""
+msgstr "{titleCount, plural, one {# geeigneter Titel} other {# geeignete Titel}}"
 
 #: src/app/pages/CanonicalScenes.tsx:344
 msgid "{total, plural, one {# film} other {# films}}"
-msgstr ""
+msgstr "{total, plural, one {# Film} other {# Filme}}"
 
 #: src/app/pages/Images.tsx:44
 msgid "{total, plural, one {# image} other {# images}}"
@@ -873,7 +873,7 @@ msgstr "{unavailable} haben keine verfügbare Datei für einen Fingerabdruck."
 
 #: src/app/pages/admin/LocationTypeReview.tsx:191
 msgid "{updated, plural, one {Updated # location} other {Updated # locations}}"
-msgstr ""
+msgstr "{updated, plural, one {# Speicherort aktualisiert} other {# Speicherorte aktualisiert}}"
 
 #: src/platform/admin/pluginUpdateChanges.ts:29
 msgid "{value} s"
@@ -6373,7 +6373,7 @@ msgstr "Listen"
 
 #: src/components/VirtualSceneGrid.tsx:302
 msgid "Load earlier films"
-msgstr ""
+msgstr "Frühere Filme laden"
 
 #: src/components/VirtualSceneGrid.tsx:303
 msgid "Load earlier scenes"

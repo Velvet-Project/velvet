@@ -174,7 +174,7 @@ msgstr "{0, plural, one {# گزارش ذخیره شده، {storedSize}.} other {
 #. placeholder {0}: bulkResult.failed.length
 #: src/app/pages/CanonicalScenes.tsx:939
 msgid "{0, plural, one {# request could not be queued. Retry the selected films.} other {# requests could not be queued. Retry the selected films.}}"
-msgstr ""
+msgstr "{0, plural, one {# درخواست در صف قرار نگرفت. برای فیلم‌های انتخاب‌شده دوباره تلاش کنید.} other {# درخواست در صف قرار نگرفتند. برای فیلم‌های انتخاب‌شده دوباره تلاش کنید.}}"
 
 #. placeholder {0}: bulkResult.failed.length
 #: src/app/pages/CanonicalScenes.tsx:943
@@ -207,7 +207,7 @@ msgstr "{0, plural, one {# مورد انتخاب‌شده} other {# مورد ا�
 #. placeholder {0}: entity.sceneCount
 #: src/components/SceneLinkReviews.tsx:179
 msgid "{0, plural, one {# title} other {# titles}}"
-msgstr ""
+msgstr "{0, plural, one {# اثر} other {# اثر}}"
 
 #. placeholder {0}: retired.length
 #: src/components/ProviderIdDetails.tsx:372
@@ -517,7 +517,7 @@ msgstr "{count, plural, one {# صحنه} other {# صحنه}}"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:85
 msgid "{count, plural, one {# title has copies with different types.} other {# titles have copies with different types.}}"
-msgstr ""
+msgstr "{count, plural, one {# اثر نسخه‌هایی با نوع‌های متفاوت دارد.} other {# اثر نسخه‌هایی با نوع‌های متفاوت دارند.}}"
 
 #: src/components/EntityMetadataRefresh.tsx:1562
 msgid "{count, plural, one {Also: # retired {providerName} ID, merged on {providerName}} other {Also: # retired {providerName} IDs, merged on {providerName}}}"
@@ -525,7 +525,7 @@ msgstr "{count, plural, one {همچنین: # شناسهٔ بازنشستهٔ {pr
 
 #: src/app/pages/admin/LocationTypeReview.tsx:146
 msgid "{count, plural, one {Apply to # location} other {Apply to # locations}}"
-msgstr ""
+msgstr "{count, plural, one {اعمال بر # مکان} other {اعمال بر # مکان}}"
 
 #: src/components/studioFingerprintMessage.ts:47
 msgid "{damaged} can't be fingerprinted (damaged files)."
@@ -557,7 +557,7 @@ msgstr "{failedCount} مورد در 24 ساعت گذشته ناموفق بود"
 
 #: src/app/pages/CanonicalEntityDetail.tsx:513
 msgid "{filmTotal, plural, one {# film} other {# films}}"
-msgstr ""
+msgstr "{filmTotal, plural, one {# فیلم} other {# فیلم}}"
 
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:158
 msgid "{held, plural, one {{name} holds # scene cover until its plugin is ready.} other {{name} holds # scene covers until its plugin is ready.}}"
@@ -841,11 +841,11 @@ msgstr "کلیپ پیش‌نمایش {title}"
 
 #: src/app/pages/admin/LocationTypeReview.tsx:90
 msgid "{titleCount, plural, one {# eligible title} other {# eligible titles}}"
-msgstr ""
+msgstr "{titleCount, plural, one {# اثر واجد شرایط} other {# اثر واجد شرایط}}"
 
 #: src/app/pages/CanonicalScenes.tsx:344
 msgid "{total, plural, one {# film} other {# films}}"
-msgstr ""
+msgstr "{total, plural, one {# فیلم} other {# فیلم}}"
 
 #: src/app/pages/Images.tsx:44
 msgid "{total, plural, one {# image} other {# images}}"
@@ -873,7 +873,7 @@ msgstr "{unavailable} مورد فایلی برای گرفتن اثر انگشت 
 
 #: src/app/pages/admin/LocationTypeReview.tsx:191
 msgid "{updated, plural, one {Updated # location} other {Updated # locations}}"
-msgstr ""
+msgstr "{updated, plural, one {# مکان به‌روزرسانی شد} other {# مکان به‌روزرسانی شد}}"
 
 #: src/platform/admin/pluginUpdateChanges.ts:29
 msgid "{value} s"
@@ -6373,7 +6373,7 @@ msgstr "لیست ها"
 
 #: src/components/VirtualSceneGrid.tsx:302
 msgid "Load earlier films"
-msgstr ""
+msgstr "بارگیری فیلم‌های قبلی"
 
 #: src/components/VirtualSceneGrid.tsx:303
 msgid "Load earlier scenes"
@@ -9088,7 +9088,7 @@ msgstr "پخش تا اولین فریم"
 #: src/app/pages/CanonicalScenes.tsx:537
 #: src/app/pages/PlaylistDetail.tsx:461
 msgid "Play verticals"
-msgstr ""
+msgstr "پخش ویدیوهای عمودی"
 
 #. placeholder {0}: target.name
 #: src/components/ExternalPlaybackActions.tsx:163
@@ -10828,7 +10828,7 @@ msgstr "ذخیره شد"
 #: src/components/SceneClips.tsx:24
 #: src/components/settings/ModuleAvailabilitySettings.tsx:25
 msgid "Saved clips"
-msgstr ""
+msgstr "کلیپ‌های ذخیره‌شده"
 
 #: src/components/ClipsSection.tsx:42
 msgid "Saved clips could not be loaded. Try refreshing."
@@ -14268,7 +14268,7 @@ msgstr "ویدیوی عمودی"
 #: src/modules/browse/savedSearchState.ts:198
 #: src/modules/homepage/components/VerticalShelf.tsx:57
 msgid "Verticals"
-msgstr ""
+msgstr "ویدیوهای عمودی"
 
 #: src/app/pages/SceneMediaDetails.tsx:99
 msgid "Vibration"
@@ -14348,7 +14348,7 @@ msgstr "مشاهدهٔ همهٔ فعالیت‌ها"
 
 #: src/modules/homepage/components/VerticalShelf.tsx:63
 msgid "View all verticals"
-msgstr ""
+msgstr "مشاهدهٔ همهٔ ویدیوهای عمودی"
 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:356
 msgid "View details"
