@@ -347,6 +347,29 @@ describe('the history save of a page that is leaving', () => {
       expect(core.sent).toHaveLength(length);
     });
 
+    it.each(['saved', 'left'])(
+      'brings nothing back after a clear refused what was %s',
+      async (way) => {
+        const page = await openPage();
+        await page.watch();
+        core.generation++;
+        core.history.clear();
+        later(10_000);
+        if (way === 'saved') page.history.recordSceneWatchProgress(view(20));
+        else await leave(page, 20);
+        await settle();
+        expect(core.history.size).toBe(0);
+        core.sent.length = 0;
+        // Still paused, an hour later: the position is moved, and the tab is left.
+        later(HOUR);
+        page.history.recordSceneWatchProgress(view(20));
+        await settle();
+        await leave(page, 20);
+        expect(core.sent).toEqual([]);
+        expect(core.history.size).toBe(0);
+      }
+    );
+
     it('is now when playback went on, also after a long pause', async () => {
       const page = await openPage();
       await page.watch();

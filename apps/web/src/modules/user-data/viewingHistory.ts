@@ -35,6 +35,7 @@ import {
   accountBoundRequest,
   beginClearing,
   clearGenerationsLearned,
+  isUserDataCleared,
   USER_DATA_CLEARED_EVENT,
   type ClearedCategoriesDetail,
 } from './clearGenerations';
@@ -552,7 +553,8 @@ const writeViewedScene = (
         }
         console.debug('Viewing history write dropped because the account changed.');
       } else {
-        if (player) player.failed = true;
+        // Refused because the history was cleared: there is nothing left to send.
+        if (player) player.failed = !isUserDataCleared(error);
         console.warn('Viewing history could not be saved through Velvet Core.');
       }
     })
