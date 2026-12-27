@@ -8464,8 +8464,8 @@ msgid "Open {short} on {provider}"
 msgstr "Ouvrir {short} sur {provider}"
 
 #: src/app/pages/Settings.tsx:1
-msgid "Only your 100 most recently watched scenes are hidden. An administrator can update User Data to keep every scene you really watched hidden."
-msgstr "Seules les 100 scènes que vous avez regardées le plus récemment sont masquées. Un administrateur peut mettre à jour User Data pour que toutes les scènes que vous avez vraiment regardées restent masquées."
+msgid "Only your 100 most recently watched scenes are hidden. An administrator can update User Data so that scenes you really watch stay hidden for good."
+msgstr "Seules les 100 scènes que vous avez regardées le plus récemment sont masquées. Un administrateur peut mettre à jour User Data pour que les scènes que vous regardez vraiment restent masquées définitivement."
 
 #: src/app/pages/admin/LocationConflictReview.tsx:92
 msgid "Open a title to choose Scene or Film in its editor."
@@ -14585,7 +14585,7 @@ msgstr "Historique de visionnage et positions de reprise"
 
 #: src/app/pages/CanonicalScenes.tsx:1
 msgid "Watched scenes could not be hidden."
-msgstr "Les scènes regardées n'ont pas pu être masquées."
+msgstr "Les scènes regardées n’ont pas pu être masquées."
 
 #: src/app/context/SettingsProvider.tsx:263
 #: src/app/pages/Settings.tsx:256

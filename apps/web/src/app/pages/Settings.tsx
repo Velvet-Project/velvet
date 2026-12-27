@@ -298,7 +298,7 @@ const Settings: React.FC<SettingsProps> = ({ showModuleAvailability = true }) =>
                         : watchedSceneVisibility === 'hide' &&
                             userData?.available &&
                             !userData.watchedFilterAvailable
-                          ? t`Only your 100 most recently watched scenes are hidden. An administrator can update User Data to keep every scene you really watched hidden.`
+                          ? t`Only your 100 most recently watched scenes are hidden. An administrator can update User Data so that scenes you really watch stay hidden for good.`
                           : t`Choose whether discovery lists include scenes from your viewing history.`
                     }
                     options={watchedSceneVisibilityOptions}

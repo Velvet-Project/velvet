@@ -8495,7 +8495,7 @@ msgid "Open {short} on {provider}"
 msgstr "{provider}Daq {short} yIpoSmoH"
 
 #: src/app/pages/Settings.tsx:1
-msgid "Only your 100 most recently watched scenes are hidden. An administrator can update User Data to keep every scene you really watched hidden."
+msgid "Only your 100 most recently watched scenes are hidden. An administrator can update User Data so that scenes you really watch stay hidden for good."
 msgstr ""
 
 #: src/app/pages/admin/LocationConflictReview.tsx:92

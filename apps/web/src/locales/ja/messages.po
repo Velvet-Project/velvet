@@ -8464,8 +8464,8 @@ msgid "Open {short} on {provider}"
 msgstr "{provider} で {short} を開く"
 
 #: src/app/pages/Settings.tsx:1
-msgid "Only your 100 most recently watched scenes are hidden. An administrator can update User Data to keep every scene you really watched hidden."
-msgstr "非表示になるのは、最近視聴した100件のシーンだけです。管理者がUser Dataを更新すると、実際に視聴したシーンはすべて非表示のままになります。"
+msgid "Only your 100 most recently watched scenes are hidden. An administrator can update User Data so that scenes you really watch stay hidden for good."
+msgstr "非表示になるのは、最近視聴した 100 件のシーンだけです。管理者が User Data を更新すると、実際に視聴したシーンはずっと非表示のままになります。"
 
 #: src/app/pages/admin/LocationConflictReview.tsx:92
 msgid "Open a title to choose Scene or Film in its editor."
