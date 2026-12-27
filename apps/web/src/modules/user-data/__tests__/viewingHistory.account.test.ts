@@ -412,23 +412,37 @@ describe('viewing history per account', () => {
     expect(sent()).toBe(7);
   });
 
+  // Ten more seconds were played by then, nobody knows how many of them before the clear. They do not count.
+  const sinceTheLastSave = (save: (seconds: number) => boolean) => {
+    save(510);
+    return 10;
+  };
   // 500 seconds are saved, then something happens to the history, and the same player plays 7 more.
   it.each<
     [string, number, (owner: Owner, core: Fake, save: (seconds: number) => boolean) => unknown]
   >([
-    ['cleared here', 7, (owner) => owner.clearViewingHistory()],
+    [
+      'cleared here',
+      7,
+      async (owner, _core, save) => {
+        owner.clearViewingHistory();
+        await owner.viewingHistorySettled();
+        return sinceTheLastSave(save);
+      },
+    ],
     [
       'all data erased',
       7,
-      async (owner) => {
+      async (owner, _core, save) => {
         const { resolveCurrentAccountBucket } = await import('../accountBuckets');
         await owner.clearViewingHistoryOf(await resolveCurrentAccountBucket(), { core: false });
+        return sinceTheLastSave(save);
       },
     ],
     [
       'cleared elsewhere, and the scene watched there again',
       12,
-      async (owner, core) => {
+      async (owner, core, save) => {
         const { lastAccountDigest } = await import('../accountBuckets');
         const [entry] = core.coreCollections.state.history;
         core.coreCollections.state.history = [{ ...entry, activeWatchSeconds: 5 }];
@@ -438,6 +452,7 @@ describe('viewing history per account', () => {
           })
         );
         await owner.hydrateViewingHistory();
+        return sinceTheLastSave(save);
       },
     ],
     ['another account', 7, async () => switchToBob(await observeSession())],
@@ -560,6 +575,42 @@ describe('viewing history per account', () => {
     const sent = () => vi.mocked(core.recordViewingHistory).mock.lastCall?.[1].activeWatchSeconds;
     expect(sent()).toBe(want);
     expect(core.listViewingHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nothing for a paused player long after its last save, until it plays', async () => {
+    session.user = { id: 'alice', sub: 'alice-sub' };
+    const { owner, core } = await loadPage();
+    const { captureAccount } = await import('../accountState');
+    const start = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => start);
+    const watched = (activeWatchSeconds: number) => ({
+      ...view('scene-a', 5),
+      activeWatchSeconds,
+      watchSessionId: 'one',
+    });
+    const record = vi.mocked(core.recordViewingHistory);
+    owner.recordSceneView(watched(0));
+    owner.recordSceneWatchProgress(watched(500));
+    await owner.viewingHistorySettled();
+    // Leaving soon after the pause is saved as before.
+    clock.mockImplementation(() => start + 59_000);
+    expect(owner.flushSceneWatchProgress(watched(500), captureAccount())).toBe(true);
+    await flush();
+    expect(record).toHaveBeenCalledTimes(3);
+    // Unmarked on another device. An hour later the tab is left, the position moved, the tab left again.
+    core.coreCollections.state.history = [];
+    clock.mockImplementation(() => start + 3_600_000);
+    expect(owner.flushSceneWatchProgress(watched(500), captureAccount())).toBe(false);
+    expect(owner.recordSceneWatchProgress(watched(500))).toBe(false);
+    expect(owner.flushSceneWatchProgress(watched(500), captureAccount())).toBe(false);
+    await flush();
+    expect(record).toHaveBeenCalledTimes(3);
+    expect(core.coreCollections.state.history).toEqual([]);
+    // Played for less than a second and left at once: that is sent, and only that.
+    expect(owner.flushSceneWatchProgress(watched(500.5), captureAccount())).toBe(true);
+    await flush();
+    clock.mockRestore();
+    expect(record.mock.lastCall?.[1].activeWatchSeconds).toBe(0.5);
   });
 
   it('says nothing about the time of a play that was not measured', async () => {

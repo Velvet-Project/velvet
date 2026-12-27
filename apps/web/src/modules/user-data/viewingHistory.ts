@@ -298,11 +298,13 @@ const fromCoreEntry = (entry: ViewingHistoryEntry): HistoryRecord => ({
 const coreInput = (
   record: LocalViewingHistoryRecord,
   plays: number,
-  viewedAt?: string
+  viewedAt?: string,
+  // A play that was not measured says nothing about the time; this page's copy of it may be out of date.
+  measured = true
 ): ViewingHistoryInput => ({
   plays,
   watchedSeconds: Math.max(0, record.watchDuration ?? 0),
-  ...(record.activeWatchSeconds !== undefined
+  ...(measured && record.activeWatchSeconds !== undefined
     ? { activeWatchSeconds: record.activeWatchSeconds }
     : {}),
   ...(viewedAt ? { viewedAt } : {}),
@@ -333,31 +335,49 @@ const writeBrowserRecord = (
 // A player reports all it has played so far. Only what is new since its last report is added to the entry: whatever
 // empties or replaces the history meanwhile, or keeps a report out of it (a private session, another account), takes
 // the time before it along. A time counted twice could mark a scene as watched for good.
-const playedSoFar = new Map<string, number>();
+//
 // This page's copy of the history does not notice a scene that is unmarked in another tab or on another device. A play
-// that starts on an older copy, or goes on after a pause, sends only its own new time, held here, until its next save has
-// read the history again. Core keeps the higher value, so nothing is lost meanwhile.
+// that starts on an older copy, or goes on after a pause, sends only its own new time until its next save has read the
+// history again. Core keeps the higher value, so nothing is lost meanwhile.
+interface Player {
+  /** All it has reported. Infinity: the history was cleared since. */
+  played: number;
+  /** Its own new time, while the entry on this page may be out of date. */
+  own?: number;
+  sentAt: number;
+  failed?: boolean;
+}
 const SURE_MS = 60_000;
 let readAt = -Infinity;
-const ownTime = new Map<string, number>();
-const sentAt = new Map<string, number>();
+const players = new Map<string, Player>();
+
+/** What a player has played since its last report; undefined if it does not measure. null: nothing, and the last save is
+ * long ago. Leaving, seeking or changing the speed then sends nothing: it could only bring back an entry that
+ * was taken out meanwhile. A save that failed is still to be sent. */
 const takeNewTime = ({ watchSessionId, activeWatchSeconds }: ViewedSceneInput) => {
   if (!watchSessionId || !Number.isFinite(activeWatchSeconds) || activeWatchSeconds! < 0)
     return undefined;
-  const last = Math.max(readAt, sentAt.get(watchSessionId) ?? -Infinity);
-  if (currentHistorySnapshot()?.records && Date.now() - last > SURE_MS)
-    ownTime.set(watchSessionId, 0);
-  const before = playedSoFar.get(watchSessionId) ?? 0;
+  const known = players.get(watchSessionId);
+  const player = known ?? { played: 0, sentAt: -Infinity };
+  const old =
+    currentHistorySnapshot()?.records && Date.now() - Math.max(readAt, player.sentAt) > SURE_MS;
+  if (old) player.own = 0;
+  const newTime = Math.max(0, activeWatchSeconds! - player.played);
+  player.played =
+    player.played === Infinity ? activeWatchSeconds! : Math.max(player.played, activeWatchSeconds!);
   // The player used longest ago makes room.
-  playedSoFar.delete(watchSessionId);
-  if (playedSoFar.size >= 100) {
-    const oldest = playedSoFar.keys().next().value!;
-    playedSoFar.delete(oldest);
-    ownTime.delete(oldest);
-    sentAt.delete(oldest);
-  }
-  playedSoFar.set(watchSessionId, Math.max(before, activeWatchSeconds!));
-  return Math.max(0, activeWatchSeconds! - before);
+  players.delete(watchSessionId);
+  if (players.size >= 100) players.delete(players.keys().next().value!);
+  players.set(watchSessionId, player);
+  return old && known && !newTime && !player.failed ? null : newTime;
+};
+
+/** The history is cleared: what waits is dropped. A player that is open counts from its next report on, because it has not
+ * said yet how much it played before the clear. */
+const startOver = (): void => {
+  clearVersion++;
+  hydration = null;
+  for (const player of players.values()) player.played = Infinity;
 };
 
 const buildView = (
@@ -374,14 +394,14 @@ const buildView = (
   const plays = countsAsPlay || existing.length === 0 ? 1 : 0;
   const playCount = existing.reduce((count, record) => count + (record.playCount ?? 1), 0) + plays;
   const details = input.details ?? {};
-  const session = input.watchSessionId ?? '';
-  const own = ownTime.get(session);
-  sentAt.set(session, Date.now());
+  const player = players.get(input.watchSessionId!);
+  const own = player?.own;
+  if (player) player.sentAt = Date.now();
   const activeWatchSeconds =
     newTime === undefined
       ? primary?.activeWatchSeconds
       : Math.min(1_000_000, (own ?? primary?.activeWatchSeconds ?? 0) + newTime);
-  if (own !== undefined && newTime !== undefined) ownTime.set(session, own + newTime);
+  if (own !== undefined && newTime !== undefined) player!.own = own + newTime;
   const next: LocalViewingHistoryRecord = {
     id: primary?.id ?? input.sceneId,
     sceneId: input.sceneId,
@@ -408,10 +428,10 @@ const loadCoreRecords = async (token: AccountToken): Promise<HistoryRecord[]> =>
 };
 
 /** Reads the history again for a play that has sent only its own time so far, and adds the time from before it. */
-const readForPlay = async (session: string, sceneId: string, token: AccountToken) => {
+const readForPlay = async (player: Player, sceneId: string, token: AccountToken) => {
   const records = await loadCoreRecords(token);
-  const own = ownTime.get(session) ?? 0;
-  ownTime.delete(session);
+  const own = player.own ?? 0;
+  player.own = undefined;
   return records.map((record) => {
     if (record.sceneId !== sceneId) return record;
     // No more than this play has sent: then it may be this play's own time, and is not added to it.
@@ -419,19 +439,6 @@ const readForPlay = async (session: string, sceneId: string, token: AccountToken
     return { ...record, activeWatchSeconds: (earlier > own ? earlier : 0) + own };
   });
 };
-
-/** A play that was not measured says nothing about the time; this page's copy of it may be out of date. */
-const measuredInput = (
-  record: LocalViewingHistoryRecord,
-  plays: number,
-  newTime: number | undefined,
-  viewedAt?: string
-) =>
-  coreInput(
-    newTime === undefined ? { ...record, activeWatchSeconds: undefined } : record,
-    plays,
-    viewedAt
-  );
 
 const writeViewedScene = (
   input: ViewedSceneInput,
@@ -483,8 +490,8 @@ const writeViewedScene = (
   // The first write on an idle Core snapshot is visible immediately. A write that starts
   // during hydration waits for its base so the read cannot hide it or inflate its play count.
   // So does one that reads the history again: never a play's first, which must not add a request.
-  const session = input.watchSessionId ?? '';
-  const readsAgain = !countsAsPlay && ownTime.get(session) !== undefined && Boolean(newTime);
+  const player = players.get(input.watchSessionId!);
+  const readsAgain = !countsAsPlay && player?.own !== undefined && newTime;
   const optimistic =
     !previousWrite && !pendingRead && !readsAgain && snapshot?.digest && snapshot.records
       ? applyCoreView(snapshot.digest, snapshot.records)
@@ -505,13 +512,18 @@ const writeViewedScene = (
           notifyViewingHistoryChanged();
           records = await loadCoreRecords(token);
         }
-        if (readsAgain && ownTime.has(session))
+        if (readsAgain && player.own !== undefined)
           // Without an answer the play goes on with its own time, and its next save asks again.
-          records = await readForPlay(session, input.sceneId, token).catch(() => records!);
+          records = await readForPlay(player, input.sceneId, token).catch(() => records!);
         if (!accountCurrent(token)) throw new AccountChangedError();
         if (version !== clearVersion) return;
         const { next, plays } = optimistic ?? applyCoreView(account, records);
-        await recordViewingHistory(input.sceneId, measuredInput(next, plays, newTime), token);
+        await recordViewingHistory(
+          input.sceneId,
+          coreInput(next, plays, undefined, newTime !== undefined),
+          token
+        );
+        if (player) player.failed = false;
       },
       async ({ account }) => {
         const collection = historyBuckets.forAccount(account);
@@ -540,6 +552,7 @@ const writeViewedScene = (
         }
         console.debug('Viewing history write dropped because the account changed.');
       } else {
+        if (player) player.failed = true;
         console.warn('Viewing history could not be saved through Velvet Core.');
       }
     })
@@ -574,7 +587,7 @@ const saved = (sceneId: string, accepted: boolean): boolean => {
 
 /** Counts a play for the account that started the view. Ghost sessions keep no history. */
 export const recordSceneView = (input: ViewedSceneInput, account = captureAccount()): boolean => {
-  const newTime = takeNewTime(input);
+  const newTime = takeNewTime(input) ?? undefined;
   if (isHeld(input.sceneId, CARRIED_ON_MS)) return false;
   return saved(input.sceneId, writeViewedScene(input, true, account, newTime));
 };
@@ -586,7 +599,9 @@ export const recordSceneWatchProgress = (
 ): boolean => {
   const newTime = takeNewTime(input);
   return (
-    !isHeld(input.sceneId) && saved(input.sceneId, writeViewedScene(input, false, account, newTime))
+    newTime !== null &&
+    !isHeld(input.sceneId) &&
+    saved(input.sceneId, writeViewedScene(input, false, account, newTime))
   );
 };
 
@@ -600,6 +615,9 @@ export function flushSceneWatchProgress(input: ViewedSceneInput, token: AccountT
   if (!snapshot?.records || !last) return false;
 
   const newTime = takeNewTime(input);
+  if (newTime === null) return false;
+  const player = players.get(input.watchSessionId!);
+  if (player) player.failed = false;
   const { next } = buildView(input, newTime, false, snapshot.records, Date.now() / 1000);
   // Paused since the last save: the scene was last watched then, not now.
   const paused = newTime !== undefined && newTime < 1;
@@ -613,7 +631,7 @@ export function flushSceneWatchProgress(input: ViewedSceneInput, token: AccountT
   notifyViewingHistoryChanged();
   void recordViewingHistory(
     input.sceneId,
-    measuredInput(next, 0, newTime, viewedAt),
+    coreInput(next, 0, viewedAt, newTime !== undefined),
     token,
     true
   ).catch(() => {
@@ -621,11 +639,11 @@ export function flushSceneWatchProgress(input: ViewedSceneInput, token: AccountT
     if (historySnapshot?.records?.[0] === next) {
       historySnapshot = snapshot;
       // Its time is still to be saved.
-      if (newTime)
-        for (const times of [playedSoFar, ownTime]) {
-          const time = times.get(input.watchSessionId!);
-          if (time !== undefined) times.set(input.watchSessionId!, Math.max(0, time - newTime));
-        }
+      if (player) {
+        player.failed = true;
+        player.played -= newTime ?? 0;
+        if (player.own) player.own -= newTime ?? 0;
+      }
       notifyViewingHistoryChanged();
     }
   });
@@ -689,8 +707,7 @@ export const clearViewingHistoryOf = async (
 };
 
 const clearViewingHistoryHeld = async (bucket: AccountBucket, core: boolean): Promise<void> => {
-  clearVersion++;
-  hydration = null;
+  startOver();
   if (bucket.digest !== null && viewingHistoryStoredOnCore())
     historySnapshot = { ...bucket, records: [] };
   if (bucket.digest === null) {
@@ -726,8 +743,7 @@ if (typeof window !== 'undefined')
     if (!detail?.categories.includes('history')) return;
     const snapshot = currentHistorySnapshot();
     if (snapshot?.digest === detail.account && snapshot.records) {
-      clearVersion++;
-      hydration = null;
+      startOver();
       historySnapshot = { ...snapshot, records: [] };
       void hydrateViewingHistory();
     }
@@ -741,8 +757,7 @@ if (typeof window !== 'undefined')
  * names that account to Core, which refuses it for another one.
  */
 export const clearViewingHistory = (): void => {
-  clearVersion++;
-  hydration = null;
+  startOver();
   const snapshot = currentHistorySnapshot();
   if (snapshot?.records) {
     const { digest: account, token } = snapshot;

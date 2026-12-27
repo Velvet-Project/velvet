@@ -22,6 +22,7 @@ const core = {
 };
 // Everything sent has been answered, and nothing new follows. A fixed time is too short on a busy machine.
 let onTheWay = 0;
+let resumePoint: unknown;
 let settledHistory: () => Promise<unknown> = async () => undefined;
 const settle = async () => {
   for (let quiet = 0; quiet < 3; quiet = onTheWay ? 0 : quiet + 1) {
@@ -76,6 +77,7 @@ const reply = async (input: RequestInfo | URL, init?: RequestInit): Promise<Resp
         viewedAt: new Date(entry.viewedAt).toISOString(),
       })),
     });
+  if (request.method === 'PUT' && pathname.endsWith('/resume')) resumePoint = await request.json();
   if (request.method === 'PUT' && pathname.startsWith('/api/v1/history/')) {
     const { keepalive } = request;
     const body = (await request.json()) as Omit<Entry, 'viewedAt'> & {
@@ -314,7 +316,7 @@ describe('the history save of a page that is leaving', () => {
       core.history.set('scene-2', { playCount: 1, watchedSeconds: 5, viewedAt: Date.now() });
       later(3 * HOUR);
       await leave(page, 10);
-      expect(core.sent).toHaveLength(1);
+      expect(core.sent).toHaveLength(0); // It could bring back what another device took out.
       expect(viewedAt()).toBe(paused);
       // This page shows the same order as the server.
       expect(page.history.readViewingHistory().find(({ id }) => id === SCENE)?.viewedAt).toBe(
@@ -338,6 +340,11 @@ describe('the history save of a page that is leaving', () => {
       later(5 * HOUR);
       await leave(page, 20);
       expect(core.history.get(SCENE)).toMatchObject({ watchedSeconds: 20, viewedAt: paused });
+      // Once it has arrived, leaving again has nothing to send.
+      const { length } = core.sent;
+      later(HOUR);
+      await leave(page, 20);
+      expect(core.sent).toHaveLength(length);
     });
 
     it('is now when playback went on, also after a long pause', async () => {
@@ -447,10 +454,28 @@ describe('the history save of a page that is leaving', () => {
             expect(viewedAt()).toBe(pausedAt);
           }
           later(5 * HOUR);
+          core.sent.length = 0;
+          // The position is moved while it is paused. Its resume point is saved at once; it is no viewing.
+          vi.mocked(fetch).mockClear();
+          media.currentTime = 60;
+          runtime.dispatch({ type: 'seek', time: 60, duration: 100 }, context);
+          await settle();
           await hide();
-          expect(core.sent.at(-1)?.keepalive).toBe(true);
+          const saves = vi
+            .mocked(fetch)
+            .mock.calls.map(([request]) => request as Request)
+            .filter(({ method }) => method === 'PUT');
+          expect(saves.map(({ url }) => new URL(url).pathname)).toEqual([
+            `/api/v1/libraries/library-1/scenes/${SCENE}/resume`,
+          ]);
+          expect(resumePoint).toMatchObject({ positionMs: 60_000 });
+          expect(core.sent).toEqual([]);
+          media.currentTime = time;
+          runtime.dispatch({ type: 'seek', time, duration: 100 }, context);
+          await settle();
           expect(core.history.get(SCENE)).toMatchObject({ playCount: 1, viewedAt: pausedAt });
 
+          later(HOUR);
           paused = false;
           runtime.dispatch({ type: 'play', time, duration: 100 }, context);
           play(1);
