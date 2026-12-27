@@ -5,7 +5,6 @@ import {
 } from '../../platform/velvet/canonicalScenesSdk';
 import { readUserDataStatus } from '../../platform/velvet/userDataCapability';
 import { VelvetSdkError } from '../../platform/velvet/velvetSdkError';
-import { EXCLUDED_ENTITY_LIMITS } from '../../platform/settings/entityExclusions';
 import { AccountChangedError, accountCurrent, captureAccount } from '../user-data/accountState';
 import {
   hydrateViewingHistory,
@@ -37,7 +36,9 @@ export const readUnwatchedScenes = async (
   cursor: string | null,
   query: string | undefined,
   signal: AbortSignal,
-  { watched, ...options }: CanonicalSceneListOptions
+  { watched, ...options }: CanonicalSceneListOptions,
+  /** How many scenes a request may leave out. Importing it here would split a file of the app shell. */
+  mostExcluded: number
 ): Promise<UnwatchedScenePage> => {
   const account = captureAccount();
   const read = async (change: CanonicalSceneListOptions): Promise<CanonicalScenePage> => {
@@ -76,7 +77,7 @@ export const readUnwatchedScenes = async (
           .map((entry) => entry.id)
           .reverse(),
       ]),
-    ].slice(0, EXCLUDED_ENTITY_LIMITS.scenes),
+    ].slice(0, mostExcluded),
   });
   return unknown ? { ...page, watchedShown: true } : page;
 };

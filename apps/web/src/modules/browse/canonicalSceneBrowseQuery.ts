@@ -6,7 +6,11 @@ import {
 } from '../../platform/velvet/canonicalScenesSdk';
 import { queryKeys } from '../../platform/query/keys';
 import type { ContentFilter, VRFilter } from '../../types/filters';
-import { sentExclusions, type ExcludedEntities } from '../../platform/settings/entityExclusions';
+import {
+  sentExclusions,
+  type ExcludedEntities,
+  EXCLUDED_ENTITY_LIMITS,
+} from '../../platform/settings/entityExclusions';
 import type { WatchedSceneVisibility } from '../../types/filters';
 import { canonicalVideoFilter } from '../../utils/canonicalVideoFilter';
 import { contentCategoryParameter } from '../../utils/browseFilters';
@@ -169,7 +173,8 @@ export const canonicalScenesQueryOptions = (
                 cursor,
                 query,
                 signal,
-                sceneOptions
+                sceneOptions,
+                EXCLUDED_ENTITY_LIMITS.scenes
               )
             : listCanonicalScenes(libraryId, cursor, query, signal, sceneOptions, {
                 priority: 'high',

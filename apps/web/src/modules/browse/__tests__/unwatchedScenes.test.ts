@@ -35,11 +35,14 @@ const ids = (prefix: string, count: number) =>
 // The read remembers a refusal for a while, so every test starts later than the last one.
 let now = 1_000_000;
 const read = (options: object = {}, cursor: string | null = null) =>
-  readUnwatchedScenes('library', cursor, 'words', new AbortController().signal, {
-    sort: 'title',
-    watched: 'hide',
-    ...options,
-  });
+  readUnwatchedScenes(
+    'library',
+    cursor,
+    'words',
+    new AbortController().signal,
+    { sort: 'title', watched: 'hide', ...options },
+    200
+  );
 const sent = () => state.list.mock.calls.map((call) => call[4]);
 
 beforeEach(() => {
