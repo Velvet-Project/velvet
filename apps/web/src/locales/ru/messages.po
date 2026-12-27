@@ -11859,7 +11859,7 @@ msgstr "Медленная обработка понемногу допуска�
 
 #: src/app/pages/Settings.tsx:143
 msgid "Small"
-msgstr "Маленький"
+msgstr "Малый"
 
 #: src/app/pages/admin/MediaDevicesAdmin.tsx:139
 msgid "software"
@@ -12053,11 +12053,11 @@ msgstr "Зависания"
 #: src/components/VideoTypeDropdown.tsx:21
 #: src/modules/browse/savedSearchState.ts:197
 msgid "Standard"
-msgstr "Стандартный"
+msgstr "Обычный"
 
 #: src/app/pages/Settings.tsx:249
 msgid "Standard includes all non-VR videos. Verticals shows vertical, non-VR scenes of any length."
-msgstr "«Стандартный» включает все видео, кроме VR. «Вертикальные видео» показывает вертикальные сцены любой длины, кроме VR."
+msgstr "«Обычный» включает все видео, кроме VR. «Вертикальные видео» показывает вертикальные сцены любой длины, кроме VR."
 
 #: src/app/pages/sceneDetailSections.tsx:41
 msgid "Standing"
