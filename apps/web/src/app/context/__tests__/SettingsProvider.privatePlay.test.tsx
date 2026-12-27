@@ -12,7 +12,7 @@ interface Person {
   setting: Setting;
   pin?: 'error';
   /** What the server says about user data: refused by a request limit, or that it has none. */
-  capability?: 'limit' | 'none';
+  capability?: 'limit' | 'none' | 'consent' | 'consent refused';
 }
 let person: Person | null = null;
 let answer: () => void = () => undefined;
@@ -48,6 +48,19 @@ const serve = async (input: RequestInfo | URL, init?: RequestInit) => {
     return json({ error: { code: 'rate_limited' } }, 429);
   if (pathname === '/api/v1/system/info' && asked?.capability === 'none')
     return json({ serverName: '', userData: { enabled: false, available: false } });
+  if (pathname === '/api/v1/user-data/consent')
+    return asked?.capability === 'consent refused'
+      ? json({ error: { code: 'unauthenticated' } }, 401)
+      : json({
+          enabled: true,
+          accountPin: pinOf(asked!.sub),
+          capabilities: { enabled: true, available: true, syncAvailable: true },
+        });
+  if (pathname === '/api/v1/system/info' && asked?.capability?.startsWith('consent'))
+    return json({
+      serverName: '',
+      userData: { enabled: true, available: true, consentRequired: true, syncOffered: true },
+    });
   if (pathname === '/api/v1/system/info')
     return json({
       serverName: '',
@@ -211,6 +224,68 @@ it('does not take a PIN status that is not known for "off"', async () => {
   expect(isPrivate()).toBe(true);
   page.setSessionMode('local', false);
   expect(isPrivate()).toBe(false);
+});
+
+// The lock only ever turns "on" into "off", so a stored "off" is certain without the PIN status.
+it.each(['on another device', 'in another tab'])(
+  'keeps a play private that is off without a PIN status, and is turned on %s',
+  async (where) => {
+    const page = await signedOutPage();
+    await page.signIn({ ...ANA, setting: 'off', pin: 'error' });
+    const isPrivate = page.openPlay();
+    await page.answered();
+    if (where === 'in another tab') {
+      localStorage.setItem('sessionMode', 'local');
+      window.dispatchEvent(new StorageEvent('storage', { key: 'sessionMode', newValue: 'local' }));
+    }
+    await page.readAgain({ ...ANA, setting: 'account' });
+    await page.answered();
+    page.setSessionMode('local', false);
+    expect(page.openPlay()()).toBe(false);
+    expect(isPrivate()).toBe(true);
+  }
+);
+
+it('does not take a refused sync choice for a server without user data', async () => {
+  const page = await load();
+  await page.signIn({ ...ANA, setting: 'account', capability: 'consent' });
+  await page.answered();
+  const isPrivate = page.openPlay();
+  expect(isPrivate()).toBe(false);
+  await page.readAgain({ ...ANA, setting: 'account', capability: 'consent refused' });
+  await page.answered();
+  await page.readAgain({ ...ANA, setting: 'account', capability: 'consent' });
+  await page.answered();
+  expect(isPrivate()).toBe(false);
+});
+
+it('is private from its opening when a refusal ends with off', async () => {
+  const page = await signedOutPage();
+  await page.signIn({ ...ANA, setting: 'unavailable' });
+  const isPrivate = page.openPlay();
+  await page.answered();
+  await page.readAgain({ ...ANA, setting: 'off' });
+  await page.answered();
+  page.setSessionMode('local', false);
+  expect(isPrivate()).toBe(true);
+});
+
+it('saves by the browser on a server without user data, also when it did not answer at first', async () => {
+  localStorage.setItem('userPreferences', JSON.stringify({ recommendationMode: 'account' }));
+  const page = await load();
+  await page.signIn({ ...ANA, setting: 'unavailable', capability: 'limit' });
+  await page.answered();
+  const isPrivate = page.openPlay();
+  expect(isPrivate()).toBe(false);
+  await page.readAgain({ ...ANA, setting: 'unavailable', capability: 'none' });
+  await page.answered();
+  expect(isPrivate()).toBe(false);
+  expect(page.openPlay()()).toBe(false);
+  // The same person signs in again.
+  await page.signIn(null);
+  await page.signIn({ ...ANA, setting: 'unavailable', capability: 'none' });
+  await page.answered();
+  expect(page.openPlay()()).toBe(false);
 });
 
 // The browser's own preferences stand in then, and those are "off" until someone turns it on.

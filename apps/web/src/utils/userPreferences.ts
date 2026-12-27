@@ -421,8 +421,8 @@ export const readUserPreferences = (): UserPreferences | null =>
 export interface KnownPreferences {
   preferences: UserPreferences;
   account: AccountToken;
-  /** The mode may be "off" only for now: the PIN status is not known yet, or the server refused to
-   * answer and the browser's own preferences stand in. */
+  /** The mode may be "off" only for now: the account's own is on and the PIN status is not known
+   * yet, or the server refused to answer and the browser's own preferences stand in. */
   provisional: boolean;
 }
 const knownOf = (account: PreferencesAccount | null): KnownPreferences | null => {
@@ -433,7 +433,8 @@ const knownOf = (account: PreferencesAccount | null): KnownPreferences | null =>
         account: account.token,
         provisional:
           account.digest !== null &&
-          (personalizationPinRequiredFor(account.digest) === null ||
+          ((personalizationPinRequiredFor(account.digest) === null &&
+            preferences.recommendationMode !== storedPreferencesOf(account)?.recommendationMode) ||
             !(coreHome(account) || serverHoldsNoUserData())),
       }
     : null;
