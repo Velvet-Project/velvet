@@ -205,6 +205,28 @@ func assertAidaSceneCredits(t *testing.T, f *splitFixture) {
 	}
 }
 
+// awaitQuietLibrary waits until the library counts as quiet by the clock the queue reads. That is the wall clock, which
+// the system can set back a little, so a sleep of just the quiet window can be too short.
+func awaitQuietLibrary(f *splitFixture) {
+	f.t.Helper()
+	activity := &f.database.metadataApplyActivity
+	ticker := time.NewTicker(10 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		activity.mu.Lock()
+		quiet := activity.libraries[defaultLibraryID].quiet(time.Now().UTC())
+		activity.mu.Unlock()
+		if quiet {
+			return
+		}
+		select {
+		case <-f.t.Context().Done():
+			f.t.Fatal("the library never became quiet")
+		case <-ticker.C:
+		}
+	}
+}
+
 func TestQueuedSceneRuleLeavesManualCreditsAndNamesakes(t *testing.T) {
 	t.Parallel()
 	for _, example := range []struct {
@@ -237,7 +259,7 @@ func TestQueuedSceneRuleLeavesManualCreditsAndNamesakes(t *testing.T) {
 			if checked, err := f.database.ReconcileQueuedPerformerIdentities(f.ctx, 5); err != nil || checked != 0 {
 				t.Fatalf("check during the quiet window = %d, %v", checked, err)
 			}
-			time.Sleep(performerIdentityQuietWindow)
+			awaitQuietLibrary(f)
 			wantChecks := 2
 			if example.namesake {
 				wantChecks++
@@ -506,7 +528,7 @@ func TestOperatorSplitKeepsItsSharedSceneCredits(t *testing.T) {
 		t.Fatal("split did not assign both people to the shared scene")
 	}
 	applyPerformerCastForTest(f, "stashdb", "shared", `[{"performer":{"id":"leaving","name":"Corinne"}}]`)
-	time.Sleep(performerIdentityQuietWindow)
+	awaitQuietLibrary(f)
 	checked, err := f.database.ReconcileQueuedPerformerIdentities(f.ctx, 5)
 	if err != nil || checked != 2 || !slices.Contains(f.scenes(f.entity), "shared") || !slices.Contains(f.scenes(other), "shared") {
 		t.Fatalf("queued checks = %d, source scenes = %v, split scenes = %v, error = %v",
