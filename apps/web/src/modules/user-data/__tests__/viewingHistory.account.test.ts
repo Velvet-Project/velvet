@@ -404,6 +404,90 @@ describe('viewing history per account', () => {
     expect(sent()).toBe(7);
   });
 
+  // 500 seconds are saved, then something happens to the history, and the same player plays 7 more.
+  it.each<
+    [string, number, (owner: Owner, core: Fake, save: (seconds: number) => boolean) => unknown]
+  >([
+    ['cleared here', 7, (owner) => owner.clearViewingHistory()],
+    [
+      'all data erased',
+      7,
+      async (owner) => {
+        const { resolveCurrentAccountBucket } = await import('../accountBuckets');
+        await owner.clearViewingHistoryOf(await resolveCurrentAccountBucket(), { core: false });
+      },
+    ],
+    [
+      'cleared elsewhere, and the scene watched there again',
+      12,
+      async (owner, core) => {
+        const { lastAccountDigest } = await import('../accountBuckets');
+        const [entry] = core.coreCollections.state.history;
+        core.coreCollections.state.history = [{ ...entry, activeWatchSeconds: 5 }];
+        window.dispatchEvent(
+          new CustomEvent('velvet-user-data-cleared', {
+            detail: { account: lastAccountDigest(), categories: ['history'] },
+          })
+        );
+        await owner.hydrateViewingHistory();
+      },
+    ],
+    ['another account', 7, async () => switchToBob(await observeSession())],
+    [
+      'a private session, 60 seconds long',
+      507,
+      (_owner, _core, save) => {
+        localStorage.setItem('sessionMode', 'ghost');
+        expect(save(560)).toBe(false);
+        localStorage.setItem('sessionMode', 'local');
+        return 60;
+      },
+    ],
+  ])('adds only what is played after: %s', async (_name, want, happens) => {
+    session.user = { id: 'alice', sub: 'alice-sub' };
+    const { owner, core } = await loadPage();
+    const save = (activeWatchSeconds: number) =>
+      owner.recordSceneWatchProgress({
+        ...view('scene-a', 5),
+        activeWatchSeconds,
+        watchSessionId: 'one',
+      });
+    save(500);
+    await owner.viewingHistorySettled();
+    const unsaved = ((await happens(owner, core, save)) as number | undefined) ?? 0;
+    await owner.viewingHistorySettled();
+    save(507 + unsaved);
+    await owner.viewingHistorySettled();
+    await flush();
+    expect(vi.mocked(core.recordViewingHistory).mock.lastCall?.[1].activeWatchSeconds).toBe(want);
+  });
+
+  it('counts nothing twice when sync is turned on while a player is open', async () => {
+    session.user = { id: 'alice', sub: 'alice-sub' };
+    session.coreHasUserData = false;
+    const { owner, core } = await loadPage();
+    const watched = (activeWatchSeconds: number) => ({
+      ...view('scene-a', 5),
+      activeWatchSeconds,
+      watchSessionId: 'one',
+    });
+    owner.recordSceneWatchProgress(watched(30));
+    await owner.viewingHistorySettled();
+    session.coreHasUserData = true;
+    const { queryClient } = await import('../../../platform/query/client');
+    const { queryKeys } = await import('../../../platform/query/keys');
+    queryClient.removeQueries({ queryKey: queryKeys.userDataStatus() });
+    queryClient.removeQueries({ queryKey: queryKeys.userDataCapability() });
+    expect(await owner.moveBrowserHistoryToCore()).toBe(true);
+    const sent = () => vi.mocked(core.recordViewingHistory).mock.lastCall?.[1].activeWatchSeconds;
+    expect(sent()).toBe(30);
+    core.coreCollections.state.history[0].activeWatchSeconds = 30;
+    await owner.hydrateViewingHistory();
+    owner.recordSceneWatchProgress(watched(37));
+    await owner.viewingHistorySettled();
+    expect(sent()).toBe(37);
+  });
+
   it('holds nothing back for the next account in the same tab', async () => {
     session.user = { id: 'alice', sub: 'alice-sub' };
     const { owner } = await loadPage();

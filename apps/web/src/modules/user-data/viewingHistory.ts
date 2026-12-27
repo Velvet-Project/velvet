@@ -331,13 +331,26 @@ const writeBrowserRecord = (
   trimToLimit(collection);
 };
 
-const activeSessions = new Map<string, number>();
+// A player reports all it has played so far. Only what is new since its last report is added to the entry: whatever
+// empties or replaces the history meanwhile, or keeps a report out of it (a private session, another account), takes
+// the time before it along. A time counted twice could mark a scene as watched for good.
+const playedSoFar = new Map<string, number>();
+const takeNewTime = ({ watchSessionId, activeWatchSeconds }: ViewedSceneInput) => {
+  if (!watchSessionId || !Number.isFinite(activeWatchSeconds) || activeWatchSeconds! < 0)
+    return undefined;
+  const before = playedSoFar.get(watchSessionId) ?? 0;
+  // The player used longest ago makes room.
+  playedSoFar.delete(watchSessionId);
+  if (playedSoFar.size >= 100) playedSoFar.delete(playedSoFar.keys().next().value!);
+  playedSoFar.set(watchSessionId, Math.max(before, activeWatchSeconds!));
+  return Math.max(0, activeWatchSeconds! - before);
+};
 
 const buildView = (
   input: ViewedSceneInput,
+  newTime: number | undefined,
   countsAsPlay: boolean,
   records: HistoryRecord[],
-  sessionKey: string,
   viewedAt: number
 ) => {
   const existing = records
@@ -347,23 +360,10 @@ const buildView = (
   const plays = countsAsPlay || existing.length === 0 ? 1 : 0;
   const playCount = existing.reduce((count, record) => count + (record.playCount ?? 1), 0) + plays;
   const details = input.details ?? {};
-  let activeWatchSeconds = primary?.activeWatchSeconds;
-  if (
-    input.watchSessionId &&
-    input.activeWatchSeconds !== undefined &&
-    Number.isFinite(input.activeWatchSeconds) &&
-    input.activeWatchSeconds >= 0
-  ) {
-    const key = `${sessionKey}:${input.sceneId}:${input.watchSessionId}`;
-    if (!activeSessions.has(key)) {
-      if (activeSessions.size >= 100) activeSessions.delete(activeSessions.keys().next().value!);
-      activeSessions.set(key, primary?.activeWatchSeconds ?? 0);
-    }
-    activeWatchSeconds = Math.max(
-      activeWatchSeconds ?? 0,
-      Math.min(1_000_000, activeSessions.get(key)! + input.activeWatchSeconds)
-    );
-  }
+  const activeWatchSeconds =
+    newTime === undefined
+      ? primary?.activeWatchSeconds
+      : Math.min(1_000_000, (primary?.activeWatchSeconds ?? 0) + newTime);
   const next: LocalViewingHistoryRecord = {
     id: primary?.id ?? input.sceneId,
     sceneId: input.sceneId,
@@ -388,7 +388,8 @@ const loadCoreRecords = async (token: AccountToken): Promise<HistoryRecord[]> =>
 const writeViewedScene = (
   input: ViewedSceneInput,
   countsAsPlay: boolean,
-  token: AccountToken
+  token: AccountToken,
+  newTime: number | undefined
 ): boolean => {
   if (isGhostSession()) return false;
   if (!accountCurrent(token) || (!token.subject && !signedOut(token))) {
@@ -402,9 +403,9 @@ const writeViewedScene = (
     migrateLegacyViewingHistory();
     const { next, duplicates } = buildView(
       input,
+      newTime,
       countsAsPlay,
       collection.toArray,
-      'browser',
       viewedAt
     );
     writeBrowserRecord(collection, next, duplicates);
@@ -417,7 +418,7 @@ const writeViewedScene = (
   const version = clearVersion;
   let applied: { previous: HistorySnapshot | null; next: HistorySnapshot } | undefined;
   const applyCoreView = (digest: string, records: HistoryRecord[]) => {
-    const view = buildView(input, countsAsPlay, records, `${digest}:core`, viewedAt);
+    const view = buildView(input, newTime, countsAsPlay, records, viewedAt);
     applied = {
       previous: historySnapshot,
       next: {
@@ -465,9 +466,9 @@ const writeViewedScene = (
         if (version !== clearVersion) return;
         const { next, duplicates } = buildView(
           input,
+          newTime,
           countsAsPlay,
           collection.toArray,
-          `${account}:browser`,
           viewedAt
         );
         writeBrowserRecord(collection, next, duplicates);
@@ -519,16 +520,21 @@ const saved = (sceneId: string, accepted: boolean): boolean => {
 
 /** Counts a play for the account that started the view. Ghost sessions keep no history. */
 export const recordSceneView = (input: ViewedSceneInput, account = captureAccount()): boolean => {
+  const newTime = takeNewTime(input);
   if (isHeld(input.sceneId, CARRIED_ON_MS)) return false;
-  return saved(input.sceneId, writeViewedScene(input, true, account));
+  return saved(input.sceneId, writeViewedScene(input, true, account, newTime));
 };
 
 /** Record watch progress, creating its history entry if playback start was missed. */
 export const recordSceneWatchProgress = (
   input: ViewedSceneInput,
   account = captureAccount()
-): boolean =>
-  !isHeld(input.sceneId) && saved(input.sceneId, writeViewedScene(input, false, account));
+): boolean => {
+  const newTime = takeNewTime(input);
+  return (
+    !isHeld(input.sceneId) && saved(input.sceneId, writeViewedScene(input, false, account, newTime))
+  );
+};
 
 /** Final progress for an already-recorded view can leave with the document. */
 export function flushSceneWatchProgress(input: ViewedSceneInput, token: AccountToken): boolean {
@@ -539,13 +545,8 @@ export function flushSceneWatchProgress(input: ViewedSceneInput, token: AccountT
   const last = snapshot?.records?.find((record) => record.sceneId === input.sceneId);
   if (!snapshot?.records || !last) return false;
 
-  const { next } = buildView(
-    input,
-    false,
-    snapshot.records,
-    `${snapshot.digest}:core`,
-    Date.now() / 1000
-  );
+  const newTime = takeNewTime(input);
+  const { next } = buildView(input, newTime, false, snapshot.records, Date.now() / 1000);
   // Paused since the last save: the scene was last watched then, not now.
   const watched = (next.activeWatchSeconds ?? 0) - (last.activeWatchSeconds ?? 0);
   const paused = input.activeWatchSeconds !== undefined && watched < 1;
@@ -561,6 +562,11 @@ export function flushSceneWatchProgress(input: ViewedSceneInput, token: AccountT
     // The document may already be gone. An unconfirmed save must not replace the known snapshot.
     if (historySnapshot?.records?.[0] === next) {
       historySnapshot = snapshot;
+      if (newTime)
+        playedSoFar.set(
+          input.watchSessionId!,
+          playedSoFar.get(input.watchSessionId!)! - newTime // It is still to be saved.
+        );
       notifyViewingHistoryChanged();
     }
   });
@@ -581,17 +587,11 @@ export const markUnwatched = async (sceneId: string): Promise<void> => {
   }
   if (!accountCurrent(token)) return;
   const snapshot = currentHistorySnapshot();
-  if (snapshot?.records) {
-    // A player that is still open goes on counting. What it counted before is gone with the entry.
-    const counted =
-      snapshot.records.find((record) => record.sceneId === sceneId)?.activeWatchSeconds ?? 0;
-    for (const [key, base] of activeSessions)
-      if (key.includes(`:${sceneId}:`)) activeSessions.set(key, base - counted);
+  if (snapshot?.records)
     historySnapshot = {
       ...snapshot,
       records: snapshot.records.filter((record) => record.sceneId !== sceneId),
     };
-  }
   notifyViewingHistoryChanged();
 };
 
@@ -641,7 +641,6 @@ export const clearViewingHistoryOf = async (
 };
 
 const clearViewingHistoryHeld = async (bucket: AccountBucket, core: boolean): Promise<void> => {
-  activeSessions.clear();
   clearVersion++;
   hydration = null;
   if (bucket.digest !== null && viewingHistoryStoredOnCore())
@@ -671,14 +670,12 @@ const clearViewingHistoryHeld = async (bucket: AccountBucket, core: boolean): Pr
 };
 
 // A clear of history learned from another device (or a refused history write): this page's copy
-// of the account's Core history and its counted viewing sessions are dropped, and the history is
-// read again. The browser bucket, which holds device-only history, is kept.
+// of the account's Core history is dropped, and the history is read again. The browser bucket, which
+// holds device-only history, is kept.
 if (typeof window !== 'undefined')
   window.addEventListener(USER_DATA_CLEARED_EVENT, (event) => {
     const detail = (event as CustomEvent<ClearedCategoriesDetail>).detail;
     if (!detail?.categories.includes('history')) return;
-    for (const key of [...activeSessions.keys()])
-      if (key.startsWith(`${detail.account ?? 'browser'}:`)) activeSessions.delete(key);
     const snapshot = currentHistorySnapshot();
     if (snapshot?.digest === detail.account && snapshot.records) {
       clearVersion++;
@@ -696,7 +693,6 @@ if (typeof window !== 'undefined')
  * names that account to Core, which refuses it for another one.
  */
 export const clearViewingHistory = (): void => {
-  activeSessions.clear();
   clearVersion++;
   hydration = null;
   const snapshot = currentHistorySnapshot();
