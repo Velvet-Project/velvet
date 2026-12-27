@@ -86,6 +86,9 @@ const readCachedSceneDetails = (sceneId: string): ViewedSceneDetails | undefined
   };
 };
 
+const sceneLength = (durationSeconds: number, context: PlaybackTrustRuntimeContext) =>
+  context.lengthUnknown ? undefined : durationSeconds;
+
 const recordViewingHistory = (
   record: (input: ViewedSceneInput, account: AccountToken) => boolean,
   input: Omit<ViewedSceneInput, 'details'>,
@@ -264,7 +267,7 @@ export async function savePlaybackProgress(
     {
       sceneId,
       positionSeconds,
-      durationSeconds,
+      durationSeconds: sceneLength(durationSeconds, context),
       activeWatchSeconds: context.activeWatchSeconds,
       watchSessionId: context.watchSessionId,
     },
@@ -289,7 +292,7 @@ export async function reportPlaybackStarted(
       {
         sceneId,
         positionSeconds,
-        durationSeconds,
+        durationSeconds: sceneLength(durationSeconds, context),
         activeWatchSeconds: context.activeWatchSeconds,
         watchSessionId: context.watchSessionId,
       },
@@ -312,7 +315,7 @@ export async function reportPlaybackStopped(
     {
       sceneId,
       positionSeconds,
-      durationSeconds,
+      durationSeconds: sceneLength(durationSeconds, context),
       activeWatchSeconds: context.activeWatchSeconds,
       watchSessionId: context.watchSessionId,
     },
@@ -361,7 +364,7 @@ export async function flushPlaybackProgressOnHide(
     {
       sceneId,
       positionSeconds,
-      durationSeconds,
+      durationSeconds: sceneLength(durationSeconds, context),
       activeWatchSeconds: context.activeWatchSeconds,
       watchSessionId: context.watchSessionId,
     },

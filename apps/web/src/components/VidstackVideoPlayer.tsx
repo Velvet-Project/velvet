@@ -1060,6 +1060,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       coreResumeProtection,
       resumeAccountEpoch,
       duration: getResolvedFiniteDuration(),
+      lengthUnknown: !finiteDuration,
       getCurrentTime: () => getReportablePosition() ?? NaN,
       setCurrentTime: (time: number) => {
         if (video) video.currentTime = time;

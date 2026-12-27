@@ -90,6 +90,8 @@ export interface PlaybackTrustRuntimeContext {
   /** The account epoch of the player that supplied this playback position. */
   resumeAccountEpoch?: number;
   duration?: number;
+  /** The length of the scene is not known: duration is the stream's, which grows while it is converted. */
+  lengthUnknown?: boolean;
   getCurrentTime?: () => number;
   setCurrentTime?: (time: number) => void;
   onProgressUpdate?: (position: number, duration: number) => void;

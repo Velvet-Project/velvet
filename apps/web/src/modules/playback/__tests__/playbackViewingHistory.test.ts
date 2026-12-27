@@ -11,7 +11,11 @@ import { observeOfflineAccount } from '../../user-data/accountState';
 import { viewingHistoryCollection } from '../../user-data/localUserDataCollections';
 import { useHistorySceneSummaries } from '../../user-data/useHistorySceneSummaries';
 import { clearViewingHistory } from '../../user-data/viewingHistory';
-import { reportPlaybackStarted, savePlaybackProgress } from '../playbackProgressReporting';
+import {
+  reportPlaybackStarted,
+  reportPlaybackStopped,
+  savePlaybackProgress,
+} from '../playbackProgressReporting';
 
 const watchedScene: Scene = {
   id: 'scene-watched',
@@ -125,6 +129,18 @@ describe('playback feeds viewing history to recommendations', () => {
     expect(result.current.history).toHaveLength(50);
     expect(result.current.history.map((item) => item.id)).not.toContain('scene-0');
     expect(result.current.history.at(-1)).toMatchObject({ id: 'scene-51', rewatched: true });
+  });
+
+  it('saves no length while only that of the stream is known', async () => {
+    const context = { lengthUnknown: true };
+    await reportPlaybackStarted(watchedScene.id, 0, 12, context);
+    await savePlaybackProgress(watchedScene.id, 5, 12, context);
+    await reportPlaybackStopped(watchedScene.id, 6, 12, context);
+    const { result } = renderHook(() => useSessionHistory());
+    expect(result.current.history).toMatchObject([{ id: watchedScene.id, watchDuration: 6 }]);
+    expect(result.current.history[0].totalDuration).toBeUndefined();
+    await savePlaybackProgress(watchedScene.id, 7, 3600);
+    expect(viewingHistoryCollection.toArray[0].duration).toBe(3600);
   });
 
   it('does not write viewing history from playback in ghost mode', async () => {

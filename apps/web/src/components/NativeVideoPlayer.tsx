@@ -404,6 +404,7 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
         keepSavedResume: keepSavedResumeRef.current,
         resumeAccountEpoch: resumeAccountEpochRef.current,
         duration: 'duration' in event ? event.duration : undefined,
+        lengthUnknown: !(authorizedDuration! > 0),
         getCurrentTime: () => videoElement.currentTime,
         setCurrentTime: (time) => {
           videoElement.currentTime = time;
@@ -423,7 +424,8 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
 
     // What is saved must be the movie's length, not that of a stream which is still being encoded: a
     // few seconds would then count as a large part of it.
-    const movieDuration = () => authorizedDuration ?? videoElement.duration;
+    const movieDuration = () =>
+      authorizedDuration! > 0 ? authorizedDuration! : videoElement.duration;
 
     // Start progress tracking when video plays
     const handlePlay = () => {
@@ -453,8 +455,8 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
       onPlaybackStateChange?.(false);
       dispatchPlaybackTrust({
         type: 'ended',
-        time: videoElement.duration,
-        duration: videoElement.duration,
+        time: movieDuration(),
+        duration: movieDuration(),
         source: 'native',
       });
     };

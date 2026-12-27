@@ -600,10 +600,24 @@ describe('NativeVideoPlayer', () => {
     const { container } = render(<NativeVideoPlayer src="/video.m3u8" duration={3600} />);
     const video = container.querySelector('video') as HTMLVideoElement;
     Object.defineProperty(video, 'duration', { value: 12, configurable: true });
-    for (const type of ['play', 'pause', 'seeked', 'ratechange']) fireEvent(video, new Event(type));
-    expect(trustDispatch.mock.calls.map(([event]) => [event.type, event.duration])).toEqual(
-      ['play', 'pause', 'seek', 'ratechange'].map((type) => [type, 3600])
-    );
+    for (const type of ['play', 'pause', 'seeked', 'ratechange', 'ended'])
+      fireEvent(video, new Event(type));
+    expect(
+      trustDispatch.mock.calls.map(([event, context]) => [
+        event.type,
+        event.duration,
+        context.lengthUnknown,
+      ])
+    ).toEqual(['play', 'pause', 'seek', 'ratechange', 'ended'].map((type) => [type, 3600, false]));
+  });
+
+  it.each([undefined, 0])('says so when the length of the movie is not known: %s', (duration) => {
+    const { container } = render(<NativeVideoPlayer src="/video.m3u8" duration={duration} />);
+    const video = container.querySelector('video') as HTMLVideoElement;
+    Object.defineProperty(video, 'duration', { value: 12, configurable: true });
+    fireEvent(video, new Event('pause'));
+    const [event, context] = trustDispatch.mock.lastCall!;
+    expect([event.duration, context.lengthUnknown]).toEqual([12, true]);
   });
 
   it('positions once per source and target even when autoplay or metadata changes', () => {
