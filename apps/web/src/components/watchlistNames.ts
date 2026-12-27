@@ -1,5 +1,6 @@
 // The names the app can have given the Watchlist, one per language: the list keeps the name of the
-// language it was created in, and is found again after a change of language.
+// language it was created in, and is found again after a change of language. Only add names, never
+// remove one: lists made under an old name remain.
 const WATCHLIST_NAMES = [
   'Watchlist',
   'Ver más tarde',

@@ -15,3 +15,20 @@ it.each(Object.entries(catalogs))('knows the Watchlist by its name in %s', (_pat
   expect(name).not.toBe('');
   expect(isWatchlistName(name), name).toBe(true);
 });
+
+// Lists created under these names exist, so a corrected translation must not replace one.
+it.each([
+  'Watchlist',
+  'Ver más tarde',
+  'À regarder',
+  'Merkliste',
+  '後で見る',
+  'Посмотреть позже',
+  'برای تماشا',
+  'Da guardare',
+  'Para assistir',
+  'للمشاهدة لاحقا',
+  'לצפייה בהמשך',
+])('still knows the Watchlist as %s', (name) => {
+  expect(isWatchlistName(name)).toBe(true);
+});
