@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core';
+import { msg } from '@lingui/core/macro';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -90,6 +92,35 @@ describe('Personal card actions', () => {
     });
     await waitFor(() => expect(screen.queryByText('Add to list')).toBeNull());
     expect(createPlaylistWithItem).not.toHaveBeenCalled();
+  });
+
+  it.each(['Watchlist', 'Merkliste', 'À regarder', '後で見る'])(
+    'finds a Watchlist created in another language (%s)',
+    async (name) => {
+      vi.mocked(listPlaylistFolders).mockResolvedValueOnce([
+        { id: 'existing', name, description: null, itemCount: 2 },
+      ]);
+      i18n.load('fr', { ...i18n.messages, [msg`Watchlist`.id!]: 'À regarder' });
+      const locale = i18n.locale;
+      act(() => i18n.activate('fr'));
+      try {
+        open();
+        fireEvent.click(screen.getByText('Add to list'));
+        expect(await screen.findByText(name)).toBeTruthy();
+        expect(screen.queryByText('Create Watchlist and add')).toBeNull();
+      } finally {
+        act(() => i18n.activate(locale));
+      }
+    }
+  );
+
+  it('still offers to create it beside other lists', async () => {
+    vi.mocked(listPlaylistFolders).mockResolvedValueOnce([
+      { id: 'other', name: 'My Watchlist 2', description: null, itemCount: 2 },
+    ]);
+    open();
+    fireEvent.click(screen.getByText('Add to list'));
+    expect(await screen.findByText('Create Watchlist and add')).toBeTruthy();
   });
 
   it('adds to an existing list by id without creating a duplicate', async () => {

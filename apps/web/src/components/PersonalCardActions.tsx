@@ -12,6 +12,7 @@ import { readAccountQuery, useAccountKey } from '../platform/query/accountQuerie
 import { useQueryPlaylistFolders } from '../platform/query/playlistFoldersQueryOptions';
 import type { CanonicalSceneListItem } from '../platform/velvet/canonicalScenesSdk';
 import { CardAction } from './CardAction';
+import { isWatchlistName } from './watchlistNames';
 
 type Props = { scene: Pick<CanonicalSceneListItem, 'id' | 'libraryId'>; close: () => void };
 const keepOpen = () => {};
@@ -70,7 +71,7 @@ export function ListChoices({ scene, close }: Props) {
   };
   return (
     <div className="ps-3">
-      {!lists.data.some(({ name }) => name.trim().toLowerCase() === watchlist.toLowerCase()) && (
+      {!lists.data.some(({ name }) => isWatchlistName(name)) && (
         <CardAction
           label={t`Create Watchlist and add`}
           icon={PlusIcon}
