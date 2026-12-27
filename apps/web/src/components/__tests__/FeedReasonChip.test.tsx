@@ -74,7 +74,7 @@ describe('FeedReasonChip', () => {
     );
     expect(screen.getByRole('button', { name: 'Why this scene?' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'French' }));
-    expect(await screen.findByRole('button', { name: 'Pourquoi cette scène ?' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Pourquoi cette scène\u00a0?' })).toBeVisible();
   });
 
   it('renders nothing without recommendation evidence', () => {
