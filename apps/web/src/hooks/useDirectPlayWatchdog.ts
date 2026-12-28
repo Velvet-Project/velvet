@@ -30,7 +30,8 @@ export function decoderRejected(element: HTMLVideoElement): boolean {
 interface DirectPlayWatchdogOptions {
   /** Watch only while the plan copies the source video (direct play). */
   enabled: boolean;
-  onFailure: (reason: DirectPlayFailureReason) => void;
+  /** `decoderFailed`: the decoder failed on the frame, which the reason alone does not say. */
+  onFailure: (reason: DirectPlayFailureReason, decoderFailed?: boolean) => void;
   /**
    * Called once when playback runs for the whole window with no frame
    * signal at all, so a stall cannot be judged: the player then shows its
@@ -136,7 +137,8 @@ function composited(element: HTMLVideoElement): boolean {
  * - `stalled_unverified`: the picture stopped for that long by a weaker
  *   frame signal (frame callbacks, or a canvas sample of the picture) even
  *   if the playback clock kept moving; this session only.
- * - `decode_error`: the element rejected data it had received, at any time.
+ * - `decode_error`: the element rejected data it had received, at any time
+ *   (`stalled_unverified` when hls.js feeds it: see onError).
  * - `no_first_frame`: nothing played within about 8 s of play time;
  *   not remembered.
  * Video progress comes from an independent frame signal, in this order:
@@ -239,10 +241,10 @@ export function useDirectPlayWatchdog(
       waitedMs = 0;
       withDataMs = 0;
     };
-    const fail = (reason: DirectPlayFailureReason) => {
+    const fail = (reason: DirectPlayFailureReason, ...decoderFailed: [true?]) => {
       if (reported) return;
       reported = true;
-      onFailureRef.current(reason);
+      onFailureRef.current(reason, ...decoderFailed);
     };
     // Only when no stronger signal exists: one small canvas read.
     const canvasChanged = () => {
@@ -298,8 +300,13 @@ export function useDirectPlayWatchdog(
       readySignal = true;
     };
     const onError = () => {
-      if (decoderRejected(element)) fail('decode_error');
-      else if (element.error?.code === MEDIA_ERR_SRC_NOT_SUPPORTED) fail('no_first_frame');
+      // hls.js (a blob: source) reports a refused codec itself. Data that fails after the codec was
+      // accepted may be this file's alone, so it must not be remembered for the device.
+      const fedByHls = element.currentSrc?.startsWith('blob:');
+      if (decoderRejected(element)) {
+        if (fedByHls) fail('stalled_unverified', true);
+        else fail('decode_error');
+      } else if (element.error?.code === MEDIA_ERR_SRC_NOT_SUPPORTED) fail('no_first_frame');
     };
     const onVisibility = () => {
       if (!hidden()) rebase();

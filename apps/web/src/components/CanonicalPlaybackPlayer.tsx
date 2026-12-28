@@ -215,8 +215,8 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
   const { reportDirectPlayFailure } = canonicalPlayback;
   // The converted plan replaces the direct one at the live playhead.
   const handleDirectPlayFailure = useCallback(
-    (reason: DirectPlayFailureReason) => {
-      reportDirectPlayFailure(reason);
+    (reason: DirectPlayFailureReason, decoderFailed?: boolean) => {
+      reportDirectPlayFailure(reason, decoderFailed);
     },
     [reportDirectPlayFailure]
   );

@@ -625,13 +625,18 @@ export function createPlaybackTrustRuntime({
       session.recoveryAttempts = 0;
       setRecoveryStatus('idle');
     };
+    // The browser pauses an element whose decoder failed. A pause after a play on the failed
+    // element is the viewer's again.
+    let playedAfterError: MediaError | null = null;
     const handlePlay = () => {
+      playedAfterError = media.error;
       // Play announces intent; only canplay/playing confirms a recovered stream.
       session.wantsPlay = true;
       session.intended = true;
       cancelPlayback();
     };
     const handlePause = () => {
+      if (media.error && playedAfterError !== media.error) return;
       session.wantsPlay = false;
       session.intended = true;
       cancelPlayback();

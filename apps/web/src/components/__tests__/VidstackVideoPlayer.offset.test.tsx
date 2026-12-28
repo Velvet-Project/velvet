@@ -14,6 +14,8 @@ interface FakeHlsProvider {
 interface FakeHls {
   config: { startPosition: number; maxBufferLength?: number; maxBufferSize?: number };
 }
+const fakeHls = (startPosition: number): FakeHls =>
+  ({ config: { startPosition }, on: () => {}, recoverMediaError: () => {} }) as FakeHls;
 const player = vi.hoisted(() => ({
   onError: undefined as PlayerError | undefined,
   autoPlay: undefined as boolean | undefined,
@@ -197,7 +199,7 @@ describe('VidstackVideoPlayer with a stream that can start later', () => {
 
   it('uses the mini-player rendition duration when no duration prop is supplied', () => {
     render(<VidstackVideoPlayer src="" sceneId="scene-1" initialPosition={120} seekableVod />);
-    const hls: FakeHls = { config: { startPosition: 0 } };
+    const hls: FakeHls = fakeHls(0);
     act(() => player.onHlsInstance?.(hls));
     act(() => player.onHlsManifestLoading?.());
     expect(hls.config.startPosition).toBe(120);
@@ -213,7 +215,7 @@ describe('VidstackVideoPlayer with a stream that can start later', () => {
         duration={600}
       />
     );
-    const hls: FakeHls = { config: { startPosition: 0 } };
+    const hls: FakeHls = fakeHls(0);
     act(() => player.onHlsInstance?.(hls));
     rerender(
       <VidstackVideoPlayer
@@ -250,7 +252,7 @@ describe('VidstackVideoPlayer with a stream that can start later', () => {
     expect(provider.config.startPosition).toBe(1800);
 
     // The provider keeps one hls.js instance across sources: each new source sets its start.
-    const hls: FakeHls = { config: { startPosition: 1800 } };
+    const hls: FakeHls = fakeHls(1800);
     act(() => player.onHlsInstance?.(hls));
     source.streamStart = 600;
     rerender(<VidstackVideoPlayer src="" sceneId="scene-1" initialPosition={600} autoPlay />);
@@ -269,6 +271,7 @@ describe('VidstackVideoPlayer with a stream that can start later', () => {
     const manifest = '/api/v1/playback-sessions/session-1/master.m3u8';
     const { rerender } = render(<VidstackVideoPlayer src={manifest} presentation={vr} />);
     const hls: FakeHls = {
+      ...fakeHls(0),
       config: { startPosition: 0, maxBufferLength: 30, maxBufferSize: 60_000_000 },
     };
     act(() => player.onHlsInstance?.(hls));

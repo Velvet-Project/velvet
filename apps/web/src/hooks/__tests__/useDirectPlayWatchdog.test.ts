@@ -512,6 +512,18 @@ describe('useDirectPlayWatchdog', () => {
     expect(onFailure).toHaveBeenCalledWith('decode_error');
   });
 
+  it('does not have the device remembered for data hls.js was fed (a damaged file)', () => {
+    const { video, state, play, fire } = videoElement();
+    Object.defineProperty(video, 'currentSrc', { value: 'blob:https://velvet.test/1' });
+    const onFailure = vi.fn();
+    renderHook(() => useDirectPlayWatchdog(video, { enabled: true, onFailure }));
+    play();
+    state.readyState = 4;
+    state.error = 3;
+    fire('error');
+    expect(onFailure.mock.calls).toEqual([['stalled_unverified', true]]);
+  });
+
   it('treats an unsupported source before any data as a slow start, not a decode error', () => {
     const { video, state, play, fire } = videoElement();
     const onFailure = vi.fn();

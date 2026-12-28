@@ -922,6 +922,47 @@ describe('HEVC decode limits', () => {
     }
   );
 
+  it.each([
+    ['8K', { ...vr7k, rendition: { ...vr7k.rendition, width: 8192, height: 4096 } }],
+    [
+      '4K HDR10',
+      {
+        presentation: flat4k.presentation,
+        rendition: {
+          ...vr7k.rendition,
+          width: 3840,
+          height: 2160,
+          bitDepth: 10,
+          hdrFormat: 'hdr10',
+        },
+      },
+    ],
+  ])('limits a re-ask by what failed, not by the reason: HEVC %s', async (_name, source) => {
+    decoderUpTo(8192 * 8192);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const reask = async (directPlayFailed: DirectPlayFailureReason, decoderFailed?: boolean) => {
+      const { directPlayFailed: told, ...rest } = await prepareBrowserPlaybackRequest(
+        'e',
+        'p',
+        source.rendition.id,
+        { source, directPlayFailed, decoderFailed }
+      );
+      expect(told?.reason).toBe(directPlayFailed);
+      return rest;
+    };
+    const failed = await reask('decode_error');
+    expect(failed.capabilities.hevcHdr).toBe(false);
+    // Not remembered for the device, and otherwise the same request.
+    expect(await reask('stalled_unverified', true)).toEqual(failed);
+    // A stall by a weak signal, or the viewer's "Play converted": no decoder failed.
+    expect((await reask('stalled_unverified')).capabilities).toMatchObject({
+      maxHevcLevel: 61,
+      maxWidth: 8192,
+      maxHeight: 8192,
+      hevcHdr: true,
+    });
+  });
+
   it('keeps the level after a failure of another rendition than the probed one', async () => {
     decoderUpTo(8192 * 8192);
     const request = await prepareBrowserPlaybackRequest('edition', 'presentation', 'rendition-7k', {

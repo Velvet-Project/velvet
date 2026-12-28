@@ -27,11 +27,26 @@ vi.mock('../../platform/velvet/canonicalScenesSdk', () => ({
   revokeCanonicalPlayback: vi.fn().mockResolvedValue(undefined),
 }));
 
+const prepared = vi.hoisted(() => vi.fn());
+vi.mock('../../platform/velvet/browserPlayback', async (load) => {
+  const real = await load<typeof import('../../platform/velvet/browserPlayback')>();
+  return {
+    ...real,
+    prepareBrowserPlaybackRequest: (
+      ...asked: Parameters<typeof real.prepareBrowserPlaybackRequest>
+    ) => {
+      prepared(asked[3]);
+      return real.prepareBrowserPlaybackRequest(...asked);
+    },
+  };
+});
+
 interface PlayerProps {
   src: string;
   initialPosition?: number;
   streamStart?: number;
   onSourceFailure?: () => Promise<boolean>;
+  onDirectPlayFailure?: (reason: string, decoderFailed?: boolean) => void;
   onCurrentTimeChange?: (position: number) => void;
 }
 const latest = vi.hoisted(() => ({ props: undefined as PlayerProps | undefined }));
@@ -113,4 +128,31 @@ it('restarts a stalled stream at 30:00, not at 0', async () => {
   expect(requestedStart(1)).toBe(1_800_000);
   expect(latest.props?.initialPosition).toBe(1800);
   expect(latest.props?.streamStart).toBe(1800);
+});
+
+it('says in the request for a conversion that the decoder failed', async () => {
+  vi.mocked(resolveCanonicalPlayback).mockImplementation(
+    async (_scene, request) =>
+      ({
+        ...transcodePlan(request?.directPlayFailed ? 'converted' : 'direct', 0),
+        streamPlan: { video: { action: request?.directPlayFailed ? 'transcode' : 'copy' } },
+      }) as never
+  );
+  render(
+    <CanonicalPlaybackPlayer
+      sceneId={scene}
+      editionId="edition"
+      presentationId="presentation"
+      renditionId="rendition"
+      title="Scene"
+      prominent
+    />
+  );
+  await waitFor(() => expect(latest.props?.src).toContain('/direct/'));
+  act(() => latest.props?.onDirectPlayFailure?.('stalled_unverified', true));
+  await waitFor(() => expect(latest.props?.src).toContain('/converted/'));
+  expect(prepared.mock.lastCall?.[0]).toMatchObject({
+    directPlayFailed: 'stalled_unverified',
+    decoderFailed: true,
+  });
 });

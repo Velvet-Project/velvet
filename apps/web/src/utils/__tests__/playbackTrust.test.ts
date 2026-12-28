@@ -365,6 +365,31 @@ describe('playbackTrust', () => {
     detach();
   });
 
+  it('plays on in the next source when the browser, not the viewer, paused a failed one', () => {
+    const runtime = createPlaybackTrustRuntime({});
+    const media = document.createElement('video');
+    let error: object | null = null;
+    Object.defineProperties(media, {
+      readyState: { get: () => 4 },
+      duration: { get: () => 600 },
+      paused: { get: () => true },
+      error: { get: () => error },
+    });
+    const requestPlay = vi.fn();
+    const options = { reload: vi.fn(), onRecoveryChange: vi.fn(), requestPlay, autoPlay: false };
+    let detach = runtime.attachMedia(media, { ...options, source: '/a.m3u8' });
+    media.dispatchEvent(new Event('play'));
+    media.dispatchEvent(new Event('playing'));
+    error = { code: 3 };
+    media.dispatchEvent(new Event('pause'));
+    detach();
+    error = null;
+    requestPlay.mockClear();
+    detach = runtime.attachMedia(media, { ...options, source: '/b.m3u8' });
+    expect(requestPlay).toHaveBeenCalled();
+    detach();
+  });
+
   it('places a reloaded source where the viewer last was before it first played', () => {
     const runtime = createPlaybackTrustRuntime({});
     const media = document.createElement('video');

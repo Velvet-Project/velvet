@@ -774,6 +774,11 @@ interface BrowserPlaybackOptions {
   source?: PlaybackProbeSource;
   probe?: DirectPlayProbe;
   directPlayFailed?: DirectPlayFailureReason;
+  /**
+   * The decoder failed on the frame, though the reason does not say so (it is not to be remembered
+   * for the device): the new request has the limits of a `decode_error`.
+   */
+  decoderFailed?: boolean;
   /** The rendition that failed; defaults to the source's, then the request's. */
   failedRenditionId?: string;
   /** Where the viewer starts (resume, restart or seek), in ms; a transcode starts there. */
@@ -853,13 +858,13 @@ export const browserPlaybackRequest = (
     options.directPlayFailed && source && failedRenditionId === source.rendition.id
       ? source.rendition
       : undefined;
+  const limitedAs = options.decoderFailed ? 'decode_error' : (options.directPlayFailed ?? '');
   const sourceAbove4K = failedSource
     ? failedSource.width * failedSource.height > FOUR_K_PIXELS
     : false;
   const failedFrame =
     failedSource &&
-    (FRAME_FAILURES.has(options.directPlayFailed ?? '') ||
-      (sourceAbove4K && LARGE_FRAME_FAILURES.has(options.directPlayFailed ?? '')))
+    (FRAME_FAILURES.has(limitedAs) || (sourceAbove4K && LARGE_FRAME_FAILURES.has(limitedAs)))
       ? failedSource
       : undefined;
   const frameAbove4K = Boolean(failedFrame) && sourceAbove4K;
@@ -927,7 +932,7 @@ export const browserPlaybackRequest = (
     options.hdrAnswers?.[HEVC_HDR_KEY] === 'supported' &&
     showsHdr &&
     !ceiling &&
-    !DECODE_FAILURES.has(directPlayFailed?.reason ?? '');
+    !DECODE_FAILURES.has(limitedAs);
   if (source && probe) {
     // The current file's exact level can fail where the generic probe passed.
     const ownKey = sourceHdrKey(source.rendition);

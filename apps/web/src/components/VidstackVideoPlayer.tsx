@@ -1,4 +1,9 @@
 import { isSeekableVodPlan } from '../platform/velvet/playbackSessions';
+import {
+  limitMediaRecovery,
+  type HlsMediaFailure,
+  type HlsMediaRecovery,
+} from '../platform/velvet/hlsMediaRecovery';
 import { installReadyManifest } from '../platform/velvet/readyManifest';
 import React, {
   Suspense,
@@ -26,6 +31,7 @@ import {
   type PlayerSrc,
 } from '@vidstack/react';
 import { DefaultVideoLayout, defaultLayoutIcons } from '@vidstack/react/player/layouts/default';
+import type Hls from 'hls.js';
 import type { HlsConfig } from 'hls.js';
 import { SeekBackward10Icon, SeekForward10Icon } from './playerIcons';
 import '@vidstack/react/player/styles/default/theme.css';
@@ -249,7 +255,7 @@ interface VidstackVideoPlayerProps {
   delivery?: PlaybackDelivery;
   /** Watch this direct-play (copied) source for a decode error or no first frame. */
   watchDirectPlay?: boolean;
-  onDirectPlayFailure?: (reason: DirectPlayFailureReason) => void;
+  onDirectPlayFailure?: (reason: DirectPlayFailureReason, decoderFailed?: boolean) => void;
   /** Offer "Play converted" for a direct (copied) plan. */
   offerPlayConverted?: boolean;
   /** Also offer "Colors look wrong? Play converted" (HDR sent as is). */
@@ -409,6 +415,12 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     if (load === 'eager') mediaPlayerRef.current?.startLoading?.();
   }, [load]);
   const videoElementRef = useRef<HTMLVideoElement | null>(null);
+  const mediaRecoveryRef = useRef<HlsMediaRecovery | null>(null);
+  // Where the viewer is, also while hls.js attaches the media again.
+  const playhead = () =>
+    mediaRecoveryRef.current?.recovering()
+      ? mediaRecoveryRef.current.heldPosition()
+      : videoElementRef.current?.currentTime;
   const hasAppliedVolumePreferenceRef = useRef(false);
   const playbackTrustRuntimeRef = useRef(
     createPlaybackTrustRuntime({
@@ -523,7 +535,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     startPosition: initialPosition,
     // The player owns its source only as the mini-player (the page player passes its source).
     consumer: 'mini',
-    currentPosition: () => videoElementRef.current?.currentTime,
+    currentPosition: playhead,
   });
   const effectiveSource = sceneId ? canonicalPlayback.source || '' : src;
   const mediaSession = playbackSessionIdFromSource(effectiveSource);
@@ -567,9 +579,9 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   const ownsPlan = Boolean(sceneId);
   const internalReport = canonicalPlayback.reportDirectPlayFailure;
   const reportDirectPlayFailure = useCallback(
-    (reason: DirectPlayFailureReason) => {
-      if (onDirectPlayFailure) onDirectPlayFailure(reason);
-      else if (ownsPlan) internalReport(reason);
+    (reason: DirectPlayFailureReason, ...decoderFailed: [boolean?]) => {
+      if (onDirectPlayFailure) onDirectPlayFailure(reason, ...decoderFailed);
+      else if (ownsPlan) internalReport(reason, ...decoderFailed);
     },
     [internalReport, onDirectPlayFailure, ownsPlan]
   );
@@ -608,7 +620,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       : undefined;
   const handlePlayLowerQuality = () => {
     // A reattached element reads 0: the session then restarts where it began, not at 0.
-    const current = videoElementRef.current?.currentTime;
+    const current = playhead();
     const position = current !== undefined && current > 0 ? current : undefined;
     if (stepDownSource?.stepDownDecode(failedFrame, position)) {
       setDecodeFailure(null);
@@ -717,7 +729,14 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       };
     }
   }, []);
-  const rememberHlsInstance = useCallback(({ config }: { config: HlsConfig }) => {
+  const mediaFailureRef = useRef<(failure: HlsMediaFailure) => void>(() => {});
+  const rememberHlsInstance = useCallback((hls: Hls) => {
+    const { config } = hls;
+    mediaRecoveryRef.current = limitMediaRecovery(
+      hls,
+      () => playbackTrustRuntimeRef.current.getTrustedPosition(),
+      (failure) => mediaFailureRef.current(failure)
+    );
     installReadyManifest(config);
     const { maxBufferLength, maxBufferSize, backBufferLength } = config;
     hlsInstanceRef.current = {
@@ -740,7 +759,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       ? // Capture the position on every restart path (the mini-player owns its source).
         () => {
           const media = videoElementRef.current;
-          const current = media?.currentTime;
+          const current = playhead();
           const position =
             current !== undefined &&
             current >= effectiveStreamStart &&
@@ -776,6 +795,17 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
         }
       });
   }, []);
+  mediaFailureRef.current = (failure) => {
+    // A copied video is asked for again once, converted. The server remembers a refused video codec
+    // for this device; any other failure may be this file's or this moment's, so only this play changes.
+    if (watchingDirectPlay) {
+      if (failure === 'video_refused') reportDirectPlayFailure('decode_error');
+      else reportDirectPlayFailure('stalled_unverified', failure === 'lasting');
+    } else {
+      const video = videoElementRef.current;
+      setDecodeFailure({ width: video?.videoWidth ?? 0, height: video?.videoHeight ?? 0 });
+    }
+  };
   const namedScope = useMemo(
     () => (vrProjection ? projectionScopeForMode(vrProjection) : null),
     [vrProjection]
@@ -966,8 +996,12 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
         stopResumeRetry = retryCoreResumeRead(coreResumeProtection);
     });
     const getReportablePosition = () =>
-      pendingSeek() ? undefined : playbackTrustRuntime.getTrustedPosition();
+      pendingSeek()
+        ? undefined
+        : (mediaRecoveryRef.current?.heldPosition() ?? playbackTrustRuntime.getTrustedPosition());
 
+    // Attaching the media again is no new play and no new position.
+    const recovering = () => mediaRecoveryRef.current?.recovering() === true;
     const confirmChosenPosition = (restartedStream = false) => {
       const pending = coreResumeProtection?.pendingSeek;
       if (!coreResumeProtection || !pending || !video || video.seeking) return;
@@ -1208,6 +1242,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
 
     const handleTimeUpdate = () => {
       if (!video || video.currentTime < effectiveStreamStart - 0.25) return;
+      if (recovering()) return;
       confirmChosenPosition(true);
       if (!video.paused && !video.ended && !playbackTrustRuntime.getState().isPlaying) {
         handlePlay();
@@ -1228,7 +1263,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     // A loop near the end is where the viewer wants to be, not a scene to start over.
     const keepTail = preservePosition || hasABLoop;
     const handlePlay = () => {
-      if (!video) return;
+      if (!video || recovering()) return;
 
       hasPlayed = true;
       // play_first_frame: a play request before any decoded frame is a play intent.
@@ -1269,6 +1304,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     };
 
     const handlePlaying = () => {
+      if (recovering()) return;
       setStarted(true);
       confirmChosenPosition(true);
       if (!playbackTrustRuntime.getState().isPlaying) handlePlay();
@@ -1620,11 +1656,12 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   ]);
 
   const handleManualRetry = () => {
+    mediaRecoveryRef.current?.cancel();
     if (onRetrySource || sceneId) {
       setRecoveryFailed(false);
       setIsRecovering(true);
       if (onRetrySource) onRetrySource();
-      else canonicalPlayback.retry();
+      else canonicalPlayback.retry(playhead() || undefined);
       return;
     }
     playbackTrustRuntimeRef.current.retryMedia();
@@ -1632,10 +1669,11 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   // Retry from a loading stage: the same new request, but the stream was never
   // interrupted, so the next stage is named instead of "Reconnecting".
   const handleStageRetry = () => {
+    mediaRecoveryRef.current?.cancel();
     if (onRetrySource) onRetrySource();
     else if (sceneId) {
       // Before any media played, the session keeps the start it was asked for.
-      const position = videoElementRef.current?.currentTime;
+      const position = playhead();
       canonicalPlayback.retry(position && position > 0 ? position : undefined);
     } else playbackTrustRuntimeRef.current.retryMedia();
   };

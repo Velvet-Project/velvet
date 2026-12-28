@@ -97,6 +97,7 @@ export type PlaybackSessionStage =
 interface DirectPlayFailure {
   reason: DirectPlayFailureReason;
   renditionId: string;
+  decoderFailed?: boolean;
 }
 
 interface PendingStart {
@@ -349,21 +350,24 @@ export function useCanonicalPlaybackSource({
    * browser could not play a direct (copied) plan, naming the rendition the
    * server played. Returns whether a new plan was requested.
    */
-  const reportDirectPlayFailure = useCallback((reason: DirectPlayFailureReason): boolean => {
-    const current = planRef.current;
-    if (!current || failureRef.current) return false;
-    // The color fix also works on a re-encoded HDR plan; every other reason needs a copy.
-    const delivered = (current.streamPlan?.deliveredHdrFormat ?? 'sdr').toLowerCase();
-    const allowed =
-      current.streamPlan?.video?.action === 'copy' ||
-      (reason === 'hdr_display' && delivered !== 'sdr');
-    if (!allowed) return false;
-    const failure = { reason, renditionId: current.rendition.id };
-    failureRef.current = failure;
-    setDirectPlayFailure(failure);
-    setReasking(true);
-    return true;
-  }, []);
+  const reportDirectPlayFailure = useCallback(
+    (reason: DirectPlayFailureReason, decoderFailed?: boolean): boolean => {
+      const current = planRef.current;
+      if (!current || failureRef.current) return false;
+      // The color fix also works on a re-encoded HDR plan; every other reason needs a copy.
+      const delivered = (current.streamPlan?.deliveredHdrFormat ?? 'sdr').toLowerCase();
+      const allowed =
+        current.streamPlan?.video?.action === 'copy' ||
+        (reason === 'hdr_display' && delivered !== 'sdr');
+      if (!allowed) return false;
+      const failure = { reason, renditionId: current.rendition.id, decoderFailed };
+      failureRef.current = failure;
+      setDirectPlayFailure(failure);
+      setReasking(true);
+      return true;
+    },
+    []
+  );
 
   /**
    * The viewer's "Play at lower quality" after the browser could not decode the stream: asks
@@ -544,6 +548,7 @@ export function useCanonicalPlaybackSource({
             source,
             directPlayFailed: directPlayFailure?.reason,
             failedRenditionId: directPlayFailure?.renditionId,
+            decoderFailed: directPlayFailure?.decoderFailed,
             startPositionMs: toMs(start),
             network: shift?.request,
             audioStreamIndex,
