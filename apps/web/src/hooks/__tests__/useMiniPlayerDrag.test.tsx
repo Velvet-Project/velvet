@@ -45,6 +45,7 @@ it.each(['unmount', 'scene change', 'cancel'] as const)(
 
 it('ignores other pointers and docks once for the captured pointer', () => {
   const player = document.createElement('div');
+  document.body.append(player);
   const setDockCorner = vi.fn();
   const { result, unmount } = renderHook(() =>
     useMiniPlayerDrag({ sceneId: 'a', playerRef: { current: player }, setDockCorner })
@@ -63,4 +64,5 @@ it('ignores other pointers and docks once for the captured pointer', () => {
   act(() => window.dispatchEvent(pointer('pointerup', 1)));
   expect(setDockCorner).toHaveBeenCalledTimes(1);
   unmount();
+  player.remove();
 });

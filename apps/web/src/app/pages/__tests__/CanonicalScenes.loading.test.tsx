@@ -1,4 +1,5 @@
 import React from 'react';
+import { mockViewportWidth } from '../../../test/mockViewportWidth';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -154,6 +155,7 @@ describe('canonical scenes loading states', () => {
   });
 
   it('never shows the previous filter rows or next-page action as the new result', async () => {
+    mockViewportWidth(390);
     let releaseFiltered: () => void = () => {};
     const filteredGate = new Promise<void>((resolve) => {
       releaseFiltered = resolve;
@@ -198,6 +200,7 @@ describe('canonical scenes loading states', () => {
   });
 
   it('prioritizes only the leading row of artwork without bypassing image policy', async () => {
+    mockViewportWidth(390);
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = requestPath(input);
       if (url.startsWith('/api/v1/libraries?')) return librariesResponse();
@@ -213,7 +216,7 @@ describe('canonical scenes loading states', () => {
     renderScenes();
 
     const first = await screen.findByRole('img', { name: 'Scene 1 cover' });
-    // jsdom has no matchMedia, so the grid uses its base two-column layout.
+    // The leading row holds two images at this width.
     expect(first).toHaveAttribute('loading', 'eager');
     expect(first).toHaveAttribute('fetchpriority', 'high');
     expect(screen.getByRole('img', { name: 'Scene 2 cover' })).toHaveAttribute('loading', 'eager');

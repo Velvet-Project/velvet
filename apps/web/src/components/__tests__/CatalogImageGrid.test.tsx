@@ -257,8 +257,11 @@ describe('CatalogImageGrid', () => {
   it('pinches around the midpoint without paging after a finger lifts even when zoom returns to fit', async () => {
     await openAlbum();
     const first = screen.getByRole('img', { name: 'Image first' });
+    // Synthetic events cannot register a second active device in jsdom.
+    first.parentElement!.setPointerCapture = vi.fn();
     fireEvent.pointerDown(first, point(100, 150));
     fireEvent.pointerDown(first, point(150, 150, 2));
+    expect(first.parentElement!.setPointerCapture).toHaveBeenCalledWith(2);
     fireEvent.pointerMove(first, point(200, 150, 2));
     expect(first.style.transform).toContain('scale(2)');
     fireEvent.pointerMove(first, point(140, 150, 2));

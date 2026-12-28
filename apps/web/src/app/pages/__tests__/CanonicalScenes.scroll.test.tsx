@@ -1,4 +1,5 @@
 import React from 'react';
+import { mockViewportWidth } from '../../../test/mockViewportWidth';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -129,6 +130,7 @@ describe('canonical scenes scroll-to-load', () => {
   );
 
   it('loads the next page as the end of the grid comes near, with no click', async () => {
+    mockViewportWidth(390);
     renderScenes();
     expect(await screen.findByRole('link', { name: 'Open Scene 0' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Select' })).not.toBeInTheDocument();

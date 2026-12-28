@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppScrollSurfaceProvider } from '../../app/context/AppScrollSurfaceProvider';
 import VirtualSceneGrid from '../VirtualSceneGrid';
 import { resetGridLayoutMemory } from '../virtualSceneGridLayout';
+import { mockViewportWidth } from '../../test/mockViewportWidth';
 
-// jsdom has no layout and no matchMedia: the grid lays out two columns, every row at the 280px
-// estimate plus the 20px gap, in a surface 800px tall.
+// Default to two columns with the 280px row estimate and 20px gap.
 const ROW = 300;
 const SURFACE_HEIGHT = 800;
 
@@ -108,6 +108,7 @@ const rowTransformOf = (title: string) =>
 
 describe('VirtualSceneGrid', () => {
   beforeEach(() => {
+    mockViewportWidth(390);
     resetGridLayoutMemory();
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(gridRectStub);
   });
@@ -125,11 +126,7 @@ describe('VirtualSceneGrid', () => {
     [1024, 6],
     [1280, 7],
   ])('keeps verticals in portrait rows at %ipx with %i columns', (width, columns) => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: width >= Number(query.match(/(\d+)px/)?.[1]),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
+    mockViewportWidth(width);
     render(<Harness items={scenes(35)} vertical />);
     const first = screen.getByTestId('virtual-scene-grid').querySelector('[data-index="0"]');
     expect(first?.children).toHaveLength(columns);
@@ -139,11 +136,7 @@ describe('VirtualSceneGrid', () => {
   });
 
   it('switches the film grid and its virtual rows together', () => {
-    vi.stubGlobal('matchMedia', () => ({
-      matches: true,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
+    mockViewportWidth(1280);
     render(<Harness items={scenes(35)} posters />);
     const first = () => screen.getByTestId('virtual-scene-grid').querySelector('[data-index="0"]');
     try {
@@ -167,11 +160,7 @@ describe('VirtualSceneGrid', () => {
     [1279, 4],
     [1280, 5],
   ])('sizes Auto film rows at %ipx with %i columns', (width, columns) => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: width >= Number(query.match(/(\d+)px/)?.[1]),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
+    mockViewportWidth(width);
     render(<Harness items={scenes(35)} posters />);
     const grid = screen.getByTestId('virtual-scene-grid');
     expect(grid.querySelector('[data-index="0"]')?.children).toHaveLength(columns);

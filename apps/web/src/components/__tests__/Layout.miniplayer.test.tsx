@@ -287,12 +287,10 @@ describe('Layout persistent miniplayer', () => {
       height: 224,
       toJSON: () => ({}),
     });
-    fireEvent(
-      screen.getByRole('button', { name: 'Resize mini player from bottom right' }),
-      new MouseEvent('pointerdown', { bubbles: true, clientX: 920, clientY: 284 })
-    );
-    fireEvent(window, new MouseEvent('pointermove', { clientX: 1200, clientY: 600 }));
-    fireEvent(window, new MouseEvent('pointerup', { clientX: 1200, clientY: 600 }));
+    const handle = screen.getByRole('button', { name: 'Resize mini player from bottom right' });
+    fireEvent.pointerDown(handle, { pointerId: 1, clientX: 920, clientY: 284 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 1200, clientY: 600 });
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 1200, clientY: 600 });
     const width = parseFloat(shell.style.width);
     expect(width).toBeGreaterThan(320);
     expect(60 + 44 + (width * 9) / 16).toBeLessThanOrEqual(400);

@@ -1,3 +1,5 @@
+// Keep the upload in the same realm as the Node Request used by the SDK test.
+import { File } from 'node:buffer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -288,5 +290,6 @@ describe('people identification API boundary', () => {
       '/api/v1/extensions/app.velvetproject.people-identification/restore?includeSensitiveData=true'
     );
     expect(sent.headers.get('Content-Type')).toBe('application/zip');
+    expect(await sent.text()).toBe('zip');
   });
 });

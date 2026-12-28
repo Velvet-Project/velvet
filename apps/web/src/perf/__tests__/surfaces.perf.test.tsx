@@ -11,6 +11,7 @@ import { resolve } from 'node:path';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, notifyManager } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockViewportWidth } from '../../test/mockViewportWidth';
 
 import { TanStackRouterTestProvider } from '../../test/TanStackRouterTestProvider';
 import BackgroundProcessorAdmin from '../../app/pages/admin/BackgroundProcessorAdmin';
@@ -161,6 +162,7 @@ describe('React commit counts', () => {
   });
 
   it('canonical scenes browse: initial grid, one filter change, next page', async () => {
+    mockViewportWidth(390);
     startPhase();
     renderSurface(<CanonicalScenes />, '/scenes');
     expect(await screen.findByText(`${PAGE_SIZE * 3} scenes`)).toBeInTheDocument();

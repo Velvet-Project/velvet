@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
+import { mockViewportWidth } from '../../../../test/mockViewportWidth';
 import GpuQuarantineAdmin from '../GpuQuarantineAdmin';
 
 vi.mock('@tanstack/react-router', () => ({
@@ -139,39 +140,47 @@ const serve = (entries: Entry[], failBatch?: number): Server => {
   return server;
 };
 
-it('lists each quarantined file with its scene, source, work, device, time, count and status', async () => {
-  serve([heavy, failing, kept]);
-  const table = await screen.findByRole('table', { name: 'Files kept off the GPU' });
-  const rows = within(table).getAllByRole('row');
-  expect(rows).toHaveLength(4);
-  const first = rows[1];
-  expect(within(first).getByRole('link', { name: 'Rooftop sunrise' })).toHaveAttribute(
-    'href',
-    '/scene/scene-8k'
-  );
-  expect(first).toHaveTextContent('rooftop_8k_180_sbs.mp4');
-  expect(first).toHaveTextContent('8K HEVC 8-bit VR');
-  expect(first).toHaveTextContent('VR preview');
-  expect(first).toHaveTextContent('/dev/dri/renderD128');
-  expect(first).toHaveTextContent('Awaiting review');
-  expect(within(first).getByText('2')).toBeVisible();
-  // A file of a GPU that was failing says so, and when that GPU has recovered since; it waits
-  // for a decision like any other, and may still be kept on the CPU.
-  expect(rows[2]).toHaveTextContent('GPU was failing');
-  expect(rows[2]).toHaveTextContent('The GPU has recovered since');
-  expect(first).not.toHaveTextContent('The GPU has recovered since');
-  expect(
-    within(rows[2]).getByRole('button', { name: 'Keep Harbor at dusk on CPU' })
-  ).toBeVisible();
-  // A file no scene uses is named by its file; without media its class shows as sent.
-  const third = rows[3];
-  expect(third).toHaveTextContent('orphan.mkv');
-  expect(third).toHaveTextContent('av1-10bit-uhd');
-  expect(third).toHaveTextContent('Kept on CPU');
-  expect(
-    within(third).queryByRole('button', { name: /Keep orphan\.mkv on CPU/ })
-  ).not.toBeInTheDocument();
-});
+it.each([1024, 1600])(
+  'lists each quarantined file with its scene, source, work, device, time, count and status at %ipx',
+  async (width) => {
+    mockViewportWidth(width);
+    serve([heavy, failing, kept]);
+    const table = await screen.findByRole('table', { name: 'Files kept off the GPU' });
+    const rows = within(table).getAllByRole('row');
+    expect(rows).toHaveLength(4);
+    const first = rows[1];
+    expect(within(first).getByRole('link', { name: 'Rooftop sunrise' })).toHaveAttribute(
+      'href',
+      '/scene/scene-8k'
+    );
+    expect(first).toHaveTextContent('rooftop_8k_180_sbs.mp4');
+    expect(first).toHaveTextContent('8K HEVC 8-bit VR');
+    expect(first).toHaveTextContent('VR preview');
+    expect(first).toHaveTextContent('/dev/dri/renderD128');
+    expect(first).toHaveTextContent('Awaiting review');
+    if (width === 1024) {
+      expect(within(first).getByText('2')).not.toBeVisible();
+      fireEvent.click(within(first).getByText('Details'));
+    }
+    expect(within(first).getByText('2')).toBeVisible();
+    // A file of a GPU that was failing says so, and when that GPU has recovered since; it waits
+    // for a decision like any other, and may still be kept on the CPU.
+    expect(rows[2]).toHaveTextContent('GPU was failing');
+    expect(rows[2]).toHaveTextContent('The GPU has recovered since');
+    expect(first).not.toHaveTextContent('The GPU has recovered since');
+    expect(
+      within(rows[2]).getByRole('button', { name: 'Keep Harbor at dusk on CPU' })
+    ).toBeVisible();
+    // A file no scene uses is named by its file; without media its class shows as sent.
+    const third = rows[3];
+    expect(third).toHaveTextContent('orphan.mkv');
+    expect(third).toHaveTextContent('av1-10bit-uhd');
+    expect(third).toHaveTextContent('Kept on CPU');
+    expect(
+      within(third).queryByRole('button', { name: /Keep orphan\.mkv on CPU/ })
+    ).not.toBeInTheDocument();
+  }
+);
 
 it('allows one file on the GPU again and keeps several on the CPU at once', async () => {
   const server = serve([heavy, kept]);
