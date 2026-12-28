@@ -296,6 +296,30 @@ const two = (value: number) => String(value).padStart(2, '0');
 const minimalLevel = (pixels: number, levels: Array<[number, number]>): number | undefined =>
   levels.find(([limit]) => pixels <= limit)?.[1];
 
+// Older codecs the server can put into its MP4 pieces, where the browser's answer holds: WebKit says
+// yes and plays them, Chromium says no. MPEG-4 Part 2 (DivX, Xvid) is not among them: WebKit says yes
+// to its Advanced Simple Profile too, which most such files have, and cannot play it.
+const OLDER_CODEC_STRINGS: Readonly<Record<string, string>> = {
+  mpeg1video: 'mp4v.6a',
+  mpeg2video: 'mp4v.61',
+  mjpeg: 'mp4v.6c',
+};
+// The codecs videoCodecDescriptor builds a string for. They are tried as they are even when the
+// browser cannot say, or the file's size or level is unknown.
+const CURRENT_CODECS = new Set('h264 avc avc1 hevc h265 hvc1 hev1 av1 av01 vp9 vp09'.split(' '));
+
+/**
+ * Whether the browser may be sent this codec as it is. Any but the current ones needs its yes, for
+ * MP4 pieces: VP8, which browsers play only in WebM, and codecs there is no such question for (WMV,
+ * VC-1, ProRes, DV, H.263) are converted at once. That includes a MOV or MP4 original of those, which
+ * the server could send untouched: the claim is for the codec, whatever file it is in.
+ */
+const mayPlayAsIs = (codec: string): boolean => {
+  if (!codec || CURRENT_CODECS.has(codec)) return true;
+  const older = OLDER_CODEC_STRINGS[codec];
+  return older !== undefined && supportsCodec(`video/mp4; codecs="${older}"`);
+};
+
 /**
  * The RFC 6381 codec string for a rendition, from the inspected profile,
  * level and bit depth. A field inspection cannot give (HEVC and AV1 tier,
@@ -416,8 +440,10 @@ export function videoCodecDescriptor(
           colour.exact,
       };
     }
-    default:
-      return null;
+    default: {
+      const codec = OLDER_CODEC_STRINGS[normalized(rendition.videoCodec)];
+      return codec ? { codec, exact: false } : null;
+    }
   }
 }
 
@@ -683,6 +709,8 @@ export function sourceHdrKey(rendition: PlaybackProbeSource['rendition']): strin
 
 async function runProbe(source: PlaybackProbeSource): Promise<DirectPlayProbe> {
   const { rendition } = source;
+  if (!mayPlayAsIs(normalized(rendition.videoCodec)))
+    return { verdict: 'unsupported', hdr: 'unknown' };
   const descriptor = videoCodecDescriptor(rendition);
   if (!descriptor || rendition.width < 1 || rendition.height < 1) {
     return { verdict: 'unknown', hdr: 'unknown' };

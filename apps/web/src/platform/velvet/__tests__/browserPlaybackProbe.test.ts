@@ -225,6 +225,106 @@ describe('prepareBrowserPlaybackRequest', () => {
   });
 });
 
+describe('codecs beside H.264, HEVC, AV1 and VP9', () => {
+  const file = (videoCodec: string, more: object = {}): PlaybackProbeSource => ({
+    ...flat4k,
+    rendition: {
+      ...flat4k.rendition,
+      videoCodec,
+      videoProfile: '',
+      videoLevel: '',
+      width: 1280,
+      height: 720,
+      ...more,
+    },
+  });
+  // The strings the element and MSE say yes to.
+  const browser = (plays: (type: string) => boolean) => {
+    const asked: string[] = [];
+    vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockImplementation((type: string) => {
+      asked.push(type);
+      return plays(type) ? 'probably' : '';
+    });
+    vi.stubGlobal('MediaSource', { isTypeSupported: (type: string) => plays(type) });
+    decodingInfo.mockImplementation(async ({ video }: { video: { contentType: string } }) => ({
+      supported: plays(video.contentType),
+      smooth: true,
+      powerEfficient: true,
+    }));
+    return asked;
+  };
+  const chromium = (type: string) => /avc1|av01|vp09|vp9|vp8/.test(type) && !/mp4.*vp8/.test(type);
+  const safari = (type: string) => chromium(type) || /hvc1|mp4v/.test(type);
+  const codecsFor = async (source: PlaybackProbeSource) => {
+    const request = await prepareBrowserPlaybackRequest(undefined, undefined, undefined, {
+      source,
+    });
+    expect(request.directPlayFailed).toBeUndefined();
+    return request.capabilities.videoCodecs;
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  // Core converts a video whose codec is not in the list.
+  it.each(['mpeg1video', 'mpeg2video', 'mjpeg'])(
+    'claims %s only where the browser says yes for MP4',
+    async (codec) => {
+      browser(chromium);
+      expect(await codecsFor(file(codec))).not.toContain(codec);
+      resetBrowserPlaybackProbesForTest();
+      browser(safari);
+      expect(await codecsFor(file(codec))).toContain(codec);
+    }
+  );
+
+  it.each([
+    'mpeg4',
+    'vp8',
+    'vc1',
+    'wmv1',
+    'wmv2',
+    'wmv3',
+    'msmpeg4v3',
+    'flv1',
+    'theora',
+    'prores',
+    'dvvideo',
+    'h263',
+    'rv40',
+  ])('never claims %s, for which no yes would hold for MP4 pieces', async (codec) => {
+    browser(safari);
+    expect(await codecsFor(file(codec))).not.toContain(codec);
+  });
+
+  it('does not take a yes for WebM as one for the MP4 pieces', async () => {
+    const asked = browser((type) => type.startsWith('video/webm'));
+    expect(await codecsFor(file('vp8'))).not.toContain('vp8');
+    expect(asked.some((type) => type.includes('vp8'))).toBe(false);
+  });
+
+  it('needs a yes also where the browser has no MediaCapabilities', async () => {
+    browser(chromium);
+    vi.stubGlobal('navigator', { ...navigator, mediaCapabilities: undefined });
+    expect(await codecsFor(file('mpeg2video'))).not.toContain('mpeg2video');
+  });
+
+  it('still tries HEVC when its size and level are unknown', async () => {
+    browser(chromium);
+    expect(await codecsFor(file('hevc', { width: 0, height: 0 }))).toContain('hevc');
+  });
+
+  it.each(['h264', 'hevc', 'av1', 'vp9'])(
+    'still tries %s when the browser cannot say',
+    async (codec) => {
+      browser(() => true);
+      decodingInfo.mockRejectedValue(new TypeError('no answer'));
+      expect(await codecsFor(file(codec))).toContain(codec);
+      resetBrowserPlaybackProbesForTest();
+      vi.stubGlobal('navigator', { ...navigator, mediaCapabilities: undefined });
+      expect(await codecsFor(file(codec))).toContain(codec);
+    }
+  );
+});
+
 describe('codec string exactness', () => {
   it('uses the true VP9 and AV1 profile and bit depth', () => {
     expect(
