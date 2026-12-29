@@ -1,5 +1,5 @@
 import { isSeekableVodPlan } from '../platform/velvet/playbackSessions';
-import { installReadyManifest } from '../platform/velvet/readyManifest';
+import { installReadyManifest } from '../platform/velvet/readyManifestLoader';
 import React, {
   Suspense,
   lazy,

@@ -114,7 +114,11 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
           updateCamera();
         };
 
+        // A video-frame callback can arrive much later than loadeddata. Paint
+        // the drawable frame immediately and skip only a matching first callback.
+        let openingTime: number | undefined;
         const cancelVideoRender = () => {
+          openingTime = undefined;
           if (videoFrameRequest !== null && 'cancelVideoFrameCallback' in video) {
             video.cancelVideoFrameCallback(videoFrameRequest);
             videoFrameRequest = null;
@@ -137,13 +141,12 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
             return;
 
           if ('requestVideoFrameCallback' in video) {
-            videoFrameRequest = video.requestVideoFrameCallback(() => {
+            videoFrameRequest = video.requestVideoFrameCallback((_, frame) => {
               videoFrameRequest = null;
-              if (fallbackAnimationFrame !== null) {
-                window.cancelAnimationFrame(fallbackAnimationFrame);
-                fallbackAnimationFrame = null;
-              }
-              renderScene();
+              // currentTime and mediaTime may have different precision. Never
+              // discard a new frame just because it arrived in the same tick.
+              if (openingTime === undefined || frame.mediaTime !== openingTime) renderScene();
+              openingTime = undefined;
               scheduleVideoRender();
             });
             return;
@@ -151,6 +154,7 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
 
           fallbackAnimationFrame = window.requestAnimationFrame(() => {
             fallbackAnimationFrame = null;
+            openingTime = undefined;
             renderScene();
             scheduleVideoRender();
           });
@@ -319,16 +323,18 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
             renderScene();
             return;
           }
-          // loadeddata and the first video callback often describe the same
-          // frame. Let the callback upload it once, with a next-paint fallback
-          // for browsers that deliver the callback late or skip it entirely.
-          scheduleVideoRender();
-          if (videoFrameRequest !== null && fallbackAnimationFrame === null) {
-            fallbackAnimationFrame = window.requestAnimationFrame(() => {
-              fallbackAnimationFrame = null;
-              renderScene();
-            });
+          if (
+            !document.hidden &&
+            !video.seeking &&
+            video.readyState >= 2 &&
+            video.videoWidth &&
+            video.videoHeight &&
+            openingTime !== video.currentTime
+          ) {
+            openingTime = video.currentTime;
+            renderScene();
           }
+          scheduleVideoRender();
         };
         const handleVideoPlay = () => scheduleVideoRender();
         const handleVideoPause = () => {

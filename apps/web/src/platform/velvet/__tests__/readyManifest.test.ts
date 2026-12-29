@@ -1,3 +1,4 @@
+import { installReadyManifest } from '../readyManifestLoader';
 import { afterEach, expect, it, vi } from 'vitest';
 import Hls, {
   type PlaylistLoaderContext,
@@ -8,7 +9,6 @@ import {
   activateReadyManifest,
   clearReadyManifests,
   hasReadyVodManifest,
-  installReadyManifest,
   rememberManifest,
 } from '../readyManifest';
 
@@ -139,7 +139,11 @@ it('overlaps active downloads with player setup and keeps a later warm master se
     '/active/resources/' + 'a'.repeat(32),
     '/active/resources/' + 'b'.repeat(32),
   ]);
-  expect(fetchMock.mock.calls[0][1]).toEqual({ mode: 'same-origin', signal: controller.signal });
+  expect(fetchMock.mock.calls[0][1]).toMatchObject({
+    mode: 'same-origin',
+    priority: 'high',
+    redirect: 'error',
+  });
   activateReadyManifest(active);
   const onSuccess = load(active);
   await Promise.resolve();

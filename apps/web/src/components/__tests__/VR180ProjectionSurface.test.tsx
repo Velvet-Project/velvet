@@ -113,7 +113,7 @@ function mount(paused = false) {
       }}
     />
   );
-  const frame = () => {
+  const frame = (mediaTime = 1) => {
     for (const [id, callback] of [...callbacks]) {
       callbacks.delete(id);
       callback(1, {
@@ -121,7 +121,7 @@ function mount(paused = false) {
         expectedDisplayTime: 1,
         width: 4096,
         height: 2048,
-        mediaTime: 1,
+        mediaTime,
         presentedFrames: 1,
         processingDuration: 0,
       });
@@ -160,41 +160,39 @@ it('prepares WebGL before metadata and allocates again only when dimensions chan
   expect(isVRTextureLimitError(onError.mock.calls[0][0])).toBe(true);
 });
 
-it('coalesces loadeddata and the first playing frame into one upload', () => {
+it('paints at loadeddata without waiting for the compositor and coalesces the matching callback', () => {
   const { video, callbacks, frame } = mount();
-  vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(99);
-  const cancel = vi.spyOn(window, 'cancelAnimationFrame');
+  const raf = vi.spyOn(window, 'requestAnimationFrame');
   draw.mockClear();
   update.mockClear();
   fireEvent.loadedData(video);
   fireEvent.loadedData(video);
-  expect(draw).not.toHaveBeenCalled();
-  expect(window.requestAnimationFrame).toHaveBeenCalledOnce();
-  frame();
-  expect(cancel).toHaveBeenCalledWith(99);
+  expect(draw).toHaveBeenCalledOnce();
+  expect(raf).not.toHaveBeenCalled();
+  frame(video.currentTime);
   expect(draw).toHaveBeenCalledOnce();
   expect(update).toHaveBeenCalledOnce();
   expect(callbacks.size).toBe(1);
+  frame(video.currentTime + 1 / 60);
+  expect(draw).toHaveBeenCalledTimes(2);
 });
 
-it('paints on the next animation frame if the video callback is delayed', () => {
-  const { video, callbacks } = mount();
-  const raf = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(99);
+it('keeps a distinct first video frame and cancels the loop on pause', () => {
+  const { video, callbacks, frame } = mount();
   draw.mockClear();
   fireEvent.loadedData(video);
-  raf.mock.calls[0][0](1);
-  expect(draw).toHaveBeenCalledOnce();
-  expect(callbacks.size).toBe(1);
+  frame(1);
+  expect(draw).toHaveBeenCalledTimes(2);
+  fireEvent.pause(video);
+  expect(callbacks.size).toBe(0);
 });
 
-it('cancels both pending opening callbacks when paused', () => {
-  const { video, callbacks } = mount();
-  vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(99);
-  const cancel = vi.spyOn(window, 'cancelAnimationFrame');
+it('does not paint the old position while a seek is pending', () => {
+  const { video } = mount();
+  Object.defineProperty(video, 'seeking', { value: true });
+  draw.mockClear();
   fireEvent.loadedData(video);
-  fireEvent.pause(video);
-  expect(cancel).toHaveBeenCalledWith(99);
-  expect(callbacks.size).toBe(0);
+  expect(draw).not.toHaveBeenCalled();
 });
 
 it('retains one render loop across repeated play notifications', () => {

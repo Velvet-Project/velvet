@@ -8,7 +8,6 @@ import {
 } from '@tanstack/react-query';
 
 import {
-  clipsAvailable,
   deleteClip,
   listClips,
   newClipId,
@@ -27,19 +26,13 @@ import {
 } from './accountQueries';
 import { queryClient } from './client';
 import { queryKeys } from './keys';
+import { useClipsAvailable } from './clipAvailability';
 
 // Saved clips belong to one signed-in account: the list is keyed by the account and
 // its epoch (see accountQueries), and every change is made for the account the person acted as.
 watchAccountQueries(queryClient, queryKeys.clipsRoot());
 
-/** Whether this person can save clips: rechecked like the rest of the user-data status. */
-export const clipsAvailableQueryOptions = () =>
-  queryOptions({
-    queryKey: queryKeys.clipsAvailable(),
-    staleTime: 30_000,
-    retry: false,
-    queryFn: clipsAvailable,
-  });
+export { clipsAvailableQueryOptions, useClipsAvailable } from './clipAvailability';
 
 /** `account`'s clips, newest first. */
 export const clipsQueryOptions = (account: AccountKey) =>
@@ -53,9 +46,6 @@ export const clipsQueryOptions = (account: AccountKey) =>
       )
     ),
   });
-
-export const useClipsAvailable = (): boolean =>
-  useQuery(clipsAvailableQueryOptions()).data === true;
 
 /**
  * The signed-in account's clips, read once the server is known to store them. `select` narrows

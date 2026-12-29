@@ -1,3 +1,4 @@
+import { clipsAvailable } from './clipAvailability';
 import {
   deleteClip as sdkDeleteClip,
   listClips as sdkListClips,
@@ -21,19 +22,7 @@ import { captureAccount, type AccountToken } from '../../modules/user-data/accou
 // surviving scene.
 export type { Clip, ClipInput };
 
-/**
- * Whether the server stores clips for this person: user data is available and its plugin serves
- * home-rails.v8. A failed read is not available.
- */
-export const clipsAvailable = async (): Promise<boolean> => {
-  const { readUserDataCapability, readUserDataStatus } = await import('./userDataCapability');
-  try {
-    if ((await readUserDataCapability()) !== true) return false;
-    return (await readUserDataStatus())?.clipsAvailable === true;
-  } catch {
-    return false;
-  }
-};
+export { clipsAvailable };
 
 // Checked before every call: an older plugin answers user_data_upgrade_required, which the shared
 // user-data gate would take as all user data being unavailable, so it is never asked.

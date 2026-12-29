@@ -35,7 +35,7 @@ import { ACCOUNT_CHECK_EVENT } from '../../platform/auth/accountCheck';
 import { sanitizeBrowserReturnTo } from '../../platform/auth/returnTo';
 import { clearLoginAttempt } from '../../platform/auth/loginAttempt';
 import { submitLogout } from '../../platform/auth/logout';
-import { clearPlaybackSessions } from '../../platform/velvet/playbackSessions';
+import { clearPlaybackSessions } from '../../platform/velvet/playbackCleanup';
 import { accountPin, accountSubject } from '../../platform/query/accountSubject';
 import { forgetLinkProvenance, linkProvenanceViewer } from '../../platform/query/linkProvenance';
 import { hasAdminAccess } from '../../platform/admin/access';
