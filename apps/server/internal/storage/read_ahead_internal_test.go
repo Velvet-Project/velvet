@@ -7,7 +7,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Core's connections read ahead where the server is at its default, and leave alone what someone chose.
+// Core's connections read ahead where an older server is at its default, and leave alone what someone chose and what
+// PostgreSQL 18 does by itself.
 func TestConnectionsReadAhead(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -18,7 +19,9 @@ func TestConnectionsReadAhead(t *testing.T) {
 	}
 	defer func() { _ = admin.Close(ctx) }()
 	var server, source string
-	if err := admin.QueryRow(ctx, `SELECT setting,source FROM pg_settings WHERE name='effective_io_concurrency'`).Scan(&server, &source); err != nil {
+	var version int
+	if err := admin.QueryRow(ctx, `SELECT setting,source,current_setting('server_version_num')::int FROM pg_settings
+		WHERE name='effective_io_concurrency'`).Scan(&server, &source, &version); err != nil {
 		t.Fatal(err)
 	}
 	if source != "default" {
@@ -36,20 +39,31 @@ func TestConnectionsReadAhead(t *testing.T) {
 		}
 		return setting
 	}
-	if got := onCore(); got != "200" {
-		t.Errorf("at the server's default, a connection has %s, want 200", got)
+	want := "200"
+	if version >= 180000 {
+		want = server
+	}
+	if got := onCore(); got != want {
+		t.Errorf("at the default of version %d, a connection has %s, want %s", version, got, want)
 	}
 
-	// Refused, as by a server that can't read ahead: the connection works on, with what it had.
-	readAhead(ctx, admin, 1_000_000)
-	var got string
-	if err := admin.QueryRow(ctx, `SHOW effective_io_concurrency`).Scan(&got); err != nil || got != server {
-		t.Errorf("after a refusal the connection has %s, %v, want %s", got, err, server)
-	}
-	// Never lowered.
-	readAhead(ctx, admin, 0)
-	if err := admin.QueryRow(ctx, `SHOW effective_io_concurrency`).Scan(&got); err != nil || got != server {
-		t.Errorf("a higher default became %s, %v, want %s", got, err, server)
+	// Whatever version the tests run on: it counts as an older one when the limit lies above it.
+	for _, set := range []struct {
+		name          string
+		pages, before int
+		want          string
+	}{
+		{"a server from the limit on", 200, version, server},
+		// As by a server that can't read ahead: the connection works on, with what it had.
+		{"a refusal", 1_000_000, version + 1, server},
+		{"a higher default", 0, version + 1, server},
+		{"an older server", 200, version + 1, "200"},
+	} {
+		readAhead(ctx, admin, set.pages, set.before)
+		var got string
+		if err := admin.QueryRow(ctx, `SHOW effective_io_concurrency`).Scan(&got); err != nil || got != set.want {
+			t.Errorf("after %s the connection has %s, %v, want %s", set.name, got, err, set.want)
+		}
 	}
 
 	for _, chosen := range []string{"1", "300"} {
