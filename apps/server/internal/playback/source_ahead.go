@@ -73,6 +73,20 @@ func adviseOpening(ctx context.Context, path string, size, prefix int64, advise 
 	return tail, ctx.Err() == nil
 }
 
+// A large moov can extend beyond either initial hint. On the random-access
+// descriptor start those missing pages before the single contiguous ReadAt.
+// Only advise a bounded box wholly inside the validated source.
+func adviseColdIndex(ctx context.Context, size, prefix, tail, off, length int64, advise func(int64, int64) error) {
+	if off < 0 || off > size || length <= 0 || length > (8<<20)+16 || length > size-off {
+		return
+	}
+	start := max(off, min(prefix, 32<<20))
+	end := min(off+length, size-tail)
+	if end > start {
+		adviseChunks(ctx, start, end-start, advise)
+	}
+}
+
 // Copies with audio pass-through have no VOD grid. At the beginning of
 // the file, issue advice without waiting for the MP4 index. A resume
 // instead needs the real keyframe location, as for a transcode.

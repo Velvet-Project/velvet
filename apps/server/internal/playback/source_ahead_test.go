@@ -171,3 +171,44 @@ func TestCephOpeningExtendsOnlyContiguousRecentAdvice(t *testing.T) {
 		t.Fatal("stale advice suppressed the opening")
 	}
 }
+
+func TestCephColdIndexOnlyAdvisesMissingPages(t *testing.T) {
+	const mb = 1 << 20
+	for _, tc := range []struct {
+		name        string
+		off, length int64
+		want        []sourceRange
+	}{
+		{"front", 32, 3*mb - 32, []sourceRange{{mb, 2 * mb}}},
+		{"tail", 95 * mb, 5 * mb, []sourceRange{{95 * mb, 2 * mb}, {97 * mb, 2 * mb}}},
+		{"middle", 6 * mb, mb, []sourceRange{{6 * mb, mb}}},
+		{"already primed", 32, 4096, nil},
+		{"already primed tail", 99 * mb, mb, nil},
+		{"oversized box", mb, 9 * mb, nil},
+		{"past end", 99 * mb, 2 * mb, nil},
+		{"overflow", 1<<63 - 1, mb, nil},
+		{"negative offset", -1, mb, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var got []sourceRange
+			adviseColdIndex(t.Context(), 100*mb, mb, mb, tc.off, tc.length, func(start, length int64) error {
+				got = append(got, sourceRange{start, length})
+				return nil
+			})
+			if !slices.Equal(got, tc.want) {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	calls := 0
+	adviseColdIndex(ctx, 100*mb, mb, mb, 95*mb, 5*mb, func(int64, int64) error {
+		calls++
+		cancel()
+		return nil
+	})
+	if calls != 1 {
+		t.Fatalf("issued %d hints across cancellation", calls)
+	}
+}
