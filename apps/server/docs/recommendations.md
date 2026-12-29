@@ -52,7 +52,7 @@ position in the list. Diversity can put a lower-scoring item before a higher-sco
 
 To fetch another page, pass `nextCursor` with the same library, scene or performer context, seed,
 video filter and category. Stop when `nextCursor` is `null`. The cursor binds its offset to the query and candidate
-revision. On HTTP 409 `recommendations_changed`, discard the cursor and refresh from page one;
+revision. When a scene of the first page is edited while Core loads it, Core tries once more by itself. On HTTP 409 `recommendations_changed`, discard the cursor and refresh from page one;
 do not append the new snapshot to the old one. Malformed or mismatched cursors return HTTP 400.
 Missing contexts return HTTP 404 (`not_found`; on the performer operation, an entity that is not a
 performer of that library returns `catalog_entity_not_found`); an unavailable recommendation service returns HTTP 503,

@@ -349,3 +349,116 @@ func TestHomeKeepsItsOwnTimeLimit(t *testing.T) {
 		t.Fatalf("Home %s, scene %s, performer %s", home, scene, performer)
 	}
 }
+
+// editedStore has scenes that are edited while they are loaded, the first edits times.
+type editedStore struct {
+	*relatedStore
+	snapshot      func() storage.RecommendationSnapshot
+	edits         int
+	wait          bool // the second search waits until its time is over
+	finds, loads  int
+	left          []time.Duration // of the whole request, at each search
+	placesAtFinds []int
+	places        chan struct{}
+}
+
+func (s *editedStore) RecommendationCandidates(ctx context.Context, _ storage.RecommendationQuery) (storage.RecommendationSnapshot, error) {
+	s.finds++
+	deadline, _ := ctx.Deadline()
+	s.left = append(s.left, time.Until(deadline))
+	s.placesAtFinds = append(s.placesAtFinds, len(s.places))
+	time.Sleep(time.Second)
+	if s.wait && s.finds > 1 {
+		<-ctx.Done()
+		return storage.RecommendationSnapshot{}, fmt.Errorf("read related scenes: %w", ctx.Err())
+	}
+	return s.snapshot(), nil
+}
+
+func (s *editedStore) ListSceneSummaries(ctx context.Context, ids, libraries []string) ([]storage.Scene, error) {
+	scenes, err := s.relatedStore.ListSceneSummaries(ctx, ids, libraries)
+	if s.loads++; s.loads <= s.edits {
+		scenes[0].UpdatedAt = scenes[0].UpdatedAt.Add(time.Second)
+	}
+	return scenes, err
+}
+
+func TestAnEditedSceneGetsOneNewTryOnTheFirstPage(t *testing.T) {
+	scene, performer, home := Request{SceneID: "seed"}, Request{PerformerID: "seed"}, Request{}
+	related := func() storage.RecommendationSnapshot {
+		return relatedSnapshot(&fakeRelated{total: 100, limit: 480, recent: 30})
+	}
+	ofPerformer := func() storage.RecommendationSnapshot {
+		snapshot := related()
+		snapshot.Related, snapshot.Credits = nil, func(context.Context, []*storage.Scene) error { return nil }
+		return snapshot
+	}
+	atHome := func() storage.RecommendationSnapshot {
+		snapshot := storage.RecommendationSnapshot{Sources: map[string][]string{}}
+		for index := range 40 {
+			id := fmt.Sprintf("recent-%05d", index)
+			snapshot.Scenes, snapshot.Sources[id] = append(snapshot.Scenes, storage.Scene{ID: id}), []string{"recent"}
+		}
+		return snapshot
+	}
+	for name, test := range map[string]struct {
+		request  Request
+		snapshot func() storage.RecommendationSnapshot
+		edits    int
+		wait     bool
+		cursor   bool
+		finds    int
+		want     error
+		took     time.Duration
+	}{
+		"scene, edited once":           {request: scene, snapshot: related, edits: 1, finds: 2, took: 2 * time.Second},
+		"scene, edited again":          {request: scene, snapshot: related, edits: 2, finds: 2, want: ErrChanged, took: 2 * time.Second},
+		"scene, no time for it":        {request: scene, snapshot: related, edits: 1, wait: true, finds: 2, want: ErrLate, took: 8 * time.Second},
+		"scene, second page":           {request: scene, snapshot: related, edits: 1, cursor: true, finds: 1, want: ErrChanged, took: time.Second},
+		"performer, edited once":       {request: performer, snapshot: ofPerformer, edits: 1, finds: 2, took: 2 * time.Second},
+		"performer, no time for it":    {request: performer, snapshot: ofPerformer, edits: 1, wait: true, finds: 2, want: ErrLate, took: 8 * time.Second},
+		"Home, edited once":            {request: home, snapshot: atHome, edits: 1, finds: 2, took: 2 * time.Second},
+		"Home, no time for it":         {request: home, snapshot: atHome, edits: 1, wait: true, finds: 2, want: ErrChanged, took: 3 * time.Second},
+		"Home, second page":            {request: home, snapshot: atHome, edits: 1, cursor: true, finds: 1, want: ErrChanged, took: time.Second},
+		"Home, nothing edited as ever": {request: home, snapshot: atHome, finds: 1, took: time.Second},
+	} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				test.request.LibraryID, test.request.Limit = "library", 12
+				store := func(edits int) (*editedStore, *Service) {
+					store := &editedStore{relatedStore: &relatedStore{&fixedStore{}}, snapshot: test.snapshot, edits: edits, wait: test.wait}
+					service := New(store)
+					store.places = service.related
+					// All places but one are taken: a try that asked for another would wait for itself.
+					for range relatedAtOnce - 1 {
+						service.related <- struct{}{}
+					}
+					return store, service
+				}
+				_, calm := store(0)
+				want, err := calm.List(t.Context(), test.request)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if test.cursor {
+					test.request.Cursor = *want.NextCursor
+				}
+				edited, service := store(test.edits)
+				start := time.Now()
+				got, err := service.List(t.Context(), test.request)
+				if !errors.Is(err, test.want) || (err == nil) != (test.want == nil) || time.Since(start) != test.took || edited.finds != test.finds {
+					t.Fatalf("%v after %s and %d searches; want %v, %s, %d", err, time.Since(start), edited.finds, test.want, test.took, test.finds)
+				}
+				if err == nil && !slices.Equal(pickedIDs(got.Items), pickedIDs(want.Items)) {
+					t.Fatalf("list %v, want %v", pickedIDs(got.Items), pickedIDs(want.Items))
+				}
+				if edited.finds == 2 && (edited.left[1] != edited.left[0]-time.Second || edited.placesAtFinds[1] != edited.placesAtFinds[0]) {
+					t.Fatalf("second try: %s left of %s, %d places of %d", edited.left[1], edited.left[0], edited.placesAtFinds[1], edited.placesAtFinds[0])
+				}
+				if len(service.related) != relatedAtOnce-1 {
+					t.Fatal("the place was not given back")
+				}
+			})
+		})
+	}
+}

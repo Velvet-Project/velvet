@@ -197,6 +197,21 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 			return page, ctx.Err()
 		}
 	}
+	page, err = s.once(ctx, r, c, start)
+	if r.Cursor != "" || !errors.Is(err, ErrChanged) {
+		return page, err
+	}
+	// A returned scene was edited since it was ranked, as a metadata run does with the newest. One
+	// new try with the time and the place this request already has.
+	again, e := s.once(ctx, r, c, start)
+	if r.SceneID == "" && r.PerformerID == "" && storage.OutOfTime(ctx, e) {
+		return page, err // Home answers as it did without a new try.
+	}
+	return again, e
+}
+
+// once finds, ranks and loads one page.
+func (s *Service) once(ctx context.Context, r Request, c cursor, start time.Time) (page Page, err error) {
 	reserve := time.Duration(0)
 	if r.PerformerID != "" {
 		reserve = pageReserve + time.Second // for ranking them
@@ -268,7 +283,7 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 		}
 	}
 	if end < len(ranked) || more && end == c.Offset+r.Limit && end <= 544 {
-		following := cursor{Version: r.version(), Query: query, Revision: page.Revision, Offset: end}
+		following := cursor{Version: r.version(), Query: r.query(), Revision: page.Revision, Offset: end}
 		if snapshot.Related != nil {
 			following.Last = ranked[end-1].Scene.ID
 		}
