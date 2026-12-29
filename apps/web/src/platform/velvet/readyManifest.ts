@@ -1,11 +1,5 @@
+import { clearOpeningFragments, warmOpeningFragment } from './openingFragments';
 import { playbackTimer } from '../performance/playbackTiming';
-import type {
-  HlsConfig,
-  LoaderCallbacks,
-  LoaderConfiguration,
-  PlaylistLoaderConstructor,
-  PlaylistLoaderContext,
-} from 'hls.js';
 import { isSafariUserAgent } from '../../utils/safariUserAgent';
 
 // Keep one handoff per URL so a late speculative response cannot replace the active master.
@@ -45,7 +39,7 @@ type ReadyPlaylist = {
 const prepared = new Map<string, ReadyManifest>();
 const preparedPlaylists = new Map<string, ReadyPlaylist>();
 
-function forget(url: string) {
+export function forget(url: string) {
   clearTimeout(prepared.get(url)?.timer);
   prepared.delete(url);
 }
@@ -56,11 +50,12 @@ function forgetPlaylist(url: string) {
 }
 
 export function clearReadyManifests() {
+  clearOpeningFragments();
   for (const url of prepared.keys()) forget(url);
   for (const url of preparedPlaylists.keys()) forgetPlaylist(url);
 }
 
-function lookup(url: string) {
+export function lookup(url: string) {
   const entry = prepared.get(new URL(url, document.baseURI).href);
   if (entry && (entry.signal?.aborted || Date.now() >= entry.expires)) {
     forget(entry.url);
@@ -190,108 +185,17 @@ export function activateReadyManifest(url: string, skipSegment = false) {
   entry.init = entry.segment = null;
   for (const id of ids) {
     if (!id || !RESOURCE_ID_RE.test(id)) continue;
-    const finish = playbackTimer(id === init ? 'init' : 'segment');
-    void fetch(new URL('resources/' + id, entry.url), {
-      mode: 'same-origin',
-      signal: entry.signal,
-    })
-      .then(async (response) => {
-        await response.blob();
-        if (response.ok && !entry.signal?.aborted) finish();
-      })
-      .catch(() => {
-        // The normal fragment loader still owns retries and playback errors.
-      });
+    warmOpeningFragment(
+      new URL('resources/' + id, entry.url),
+      id === init ? 'init' : 'segment',
+      MASTER_TTL_MS,
+      entry.signal
+    );
   }
 }
 
-export function installReadyManifest(config: HlsConfig) {
-  if (!config?.loader || config.pLoader) return;
-  const defaultPrefetch = config.startFragPrefetch;
-  const Base = config.loader as PlaylistLoaderConstructor;
-  config.pLoader = class extends Base {
-    #handoffAborted = false;
-
-    override abort() {
-      this.#handoffAborted = true;
-      super.abort();
-    }
-
-    override destroy() {
-      this.#handoffAborted = true;
-      super.destroy();
-    }
-
-    override load(
-      context: PlaylistLoaderContext,
-      options: LoaderConfiguration,
-      callbacks: LoaderCallbacks<PlaylistLoaderContext>
-    ) {
-      this.#handoffAborted = false;
-      if (context.type === 'manifest') {
-        const entry = lookup(context.url);
-        // A prepared playlist can beat MediaSource attachment. Let hls.js request
-        // the fragment at its selected start position without waiting for its
-        // 100 ms tick. A reused player must revert to its default on a cache miss.
-        config.startFragPrefetch = defaultPrefetch || !!entry;
-        if (!entry) return super.load(context, options, callbacks);
-        activateReadyManifest(entry.url);
-        forget(entry.url);
-        this.context = context;
-        const now = performance.now();
-        Object.assign(this.stats.loading, { start: now, first: now, end: now });
-        this.stats.loaded = this.stats.total = entry.data.length;
-        queueMicrotask(() => {
-          if (
-            !this.#handoffAborted &&
-            this.context === context &&
-            this.stats &&
-            !this.stats.aborted &&
-            !entry.signal?.aborted
-          )
-            callbacks.onSuccess(
-              { url: entry.url, data: entry.data, code: 200 },
-              this.stats,
-              context,
-              null
-            );
-        });
-        return;
-      }
-      if (context.type === 'level') {
-        const playlist = lookupPlaylist(context.url);
-        if (!playlist) return super.load(context, options, callbacks);
-        forgetPlaylist(playlist.url);
-        this.context = context;
-        void playlist.promise.then((result) => {
-          if (
-            this.#handoffAborted ||
-            this.context !== context ||
-            !this.stats ||
-            this.stats.aborted ||
-            playlist.signal?.aborted
-          )
-            return;
-          if (!result) {
-            super.load(context, options, callbacks);
-            return;
-          }
-          Object.assign(this.stats.loading, {
-            start: playlist.start,
-            first: result.first,
-            end: result.end,
-          });
-          this.stats.loaded = this.stats.total = result.data.length;
-          callbacks.onSuccess(
-            { url: result.url, data: result.data, code: 200 },
-            this.stats,
-            context,
-            null
-          );
-        });
-        return;
-      }
-      return super.load(context, options, callbacks);
-    }
-  };
+export function claimPlaylist(url: string) {
+  const playlist = lookupPlaylist(url);
+  if (playlist) forgetPlaylist(playlist.url);
+  return playlist;
 }

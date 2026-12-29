@@ -5,7 +5,7 @@ import {
   type HlsMediaRecovery,
 } from '../platform/velvet/hlsMediaRecovery';
 import { reloadLostRange, type NativeHlsReload } from '../platform/velvet/nativeHlsReload';
-import { installReadyManifest } from '../platform/velvet/readyManifest';
+import { installReadyManifest } from '../platform/velvet/readyManifestLoader';
 import React, {
   Suspense,
   lazy,

@@ -61,8 +61,10 @@ const clips = vi.hoisted(() => ({
   stored: [] as Clip[],
   puts: [] as Array<{ id: string; body: ClipInput }>,
 }));
-vi.mock('../../../platform/velvet/clipsSdk', () => ({
+vi.mock('../../../platform/velvet/clipAvailability', () => ({
   clipsAvailable: async () => clips.available,
+}));
+vi.mock('../../../platform/velvet/clipsSdk', () => ({
   listClips: async () => clips.stored,
   putClip: async (id: string, body: ClipInput) => {
     clips.puts.push({ id, body });

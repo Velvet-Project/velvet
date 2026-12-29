@@ -1,9 +1,9 @@
 import { render, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearPlaybackSessions } from '../../../platform/velvet/playbackSessions';
+import { clearPlaybackSessions } from '../../../platform/velvet/playbackCleanup';
 
-vi.mock('../../../platform/velvet/playbackSessions', () => ({ clearPlaybackSessions: vi.fn() }));
+vi.mock('../../../platform/velvet/playbackCleanup', () => ({ clearPlaybackSessions: vi.fn() }));
 
 const generations = vi.fn(async (): Promise<void> => {});
 vi.mock('../../../modules/user-data/clearGenerations', async (importOriginal) => ({

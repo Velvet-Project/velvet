@@ -1,6 +1,6 @@
 import { isSeekableVodPlan } from '../platform/velvet/playbackSessions';
 import { loadHlsLibrary } from './playerChunks';
-import { installReadyManifest } from '../platform/velvet/readyManifest';
+import { installReadyManifest } from '../platform/velvet/readyManifestLoader';
 import React, { useCallback, useRef, useEffect, useState } from 'react';
 import {
   useCoreResumeProtection,

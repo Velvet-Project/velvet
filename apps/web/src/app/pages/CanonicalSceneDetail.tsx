@@ -32,7 +32,6 @@ import CanonicalPlaybackPlayer from '../../components/CanonicalPlaybackPlayer';
 import { AUTO_VERSION } from '../../components/sceneVersionOptions';
 import BackLink from '../../components/BackLink';
 import { useBackOriginTitle } from '../../platform/router/backOriginTitles';
-import ExternalPlaybackActions from '../../components/ExternalPlaybackActions';
 import PlayInVRHubLink from '../../modules/webxr/components/PlayInVRHubLink';
 import { useVRHubEligible } from '../../modules/webxr/hooks/useVRHubApp';
 import LoadErrorState from '../../components/LoadErrorState';
@@ -114,7 +113,7 @@ import {
   type LoopRange,
   type LoopRequest,
 } from '../../modules/clips/clipRange';
-import { useClipsAvailable } from '../../platform/query/clipQueryOptions';
+import { useClipsAvailable } from '../../platform/query/clipAvailability';
 import type { Clip } from '../../platform/velvet/clipsSdk';
 import { useScenePlayback } from '../../modules/playback/useScenePlayback';
 import type { CoreResumeProtection } from '../../modules/playback/coreResumeProtection';
@@ -156,6 +155,9 @@ const SceneMediaDetails = React.lazy(() =>
 // Related scenes load beside the page rather than with it, starting as the page opens.
 loadRelatedSceneRecommendations().catch(() => undefined);
 // Saved clips load only for a person whose server stores them.
+const ExternalPlaybackActions = React.lazy(
+  () => import('../../components/ExternalPlaybackActions')
+);
 const SceneClips = React.lazy(() => import('../../components/SceneClips'));
 const SaveClipDialog = React.lazy(() => import('../../components/SaveClipDialog'));
 function SceneMediaDetailsUnavailable() {
@@ -1692,27 +1694,29 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
           </div>
 
           {clientPolicy.externalPlaybackAllowed && selectedPlayback && user && (
-            <ExternalPlaybackActions
-              key={`${user.id}:${scene.id}:${selectedPlayback.rendition.id}`}
-              viewerId={user.id}
-              sceneId={scene.id}
-              selection={{
-                editionId: selectedPlayback.edition.id,
-                presentationId: selectedPlayback.presentation.id,
-                renditionId: selectedPlayback.rendition.id,
-                xrMode: externalPlaybackXRMode(selectedPlayback.presentation),
-              }}
-              vrSelection={
-                vrPlayback && vrPlayback.rendition.id !== selectedPlayback.rendition.id
-                  ? {
-                      editionId: vrPlayback.edition.id,
-                      presentationId: vrPlayback.presentation.id,
-                      renditionId: vrPlayback.rendition.id,
-                      xrMode: externalPlaybackXRMode(vrPlayback.presentation),
-                    }
-                  : undefined
-              }
-            />
+            <React.Suspense fallback={null}>
+              <ExternalPlaybackActions
+                key={`${user.id}:${scene.id}:${selectedPlayback.rendition.id}`}
+                viewerId={user.id}
+                sceneId={scene.id}
+                selection={{
+                  editionId: selectedPlayback.edition.id,
+                  presentationId: selectedPlayback.presentation.id,
+                  renditionId: selectedPlayback.rendition.id,
+                  xrMode: externalPlaybackXRMode(selectedPlayback.presentation),
+                }}
+                vrSelection={
+                  vrPlayback && vrPlayback.rendition.id !== selectedPlayback.rendition.id
+                    ? {
+                        editionId: vrPlayback.edition.id,
+                        presentationId: vrPlayback.presentation.id,
+                        renditionId: vrPlayback.rendition.id,
+                        xrMode: externalPlaybackXRMode(vrPlayback.presentation),
+                      }
+                    : undefined
+                }
+              />
+            </React.Suspense>
           )}
 
           {vrHubEligible && user && versionChoices.length > 0 && (

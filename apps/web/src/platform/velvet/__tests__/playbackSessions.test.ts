@@ -1,3 +1,4 @@
+import { clearPlaybackSessions as clearFromShell } from '../playbackCleanup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   acquirePlaybackSession,
@@ -295,7 +296,7 @@ describe('browser playback session leases', () => {
     vi.mocked(isCanonicalPlaybackReady).mockReturnValueOnce(check.promise);
     const page = acquirePlaybackSession(scene, browserPlaybackRequest());
     const mini = acquirePlaybackSession(scene, browserPlaybackRequest());
-    clearPlaybackSessions();
+    clearFromShell();
     check.resolve(false);
     const result = await Promise.allSettled([page.ready, mini.ready]);
     expect(result.map((item) => item.status)).toEqual(['rejected', 'rejected']);

@@ -9,7 +9,7 @@ import {
   isLinkProvenanceQuery,
 } from '../../../platform/query/linkProvenance';
 
-vi.mock('../../../platform/velvet/playbackSessions', () => ({ clearPlaybackSessions: vi.fn() }));
+vi.mock('../../../platform/velvet/playbackCleanup', () => ({ clearPlaybackSessions: vi.fn() }));
 vi.mock('../../../utils/favorites', () => ({
   hydrateFavoritesCache: vi.fn(async () => ({})),
   moveBrowserFavoritesToCore: vi.fn(async () => false),

@@ -60,8 +60,10 @@ vi.mock('../../../platform/velvet/savedSearchesSdk', () => ({
 }));
 // Clips have their own tests; here the server stores none, and the page never reads
 // the shared user-data status for them.
-vi.mock('../../../platform/velvet/clipsSdk', () => ({
+vi.mock('../../../platform/velvet/clipAvailability', () => ({
   clipsAvailable: async () => false,
+}));
+vi.mock('../../../platform/velvet/clipsSdk', () => ({
   listClips: async () => [],
   putClip: async () => {
     throw new Error('unavailable');

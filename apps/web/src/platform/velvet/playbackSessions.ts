@@ -1,3 +1,4 @@
+import { registerPlaybackCleanup } from './playbackCleanup';
 import { playbackTimer } from '../performance/playbackTiming';
 import { activateReadyManifest, clearReadyManifests, hasReadyVodManifest } from './readyManifest';
 import { playsFullVRFrame } from './presentationSpecs';
@@ -278,6 +279,8 @@ export function clearPlaybackSessions(): void {
   clearReadyManifests();
   for (const entry of entries) discard(entry);
 }
+
+registerPlaybackCleanup(clearPlaybackSessions);
 
 export function warmPlaybackSession(sceneId: string, request: PlaybackPlanRequest): void {
   if ([...entries].some((entry) => entry.users > 0)) return;

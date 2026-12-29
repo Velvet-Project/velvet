@@ -25,8 +25,10 @@ const server = vi.hoisted(() => ({
   puts: [] as Array<{ id: string; body: ClipInput }>,
   deletes: [] as string[],
 }));
-vi.mock('../../platform/velvet/clipsSdk', () => ({
+vi.mock('../../platform/velvet/clipAvailability', () => ({
   clipsAvailable: async () => server.available,
+}));
+vi.mock('../../platform/velvet/clipsSdk', () => ({
   listClips: async () => {
     if (server.failList) throw new Error('unavailable');
     return server.stored;
