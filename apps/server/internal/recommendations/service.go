@@ -39,11 +39,25 @@ var ErrChanged = errors.New("recommendation candidates changed")
 // ErrLate: related scenes were not found or loaded in time. Asking again can succeed.
 var ErrLate = errors.New("related scenes took too long")
 
+// Budget is the time one request may take. Related scenes load after the page
+// and may read a library that is not in memory yet; Home waits for its own.
+func (r Request) Budget() time.Duration {
+	if r.SceneID != "" || r.PerformerID != "" {
+		return 8 * time.Second
+	}
+	return 3 * time.Second
+}
+
+// relatedAtOnce bounds the related requests that read at a time. Each holds up
+// to two database connections of the 25 that playback, sign-in and Home share.
+const relatedAtOnce = 4
+
 // cardPart is how many related scenes load at a time, the best ranked first.
 const cardPart = 12
 
-// pageReserve is the time kept for loading the returned page.
-const pageReserve = 750 * time.Millisecond
+// pageReserve is the time kept for loading the returned page. The first part of
+// it reads hundreds of pages of a library that is not in memory.
+const pageReserve = 3 * time.Second
 
 type Store interface {
 	ListSceneSummaries(context.Context, []string, []string) ([]storage.Scene, error)
@@ -118,10 +132,13 @@ type Totals struct {
 }
 type Service struct {
 	store                                                         Store
+	related                                                       chan struct{}
 	requests, failures, candidates, returned, fallbacks, duration atomic.Uint64
 }
 
-func New(store Store) *Service { return &Service{store: store} }
+func New(store Store) *Service {
+	return &Service{store: store, related: make(chan struct{}, relatedAtOnce)}
+}
 func (s *Service) Diagnostics() Totals {
 	return Totals{s.requests.Load(), s.failures.Load(), s.candidates.Load(), s.returned.Load(), s.fallbacks.Load(), s.duration.Load()}
 }
@@ -167,11 +184,22 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 			return page, ErrInvalid
 		}
 	}
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, r.Budget())
 	defer cancel()
+	if r.SceneID != "" || r.PerformerID != "" {
+		if err := ctx.Err(); err != nil {
+			return page, err
+		}
+		select {
+		case s.related <- struct{}{}:
+			defer func() { <-s.related }()
+		case <-ctx.Done():
+			return page, ctx.Err()
+		}
+	}
 	reserve := time.Duration(0)
 	if r.PerformerID != "" {
-		reserve = 2 * pageReserve
+		reserve = pageReserve + time.Second // for ranking them
 	}
 	// Only the returned page needs full summaries.
 	snapshot, e := s.store.RecommendationCandidates(ctx, storage.RecommendationQuery{RankingOnly: true, Reserve: reserve, LibraryID: r.LibraryID, SceneID: r.SceneID, PerformerID: r.PerformerID, Seed: r.Seed, Video: r.Video, EntityIDs: r.EntityIDs, Category: r.Category})

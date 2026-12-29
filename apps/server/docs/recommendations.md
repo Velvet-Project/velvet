@@ -58,7 +58,7 @@ Missing contexts return HTTP 404 (`not_found`; on the performer operation, an en
 performer of that library returns `catalog_entity_not_found`); an unavailable recommendation service returns HTTP 503,
 and so do related scenes that could not be found in time (`recommendations_unavailable`; ask again).
 Those that were found in time come as a shorter list. Catalog
-responses use `Cache-Control: private, no-store`. See the [OpenAPI contract](../api/openapi.yaml)
+responses, late ones included, use `Cache-Control: private, no-store`. See the [OpenAPI contract](../api/openapi.yaml)
 for complete response schemas.
 
 ## Retrieval and ranking bounds
@@ -78,6 +78,11 @@ Core can return the remaining candidates and report `sourceFailures`/`fallback`.
 can return an empty page. If every usable source fails without yielding candidates, the request
 fails. These are bounded candidate sets, not an exhaustive ranking of the library.
 
+Related scenes of a scene or performer load after the page, so those requests get eight seconds; a
+performer's source queries get two each. At most four such requests read at a time and the others
+wait their turn. A request ends when its reader leaves. When time runs out, Core returns the related
+scenes it has, the best ranked first, and HTTP 503 when it has none.
+
 Related scenes start from what the scene has: the 24 newest scenes of each of its performers and
 studios, then of its rarest tags, ten in all. The other tags still count for the score. Core checks
 only the best ranked for a playable file and the video filter. A scene that fails makes room for the
@@ -94,7 +99,8 @@ candidates then go through the same ranking as related-scene recommendations. We
 24 and applies account exclusions and recommendation feedback in the browser.
 
 Related ranking adds weights for matching performers (0.45 per match), studios (0.15), and tags
-(0.4, discounted by library tag frequency). A small seed-derived tie variation and recent-source
+(0.4, discounted by library tag frequency, which is an estimate from PostgreSQL's statistics above
+100,000 scene links). A small seed-derived tie variation and recent-source
 bonus keep the result deterministic for the same snapshot and seed. Without a context scene,
 ranking interleaves up to three recent candidates with one exploration candidate. A final soft
 diversity pass prefers an adjacent scene with a different studio and performers when one is

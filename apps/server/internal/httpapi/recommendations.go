@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/contentcategory"
 	"github.com/Velvet-Project/velvet-server/internal/recommendations"
@@ -17,9 +16,6 @@ import (
 )
 
 func (handler *Handler) listRecommendations(response http.ResponseWriter, request *http.Request) {
-	ctx, cancel := context.WithTimeout(request.Context(), 3*time.Second)
-	defer cancel()
-	request = request.WithContext(ctx)
 	if handler.recommendations == nil {
 		writeAPIError(response, request, 503, "recommendations_unavailable", "Recommendations are unavailable.")
 		return
@@ -28,6 +24,9 @@ func (handler *Handler) listRecommendations(response http.ResponseWriter, reques
 	if !ok {
 		return
 	}
+	ctx, cancel := context.WithTimeout(request.Context(), params.Budget())
+	defer cancel()
+	request = request.WithContext(ctx)
 	if strings.HasSuffix(request.Pattern, "/account-recommendations") {
 		principal, ok := handler.requireOIDCHomeRails(response, request)
 		if !ok {

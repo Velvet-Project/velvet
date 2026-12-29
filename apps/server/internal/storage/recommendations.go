@@ -137,7 +137,10 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 	// order so completion timing never changes provenance or cursor hashes.
 	var workers errgroup.Group
 	workers.SetLimit(2)
-	sourcesCtx := ctx
+	sourcesCtx, sourceTime := ctx, 750*time.Millisecond
+	if query.PerformerID != "" {
+		sourceTime = 2 * time.Second
+	}
 	if deadline, ok := ctx.Deadline(); ok && query.Reserve > 0 {
 		var cancel context.CancelFunc
 		sourcesCtx, cancel = context.WithDeadline(ctx, deadline.Add(-query.Reserve))
@@ -147,7 +150,7 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 		read := &sourceRead{source: source}
 		reads = append(reads, read)
 		run := func() (err error) {
-			sourceCtx, cancel := context.WithTimeout(sourcesCtx, 750*time.Millisecond)
+			sourceCtx, cancel := context.WithTimeout(sourcesCtx, sourceTime)
 			defer cancel()
 			defer func() { read.late = OutOfTime(sourceCtx, err) }()
 			rows, err := database.sql.QueryContext(sourceCtx, database.bind(statement), values...)

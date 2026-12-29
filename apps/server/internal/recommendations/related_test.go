@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -280,5 +281,70 @@ func testRelatedScenesThatRunOutOfTime(t *testing.T) {
 		if name == "cut short" && !page.Diagnostics.Fallback {
 			t.Errorf("%s: not counted as a fallback", name)
 		}
+	}
+}
+
+// slowStore reads until the request ends, as a cold library does.
+type slowStore struct {
+	*fixedStore
+	reading, most atomic.Int32
+}
+
+func (s *slowStore) RecommendationCandidates(ctx context.Context, query storage.RecommendationQuery) (storage.RecommendationSnapshot, error) {
+	if query.SceneID == "" && query.PerformerID == "" {
+		return storage.RecommendationSnapshot{}, nil
+	}
+	now := s.reading.Add(1)
+	defer s.reading.Add(-1)
+	for most := s.most.Load(); now > most && !s.most.CompareAndSwap(most, now); most = s.most.Load() {
+	}
+	<-ctx.Done()
+	return storage.RecommendationSnapshot{}, ctx.Err()
+}
+
+func TestSlowRelatedRequestsLeaveRoomForOthersAndEndWithTheirReader(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		store := &slowStore{fixedStore: &fixedStore{}}
+		service := New(store)
+		start := time.Now()
+		left, leave := context.WithCancel(t.Context())
+		results := make(chan error, 12)
+		for index := range 12 {
+			ctx := t.Context()
+			if index%2 == 0 {
+				ctx = left
+			}
+			go func() {
+				_, err := service.List(ctx, Request{LibraryID: "library", SceneID: "seed", Limit: 12})
+				results <- err
+			}()
+		}
+		synctest.Wait()
+		if reading := store.reading.Load(); reading != relatedAtOnce {
+			t.Fatalf("%d related requests read at once, want %d", reading, relatedAtOnce)
+		}
+		if _, err := service.List(t.Context(), Request{LibraryID: "library", Limit: 12}); err != nil || time.Since(start) != 0 {
+			t.Fatalf("Home waited %s: %v", time.Since(start), err)
+		}
+		leave()
+		for range 6 {
+			if err := <-results; !errors.Is(err, context.Canceled) || time.Since(start) != 0 {
+				t.Fatalf("a request whose reader left ended after %s: %v", time.Since(start), err)
+			}
+		}
+		for range 6 {
+			if err := <-results; !errors.Is(err, ErrLate) || time.Since(start) != 8*time.Second {
+				t.Fatalf("a slow request ended after %s: %v", time.Since(start), err)
+			}
+		}
+		if store.most.Load() > relatedAtOnce || store.reading.Load() != 0 {
+			t.Fatalf("%d at once, %d still reading", store.most.Load(), store.reading.Load())
+		}
+	})
+}
+
+func TestHomeKeepsItsOwnTimeLimit(t *testing.T) {
+	if home, scene, performer := (Request{}).Budget(), (Request{SceneID: "s"}).Budget(), (Request{PerformerID: "p"}).Budget(); home != 3*time.Second || scene != 8*time.Second || performer != scene {
+		t.Fatalf("Home %s, scene %s, performer %s", home, scene, performer)
 	}
 }

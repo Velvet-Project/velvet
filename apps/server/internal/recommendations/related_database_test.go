@@ -1,11 +1,14 @@
 package recommendations_test
 
 import (
+	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 
@@ -119,6 +122,44 @@ func TestRelatedScenesComeFromEachRelationAndCanBeShown(t *testing.T) {
 		if number(item)%50 != 0 {
 			t.Fatalf("scene %d is not VR", number(item))
 		}
+	}
+	// A reader who leaves ends the reads at once, also in PostgreSQL.
+	lock, err := raw.BeginTx(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := lock.ExecContext(t.Context(), `LOCK TABLE editions IN ACCESS EXCLUSIVE MODE`); err != nil {
+		t.Fatal(err)
+	}
+	waiting := func(want int) {
+		t.Helper()
+		for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+			var count int
+			if err := raw.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'`).Scan(&count); err != nil {
+				t.Fatal(err)
+			}
+			if count == want {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("%d reads wait, want %d", count, want)
+			}
+		}
+	}
+	reader, leave := context.WithCancel(t.Context())
+	ended := make(chan error, 1)
+	go func() {
+		_, err := recommendations.New(db).List(reader, recommendations.Request{LibraryID: library.ID, SceneID: "s00700", Limit: 12})
+		ended <- err
+	}()
+	waiting(1)
+	leave()
+	if err := <-ended; !errors.Is(err, context.Canceled) {
+		t.Fatalf("the reader left: %v", err)
+	}
+	waiting(0)
+	if err := lock.Rollback(); err != nil {
+		t.Fatal(err)
 	}
 	// A scene without any relation gets the newest scenes that can be shown.
 	if _, err := raw.ExecContext(t.Context(), `DELETE FROM scene_entity_relationships WHERE scene_id='s00001'`); err != nil {
