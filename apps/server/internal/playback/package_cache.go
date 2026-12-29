@@ -516,6 +516,14 @@ func packageKeyframes(root string) map[string]*[2]int64 {
 	return keyframes
 }
 
+// removePackage deletes a package's files.
+func (service *DeliveryService) removePackage(path string) error {
+	if service.removeFiles != nil {
+		return service.removeFiles(path)
+	}
+	return os.RemoveAll(path)
+}
+
 func (service *DeliveryService) prunePackageCache() {
 	root := filepath.Join(service.config.PersistentRoot, "playback-packages")
 	entries, err := os.ReadDir(root)

@@ -41,6 +41,7 @@ const (
 	defaultPlaybackTimeout       = 45 * time.Minute
 	defaultPlaybackQueueCapacity = 1000
 	playbackCleanupInterval      = 2 * time.Minute
+	playbackCleanupCallTimeout   = 30 * time.Second
 	// downloadPackagingTimeout bounds a device download's conversion, which
 	// may take longer than a viewer's.
 	downloadPackagingTimeout = 2 * time.Hour
@@ -140,13 +141,16 @@ type DeliveryService struct {
 	ctx        context.Context
 	cancel     context.CancelFunc
 	queue      chan string
-	waiters    sync.WaitGroup
-	mu         sync.Mutex
-	closed     bool
-	active     map[string]context.CancelFunc
-	flights    map[string]*packageFlight
-	encoders   chan struct{}
-	remuxers   chan struct{}
+	cleanupNow chan struct{} // Recover asks for a cleanup before the next tick.
+	// removeFiles replaces os.RemoveAll for expired packages in tests; nil otherwise.
+	removeFiles func(string) error
+	waiters     sync.WaitGroup
+	mu          sync.Mutex
+	closed      bool
+	active      map[string]context.CancelFunc
+	flights     map[string]*packageFlight
+	encoders    chan struct{}
+	remuxers    chan struct{}
 	// Interactive sessions waiting for a video encoder, excluding remuxes.
 	encoderQueue    encoderQueue
 	encoderWaiters  atomic.Int32
@@ -202,7 +206,8 @@ func NewDeliveryService(repository DeliveryRepository, config DeliveryConfig) (*
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	service := &DeliveryService{repository: repository, config: config, ctx: ctx, cancel: cancel,
-		queue: make(chan string, defaultPlaybackQueueCapacity), active: map[string]context.CancelFunc{},
+		queue: make(chan string, defaultPlaybackQueueCapacity), cleanupNow: make(chan struct{}, 1),
+		active:  map[string]context.CancelFunc{},
 		flights: map[string]*packageFlight{}, encoders: make(chan struct{}, config.Concurrency),
 		remuxers:         make(chan struct{}, config.Concurrency),
 		downloadEncoders: make(chan struct{}, max(1, config.Concurrency/2)),
@@ -262,8 +267,10 @@ func (service *DeliveryService) Close() error {
 }
 
 func (service *DeliveryService) Recover(ctx context.Context) error {
-	if err := service.removeExpired(ctx); err != nil {
-		return err
+	// No request needs the expired packages gone, and there can be many.
+	select {
+	case service.cleanupNow <- struct{}{}:
+	default:
 	}
 	after := ""
 	for {
@@ -422,13 +429,13 @@ func (service *DeliveryService) cleanupExpired() {
 	for {
 		select {
 		case <-ticker.C:
-			ctx, cancel := context.WithTimeout(service.ctx, 30*time.Second)
-			if err := service.removeExpired(ctx); err != nil && !errors.Is(err, context.Canceled) {
-				service.recordCloseError(err)
-			}
-			cancel()
+		case <-service.cleanupNow:
 		case <-service.ctx.Done():
 			return
+		}
+		if err := service.removeExpired(service.ctx); err != nil && !errors.Is(err, context.Canceled) {
+			slog.Warn("expired playback packages could not be removed; trying again", "error", err)
+			service.recordCloseError(err)
 		}
 	}
 }
@@ -439,10 +446,14 @@ func (service *DeliveryService) recordCloseError(err error) {
 	service.closeErr = errors.Join(service.closeErr, err)
 }
 
+// removeExpired goes on until nothing expired is left, however long that takes: after a pause there can be thousands
+// of packages. Only a database call that does not come back is given up.
 func (service *DeliveryService) removeExpired(ctx context.Context) error {
 	// Let revoked encoders wind down before unlinking their private output.
 	// Shared cache entries and other viewers' hard links have their own lifetimes.
-	retired, err := service.repository.ListRetiredPlaybackPackages(ctx, time.Now().Add(-time.Minute))
+	callCtx, cancel := context.WithTimeout(ctx, playbackCleanupCallTimeout)
+	retired, err := service.repository.ListRetiredPlaybackPackages(callCtx, time.Now().Add(-time.Minute))
+	cancel()
 	if err != nil {
 		return err
 	}
@@ -460,19 +471,44 @@ func (service *DeliveryService) removeExpired(ctx context.Context) error {
 
 	sweepPlaybackStages(service.config.RuntimeRoot, time.Now().Add(-time.Minute))
 	service.prunePackageCache()
-	expired, err := service.repository.ListExpiredPlaybackSessions(ctx)
-	if err != nil {
-		return fmt.Errorf("purge expired playback sessions: %w", err)
-	}
-	for _, id := range expired {
-		if err := os.RemoveAll(filepath.Join(service.config.PersistentRoot, "playback", id)); err != nil {
-			return fmt.Errorf("remove expired playback package: %w", err)
+	// Files that cannot be deleted keep their session, and the others go on. A page that begins like the last one
+	// says that nothing more can be done now: the next round tries again.
+	first, failed := "", 0
+	var failure error
+	for {
+		callCtx, cancel := context.WithTimeout(ctx, playbackCleanupCallTimeout)
+		expired, err := service.repository.ListExpiredPlaybackSessions(callCtx) // A page at a time.
+		cancel()
+		if err != nil {
+			return fmt.Errorf("purge expired playback sessions: %w", err)
 		}
-		if err := service.repository.DeleteExpiredPlaybackSession(ctx, id); err != nil {
-			return fmt.Errorf("delete expired playback session: %w", err)
+		if len(expired) == 0 || expired[0] == first {
+			if failure != nil {
+				return fmt.Errorf("remove %d expired playback packages: %w", failed, failure)
+			}
+			if len(expired) > 0 {
+				return errors.New("expired playback sessions stay after their deletion")
+			}
+			return nil
+		}
+		first, failed, failure = expired[0], 0, nil
+		for _, id := range expired {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if err := service.removePackage(filepath.Join(service.config.PersistentRoot, "playback", id)); err != nil {
+				failed++
+				failure = err
+				continue
+			}
+			callCtx, cancel := context.WithTimeout(ctx, playbackCleanupCallTimeout)
+			err := service.repository.DeleteExpiredPlaybackSession(callCtx, id)
+			cancel()
+			if err != nil {
+				return fmt.Errorf("delete expired playback session: %w", err)
+			}
 		}
 	}
-	return nil
 }
 
 func (service *DeliveryService) packageSession(ctx context.Context, sessionID string) error {
