@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"sync"
 )
@@ -62,27 +61,48 @@ func (database *Database) DiscoveryCards(ctx context.Context, startExtras func()
 	// side by side. More lanes outrun the pool's idle connections.
 	var genders map[string]string
 	counted := false
-	entityLane := []func() error{
-		whole(entities, func(entities []CatalogEntity) error {
+	entityLane := []cardRead[CatalogEntity]{
+		{func() error {
 			err := database.hydrateCatalogEntitySceneCounts(extras, entities)
 			counted = err == nil
 			return err
-		}),
-		whole(entities, func(entities []CatalogEntity) error { return database.hydrateCatalogEntityArtwork(extras, entities) }),
-		func() (err error) { genders, err = database.discoveryPerformerGenders(extras, entities); return err },
+		}, func(kept, row *CatalogEntity) { kept.SceneCount = row.SceneCount }},
+		{func() error { return database.hydrateCatalogEntityArtwork(extras, entities) }, func(kept, row *CatalogEntity) {
+			kept.ArtworkState, kept.ArtworkAssetID, kept.ArtworkTone = row.ArtworkState, row.ArtworkAssetID, row.ArtworkTone
+			kept.SourceImageID = row.SourceImageID
+			kept.MarkState, kept.MarkAssetID, kept.MarkTone = row.MarkState, row.MarkAssetID, row.MarkTone
+		}},
+		{func() (err error) { genders, err = database.discoveryPerformerGenders(extras, entities); return err },
+			func(_, _ *CatalogEntity) {}},
 	}
-	sceneLane := []func() error{
-		whole(scenes, func(scenes []Scene) error { return database.hydrateDiscoverySceneCovers(extras, libraryID, scenes) }),
-		whole(scenes, func(scenes []Scene) error { return database.hydrateSceneEntitySummaries(extras, scenes) }),
-		whole(scenes, func(scenes []Scene) error { return database.hydrateDiscoverySceneReleaseDates(extras, scenes) }),
-		whole(scenes, func(scenes []Scene) error { return database.hydrateSceneAssets(extras, scenes, "preview") }),
+	sceneLane := []cardRead[Scene]{
+		{func() error { return database.hydrateDiscoverySceneCovers(extras, libraryID, scenes) }, func(kept, row *Scene) {
+			kept.ArtworkState, kept.ArtworkAssetID = row.ArtworkState, row.ArtworkAssetID
+		}},
+		{func() error { return database.hydrateSceneEntitySummaries(extras, scenes) }, func(kept, row *Scene) {
+			kept.Performers, kept.Studios, kept.Tags = row.Performers, row.Studios, row.Tags
+		}},
+		{func() error { return database.hydrateDiscoverySceneReleaseDates(extras, scenes) }, func(kept, row *Scene) {
+			kept.ReleaseDate = row.ReleaseDate
+		}},
+		{func() error { return database.hydrateSceneAssets(extras, scenes, "preview") }, func(kept, row *Scene) {
+			kept.PreviewState, kept.PreviewAssetID, kept.PreviewSource = row.PreviewState, row.PreviewAssetID, row.PreviewSource
+		}},
 	}
 	lanes := []func() error{}
 	if len(entities) > 0 {
-		lanes = append(lanes, func() error { return inTurn(entityLane) })
+		lanes = append(lanes, func() error {
+			return inTurn(entityLane, entities, func(row *CatalogEntity) CatalogEntity {
+				return CatalogEntity{ID: row.ID, LibraryID: row.LibraryID, Kind: row.Kind}
+			})
+		})
 	}
 	if len(scenes) > 0 {
-		lanes = append(lanes, func() error { return inTurn(sceneLane) })
+		lanes = append(lanes, func() error {
+			return inTurn(sceneLane, scenes, func(row *Scene) Scene {
+				return Scene{ID: row.ID, LibraryID: row.LibraryID, ContentType: row.ContentType}
+			})
+		})
 	}
 	complete = true
 	for _, err := range concurrently(lanes) {
@@ -118,25 +138,31 @@ func OutOfTime(ctx context.Context, err error) bool {
 		(errors.Is(err, context.DeadlineExceeded) || errors.Is(err, sql.ErrTxDone) || statementTimedOut(err))
 }
 
-// whole runs a read on a copy of its rows and keeps what it filled in only
-// when it finished: half a read could show a value that its rest replaces.
-func whole[Row any](rows []Row, read func([]Row) error) func() error {
-	return func() error {
-		filled := slices.Clone(rows)
-		if err := read(filled); err != nil {
-			return err
-		}
-		copy(rows, filled)
-		return nil
-	}
+// cardRead is one read of a lane, and what a card keeps of it: keep copies the
+// fields the read filled in.
+type cardRead[Row any] struct {
+	read func() error
+	keep func(kept, row *Row)
 }
 
-// inTurn runs reads one after another and stops at the first error.
-func inTurn(reads []func() error) error {
-	for _, read := range reads {
-		if err := read(); err != nil {
-			return err
+// inTurn runs reads one after another and stops at the first error. Then half a
+// read could show a value that its rest replaces, so each row starts again as
+// bare makes it and gets back only what the finished reads keep. A field that
+// no read names is lost then, never left over.
+func inTurn[Row any](reads []cardRead[Row], rows []Row, bare func(row *Row) Row) error {
+	for done := range reads {
+		err := reads[done].read()
+		if err == nil {
+			continue
 		}
+		for index := range rows {
+			kept := bare(&rows[index])
+			for _, finished := range reads[:done] {
+				finished.keep(&kept, &rows[index])
+			}
+			rows[index] = kept
+		}
+		return err
 	}
 	return nil
 }
@@ -173,12 +199,12 @@ func (database *Database) discoveryPerformerGenders(ctx context.Context, entitie
 		return nil, fmt.Errorf("resolve discovery performer genders: %w", err)
 	}
 	defer rows.Close()
+	var id, value, gender string
 	for rows.Next() {
-		var id, value string
 		if err := rows.Scan(&id, &value); err != nil {
 			return nil, fmt.Errorf("scan discovery performer gender: %w", err)
 		}
-		var gender string
+		gender = ""
 		// A value that is not a JSON string is no gender.
 		if json.Unmarshal([]byte(value), &gender) == nil {
 			if gender = strings.TrimSpace(gender); gender != "" {
@@ -239,8 +265,8 @@ func (database *Database) hydrateDiscoverySceneTypes(ctx context.Context, librar
 	}
 	defer rows.Close()
 	types := make(map[string]string, len(scenes))
+	var id, kind string
 	for rows.Next() {
-		var id, kind string
 		if err := rows.Scan(&id, &kind); err != nil {
 			return err
 		}

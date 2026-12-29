@@ -1675,13 +1675,14 @@ func (database *Database) hydrateSceneAssets(ctx context.Context, scenes []Scene
 		return err
 	}
 	ids, libraries := make([]string, len(scenes)), make([]string, len(scenes))
-	indexes := make(map[string]int, len(scenes)*2)
+	type wanted struct{ sceneID, assetType string }
+	indexes := make(map[wanted]int, len(scenes)*len(types))
 	for index := range scenes {
 		scenes[index].PreviewState = "missing"
 		scenes[index].ScrubberState = "missing"
-		indexes[scenes[index].ID+":preview"] = index
-		indexes[scenes[index].ID+":vtt"] = index
-		indexes[scenes[index].ID+":"+string(SeekAssetStereoPreview)] = index
+		for _, assetType := range types {
+			indexes[wanted{scenes[index].ID, assetType}] = index
+		}
 		ids[index], libraries[index] = scenes[index].ID, scenes[index].LibraryID
 	}
 	const assets = `assets AS MATERIALIZED (SELECT asset.id,asset.library_id,asset.blob_id,asset.status,asset.asset_type,
@@ -1726,7 +1727,7 @@ func (database *Database) hydrateSceneAssets(ctx context.Context, scenes []Scene
 			&source.EyeOrder, &parameters); err != nil {
 			return fmt.Errorf("scan browse asset: %w", err)
 		}
-		key := sceneID + ":" + assetType
+		key := wanted{sceneID, assetType}
 		if index, exists := indexes[key]; exists {
 			switch assetType {
 			case "vtt":

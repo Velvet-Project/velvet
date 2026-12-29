@@ -428,6 +428,37 @@ func TestOutOfTimeIsOnlyThePassedDeadline(t *testing.T) {
 	}
 }
 
+// A read that fails halfway leaves nothing behind, in slices neither, and takes nothing from the reads before it.
+func TestAFailedCardReadLeavesNothing(t *testing.T) {
+	t.Parallel()
+	cut := errors.New("cut off")
+	scenes := []Scene{{ID: "a", LibraryID: "library", ContentType: "film"}, {ID: "b", LibraryID: "library", ContentType: "scene"}}
+	studios := []SceneEntitySummary{{ID: "studio", Name: "Studio"}}
+	reached := false
+	err := inTurn([]cardRead[Scene]{
+		{func() error {
+			for index := range scenes {
+				scenes[index].Studios = studios
+			}
+			return nil
+		}, func(kept, row *Scene) { kept.Studios = row.Studios }},
+		{func() error {
+			scenes[0].ReleaseDate = "2024-05-06"
+			scenes[0].URLs = append(scenes[0].URLs, "https://example.invalid")
+			scenes[0].CustomFields = map[string]string{"half": "read"}
+			return cut
+		}, func(kept, row *Scene) { kept.ReleaseDate = row.ReleaseDate }},
+		{func() error { reached = true; return nil }, func(_, _ *Scene) {}},
+	}, scenes, func(row *Scene) Scene {
+		return Scene{ID: row.ID, LibraryID: row.LibraryID, ContentType: row.ContentType}
+	})
+	want := []Scene{{ID: "a", LibraryID: "library", ContentType: "film", Studios: studios},
+		{ID: "b", LibraryID: "library", ContentType: "scene", Studios: studios}}
+	if !errors.Is(err, cut) || reached || !reflect.DeepEqual(scenes, want) {
+		t.Fatalf("after a failed read: %v, next read reached %t, scenes %#v", err, reached, scenes)
+	}
+}
+
 // Extras that run out of time are left out a whole read at a time, and hold no connection once the cards are back.
 func TestDiscoveryCardsLeaveLateExtrasOut(t *testing.T) {
 	t.Parallel()
@@ -469,8 +500,11 @@ func TestDiscoveryCardsLeaveLateExtrasOut(t *testing.T) {
 			if card.Scene != nil && (card.Scene.ReleaseDate != "" || card.Scene.PreviewAssetID != "" || card.Scene.ContentType == "") {
 				t.Errorf("%s: scene card = %#v", step, card.Scene)
 			}
-			if card.Scene != nil && (len(card.Scene.Studios) == 1) != (step == "dates") {
-				t.Errorf("%s: studios = %v", step, card.Scene.Studios)
+			if card.Scene != nil && ((len(card.Scene.Studios) == 1) != (step == "dates") || (card.Scene.ArtworkState != "") != (step == "dates")) {
+				t.Errorf("%s: studios = %v, cover %q", step, card.Scene.Studios, card.Scene.ArtworkState)
+			}
+			if card.Entity != nil && card.Entity.Kind == CatalogEntityStudio && card.Entity.SceneCount != 6 {
+				t.Errorf("%s: the finished count of the studio is %d, want 6", step, card.Entity.SceneCount)
 			}
 			if card.Entity != nil && (card.Uncounted || (step == "covers" && card.Entity.ArtworkState != "")) {
 				t.Errorf("%s: entity card = %#v, uncounted %t", step, card.Entity, card.Uncounted)
