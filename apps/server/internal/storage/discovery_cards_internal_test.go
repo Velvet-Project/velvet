@@ -354,6 +354,29 @@ func TestDiscoveryCardsReadNoOtherClaims(t *testing.T) {
 	}
 }
 
+// A page reads each observation of its fields once, however many there are, and with the scan that fetches pages ahead.
+func TestSceneProviderClaimsAreReadOnce(t *testing.T) {
+	t.Parallel()
+	const scenes, versions = 12, 10
+	dsn := testDSN(t)
+	fixture := newDiscoveryCardsFixture(t, dsn, scenes, 1)
+	fixture.addHistory(t, versions)
+	for _, page := range []int{scenes, 1} {
+		pageDSN := dsn
+		if page == 1 {
+			// A scene's details. With random reads this cheap a plain index scan wins wherever the query allows it.
+			pageDSN += "&random_page_cost=0.8"
+		}
+		got := fixture.rowsReadBy(t, pageDSN, func(database *Database) error {
+			return database.hydrateSceneMetadata(context.Background(), append([]Scene{}, fixture.scenes[:page]...))
+		})
+		if want := float64(page * 2 * versions * 5); got["scene_provider_metadata_claims"] != want ||
+			got["Bitmap Heap Scan scene_provider_metadata_claims"] != want {
+			t.Errorf("%d scenes read %v, want their %v observations once by a bitmap scan", page, got, want)
+		}
+	}
+}
+
 // A page reads each version of the assets it shows once, and a card only those of its preview, with the scans that
 // fetch pages ahead.
 func TestScenePreviewAssetsAreReadOnce(t *testing.T) {

@@ -649,7 +649,7 @@ var statementsWithoutBlocks = map[string]string{
 	"galleries":               "2 ec729987a5ede38d",
 	"gallery":                 "8 ab7010563bb929b9",
 	"images":                  "9 63cd106898fed299",
-	"scenes":                  "10 27040abb03cfd00",
+	"scenes":                  "10 adf9a762d2d0536",
 	"search, browse":          "5 0a7677f9bda1234c",
 	"search, browse, counts":  "5 75606ac7178a6f01",
 	"search, browse, folders": "2 70edabc33d992da7",

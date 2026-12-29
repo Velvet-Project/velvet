@@ -462,12 +462,30 @@ var latestNonEmptySceneDescriptionSQL = `NOT EXISTS (SELECT 1 FROM scene_provide
 			AND (` + observedOrderSQL("newer.observed_at") + `>` + observedOrderSQL("c.observed_at") + ` OR (` +
 	observedOrderSQL("newer.observed_at") + `=` + observedOrderSQL("c.observed_at") + ` AND newer.id>c.id)))`
 
-// sceneProviderObservationSQL is the latest-observation predicate for one
-// claim row: descriptions keep their last non-empty text, and every other
-// field still lets an empty observation withdraw the older value.
-func sceneProviderObservationSQL() string {
-	return `((c.field_name NOT IN ('details','description') AND ` + latestSceneProviderObservationSQL +
-		`) OR (c.field_name IN ('details','description') AND ` + latestNonEmptySceneDescriptionSQL + `))`
+// supersedingSceneObservationSQL is true when the observation c replaces its
+// provider's older ones of the same field: every one does, except an empty
+// description (latestNonEmptySceneDescriptionSQL).
+const supersedingSceneObservationSQL = `(c.field_name NOT IN ('details','description')
+			OR (jsonb_typeof(velvet_try_jsonb(c.value_json))='string'
+			AND regexp_replace(velvet_try_jsonb(c.value_json) #>> '{}', '^\s+|\s+$', '', 'g')<>''))`
+
+// currentSceneProviderClaimsSQL is a claims source (alias it c) of the
+// observations that where (a condition on c) selects, without those a newer one
+// replaces. It keeps the rows latestSceneProviderObservationSQL keeps, and of
+// descriptions those latestNonEmptySceneDescriptionSQL keeps.
+//
+// where must select whole groups, by scene, field or provider. A condition on a value or a time would hide the
+// observation that replaces another; put it outside.
+//
+// Each observation is read once and compared in memory. They are spread over
+// the whole table, a page of storage each, and a comparison in SQL per row
+// would fetch them one after the other.
+func currentSceneProviderClaimsSQL(where string) string {
+	return `(SELECT * FROM (SELECT c.id,c.scene_id,c.provider_id,c.field_name,c.value_json,c.authority,c.confidence,c.observed_at,
+			COALESCE(bool_or(` + supersedingSceneObservationSQL + `) OVER (PARTITION BY c.scene_id,c.provider_id,c.field_name
+				ORDER BY ` + observedOrderSQL("c.observed_at") + ` DESC,c.id DESC
+				ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING),false) replaced
+			FROM scene_provider_metadata_claims c WHERE ` + where + `) observations WHERE NOT replaced)`
 }
 
 // observedOrderSQL is SQL whose text order is the time order of a stored
@@ -533,12 +551,19 @@ var sceneProviderClaimFields = []string{"details", "description", "release_date"
 func (database *Database) resolveSceneProviderClaims(ctx context.Context, sceneIDs []any, byID map[string]*Scene,
 	fields []string) error {
 	unexpired, expiryArguments := unexpiredClaimSQL(sceneProviderClaimExpiry, "p", "c", database.claimResolutionNow())
-	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(sceneIDs)), ",")
+	ids := make([]string, len(sceneIDs))
+	for index, id := range sceneIDs {
+		ids[index] = id.(string)
+	}
+	// The empty ID finds nothing. The OR leaves PostgreSQL only the bitmap scan, which knows all the pages it needs and
+	// can fetch them side by side; a plain index scan waits for each in turn, and is estimated to cost the same. The IDs
+	// are an array because PostgreSQL 18 joins two plain comparisons, as a list of one scene would be, into one again.
 	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT c.scene_id,c.field_name,c.value_json,`+filmProviderSQL("p")+`
-		FROM scene_provider_metadata_claims c JOIN metadata_providers p ON p.id=c.provider_id
-		WHERE c.scene_id IN (`+placeholders+`) AND c.field_name IN ('`+strings.Join(fields, `','`)+`')
-		AND `+sceneProviderObservationSQL()+` AND `+unexpired+`
-		ORDER BY `+sceneProviderClaimRankOrder), append(append([]any{}, sceneIDs...), expiryArguments...)...)
+		FROM `+currentSceneProviderClaimsSQL(`(c.scene_id=ANY(?::varchar[]) OR c.scene_id='')
+			AND c.field_name IN ('`+strings.Join(fields, `','`)+`')`)+` c
+		JOIN metadata_providers p ON p.id=c.provider_id
+		WHERE `+unexpired+`
+		ORDER BY `+sceneProviderClaimRankOrder), append([]any{ids}, expiryArguments...)...)
 	if err != nil {
 		return fmt.Errorf("resolve scene metadata: %w", err)
 	}
