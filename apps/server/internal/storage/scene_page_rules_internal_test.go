@@ -142,7 +142,7 @@ func TestScenePagesPickCurrentClaimsAndAssets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cards, err := database.DiscoveryCards(ctx, fixture.library.ID, results)
+	cards, _, err := database.DiscoveryCards(ctx, unhurried, fixture.library.ID, results)
 	if err != nil {
 		t.Fatal(err)
 	}

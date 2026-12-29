@@ -2,8 +2,11 @@ package storage
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -20,14 +23,23 @@ type DiscoveryCard struct {
 	// Scene is a scene with its type, cover, preview, studios and release date,
 	// as the scene list hydrates them. Its other fields are not read.
 	Scene *Scene
+	// Uncounted is an entity whose scene count did not arrive in time.
+	Uncounted bool
 }
 
 // DiscoveryCards reads the cards of a search page, parallel to results.
 // Each kind takes a fixed number of statements, however many results it
 // has. Kinds without a card (images, galleries, markers, files and folders)
 // are left empty.
-func (database *Database) DiscoveryCards(ctx context.Context, libraryID string, results []DiscoveryResult) ([]DiscoveryCard, error) {
-	cards := make([]DiscoveryCard, len(results))
+//
+// A scene's type is read under ctx, since a scene without it would be shown as
+// something else. The rest only dresses a result up. It is read under the
+// context startExtras makes once the types are there: what its deadline cuts
+// off is left out, a whole read at a time, and complete is false. Every read
+// has ended when the cards return.
+func (database *Database) DiscoveryCards(ctx context.Context, startExtras func() (context.Context, context.CancelFunc), libraryID string,
+	results []DiscoveryResult) (cards []DiscoveryCard, complete bool, err error) {
+	cards = make([]DiscoveryCard, len(results))
 	var entities []CatalogEntity
 	var scenes []Scene
 	for _, result := range results {
@@ -39,20 +51,31 @@ func (database *Database) DiscoveryCards(ctx context.Context, libraryID string, 
 			scenes = append(scenes, Scene{ID: result.ID, LibraryID: libraryID})
 		}
 	}
+	if len(scenes) > 0 {
+		if err := database.hydrateDiscoverySceneTypes(ctx, libraryID, scenes); err != nil {
+			return nil, false, err
+		}
+	}
+	extras, cancel := startExtras()
+	defer cancel()
 	// One lane per kind: each lane's reads run in turn, and the two lanes
 	// side by side. More lanes outrun the pool's idle connections.
 	var genders map[string]string
+	counted := false
 	entityLane := []func() error{
-		func() error { return database.hydrateCatalogEntitySceneCounts(ctx, entities) },
-		func() error { return database.hydrateCatalogEntityArtwork(ctx, entities) },
-		func() (err error) { genders, err = database.discoveryPerformerGenders(ctx, entities); return err },
+		whole(entities, func(entities []CatalogEntity) error {
+			err := database.hydrateCatalogEntitySceneCounts(extras, entities)
+			counted = err == nil
+			return err
+		}),
+		whole(entities, func(entities []CatalogEntity) error { return database.hydrateCatalogEntityArtwork(extras, entities) }),
+		func() (err error) { genders, err = database.discoveryPerformerGenders(extras, entities); return err },
 	}
 	sceneLane := []func() error{
-		func() error { return database.hydrateDiscoverySceneTypes(ctx, libraryID, scenes) },
-		func() error { return database.hydrateDiscoverySceneCovers(ctx, libraryID, scenes) },
-		func() error { return database.hydrateSceneEntitySummaries(ctx, scenes) },
-		func() error { return database.hydrateDiscoverySceneReleaseDates(ctx, scenes) },
-		func() error { return database.hydrateSceneAssets(ctx, scenes, "preview") },
+		whole(scenes, func(scenes []Scene) error { return database.hydrateDiscoverySceneCovers(extras, libraryID, scenes) }),
+		whole(scenes, func(scenes []Scene) error { return database.hydrateSceneEntitySummaries(extras, scenes) }),
+		whole(scenes, func(scenes []Scene) error { return database.hydrateDiscoverySceneReleaseDates(extras, scenes) }),
+		whole(scenes, func(scenes []Scene) error { return database.hydrateSceneAssets(extras, scenes, "preview") }),
 	}
 	lanes := []func() error{}
 	if len(entities) > 0 {
@@ -61,8 +84,15 @@ func (database *Database) DiscoveryCards(ctx context.Context, libraryID string, 
 	if len(scenes) > 0 {
 		lanes = append(lanes, func() error { return inTurn(sceneLane) })
 	}
-	if err := concurrently(lanes); err != nil {
-		return nil, err
+	complete = true
+	for _, err := range concurrently(lanes) {
+		switch {
+		case err == nil:
+		case OutOfTime(extras, err):
+			complete = false
+		default:
+			return nil, false, err
+		}
 	}
 	nextEntity, nextScene := 0, 0
 	for index, result := range results {
@@ -70,13 +100,35 @@ func (database *Database) DiscoveryCards(ctx context.Context, libraryID string, 
 		case DiscoveryPerformer, DiscoveryStudio, DiscoveryTag, DiscoveryGroup:
 			cards[index].Entity = &entities[nextEntity]
 			cards[index].Gender = genders[result.ID]
+			cards[index].Uncounted = !counted
 			nextEntity++
 		case DiscoveryScene:
 			cards[index].Scene = &scenes[nextScene]
 			nextScene++
 		}
 	}
-	return cards, nil
+	return cards, complete, nil
+}
+
+// OutOfTime reports whether err is ctx's deadline cutting a read off, not a
+// failure of the database or a reader who left. A read can also learn of it as
+// a transaction that was rolled back, or from PostgreSQL as a canceled query.
+func OutOfTime(ctx context.Context, err error) bool {
+	return errors.Is(ctx.Err(), context.DeadlineExceeded) &&
+		(errors.Is(err, context.DeadlineExceeded) || errors.Is(err, sql.ErrTxDone) || statementTimedOut(err))
+}
+
+// whole runs a read on a copy of its rows and keeps what it filled in only
+// when it finished: half a read could show a value that its rest replaces.
+func whole[Row any](rows []Row, read func([]Row) error) func() error {
+	return func() error {
+		filled := slices.Clone(rows)
+		if err := read(filled); err != nil {
+			return err
+		}
+		copy(rows, filled)
+		return nil
+	}
 }
 
 // inTurn runs reads one after another and stops at the first error.
@@ -89,20 +141,15 @@ func inTurn(reads []func() error) error {
 	return nil
 }
 
-// concurrently runs reads side by side and answers the first error.
-func concurrently(reads []func() error) error {
+// concurrently runs reads side by side and answers the error of each.
+func concurrently(reads []func() error) []error {
 	failures := make([]error, len(reads))
 	var wait sync.WaitGroup
 	for index, read := range reads {
 		wait.Go(func() { failures[index] = read() })
 	}
 	wait.Wait()
-	for _, err := range failures {
-		if err != nil {
-			return err
-		}
-	}
-	return nil
+	return failures
 }
 
 // discoveryPerformerGenders answers the performers' resolved genders.

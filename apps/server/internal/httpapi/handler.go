@@ -83,6 +83,7 @@ type Handler struct {
 	accountScope              AccountScopeStore
 	timedActions              TimedActionStore
 	catalogDiscovery          CatalogDiscoveryStore
+	searchLimits              searchTimeLimits
 	serverIdentity            ServerIdentityStore
 	playbackPlanner           PlaybackPlanner
 	playbackSessions          PlaybackSessionStore
@@ -238,7 +239,8 @@ type TimedActionStore interface {
 
 type CatalogDiscoveryStore interface {
 	SearchCatalog(context.Context, storage.SearchCatalogParams) (storage.DiscoveryPage, error)
-	DiscoveryCards(context.Context, string, []storage.DiscoveryResult) ([]storage.DiscoveryCard, error)
+	DiscoveryCards(ctx context.Context, startExtras func() (context.Context, context.CancelFunc), libraryID string,
+		results []storage.DiscoveryResult) (cards []storage.DiscoveryCard, complete bool, err error)
 	GetCatalogStatistics(context.Context, string) (storage.CatalogStatistics, error)
 	ContentCategoryDiagnostics(context.Context, string) (storage.ContentCategoryDiagnostics, error)
 }

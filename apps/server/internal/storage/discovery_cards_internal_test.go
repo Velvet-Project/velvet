@@ -2,7 +2,9 @@ package storage
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
 	"strings"
@@ -12,6 +14,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/stdlib"
 )
 
@@ -138,13 +141,18 @@ func (fixture discoveryCardsFixture) results(scenes, performers int) []Discovery
 	return results
 }
 
+// unhurried gives the extras of a card all the time they take.
+func unhurried() (context.Context, context.CancelFunc) {
+	return context.WithCancel(context.Background())
+}
+
 func TestDiscoveryCardsReadWhatTheListsRead(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	fixture := newDiscoveryCardsFixture(t, testDSN(t), 6, 4)
 	fixture.addHistory(t, 4)
 	results := append(fixture.results(6, 4), DiscoveryResult{Kind: DiscoveryImage, ID: "an-image"})
-	cards, err := fixture.database.DiscoveryCards(ctx, fixture.library.ID, results)
+	cards, _, err := fixture.database.DiscoveryCards(ctx, unhurried, fixture.library.ID, results)
 	if err != nil || len(cards) != len(results) {
 		t.Fatalf("cards = %d, %v", len(cards), err)
 	}
@@ -338,7 +346,7 @@ func TestDiscoveryCardsReadNoOtherClaims(t *testing.T) {
 	fixture.addHistory(t, 4)
 	measure := func() float64 {
 		return fixture.rowsReadBy(t, dsn, func(database *Database) error {
-			_, err := database.DiscoveryCards(context.Background(), fixture.library.ID, fixture.results(12, 0))
+			_, _, err := database.DiscoveryCards(context.Background(), unhurried, fixture.library.ID, fixture.results(12, 0))
 			return err
 		})["scene_provider_metadata_claims"]
 	}
@@ -399,6 +407,84 @@ func TestScenePreviewAssetsAreReadOnce(t *testing.T) {
 	}
 }
 
+func TestOutOfTimeIsOnlyThePassedDeadline(t *testing.T) {
+	t.Parallel()
+	past, cancelPast := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer cancelPast()
+	ahead, cancelAhead := context.WithTimeout(context.Background(), time.Hour)
+	defer cancelAhead()
+	gone, leave := context.WithCancel(context.Background())
+	leave()
+	for name, cut := range map[string]error{"deadline": context.DeadlineExceeded, "transaction": sql.ErrTxDone,
+		"canceled query": &pgconn.PgError{Code: "57014"}} {
+		wrapped := fmt.Errorf("read covers: %w", cut)
+		if !OutOfTime(past, wrapped) || OutOfTime(ahead, wrapped) || OutOfTime(gone, wrapped) {
+			t.Errorf("%s: after the deadline %t, before it %t, for a reader who left %t", name,
+				OutOfTime(past, wrapped), OutOfTime(ahead, wrapped), OutOfTime(gone, wrapped))
+		}
+	}
+	if OutOfTime(past, &pgconn.PgError{Code: "42P01"}) || OutOfTime(past, nil) {
+		t.Error("a missing table is no lack of time")
+	}
+}
+
+// Extras that run out of time are left out a whole read at a time, and hold no connection once the cards are back.
+func TestDiscoveryCardsLeaveLateExtrasOut(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	fixture := newDiscoveryCardsFixture(t, testDSN(t), 6, 4)
+	fixture.addHistory(t, 2)
+	lock, err := fixture.database.sql.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = lock.Rollback() }()
+	// Release dates have been read from the claims when their overrides turn out to be late.
+	if _, err := lock.Exec(`LOCK TABLE scene_metadata_overrides, catalog_artwork_bindings IN ACCESS EXCLUSIVE MODE`); err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range []string{"covers", "dates"} {
+		if step == "dates" {
+			if err := lock.Rollback(); err != nil {
+				t.Fatal(err)
+			}
+			if lock, err = fixture.database.sql.BeginTx(ctx, nil); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := lock.Exec(`LOCK TABLE scene_metadata_overrides IN ACCESS EXCLUSIVE MODE`); err != nil {
+				t.Fatal(err)
+			}
+		}
+		cards, complete, err := fixture.database.DiscoveryCards(ctx, func() (context.Context, context.CancelFunc) {
+			return context.WithTimeout(ctx, 300*time.Millisecond)
+		}, fixture.library.ID, fixture.results(6, 4))
+		if err != nil || complete || len(cards) != len(fixture.results(6, 4)) {
+			t.Fatalf("%s: %d cards, complete %t, %v", step, len(cards), complete, err)
+		}
+		// Only the lock itself is still out.
+		if used := fixture.database.sql.Stats().InUse; used != 1 {
+			t.Errorf("%s: %d connections in use after the cards, want 1", step, used)
+		}
+		for _, card := range cards {
+			if card.Scene != nil && (card.Scene.ReleaseDate != "" || card.Scene.PreviewAssetID != "" || card.Scene.ContentType == "") {
+				t.Errorf("%s: scene card = %#v", step, card.Scene)
+			}
+			if card.Scene != nil && (len(card.Scene.Studios) == 1) != (step == "dates") {
+				t.Errorf("%s: studios = %v", step, card.Scene.Studios)
+			}
+			if card.Entity != nil && (card.Uncounted || (step == "covers" && card.Entity.ArtworkState != "")) {
+				t.Errorf("%s: entity card = %#v, uncounted %t", step, card.Entity, card.Uncounted)
+			}
+		}
+	}
+	// The person who left gets no page at all.
+	gone, leave := context.WithCancel(ctx)
+	leave()
+	if _, _, err := fixture.database.DiscoveryCards(gone, func() (context.Context, context.CancelFunc) { return gone, leave }, fixture.library.ID, fixture.results(6, 4)); !errors.Is(err, context.Canceled) {
+		t.Errorf("cards for a reader who left: %v", err)
+	}
+}
+
 // discoveryStatementCounter counts statements across concurrent reads.
 type discoveryStatementCounter struct{ atomic.Int64 }
 
@@ -431,7 +517,7 @@ func TestDiscoveryCardsTakeAFixedNumberOfStatements(t *testing.T) {
 	})
 	measure := func(results []DiscoveryResult) int {
 		count.Store(0)
-		cards, err := fixture.database.DiscoveryCards(ctx, fixture.library.ID, results)
+		cards, _, err := fixture.database.DiscoveryCards(ctx, unhurried, fixture.library.ID, results)
 		if err != nil || len(cards) != len(results) {
 			t.Fatalf("cards = %d, %v", len(cards), err)
 		}

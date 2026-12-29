@@ -275,6 +275,7 @@ func New(deps Dependencies) (*Handler, error) {
 		catalog:               deps.Catalog,
 		timedActions:          deps.TimedActions,
 		catalogDiscovery:      deps.Discovery,
+		searchLimits:          defaultSearchTimeLimits,
 		catalogEntities:       deps.Entities,
 		imageGalleries:        deps.ImageGalleries,
 		artwork:               deps.Artwork,

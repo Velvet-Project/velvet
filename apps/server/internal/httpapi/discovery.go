@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -9,6 +10,13 @@ import (
 
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
+
+// searchTimeLimits bound a search's parts, waiting for a database connection included: what it must know, from the
+// start of the request, then the extras of its cards, then the policy on images. Together they stay below the 30
+// seconds a response may take.
+type searchTimeLimits struct{ search, extras, policy time.Duration }
+
+var defaultSearchTimeLimits = searchTimeLimits{search: 20 * time.Second, extras: 5 * time.Second, policy: 2 * time.Second}
 
 type discoveryCursor struct {
 	SortValue string                `json:"sortValue"`
@@ -57,7 +65,14 @@ func discoveryResult(kind storage.DiscoveryKind, id, title, subtitle string, cre
 }
 
 func (handler *Handler) searchCatalog(response http.ResponseWriter, request *http.Request) {
-	principal, err := handler.authorizePrincipal(request, CommandReadCatalog)
+	ctx, cancel := context.WithTimeout(request.Context(), handler.searchLimits.search)
+	defer cancel()
+	timed := request.WithContext(ctx)
+	principal, err := handler.authorizePrincipal(timed, CommandReadCatalog)
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		writeSearchOutOfTime(response, request)
+		return
+	}
 	if err != nil {
 		writeAuthorizationError(response, request, err)
 		return
@@ -72,7 +87,7 @@ func (handler *Handler) searchCatalog(response http.ResponseWriter, request *htt
 		writeAPIError(response, request, http.StatusForbidden, "command_forbidden", "Physical library discovery requires administrator access.")
 		return
 	}
-	kinds, ok := handler.discoveryKindsAllowedByPolicy(response, request, principal, kinds)
+	kinds, ok := handler.discoveryKindsAllowedByPolicy(response, timed, principal, kinds)
 	if !ok {
 		return
 	}
@@ -124,8 +139,12 @@ func (handler *Handler) searchCatalog(response http.ResponseWriter, request *htt
 		}
 		params.Corrections = cursor.Corrections
 	}
-	page, err := handler.catalogDiscovery.SearchCatalog(request.Context(), params)
+	page, err := handler.catalogDiscovery.SearchCatalog(ctx, params)
 	if err != nil {
+		if storage.OutOfTime(ctx, err) {
+			writeSearchOutOfTime(response, request)
+			return
+		}
 		if errors.Is(err, storage.ErrLibraryNotFound) {
 			writeAPIError(response, request, http.StatusNotFound, "library_not_found", "The library was not found.")
 			return
@@ -141,12 +160,25 @@ func (handler *Handler) searchCatalog(response http.ResponseWriter, request *htt
 		writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "Catalog discovery failed.")
 		return
 	}
-	cards, err := handler.catalogDiscovery.DiscoveryCards(request.Context(), params.LibraryID, page.Items)
+	startExtras := func() (context.Context, context.CancelFunc) {
+		return context.WithTimeout(request.Context(), handler.searchLimits.extras)
+	}
+	cards, complete, err := handler.catalogDiscovery.DiscoveryCards(ctx, startExtras, params.LibraryID, page.Items)
 	if err != nil {
+		if storage.OutOfTime(ctx, err) {
+			writeSearchOutOfTime(response, request)
+			return
+		}
 		writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "Catalog discovery failed.")
 		return
 	}
-	imagesAllowed := handler.discoveryImagesAllowed(request, principal, cards)
+	// Whatever came of the extras, the policy decides about every image, in time of its own.
+	policy, cancelPolicy := context.WithTimeout(request.Context(), handler.searchLimits.policy)
+	defer cancelPolicy()
+	imagesAllowed := handler.discoveryImagesAllowed(request.WithContext(policy), principal, cards)
+	if !complete || policy.Err() != nil {
+		response.Header().Set("Cache-Control", "no-store")
+	}
 	items := make([]discoveryResultResponse, 0, len(page.Items))
 	for index, item := range page.Items {
 		result := discoveryResult(item.Kind, item.ID, item.Title, item.Subtitle, item.CreatedAt, item.UpdatedAt)
@@ -174,6 +206,14 @@ func (handler *Handler) searchCatalog(response http.ResponseWriter, request *htt
 		nextCursor = &encoded
 	}
 	writeJSON(response, http.StatusOK, map[string]any{"items": items, "counts": counts, "nextCursor": nextCursor})
+}
+
+// writeSearchOutOfTime answers a search that did not finish, which must not look like one without matches.
+func writeSearchOutOfTime(response http.ResponseWriter, request *http.Request) {
+	response.Header().Set("Cache-Control", "no-store")
+	response.Header().Set("Retry-After", "1")
+	writeAPIError(response, request, http.StatusServiceUnavailable, "search_timeout",
+		"The search took too long. Try again.")
 }
 
 // lowerIDs writes UUIDs in lower case, as Core stores them; some clients send them upper case.
@@ -216,8 +256,10 @@ func applyDiscoveryCard(result *discoveryResultResponse, card storage.DiscoveryC
 			result.ArtworkURL = entity.ArtworkURL
 		}
 		if card.Entity.Kind == storage.CatalogEntityPerformer {
-			count := entity.SceneCount
-			result.SceneCount = &count
+			if !card.Uncounted {
+				count := entity.SceneCount
+				result.SceneCount = &count
+			}
 			result.Gender = card.Gender
 		}
 	}
@@ -323,6 +365,10 @@ func (handler *Handler) discoveryKindsAllowedByPolicy(response http.ResponseWrit
 		}
 		if capability != "" {
 			denied, code := handler.clientPolicyDenied(request, principal, capability)
+			if errors.Is(request.Context().Err(), context.DeadlineExceeded) {
+				writeSearchOutOfTime(response, request)
+				return nil, false
+			}
 			if code == "client_policy_unavailable" {
 				writeAPIError(response, request, http.StatusForbidden, code,
 					"The effective server policy does not allow this operation.")

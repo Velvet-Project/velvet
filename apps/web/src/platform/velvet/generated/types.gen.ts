@@ -2157,7 +2157,7 @@ export type CatalogDiscoveryResult = {
    */
   gender?: string;
   /**
-   * Additive, performers only. The performer's scene count, as the entity list answers it.
+   * Additive, performers only. The performer's scene count, as the entity list answers it. Absent when it did not arrive in time.
    */
   sceneCount?: number;
   /**
@@ -14665,7 +14665,7 @@ export type SearchCatalogErrors = {
    */
   500: ApiError;
   /**
-   * The backing service is unavailable.
+   * The search did not finish in time (code search_timeout, with Retry-After) or the backing service is unavailable. It does not mean that nothing matches.
    */
   503: ApiError;
 };
@@ -14674,7 +14674,7 @@ export type SearchCatalogError = SearchCatalogErrors[keyof SearchCatalogErrors];
 
 export type SearchCatalogResponses = {
   /**
-   * Search results, per-kind totals, and an opaque continuation cursor.
+   * Search results, per-kind totals, and an opaque continuation cursor. Card fields that did not arrive in time are absent, and the answer then says Cache-Control no-store; the results and each scene's contentType are always complete.
    */
   200: CatalogDiscoveryPage;
 };

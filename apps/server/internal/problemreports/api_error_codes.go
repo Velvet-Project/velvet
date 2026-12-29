@@ -274,6 +274,7 @@ var APIErrorCodes = []string{
 	"scene_not_found",
 	"scrubber_priority_rate_limited",
 	"scrubber_priority_unavailable",
+	"search_timeout",
 	"seek_video_quota_exceeded",
 	"seek_video_unavailable",
 	"seek_video_unsupported",

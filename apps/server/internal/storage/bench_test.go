@@ -263,7 +263,7 @@ func BenchmarkCatalogSearchPage(b *testing.B) {
 		if len(page.Items) != 50 {
 			return fmt.Errorf("search page = %d results", len(page.Items))
 		}
-		_, err = fixture.database.DiscoveryCards(ctx, fixture.library.ID, page.Items)
+		_, _, err = fixture.database.DiscoveryCards(ctx, func() (context.Context, context.CancelFunc) { return context.WithCancel(ctx) }, fixture.library.ID, page.Items)
 		return err
 	}
 	if err := search(); err != nil {

@@ -3464,7 +3464,10 @@ paths:
           schema: { type: array, maxItems: 50, items: { type: string, format: uuid } }
       responses:
         '200':
-          description: Search results, per-kind totals, and an opaque continuation cursor.
+          description: >-
+            Search results, per-kind totals, and an opaque continuation cursor. Card fields that did not arrive in
+            time are absent, and the answer then says Cache-Control no-store; the results and each scene's
+            contentType are always complete.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CatalogDiscoveryPage' }
@@ -3474,7 +3477,13 @@ paths:
         '404': { $ref: '#/components/responses/LibraryNotFound' }
         '426': { $ref: '#/components/responses/UnsupportedAPIVersion' }
         '500': { $ref: '#/components/responses/InternalError' }
-        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '503':
+          description: >-
+            The search did not finish in time (code search_timeout, with Retry-After) or the backing service is
+            unavailable. It does not mean that nothing matches.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/APIError' }
   /api/v1/libraries/{libraryId}/statistics:
     parameters:
       - $ref: '#/components/parameters/LibraryID'
@@ -13001,7 +13010,9 @@ components:
           type: integer
           format: int64
           minimum: 0
-          description: Additive, performers only. The performer's scene count, as the entity list answers it.
+          description: >-
+            Additive, performers only. The performer's scene count, as the entity list answers it. Absent when it did
+            not arrive in time.
         previewUrl:
           type: string
           description: >-
