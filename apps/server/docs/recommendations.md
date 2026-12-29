@@ -88,7 +88,7 @@ studios, then of its rarest tags, ten in all. The other tags still count for the
 only the best ranked for a playable file and the video filter. A scene that fails makes room for the
 next older ones of the same performer, studio or tag, up to 360 each and about 480 checks for a
 request. Recent scenes follow when the related ones run out; they never come before them, and never
-replace related scenes that were late.
+replace related scenes that were late. Finding them has 750 ms.
 
 A performer context stands in for a context scene. Core counts, in SQL, the co-performers, studios,
 and tags of the performer's 40 newest eligible scenes (with the video filter applied) and keeps the

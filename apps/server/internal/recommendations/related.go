@@ -5,9 +5,14 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
+
+// recentTime bounds the read of recent scenes. Where hardly any can be shown, as
+// with a drive offline, it would walk the whole library.
+const recentTime = 750 * time.Millisecond
 
 // pickRelated selects the first need scenes related to a context: in score
 // order, each sharing no studio or performer with the one before it where
@@ -89,9 +94,11 @@ func pickRelated(ctx context.Context, snapshot storage.RecommendationSnapshot, s
 		}
 		return picks, false, true, nil
 	}
-	recent, err := source.Recent(ctx)
+	recentCtx, stop := context.WithTimeout(ctx, recentTime)
+	recent, err := source.Recent(recentCtx)
+	defer stop()
 	if err != nil {
-		return inTime(ctx, picks, err)
+		return inTime(recentCtx, picks, err)
 	}
 	recent = slices.DeleteFunc(recent, func(scene storage.Scene) bool { return picked[scene.ID] })
 	filled, err := varied(ctx, scored(recent, "recent"), need-len(picks), source.Credits)

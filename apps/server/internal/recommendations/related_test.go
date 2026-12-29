@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -23,6 +24,7 @@ type fakeRelated struct {
 	failAfter           int // checks before time runs out; 0 for never
 	late                int
 	recent              int
+	recentWaits         bool // the read of recent scenes ends only with its time
 }
 
 var sharedTag = storage.SceneEntitySummary{ID: "tag", Name: "Tag"}
@@ -56,7 +58,11 @@ func (f *fakeRelated) Check(ctx context.Context, scenes []*storage.Scene) (map[s
 func (f *fakeRelated) Older(context.Context) ([]storage.Scene, error) { return f.take(48), nil }
 func (f *fakeRelated) Exhausted() bool                                { return f.checked >= f.limit }
 func (f *fakeRelated) Late() int                                      { return f.late }
-func (f *fakeRelated) Recent(context.Context) (scenes []storage.Scene, err error) {
+func (f *fakeRelated) Recent(ctx context.Context) (scenes []storage.Scene, err error) {
+	if f.recentWaits {
+		<-ctx.Done()
+		return nil, fmt.Errorf("read recent scenes: %w", ctx.Err())
+	}
 	for i := range f.recent {
 		scenes = append(scenes, storage.Scene{ID: fmt.Sprintf("recent-%05d", i), LibraryID: "library"})
 	}
@@ -461,4 +467,53 @@ func TestAnEditedSceneGetsOneNewTryOnTheFirstPage(t *testing.T) {
 			})
 		})
 	}
+}
+
+// offlineStore answers each request with a source of its own. The scene's ID says how many related scenes it has;
+// recent scenes are never found in time.
+type offlineStore struct{}
+
+func (offlineStore) RecommendationCandidates(_ context.Context, query storage.RecommendationQuery) (storage.RecommendationSnapshot, error) {
+	related, err := strconv.Atoi(query.SceneID)
+	return relatedSnapshot(&fakeRelated{total: related, limit: 480, recentWaits: true}), err
+}
+
+func (offlineStore) ListSceneSummaries(ctx context.Context, ids, libraries []string) ([]storage.Scene, error) {
+	return relatedStore{&fixedStore{}}.ListSceneSummaries(ctx, ids, libraries)
+}
+
+// With a drive offline, hardly any recent scene can be shown and the search for them does not end.
+func TestSlowRecentScenesEndEarlyAndGiveTheirPlaceBack(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		service := New(offlineStore{})
+		list := func(related string) (Page, time.Duration, error) {
+			start := time.Now()
+			page, err := service.List(t.Context(), Request{LibraryID: "library", SceneID: related, Limit: 12})
+			return page, time.Since(start), err
+		}
+		page, took, err := list("5")
+		if err != nil || len(page.Items) != 5 || took != recentTime || page.Diagnostics.SourceFailures != 1 || !page.Diagnostics.Fallback {
+			t.Fatalf("five related scenes: %d after %s, %+v, %v", len(page.Items), took, page.Diagnostics, err)
+		}
+		if page, took, err = list("0"); !errors.Is(err, ErrLate) || len(page.Items) != 0 || took != recentTime {
+			t.Fatalf("no relation: %d after %s, %v", len(page.Items), took, err)
+		}
+		// Five at once: the fifth waits for a place, but not for the end of anybody's eight seconds.
+		results := make(chan time.Duration, 5)
+		for range relatedAtOnce {
+			go func() {
+				_, took, _ := list("0")
+				results <- took
+			}()
+		}
+		synctest.Wait()
+		if page, took, err = list("100"); err != nil || len(page.Items) != 12 || took != recentTime {
+			t.Fatalf("the fifth: %d after %s, %v", len(page.Items), took, err)
+		}
+		for range relatedAtOnce {
+			if took := <-results; took != recentTime {
+				t.Fatalf("a place was held for %s", took)
+			}
+		}
+	})
 }
