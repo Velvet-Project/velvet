@@ -1,3 +1,4 @@
+import { ExternalPlaybackActions, SceneClips, SceneSiteLinks } from './optionalSceneParts';
 import { getFormattingLocale } from '../../i18n/formattingLocale';
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { t } from '@lingui/core/macro';
@@ -153,11 +154,6 @@ const SceneMediaDetails = React.lazy(() =>
 );
 // Related scenes load beside the page rather than with it, starting as the page opens.
 loadRelatedSceneRecommendations().catch(() => undefined);
-// Saved clips load only for a person whose server stores them.
-const ExternalPlaybackActions = React.lazy(
-  () => import('../../components/ExternalPlaybackActions')
-);
-const SceneClips = React.lazy(() => import('../../components/SceneClips'));
 const SaveClipDialog = React.lazy(() => import('../../components/SaveClipDialog'));
 function SceneMediaDetailsUnavailable() {
   return (
@@ -205,29 +201,6 @@ declare module '@tanstack/react-router' {
     playingList?: string;
     sceneEditorPlayback?: { sceneId: string; renditionId: string; timestampMs: number };
   }
-}
-
-// Site artwork and duplicate URL labels need not delay mounting the player.
-const SceneSiteLinks = React.lazy(() =>
-  import('./SceneSiteLinks').catch(() => ({ default: PlainSceneLinks }))
-);
-
-function PlainSceneLinks({ urls }: { urls: URL[] }) {
-  return (
-    <>
-      {urls.map((url) => (
-        <a
-          key={url.href}
-          href={url.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="scene-site-link inline-flex min-h-11 items-center text-crimson-300"
-        >
-          {url.hostname}
-        </a>
-      ))}
-    </>
-  );
 }
 
 const ListChoices = React.lazy(() =>
