@@ -135,7 +135,7 @@ it('keeps scene detail scene-only and preserves its existing fallback', async ()
   expect(listRelatedScenes).toHaveBeenCalledWith(
     'library',
     'context',
-    { limit: 12 },
+    { limit: 24 },
     expect.anything()
   );
 });
@@ -229,3 +229,36 @@ it.each([
     expect(await screen.findByText('found')).toBeInTheDocument();
   }
 );
+
+it('fills the grid although the credit rows take the best related scenes', async () => {
+  const performers = [{ id: 'a', name: 'Alice' }];
+  vi.mocked(listCanonicalScenes).mockResolvedValue({
+    items: ['0', '1', '2', '3'].map((id) => ({ ...item(id, 'scene').scene, performers })),
+    total: 4,
+    nextCursor: null,
+  });
+  vi.mocked(listRelatedScenes).mockResolvedValueOnce({
+    items: Array.from({ length: 24 }, (_, i) => item(String(i), 'scene')),
+    nextCursor: null,
+  } as RecommendationPage);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TanStackRouterTestProvider>
+        <RelatedSceneRecommendations
+          libraryId="library"
+          sceneId="context"
+          performers={performers}
+          imagesAllowed
+        />
+      </TanStackRouterTestProvider>
+    </QueryClientProvider>
+  );
+  await screen.findByText('15');
+  await screen.findByRole('region', { name: 'More with Alice' });
+  const grid = within(screen.getByRole('region', { name: 'Related scenes' })).getAllByRole(
+    'article'
+  );
+  expect(grid.map((node) => node.textContent)).toEqual(
+    Array.from({ length: 12 }, (_, i) => String(i + 4))
+  );
+});

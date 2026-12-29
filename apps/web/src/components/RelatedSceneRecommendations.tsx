@@ -78,8 +78,9 @@ function RelatedSceneRecommendations({
   const byStudio = useQuery(
     creditScenes(libraryId, settings, 'studio', isFilm ? undefined : studio?.id)
   );
-  // Core interleaves both types in rank order. Look at one bounded page for both grids.
-  const limit = isFilm ? 100 : GRID_LIMIT;
+  // Core interleaves both types in rank order. Look at one bounded page for both grids. The credit
+  // rows take scenes that rank high here too, so ask for twice what a grid shows.
+  const limit = isFilm ? 100 : 2 * GRID_LIMIT;
   const query = useQuery({
     queryKey: queryKeys.relatedScenes(libraryId, sceneId, limit),
     queryFn: ({ signal }) => listRelatedScenes(libraryId, sceneId, { limit }, signal),
