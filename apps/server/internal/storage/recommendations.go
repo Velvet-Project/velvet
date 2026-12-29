@@ -232,27 +232,7 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 		return result, err
 	}
 	if result.Context != nil {
-		// Relationships are unique per scene/entity and both identities belong to
-		// the same library (enforced when they are written). Count through the
-		// covering entity index instead of joining every matching scene and
-		// sorting those rows for COUNT(DISTINCT).
-		rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT ent.id,
-   (SELECT COUNT(*) FROM scene_entity_relationships r WHERE r.entity_id=ent.id)
-   FROM scene_entity_relationships seed JOIN catalog_entities ent ON ent.id=seed.entity_id
-   WHERE seed.scene_id=? AND ent.library_id=? AND ent.kind='tag'`), sceneID, libraryID)
-		if err != nil {
-			return result, err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var id string
-			var count int
-			if err := rows.Scan(&id, &count); err != nil {
-				return result, err
-			}
-			result.TagFrequency[id] = count
-		}
-		if err := rows.Err(); err != nil {
+		if err := database.relatedTagFrequency(ctx, result.Context.Tags, result.TagFrequency); err != nil {
 			return result, err
 		}
 	}
@@ -311,6 +291,57 @@ func (database *Database) performerRecommendationContext(ctx context.Context, el
 		}
 	}
 	return performer, rows.Err()
+}
+
+// exactTagCountLinks is up to how many scene links tags are counted exactly.
+const exactTagCountLinks = 100_000
+
+// relatedTagFrequency records about how many scenes carry each tag, which
+// ranking takes the logarithm of. Counting reads every link of a common tag,
+// and on a large library those are spread over the whole table. There the
+// numbers come from the planner's statistics: the share of the links that each
+// of the most common entities has. A tag outside a full list gets its smallest
+// share, which it cannot be far above; outside a shorter list, which names every
+// entity that stands out, the average share of the rest. A large table without
+// statistics, as just after a restore, gives no numbers: all tags weigh the
+// same until PostgreSQL has analyzed it.
+func (database *Database) relatedTagFrequency(ctx context.Context, tags []SceneEntitySummary, frequency map[string]int) error {
+	if len(tags) == 0 {
+		return nil
+	}
+	ids := make([]string, len(tags))
+	for i, tag := range tags {
+		ids[i] = tag.ID
+	}
+	rows, err := database.sql.QueryContext(ctx, `WITH common AS MATERIALIZED (
+	SELECT known.id,known.share FROM pg_stats,unnest(most_common_vals::text::text[],most_common_freqs) known(id,share)
+	WHERE schemaname=current_schema() AND tablename='scene_entity_relationships' AND attname='entity_id'
+ ), unlisted AS (SELECT CASE WHEN COUNT(*)>=current_setting('default_statistics_target')::int THEN MIN(share)
+	ELSE GREATEST(1-SUM(share),0)/GREATEST((SELECT CASE WHEN n_distinct<0 THEN -n_distinct*(SELECT reltuples FROM pg_class WHERE oid='scene_entity_relationships'::regclass) ELSE n_distinct END FROM pg_stats
+	WHERE schemaname=current_schema() AND tablename='scene_entity_relationships' AND attname='entity_id')-COUNT(*),1) END AS share FROM common HAVING COUNT(*)>0)
+ SELECT tag.id,ROUND(COALESCE(common.share,(SELECT share FROM unlisted))*links.reltuples)::bigint
+ FROM unnest($1::text[]) tag(id) LEFT JOIN common ON common.id=tag.id
+ JOIN pg_class links ON links.oid='scene_entity_relationships'::regclass
+ AND CASE WHEN EXISTS (SELECT 1 FROM common) THEN links.reltuples ELSE pg_relation_size(links.oid)/current_setting('block_size')::int*60 END>$2`, ids, exactTagCountLinks)
+	if err != nil {
+		return fmt.Errorf("estimate recommendation tags: %w", err)
+	}
+	defer rows.Close()
+	large := false
+	for rows.Next() {
+		var id string
+		var count sql.NullInt64
+		if err := rows.Scan(&id, &count); err != nil {
+			return err
+		}
+		if large = true; count.Valid {
+			frequency[id] = int(count.Int64)
+		}
+	}
+	if err := rows.Err(); err != nil || large {
+		return err
+	}
+	return database.countRecommendationTags(ctx, tags, frequency)
 }
 
 // countRecommendationTags records each tag's library-wide scene count, which
