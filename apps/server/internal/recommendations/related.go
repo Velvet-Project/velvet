@@ -17,8 +17,8 @@ import (
 //
 // Recent scenes fill up a list whose related scenes have run out. more reports
 // that further picks may exist. When time runs out, the picks so far are the
-// answer.
-func pickRelated(ctx context.Context, snapshot storage.RecommendationSnapshot, seed string, need int) (picks []Item, more bool, err error) {
+// answer, and late is true.
+func pickRelated(ctx context.Context, snapshot storage.RecommendationSnapshot, seed string, need int) (picks []Item, more, late bool, err error) {
 	source := snapshot.Related
 	scored := func(scenes []storage.Scene, from string) []Item {
 		part := storage.RecommendationSnapshot{Scenes: scenes, Context: snapshot.Context, TagFrequency: snapshot.TagFrequency, Sources: map[string][]string{}}
@@ -79,7 +79,7 @@ func pickRelated(ctx context.Context, snapshot storage.RecommendationSnapshot, s
 		}
 	}
 	if len(picks) == need {
-		return picks, true, nil
+		return picks, true, false, nil
 	}
 	recent, err := source.Recent(ctx)
 	if err != nil {
@@ -90,15 +90,23 @@ func pickRelated(ctx context.Context, snapshot storage.RecommendationSnapshot, s
 	if err != nil {
 		return inTime(ctx, picks, err)
 	}
-	return append(picks, filled...), false, nil
+	return append(picks, filled...), false, false, nil
 }
 
-// inTime keeps the scenes found before the time ran out.
-func inTime(ctx context.Context, picks []Item, err error) ([]Item, bool, error) {
-	if len(picks) > 0 && storage.OutOfTime(ctx, err) {
-		return picks, false, nil
+// sharesContext reports that an item shares a performer, studio or tag with the context.
+func sharesContext(item Item) bool {
+	return len(item.Reasons) > 0 && strings.HasPrefix(item.Reasons[0].Code, "shared_")
+}
+
+// inTime keeps the scenes found before the time ran out; without any it is ErrLate.
+func inTime(ctx context.Context, picks []Item, err error) (_ []Item, more, late bool, _ error) {
+	if !storage.OutOfTime(ctx, err) {
+		return nil, false, false, err
 	}
-	return nil, false, err
+	if len(picks) > 0 {
+		return picks, false, true, nil
+	}
+	return nil, false, true, ErrLate
 }
 
 func byScore(a, b Item) int {

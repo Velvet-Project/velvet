@@ -55,7 +55,9 @@ video filter and category. Stop when `nextCursor` is `null`. The cursor binds it
 revision. On HTTP 409 `recommendations_changed`, discard the cursor and refresh from page one;
 do not append the new snapshot to the old one. Malformed or mismatched cursors return HTTP 400.
 Missing contexts return HTTP 404 (`not_found`; on the performer operation, an entity that is not a
-performer of that library returns `catalog_entity_not_found`); an unavailable recommendation service returns HTTP 503. Catalog
+performer of that library returns `catalog_entity_not_found`); an unavailable recommendation service returns HTTP 503,
+and so do related scenes that could not be found in time (`recommendations_unavailable`; ask again).
+Those that were found in time come as a shorter list. Catalog
 responses use `Cache-Control: private, no-store`. See the [OpenAPI contract](../api/openapi.yaml)
 for complete response schemas.
 

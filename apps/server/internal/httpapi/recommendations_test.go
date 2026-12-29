@@ -2,10 +2,12 @@ package httpapi_test
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -292,5 +294,35 @@ func TestEntityRecommendationsServePerformersOfTheLibraryOnly(t *testing.T) {
 	empty := performJSONRequest(t, handler.Routes(), http.MethodGet, base+entity(library.ID, storage.CatalogEntityPerformer, "No scenes").ID+"/recommendations", nil, http.StatusOK)
 	if items := empty["items"].([]any); len(items) != 0 || empty["nextCursor"] != nil {
 		t.Fatalf("a performer without scenes gets an empty page, not padding: %#v", empty)
+	}
+}
+
+type lateRecommendations struct{}
+
+func (lateRecommendations) RecommendationCandidates(ctx context.Context, _ storage.RecommendationQuery) (storage.RecommendationSnapshot, error) {
+	<-ctx.Done()
+	return storage.RecommendationSnapshot{}, fmt.Errorf("read related scenes: %w", ctx.Err())
+}
+
+func (lateRecommendations) ListSceneSummaries(context.Context, []string, []string) ([]storage.Scene, error) {
+	return nil, context.DeadlineExceeded
+}
+
+// Clients offer "Try again" for a 503; an empty list would look like a scene without related scenes.
+func TestLateRelatedScenesAnswerServiceUnavailable(t *testing.T) {
+	identity := identityResolverStub{principal: httpapi.Principal{Kind: httpapi.PrincipalOIDCUser, Subject: "reader", Roles: []string{"user"}}}
+	routes := httpapi.NewTestHandler(t, httpapi.Dependencies{Identity: identity, Recommendations: recommendations.New(lateRecommendations{})}).Routes()
+	for path, want := range map[string]int{"/scenes/seed/recommendations": http.StatusServiceUnavailable, "/entities/performer/recommendations": http.StatusServiceUnavailable,
+		"/recommendations": http.StatusInternalServerError} {
+		request := httptest.NewRequest(http.MethodGet, "/api/v1/libraries/library"+path, nil)
+		request.Header.Set("Velvet-API-Version", "v1")
+		response := httptest.NewRecorder()
+		routes.ServeHTTP(response, request)
+		if response.Code != want || response.Header().Get("Cache-Control") != "private, no-store" {
+			t.Fatalf("%s: %d %v %s", path, response.Code, response.Header(), response.Body)
+		}
+		if want == http.StatusServiceUnavailable && !strings.Contains(response.Body.String(), `"recommendations_unavailable"`) {
+			t.Fatalf("%s: %s", path, response.Body)
+		}
 	}
 }

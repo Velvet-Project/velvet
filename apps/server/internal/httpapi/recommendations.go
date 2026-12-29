@@ -75,6 +75,8 @@ func (handler *Handler) listRecommendations(response http.ResponseWriter, reques
 		}
 		params.EntityIDs = seeds
 	}
+	// Neither a list nor a late answer may be kept: the next one can be better.
+	response.Header().Set("Cache-Control", "private, no-store")
 	page, err := handler.recommendations.List(request.Context(), params)
 	if err != nil {
 		switch {
@@ -82,6 +84,8 @@ func (handler *Handler) listRecommendations(response http.ResponseWriter, reques
 			writeAPIError(response, request, 400, "invalid_request", "The recommendation parameters are invalid.")
 		case errors.Is(err, recommendations.ErrChanged):
 			writeAPIError(response, request, 409, "recommendations_changed", "The catalog changed. Refresh recommendations.")
+		case errors.Is(err, recommendations.ErrLate):
+			writeAPIError(response, request, http.StatusServiceUnavailable, "recommendations_unavailable", "Related scenes took too long to find. Try again.")
 		case errors.Is(err, storage.ErrLibraryNotFound), errors.Is(err, storage.ErrSceneNotFound):
 			writeAPIError(response, request, 404, "not_found", "The recommendation context was not found.")
 		case errors.Is(err, storage.ErrCatalogEntityNotFound):
@@ -108,7 +112,6 @@ func (handler *Handler) listRecommendations(response http.ResponseWriter, reques
 		}
 		items = append(items, item{scene, v.Score, v.Reasons, v.Sources})
 	}
-	response.Header().Set("Cache-Control", "private, no-store")
 	body := map[string]any{"items": items, "nextCursor": page.NextCursor, "revision": page.Revision, "algorithmVersion": page.Version, "diagnostics": page.Diagnostics}
 	if request.PathValue("libraryId") == "default" {
 		body["libraryId"] = params.LibraryID

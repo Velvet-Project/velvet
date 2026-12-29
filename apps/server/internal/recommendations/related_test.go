@@ -1,10 +1,12 @@
 package recommendations
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -78,7 +80,7 @@ func pickedIDs(items []Item) (ids []string) {
 
 func TestPickRelatedReplacesScenesThatCannotBeShown(t *testing.T) {
 	source := &fakeRelated{total: 400, limit: 480, recent: 100, hidden: func(i int) bool { return i < 200 }}
-	picks, more, err := pickRelated(t.Context(), relatedSnapshot(source), "catalog", 12)
+	picks, more, _, err := pickRelated(t.Context(), relatedSnapshot(source), "catalog", 12)
 	if err != nil || !more || len(picks) != 12 {
 		t.Fatalf("%d picks, more %v, %v", len(picks), more, err)
 	}
@@ -92,7 +94,7 @@ func TestPickRelatedReplacesScenesThatCannotBeShown(t *testing.T) {
 func TestPickRelatedContinuesTheSameListWithoutRepeats(t *testing.T) {
 	list := func(need int) []string {
 		source := &fakeRelated{total: 150, limit: 480, recent: 30, hidden: func(i int) bool { return i%3 == 0 }}
-		picks, _, err := pickRelated(t.Context(), relatedSnapshot(source), "catalog", need)
+		picks, _, _, err := pickRelated(t.Context(), relatedSnapshot(source), "catalog", need)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -119,7 +121,7 @@ func TestPickRelatedFillsUpWithRecentScenes(t *testing.T) {
 		"nothing related exists":         {limit: 480, recent: 30},
 		"the bound on checks is reached": {total: 5000, limit: 480, recent: 30, hidden: func(int) bool { return true }},
 	} {
-		picks, _, err := pickRelated(t.Context(), relatedSnapshot(source), "catalog", 12)
+		picks, _, _, err := pickRelated(t.Context(), relatedSnapshot(source), "catalog", 12)
 		if err != nil || len(picks) < 12 {
 			t.Fatalf("%s: %d picks, %v", name, len(picks), err)
 		}
@@ -132,7 +134,7 @@ func TestPickRelatedFillsUpWithRecentScenes(t *testing.T) {
 // At the bound, related scenes that passed come before recent ones.
 func TestPickRelatedUsesEveryCheckedSceneAtTheBound(t *testing.T) {
 	source := &fakeRelated{total: 5000, limit: 48, recent: 30}
-	picks, _, err := pickRelated(t.Context(), relatedSnapshot(source), "catalog", 60)
+	picks, _, _, err := pickRelated(t.Context(), relatedSnapshot(source), "catalog", 60)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,12 +150,12 @@ func TestPickRelatedKeepsWhatWasFoundInTime(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 		defer cancel()
 		source := &fakeRelated{total: 100, limit: 480, recent: 30, failAfter: 24}
-		picks, more, err := pickRelated(ctx, relatedSnapshot(source), "catalog", 60)
-		if err != nil || more || len(picks) != 24 {
-			t.Fatalf("%d picks, more %v, %v", len(picks), more, err)
+		picks, more, late, err := pickRelated(ctx, relatedSnapshot(source), "catalog", 60)
+		if err != nil || more || !late || len(picks) != 24 {
+			t.Fatalf("%d picks, more %v, late %v, %v", len(picks), more, late, err)
 		}
 		source = &fakeRelated{total: 100, limit: 480, recent: 30, failAfter: 1, checked: 1}
-		if _, _, err := pickRelated(ctx, relatedSnapshot(source), "catalog", 12); !errors.Is(err, context.DeadlineExceeded) {
+		if _, _, _, err := pickRelated(ctx, relatedSnapshot(source), "catalog", 12); !errors.Is(err, ErrLate) {
 			t.Fatalf("nothing in time: %v", err)
 		}
 	})
@@ -186,10 +188,24 @@ func TestRelatedCursorEndsWhenThePickBeforeItChanged(t *testing.T) {
 	}
 }
 
+var errWaits = errors.New("waits until its time is over")
+
+// fail returns err, or for one that waits what the context says once it ends.
+func (s *fixedStore) fail(ctx context.Context, err error) error {
+	if err == nil || !strings.HasPrefix(err.Error(), "waits") {
+		return err
+	}
+	<-ctx.Done()
+	return fmt.Errorf("list scene summaries: %w", ctx.Err())
+}
+
 // relatedStore returns summaries of the picked scenes, as storage does.
 type relatedStore struct{ *fixedStore }
 
-func (relatedStore) ListSceneSummaries(_ context.Context, ids, _ []string) (scenes []storage.Scene, err error) {
+func (store relatedStore) ListSceneSummaries(ctx context.Context, ids, _ []string) (scenes []storage.Scene, err error) {
+	if store.hydrated += len(ids); store.summariesErr != nil || store.late > 0 && store.hydrated > store.late {
+		return nil, store.fail(ctx, cmp.Or(store.summariesErr, errWaits))
+	}
 	for _, id := range ids {
 		scene := storage.Scene{ID: id}
 		if id[:5] == "scene" {
@@ -198,4 +214,71 @@ func (relatedStore) ListSceneSummaries(_ context.Context, ids, _ []string) (scen
 		scenes = append(scenes, scene)
 	}
 	return scenes, nil
+}
+
+// A list that ran out of time must not look like one without related scenes.
+func TestRelatedScenesThatRunOutOfTimeAskForARetry(t *testing.T) {
+	synctest.Test(t, testRelatedScenesThatRunOutOfTime)
+}
+
+func testRelatedScenesThatRunOutOfTime(t *testing.T) {
+	late := errWaits
+	broken := errors.New("broken read")
+	gone, leave := context.WithCancel(t.Context())
+	leave()
+	scene, performer, home := Request{SceneID: "seed"}, Request{PerformerID: "seed"}, Request{}
+	related := func() *fakeRelated { return &fakeRelated{total: 100, limit: 480, recent: 30} }
+	performerSnapshot := func(found int, relatedLate bool) storage.RecommendationSnapshot {
+		snapshot := relatedSnapshot(&fakeRelated{total: found, limit: 480})
+		snapshot.Related, snapshot.RelatedLate = nil, relatedLate
+		for _, scene := range snapshot.Scenes {
+			snapshot.Sources[scene.ID] = []string{"related"}
+		}
+		snapshot.Credits = func(context.Context, []*storage.Scene) error { return nil }
+		return snapshot
+	}
+	for name, test := range map[string]struct {
+		ctx                   context.Context
+		request               Request
+		snapshot              storage.RecommendationSnapshot
+		candidates, summaries error
+		cards                 int // summaries that load in time; 0 for all
+		items                 int
+		want                  error
+	}{
+		"late candidates":                  {request: scene, candidates: late, want: ErrLate},
+		"late summaries":                   {request: scene, snapshot: relatedSnapshot(related()), summaries: late, want: ErrLate},
+		"late checks":                      {request: scene, snapshot: relatedSnapshot(&fakeRelated{total: 100, limit: 480, checked: 1, failAfter: 1}), want: ErrLate},
+		"relations late, only recent left": {request: scene, snapshot: relatedSnapshot(&fakeRelated{limit: 480, recent: 30, late: 2}), want: ErrLate},
+		"one relation late":                {request: scene, snapshot: relatedSnapshot(&fakeRelated{total: 5, limit: 480, recent: 30, late: 1}), items: 12},
+		"cut short":                        {request: Request{SceneID: "seed", Limit: 60}, snapshot: relatedSnapshot(&fakeRelated{total: 100, limit: 480, failAfter: 24}), items: 24},
+		"nothing related exists":           {request: scene, snapshot: relatedSnapshot(&fakeRelated{limit: 480, recent: 30}), items: 12},
+		"broken read":                      {request: scene, snapshot: relatedSnapshot(related()), summaries: broken, want: broken},
+		"client went away":                 {ctx: gone, request: scene, snapshot: relatedSnapshot(related()), summaries: late, want: context.Canceled},
+		"cards of the second part late":    {request: Request{SceneID: "seed", Limit: 24}, snapshot: relatedSnapshot(related()), cards: 12, items: 12},
+		"picking and cards late":           {request: Request{SceneID: "seed", Limit: 60}, snapshot: relatedSnapshot(&fakeRelated{total: 100, limit: 480, failAfter: 24}), cards: 12, items: 12},
+		"performer late":                   {request: performer, snapshot: performerSnapshot(0, true), want: ErrLate},
+		"performer partly late":            {request: performer, snapshot: performerSnapshot(5, true), items: 5},
+		"performer without related scenes": {request: performer, snapshot: performerSnapshot(0, false)},
+		"Home":                             {request: home, snapshot: storage.RecommendationSnapshot{Scenes: []storage.Scene{{ID: "recent"}}}, summaries: late, want: context.DeadlineExceeded},
+	} {
+		if test.ctx == nil {
+			test.ctx = t.Context()
+		}
+		test.request.LibraryID, test.request.Limit = "library", max(test.request.Limit, 12)
+		service := New(relatedStore{&fixedStore{snapshot: test.snapshot, candidatesErr: test.candidates, summariesErr: test.summaries, late: test.cards}})
+		page, err := service.List(test.ctx, test.request)
+		if !errors.Is(err, test.want) || (err == nil) != (test.want == nil) || len(page.Items) != test.items {
+			t.Errorf("%s: %d items, %v; want %d, %v", name, len(page.Items), err, test.items, test.want)
+		}
+		if failures := service.Diagnostics().Failures; (failures == 1) != (test.want != nil) {
+			t.Errorf("%s: %d failures counted", name, failures)
+		}
+		if test.cards > 0 && (page.NextCursor == nil || !page.Diagnostics.Fallback) {
+			t.Errorf("%s: no way to the rest, or not counted as a fallback", name)
+		}
+		if name == "cut short" && !page.Diagnostics.Fallback {
+			t.Errorf("%s: not counted as a fallback", name)
+		}
+	}
 }

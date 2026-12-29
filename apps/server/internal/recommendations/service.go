@@ -36,6 +36,15 @@ func (r Request) version() string {
 var ErrInvalid = errors.New("invalid recommendation request")
 var ErrChanged = errors.New("recommendation candidates changed")
 
+// ErrLate: related scenes were not found or loaded in time. Asking again can succeed.
+var ErrLate = errors.New("related scenes took too long")
+
+// cardPart is how many related scenes load at a time, the best ranked first.
+const cardPart = 12
+
+// pageReserve is the time kept for loading the returned page.
+const pageReserve = 750 * time.Millisecond
+
 type Store interface {
 	ListSceneSummaries(context.Context, []string, []string) ([]storage.Scene, error)
 	RecommendationCandidates(context.Context, storage.RecommendationQuery) (storage.RecommendationSnapshot, error)
@@ -144,6 +153,13 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 		r.Seed = "catalog"
 	}
 	query := r.query()
+	if r.SceneID != "" || r.PerformerID != "" {
+		defer func() {
+			if storage.OutOfTime(ctx, err) {
+				err = ErrLate
+			}
+		}()
+	}
 	c := cursor{}
 	if r.Cursor != "" {
 		raw, e := base64.RawURLEncoding.DecodeString(r.Cursor)
@@ -153,8 +169,15 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
+	reserve := time.Duration(0)
+	if r.PerformerID != "" {
+		reserve = 2 * pageReserve
+	}
 	// Only the returned page needs full summaries.
-	snapshot, e := s.store.RecommendationCandidates(ctx, storage.RecommendationQuery{RankingOnly: true, LibraryID: r.LibraryID, SceneID: r.SceneID, PerformerID: r.PerformerID, Seed: r.Seed, Video: r.Video, EntityIDs: r.EntityIDs, Category: r.Category})
+	snapshot, e := s.store.RecommendationCandidates(ctx, storage.RecommendationQuery{RankingOnly: true, Reserve: reserve, LibraryID: r.LibraryID, SceneID: r.SceneID, PerformerID: r.PerformerID, Seed: r.Seed, Video: r.Video, EntityIDs: r.EntityIDs, Category: r.Category})
+	if snapshot.RelatedLate && len(snapshot.Scenes) == 0 {
+		return page, ErrLate
+	}
 	if e != nil {
 		return page, e
 	}
@@ -174,38 +197,46 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 	case snapshot.Related == nil:
 		ranked = Rank(snapshot, r.Seed, r.EntityIDs...)
 	default:
-		if ranked, more, e = pickRelated(ctx, snapshot, r.Seed, c.Offset+r.Limit); e != nil {
+		var late bool
+		deadline, _ := ctx.Deadline()
+		pickCtx, stop := context.WithDeadline(ctx, deadline.Add(-pageReserve))
+		ranked, more, late, e = pickRelated(pickCtx, snapshot, r.Seed, c.Offset+r.Limit)
+		stop()
+		if e != nil {
 			return page, e
 		}
 		snapshot.SourceFailures += snapshot.Related.Late()
+		snapshot.RelatedLate = late || snapshot.Related.Late() > 0
 		if c.Last != "" && (c.Offset > len(ranked) || ranked[c.Offset-1].Scene.ID != c.Last) {
 			return page, ErrChanged
 		}
+	}
+	// Recent scenes fill a related list up; they never stand in for one that was late.
+	if snapshot.RelatedLate && !slices.ContainsFunc(ranked, func(item Item) bool { return slices.Contains(item.Sources, "related") }) {
+		return page, ErrLate
+	}
+	if snapshot.RelatedLate && snapshot.SourceFailures == 0 {
+		snapshot.SourceFailures = 1
 	}
 	if c.Offset > len(ranked) {
 		return page, ErrInvalid
 	}
 	end := min(c.Offset+r.Limit, len(ranked))
 	page.Items = ranked[c.Offset:end]
-	if len(page.Items) > 0 {
-		ids := make([]string, len(page.Items))
-		for i, item := range page.Items {
-			ids[i] = item.Scene.ID
+	part := max(1, len(page.Items))
+	if r.SceneID != "" || r.PerformerID != "" {
+		part = cardPart
+	}
+	for from := 0; from < len(page.Items); from += part {
+		err := s.load(ctx, r.LibraryID, page.Items[from:min(from+part, len(page.Items))])
+		if from > 0 && storage.OutOfTime(ctx, err) {
+			// The best ranked are loaded; a shorter list is better than none.
+			page.Items, end = page.Items[:from], c.Offset+from
+			snapshot.SourceFailures++
+			break
 		}
-		scenes, err := s.store.ListSceneSummaries(ctx, ids, []string{r.LibraryID})
 		if err != nil {
 			return Page{}, err
-		}
-		byID := make(map[string]storage.Scene, len(scenes))
-		for _, scene := range scenes {
-			byID[scene.ID] = scene
-		}
-		for i, item := range page.Items {
-			scene, ok := byID[item.Scene.ID]
-			if !ok || !scene.UpdatedAt.Equal(item.Scene.UpdatedAt) || !slices.Equal(scene.Performers, item.Scene.Performers) || !slices.Equal(scene.Studios, item.Scene.Studios) || !slices.Equal(scene.Tags, item.Scene.Tags) {
-				return Page{}, ErrChanged
-			}
-			page.Items[i].Scene = scene
 		}
 	}
 	if end < len(ranked) || more && end == c.Offset+r.Limit && end <= 544 {
@@ -237,13 +268,7 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 	// A performer context has no fallback sources, so only a failed source
 	// counts as fallback there.
 	if snapshot.Context != nil && r.PerformerID == "" {
-		page.Diagnostics.Fallback = true
-		for _, item := range ranked {
-			if len(item.Reasons) > 0 && strings.HasPrefix(item.Reasons[0].Code, "shared_") {
-				page.Diagnostics.Fallback = snapshot.SourceFailures > 0
-				break
-			}
-		}
+		page.Diagnostics.Fallback = snapshot.SourceFailures > 0 || !slices.ContainsFunc(ranked, sharesContext)
 	}
 	s.candidates.Add(uint64(len(snapshot.Scenes)))
 	s.returned.Add(uint64(len(page.Items)))
@@ -251,6 +276,30 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 		s.fallbacks.Add(1)
 	}
 	return page, nil
+}
+
+// load replaces the ranked scenes with their full summaries.
+func (s *Service) load(ctx context.Context, libraryID string, items []Item) error {
+	ids := make([]string, len(items))
+	for i, item := range items {
+		ids[i] = item.Scene.ID
+	}
+	scenes, err := s.store.ListSceneSummaries(ctx, ids, []string{libraryID})
+	if err != nil {
+		return err
+	}
+	byID := make(map[string]storage.Scene, len(scenes))
+	for _, scene := range scenes {
+		byID[scene.ID] = scene
+	}
+	for i, item := range items {
+		scene, ok := byID[item.Scene.ID]
+		if !ok || !scene.UpdatedAt.Equal(item.Scene.UpdatedAt) || !slices.Equal(scene.Performers, item.Scene.Performers) || !slices.Equal(scene.Studios, item.Scene.Studios) || !slices.Equal(scene.Tags, item.Scene.Tags) {
+			return ErrChanged
+		}
+		items[i].Scene = scene
+	}
+	return nil
 }
 
 // Rank is shared by serving and the executable fixture evaluation. Scores are

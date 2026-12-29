@@ -201,18 +201,24 @@ func TestRankMatchesLegacyOnEvaluationFixtures(t *testing.T) {
 }
 
 type fixedStore struct {
-	query    storage.RecommendationQuery
-	hydrated int
-	snapshot storage.RecommendationSnapshot
+	query storage.RecommendationQuery
+	// candidatesErr and summariesErr fail one of the two reads.
+	candidatesErr, summariesErr error
+	late                        int // summaries after this many wait; 0 for none
+	hydrated                    int
+	snapshot                    storage.RecommendationSnapshot
 }
 
-func (s *fixedStore) RecommendationCandidates(_ context.Context, query storage.RecommendationQuery) (storage.RecommendationSnapshot, error) {
+func (s *fixedStore) RecommendationCandidates(ctx context.Context, query storage.RecommendationQuery) (storage.RecommendationSnapshot, error) {
 	s.query = query
-	return s.snapshot, nil
+	return s.snapshot, s.fail(ctx, s.candidatesErr)
 }
 
-func (s *fixedStore) ListSceneSummaries(_ context.Context, ids, _ []string) ([]storage.Scene, error) {
+func (s *fixedStore) ListSceneSummaries(ctx context.Context, ids, _ []string) ([]storage.Scene, error) {
 	s.hydrated += len(ids)
+	if s.summariesErr != nil {
+		return nil, s.fail(ctx, s.summariesErr)
+	}
 	var scenes []storage.Scene
 	for _, scene := range s.snapshot.Scenes {
 		for _, id := range ids {

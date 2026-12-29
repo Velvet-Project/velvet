@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import RelatedSceneRecommendations from '../RelatedSceneRecommendations';
+import { VelvetSdkError } from '../../platform/velvet/velvetSdkError';
 import {
   listRelatedScenes,
   type RecommendationItem,
@@ -69,13 +70,13 @@ const item = (
   reasons: [{ code, entities: evidence ? [{ id: 'entity', name: 'Shared' }] : [] }],
 });
 
-function show(items: RecommendationItem[], isFilm = true) {
+function show(items: RecommendationItem[], isFilm = true, client = new QueryClient()) {
   vi.mocked(listRelatedScenes).mockResolvedValueOnce({
     items,
     nextCursor: 'next',
   } as RecommendationPage);
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <RelatedSceneRecommendations
         libraryId="library"
         sceneId="context"
@@ -202,3 +203,29 @@ it('keeps four per credit, shows separate performers and reserves titles in sect
 
   expect(within(row).getByRole('link').getAttribute('href')).toContain('performers=b');
 });
+
+it.each([
+  ['Related films', true],
+  ['Related scenes', false],
+])(
+  'offers another try when %s took too long, and shows them once they arrive',
+  async (heading, isFilm) => {
+    vi.mocked(listRelatedScenes).mockRejectedValueOnce(
+      new VelvetSdkError('Took too long.', 'recommendations_unavailable', {
+        status: 503,
+        method: 'GET',
+      })
+    );
+    show(
+      [item('found', isFilm ? 'film' : 'scene')],
+      isFilm,
+      new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    );
+    const section = await screen.findByRole('region', { name: heading });
+    expect(await within(section).findByRole('alert')).toHaveTextContent(
+      'Recommendations could not be loaded.'
+    );
+    within(section).getByRole('button', { name: 'Try again' }).click();
+    expect(await screen.findByText('found')).toBeInTheDocument();
+  }
+);

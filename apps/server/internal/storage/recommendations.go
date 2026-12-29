@@ -19,10 +19,12 @@ import (
 // Optional account retrieval never persists this snapshot or its source choices.
 type RecommendationSnapshot struct {
 	SourceFailures int
-	Scenes         []Scene
-	Context        *Scene
-	Sources        map[string][]string
-	TagFrequency   map[string]int
+	// RelatedLate: a source of a performer's related scenes ran out of time.
+	RelatedLate  bool `json:"-"`
+	Scenes       []Scene
+	Context      *Scene
+	Sources      map[string][]string
+	TagFrequency map[string]int
 	// Credits reads the performers, studios and tags of Scenes in place. It is
 	// set when a performer's candidates carry only those they share with Context.
 	Credits func(context.Context, []*Scene) error `json:"-"`
@@ -37,6 +39,9 @@ type RecommendationSnapshot struct {
 type RecommendationQuery struct {
 	// RankingOnly defers card summaries until after paging.
 	RankingOnly bool
+	// Reserve is the part of the request's time that a performer's sources
+	// leave for ranking and loading the returned page.
+	Reserve     time.Duration
 	LibraryID   string
 	SceneID     string
 	PerformerID string
@@ -125,18 +130,26 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 		source     string
 		candidates []candidate
 		err        error
+		late       bool
 	}
 	var reads []*sourceRead
 	// Run at most two source queries per Home request. Merge in declaration
 	// order so completion timing never changes provenance or cursor hashes.
 	var workers errgroup.Group
 	workers.SetLimit(2)
+	sourcesCtx := ctx
+	if deadline, ok := ctx.Deadline(); ok && query.Reserve > 0 {
+		var cancel context.CancelFunc
+		sourcesCtx, cancel = context.WithDeadline(ctx, deadline.Add(-query.Reserve))
+		defer cancel()
+	}
 	read := func(source, statement string, values ...any) {
 		read := &sourceRead{source: source}
 		reads = append(reads, read)
-		run := func() error {
-			sourceCtx, cancel := context.WithTimeout(ctx, 750*time.Millisecond)
+		run := func() (err error) {
+			sourceCtx, cancel := context.WithTimeout(sourcesCtx, 750*time.Millisecond)
 			defer cancel()
+			defer func() { read.late = OutOfTime(sourceCtx, err) }()
 			rows, err := database.sql.QueryContext(sourceCtx, database.bind(statement), values...)
 			if err != nil {
 				return fmt.Errorf("retrieve recommendation source: %w", err)
@@ -175,6 +188,9 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 			if read.err != nil {
 				result.SourceFailures++
 				sourceError = read.err
+				if read.source == "related" && read.late {
+					result.RelatedLate = true
+				}
 				continue
 			}
 			for _, row := range read.candidates {
