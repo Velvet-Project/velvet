@@ -237,10 +237,14 @@ it('fills the grid although the credit rows take the best related scenes', async
     total: 4,
     nextCursor: null,
   });
-  vi.mocked(listRelatedScenes).mockResolvedValueOnce({
-    items: Array.from({ length: 24 }, (_, i) => item(String(i), 'scene')),
-    nextCursor: null,
-  } as RecommendationPage);
+  // Core answers with as many as it is asked for.
+  vi.mocked(listRelatedScenes).mockImplementationOnce(
+    async (_library, _scene, options) =>
+      ({
+        items: Array.from({ length: options?.limit ?? 60 }, (_, i) => item(String(i), 'scene')),
+        nextCursor: null,
+      }) as unknown as RecommendationPage
+  );
   render(
     <QueryClientProvider client={new QueryClient()}>
       <TanStackRouterTestProvider>

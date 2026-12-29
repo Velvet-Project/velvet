@@ -138,6 +138,23 @@ func TestPickRelatedFillsUpWithRecentScenes(t *testing.T) {
 	}
 }
 
+// The newest related scene is among the recent ones too; the list names it once.
+func TestRecentScenesDoNotRepeatRelatedOnes(t *testing.T) {
+	source := &fakeRelated{total: 5, limit: 480, recent: 30}
+	picks, _, _, err := pickRelated(t.Context(), relatedSnapshot(source), "catalog", 60)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := pickedIDs(picks)
+	if !slices.Contains(ids, relatedID(0)) || len(ids) != 35 {
+		t.Fatalf("%d scenes, want 5 related and 30 recent: %v", len(ids), ids)
+	}
+	slices.Sort(ids)
+	if len(slices.Compact(ids)) != 35 {
+		t.Fatal("a scene is repeated")
+	}
+}
+
 // At the bound, related scenes that passed come before recent ones.
 func TestPickRelatedUsesEveryCheckedSceneAtTheBound(t *testing.T) {
 	source := &fakeRelated{total: 5000, limit: 48, recent: 30}
