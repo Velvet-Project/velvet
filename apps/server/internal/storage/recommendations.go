@@ -23,6 +23,9 @@ type RecommendationSnapshot struct {
 	Context        *Scene
 	Sources        map[string][]string
 	TagFrequency   map[string]int
+	// Credits reads the performers, studios and tags of Scenes in place. It is
+	// set when a performer's candidates carry only those they share with Context.
+	Credits func(context.Context, []*Scene) error `json:"-"`
 	// Related checks and replaces the candidates of a scene context, which carry
 	// only the credits they share with Context.
 	Related RelatedScenes `json:"-"`
@@ -32,8 +35,7 @@ type RecommendationSnapshot struct {
 // SceneID and PerformerID names the context. EntityIDs are transient favorite
 // seeds that live only for one request.
 type RecommendationQuery struct {
-	// RankingOnly defers card summaries until after paging. A performer context
-	// ignores it.
+	// RankingOnly defers card summaries until after paging.
 	RankingOnly bool
 	LibraryID   string
 	SceneID     string
@@ -109,7 +111,7 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 	// filtered source still returns its full bound.
 	category := sceneContentCategorySQL(query.Category, "s")
 	ids := []string{}
-	rankingOnly := query.RankingOnly && query.PerformerID == ""
+	rankingOnly := query.RankingOnly
 	columns := "s.id"
 	if rankingOnly {
 		columns += ",s.updated_at"
@@ -129,14 +131,13 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 	// order so completion timing never changes provenance or cursor hashes.
 	var workers errgroup.Group
 	workers.SetLimit(2)
-	collect := func(source, condition, order string, args ...any) {
+	read := func(source, statement string, values ...any) {
 		read := &sourceRead{source: source}
 		reads = append(reads, read)
 		run := func() error {
-			values := append([]any{libraryID}, args...)
 			sourceCtx, cancel := context.WithTimeout(ctx, 750*time.Millisecond)
 			defer cancel()
-			rows, err := database.sql.QueryContext(sourceCtx, database.bind("SELECT "+columns+eligibility+category+condition+" ORDER BY "+order), values...)
+			rows, err := database.sql.QueryContext(sourceCtx, database.bind(statement), values...)
 			if err != nil {
 				return fmt.Errorf("retrieve recommendation source: %w", err)
 			}
@@ -164,6 +165,9 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 		} else {
 			read.err = run()
 		}
+	}
+	collect := func(source, condition, order string, args ...any) {
+		read(source, "SELECT "+columns+eligibility+category+condition+" ORDER BY "+order, append([]any{libraryID}, args...)...)
 	}
 	merge := func() error {
 		_ = workers.Wait()
@@ -200,17 +204,23 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 		// One bounded query per connection, as each one reads that
 		// connection's newest scenes; the performer's own scenes never qualify.
 		for _, entity := range slices.Concat(performerContext.Performers, performerContext.Studios, performerContext.Tags) {
-			collect("related", ` AND s.id IN (SELECT r.scene_id FROM scene_entity_relationships r WHERE r.entity_id=?)
- AND NOT EXISTS (SELECT 1 FROM scene_entity_relationships own WHERE own.scene_id=s.id AND own.entity_id=?)`,
-				fmt.Sprintf(`s.created_at DESC,s.id DESC LIMIT %d`, performerRelatedPerEntity), entity.ID, query.PerformerID)
+			read("related", newestEntityScenesSQL(columns, eligibility+category+
+				` AND NOT EXISTS (SELECT 1 FROM scene_entity_relationships own WHERE own.scene_id=s.id AND own.entity_id=?)`, performerRelatedPerEntity),
+				entity.ID, libraryID, query.PerformerID)
 		}
 		if err := merge(); err != nil {
 			return result, err
 		}
-		if err := database.hydrateRecommendationScenes(ctx, libraryID, ids, &result); err != nil {
+		if rankingOnly {
+			result.Credits = database.recommendationCredits
+			err = database.hydrateSharedEntities(ctx, performerContext, result.Scenes)
+		} else {
+			err = database.hydrateRecommendationScenes(ctx, libraryID, ids, &result)
+		}
+		if err != nil {
 			return result, err
 		}
-		if err := database.countRecommendationTags(ctx, performerContext.Tags, result.TagFrequency); err != nil {
+		if err := database.relatedTagFrequency(ctx, performerContext.Tags, result.TagFrequency); err != nil {
 			return result, err
 		}
 		sortRecommendationScenes(result.Scenes)
@@ -243,6 +253,17 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 	}
 	sortRecommendationScenes(result.Scenes)
 	return result, nil
+}
+
+// newestEntityScenesSQL reads an entity's newest scenes that pass a filter: its
+// links from the newest scene ID down, each scene checked until limit passed.
+// Scene IDs start with the time the scene was made. Ordered by created_at
+// instead, every scene of the entity would be checked before the first is left
+// out, thousands for a popular one. The filter is inside the walk, so scenes it
+// drops take no place. Binds the entity, then the filter's values.
+func newestEntityScenesSQL(columns, filter string, limit int) string {
+	return `SELECT ` + columns + ` FROM (SELECT link.scene_id FROM scene_entity_relationships link WHERE link.entity_id=? ORDER BY link.scene_id DESC) newest
+ CROSS JOIN LATERAL (SELECT s.id,s.updated_at` + filter + ` AND s.id=newest.scene_id OFFSET 0) s ORDER BY newest.scene_id DESC LIMIT ` + fmt.Sprint(limit)
 }
 
 // recommendationScene reads what related scenes are ranked against: the scene's credits.
@@ -340,14 +361,13 @@ func (database *Database) performerRecommendationContext(ctx context.Context, el
 		return performer, fmt.Errorf("read recommendation performer: %w", err)
 	}
 	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT ent.kind, ent.id, ent.name
- FROM (SELECT s.id`+eligibility+` AND s.id IN (SELECT own.scene_id FROM scene_entity_relationships own WHERE own.entity_id=?)
-   ORDER BY s.created_at DESC,s.id DESC LIMIT `+fmt.Sprint(performerSeedScenes)+`) seeds
+ FROM (`+newestEntityScenesSQL("s.id", eligibility, performerSeedScenes)+`) seeds
  JOIN scene_entity_relationships rel ON rel.scene_id=seeds.id
  JOIN catalog_entities ent ON ent.id=rel.entity_id
  WHERE ent.library_id=? AND ent.id<>? AND ent.kind IN (?,?,?)
  GROUP BY ent.kind, ent.id, ent.name
  ORDER BY ent.kind, COUNT(*) DESC, ent.id`),
-		query.LibraryID, query.PerformerID, query.LibraryID, query.PerformerID,
+		query.PerformerID, query.LibraryID, query.LibraryID, query.PerformerID,
 		string(CatalogEntityPerformer), string(CatalogEntityStudio), string(CatalogEntityTag))
 	if err != nil {
 		return performer, fmt.Errorf("aggregate recommendation performer scenes: %w", err)

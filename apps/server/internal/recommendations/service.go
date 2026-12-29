@@ -153,9 +153,8 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	// Only the returned page needs full summaries; a performer context still loads them for every candidate.
-	pageOnly := r.PerformerID == ""
-	snapshot, e := s.store.RecommendationCandidates(ctx, storage.RecommendationQuery{RankingOnly: pageOnly, LibraryID: r.LibraryID, SceneID: r.SceneID, PerformerID: r.PerformerID, Seed: r.Seed, Video: r.Video, EntityIDs: r.EntityIDs, Category: r.Category})
+	// Only the returned page needs full summaries.
+	snapshot, e := s.store.RecommendationCandidates(ctx, storage.RecommendationQuery{RankingOnly: true, LibraryID: r.LibraryID, SceneID: r.SceneID, PerformerID: r.PerformerID, Seed: r.Seed, Video: r.Video, EntityIDs: r.EntityIDs, Category: r.Category})
 	if e != nil {
 		return page, e
 	}
@@ -167,9 +166,14 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 	}
 	var ranked []Item
 	more := false
-	if snapshot.Related == nil {
+	switch {
+	case snapshot.Credits != nil:
+		if ranked, e = varied(ctx, score(snapshot, r.Seed), c.Offset+r.Limit, snapshot.Credits); e != nil {
+			return page, e
+		}
+	case snapshot.Related == nil:
 		ranked = Rank(snapshot, r.Seed, r.EntityIDs...)
-	} else {
+	default:
 		if ranked, more, e = pickRelated(ctx, snapshot, r.Seed, c.Offset+r.Limit); e != nil {
 			return page, e
 		}
@@ -183,7 +187,7 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 	}
 	end := min(c.Offset+r.Limit, len(ranked))
 	page.Items = ranked[c.Offset:end]
-	if pageOnly && len(page.Items) > 0 {
+	if len(page.Items) > 0 {
 		ids := make([]string, len(page.Items))
 		for i, item := range page.Items {
 			ids[i] = item.Scene.ID
