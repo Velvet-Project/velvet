@@ -222,6 +222,25 @@ const Search: React.FC = () => {
 
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = results;
 
+  // A retry belongs to the search it was asked for. While it runs the error keeps its place, so the button keeps the
+  // focus; when the search is there, a focus still on the button moves on to the results.
+  const searchKey = JSON.stringify([libraryId, request]);
+  const [retriedKey, setRetriedKey] = useState<string | null>(null);
+  const retrying = retriedKey === searchKey;
+  const retryButton = useRef<HTMLButtonElement>(null);
+  const resultsRegion = useRef<HTMLDivElement>(null);
+  const retry = async () => {
+    if (retrying) return;
+    setRetriedKey(searchKey);
+    // A second click joins the running reads.
+    if (split && totals.isError) void totals.refetch({ cancelRefetch: false });
+    const { isSuccess } = await results.refetch({ cancelRefetch: false });
+    if (isSuccess && retryButton.current && document.activeElement === retryButton.current) {
+      resultsRegion.current?.focus({ preventScroll: true });
+    }
+    setRetriedKey((key) => (key === searchKey ? null : key));
+  };
+
   if (route.isLoading || presence === 'checking') {
     return (
       <div
@@ -364,23 +383,46 @@ const Search: React.FC = () => {
         </details>
       )}
 
-      {requested && results.isError && (
+      {requested && results.isFetchNextPageError && (
+        // The results stay, and Load more below them repeats the page that failed.
         <div
           role="alert"
           className="py-12 text-center text-sm text-crimson-300"
         >{t`We couldn’t finish the search. Try again.`}</div>
       )}
-      {showCounts && items.length === 0 && (
-        <div className="mt-8 rounded-lg border border-noir-700 bg-noir-850 p-8 text-center">
-          <MagnifyingGlassIcon className="mx-auto h-6 w-6 text-pearl-600" />
-          <p className="mt-3 text-sm text-pearl-400">{t`No catalog items match this view.`}</p>
+      {requested && (retrying || (results.isError && !results.isFetchNextPageError)) && (
+        <div className="py-12 text-center text-sm">
+          {/* Emptied during a retry, so that a second failure is announced again. */}
+          <p role="alert" className="min-h-5 text-crimson-300">
+            {retrying ? null : t`Search failed`}
+          </p>
+          <button
+            ref={retryButton}
+            type="button"
+            // Not disabled: that would drop the focus.
+            aria-disabled={retrying}
+            onClick={() => void retry()}
+            className="mt-2 min-h-[44px] rounded-md px-3 text-pearl-200 hover:bg-noir-800 focus-visible:ring-2 focus-visible:ring-crimson-400 aria-disabled:opacity-50"
+          >
+            {retrying ? t`Searching catalog…` : t`Try again`}
+          </button>
         </div>
       )}
 
       <div
+        ref={resultsRegion}
+        role={requested ? 'region' : undefined}
+        aria-label={requested ? t`Search results` : undefined}
+        tabIndex={-1}
         aria-busy={results.isPlaceholderData}
-        className={results.isPlaceholderData ? 'opacity-70' : undefined}
+        className={`outline-none ${results.isPlaceholderData ? 'opacity-70' : ''}`}
       >
+        {showCounts && items.length === 0 && (
+          <div className="mt-8 rounded-lg border border-noir-700 bg-noir-850 p-8 text-center">
+            <MagnifyingGlassIcon className="mx-auto h-6 w-6 text-pearl-600" />
+            <p className="mt-3 text-sm text-pearl-400">{t`No catalog items match this view.`}</p>
+          </div>
+        )}
         {requested && items.length > 0 && (
           <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
             <SearchResultsGrid items={items} libraryId={libraryId} />

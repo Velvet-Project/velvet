@@ -449,6 +449,127 @@ describe('canonical catalog search', () => {
     expect(screen.queryByRole('link', { name: /Scene One/ })).toBeNull();
   });
 
+  describe('after a failed search', () => {
+    const unavailable = () => Object.assign(new Error('search_timeout'), { status: 503 });
+    const later = () => {
+      let resolve!: (value: unknown) => void;
+      let reject!: (error: Error) => void;
+      const promise = new Promise((done, fail) => {
+        resolve = done;
+        reject = fail;
+      });
+      return { promise, resolve, reject };
+    };
+    const failed = () => screen.findByRole('button', { name: 'Try again' });
+
+    it('repeats it once from the button, shows that it runs, and moves the focus to the results', async () => {
+      const answer = later();
+      searchVelvetCatalog.mockRejectedValueOnce(unavailable()).mockReturnValueOnce(answer.promise);
+      renderSearch('/search?q=Scene');
+
+      const button = await failed();
+      expect(screen.getByRole('alert')).toHaveTextContent('Search failed');
+      const request = lastRequest();
+      button.focus();
+      act(() => {
+        button.click();
+        button.click();
+      });
+
+      await waitFor(() => expect(button).toHaveTextContent('Searching catalog…'));
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      expect(button).toHaveFocus();
+      expect(screen.getByRole('alert')).toBeEmptyDOMElement();
+      expect(screen.getByText('Searching catalog…', { selector: '[role="status"]' })).toBeTruthy();
+      fireEvent.click(button);
+      expect(searchVelvetCatalog).toHaveBeenCalledTimes(2);
+      expect(lastRequest()).toEqual(request);
+
+      await act(async () => answer.resolve(page([hit('scene', 'scene-1', 'Scene One')])));
+      const results = screen.getByRole('region', { name: 'Search results' });
+      await waitFor(() => expect(button).not.toBeInTheDocument());
+      expect(results).toHaveFocus();
+      expect(results).toContainElement(await screen.findByRole('link', { name: /Scene One/ }));
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(searchVelvetCatalog).toHaveBeenCalledTimes(2);
+    });
+
+    it('says so again when the repeat fails, and keeps the button and its focus', async () => {
+      const answer = later();
+      searchVelvetCatalog.mockRejectedValueOnce(unavailable()).mockReturnValueOnce(answer.promise);
+      renderSearch('/search?q=Scene');
+
+      const button = await failed();
+      button.focus();
+      fireEvent.click(button);
+      await waitFor(() => expect(screen.getByRole('alert')).toBeEmptyDOMElement());
+      await act(async () => answer.reject(unavailable()));
+
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Search failed'));
+      expect(button).toHaveTextContent('Try again');
+      expect(button).toHaveAttribute('aria-disabled', 'false');
+      expect(button).toHaveFocus();
+
+      fireEvent.click(button);
+      expect(await screen.findByRole('link', { name: /Scene One/ })).toBeTruthy();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('leaves the focus where the person moved it meanwhile', async () => {
+      const answer = later();
+      searchVelvetCatalog.mockRejectedValueOnce(unavailable()).mockReturnValueOnce(answer.promise);
+      renderSearch('/search?q=Scene');
+
+      const button = await failed();
+      button.focus();
+      fireEvent.click(button);
+      const box = screen.getByRole('searchbox');
+      box.focus();
+      await act(async () => answer.resolve(page([hit('scene', 'scene-1', 'Scene One')])));
+      await waitFor(() => expect(button).not.toBeInTheDocument());
+      expect(box).toHaveFocus();
+    });
+
+    it('repeats the counts too when they failed with the results', async () => {
+      searchVelvetCatalog.mockRejectedValue(unavailable());
+      renderSearch('/search?tab=scene');
+
+      const button = await failed();
+      await waitFor(() => expect(searchVelvetCatalog).toHaveBeenCalledTimes(2));
+      await act(async () => {});
+      searchVelvetCatalog.mockClear();
+      searchVelvetCatalog.mockResolvedValue(page([hit('scene', 'scene-1', 'Scene One')]));
+      fireEvent.click(button);
+
+      await screen.findByRole('link', { name: /Scene One/ });
+      expect(searchVelvetCatalog.mock.calls.map(([, input]) => input.resultMode).sort()).toEqual([
+        'counts',
+        'items',
+      ]);
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: /Scenes/ })).toHaveTextContent('1')
+      );
+    });
+
+    it('leaves a failed later page to Load more', async () => {
+      searchVelvetCatalog
+        .mockResolvedValueOnce(page([hit('scene', 'scene-1', 'Scene One')], 'next'))
+        .mockRejectedValueOnce(unavailable())
+        .mockResolvedValueOnce(page([hit('scene', 'scene-2', 'Scene Two')]));
+      renderSearch('/search?q=Scene');
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t finish the search.');
+      expect(screen.getByRole('link', { name: /Scene One/ })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+      expect(await screen.findByRole('link', { name: /Scene Two/ })).toBeTruthy();
+      expect(lastRequest()).toMatchObject({ cursor: 'next' });
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+  });
+
   it('loads more on scroll and keeps a Load more button', async () => {
     searchVelvetCatalog
       .mockResolvedValueOnce(page([hit('scene', 'scene-1', 'Scene One')], 'cursor-2'))
