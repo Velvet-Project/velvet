@@ -63,6 +63,48 @@ func TestMP4ResumeOffsetMatchesFFprobe(t *testing.T) {
 	}
 }
 
+func TestResumeIndexLargeTail(t *testing.T) {
+	fixture := longGOPFixture(t)
+	path := filepath.Join(fixture.source, "long-gop.mp4")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cache resumeIndexCache
+	original, _ := cache.read(t.Context(), bytes.NewReader(data), info)
+	if !original.valid() || original.moovStart+original.moovLen != info.Size() {
+		t.Fatal("fixture needs an indexed trailing moov")
+	}
+	// Pad the final box without moving any media. Keyframes must still
+	// seek to the same bytes after the larger index is read.
+	const size = 9_611_300
+	off := original.moovStart
+	data = append(data, mp4TestBox("free", make([]byte, size-original.moovLen-8))...)
+	binary.BigEndian.PutUint32(data[off:], size)
+	if err := os.WriteFile(path, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	info, err = os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, hit := cache.read(t.Context(), bytes.NewReader(data), info)
+	if hit || !got.valid() || got.moovLen != size || !slices.Equal(got.offsets, original.offsets) || !slices.Equal(got.times, original.times) {
+		t.Fatal("lost keyframes with a large tail index")
+	}
+	// A declared payload over the limit must be rejected before a read.
+	binary.BigEndian.PutUint32(data[off:], resumeMoovMax+9)
+	var over resumeIndexCache
+	rejected, _ := over.read(t.Context(), bytes.NewReader(data), info)
+	if rejected.moovLen != 0 || rejected.aborted || rejected.valid() {
+		t.Fatal("attempted to read an oversized index")
+	}
+}
+
 func TestMP4SampleOffset(t *testing.T) {
 	box := func(kind string, values ...uint32) []byte {
 		data := make([]byte, 4)

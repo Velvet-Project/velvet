@@ -77,7 +77,7 @@ func adviseOpening(ctx context.Context, path string, size, prefix int64, advise 
 // descriptor start those missing pages before the single contiguous ReadAt.
 // Only advise a bounded box wholly inside the validated source.
 func adviseColdIndex(ctx context.Context, size, prefix, tail, off, length int64, advise func(int64, int64) error) {
-	if off < 0 || off > size || length <= 0 || length > (8<<20)+16 || length > size-off {
+	if off < 0 || off > size || length <= 0 || length > resumeMoovMax+16 || length > size-off {
 		return
 	}
 	start := max(off, min(prefix, 32<<20))
