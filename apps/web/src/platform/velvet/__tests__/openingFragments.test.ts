@@ -57,6 +57,7 @@ function fallback() {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   clearReadyManifests();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -126,4 +127,66 @@ it('leaves custom fragment loaders in place', () => {
   const config = { ...Hls.DefaultConfig, fLoader: Hls.DefaultConfig.loader };
   installReadyManifest(config);
   expect(config.fLoader).toBe(Hls.DefaultConfig.loader);
+});
+
+it('lets a claimed body finish after the header deadline without a second transfer', async () => {
+  vi.useFakeTimers();
+  const normal = fallback();
+  const response = media();
+  let deliver!: (data: ArrayBuffer) => void;
+  vi.spyOn(response, 'arrayBuffer').mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        deliver = resolve;
+      })
+  );
+  warm(response, new AbortController().signal);
+  const req = request();
+  await vi.advanceTimersByTimeAsync(6100);
+  expect(vi.mocked(fetch).mock.calls[0][1]?.signal?.aborted).toBe(false);
+  deliver(new Uint8Array([1, 2, 3, 4]).buffer);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(req.onSuccess).toHaveBeenCalledOnce();
+  expect(normal).not.toHaveBeenCalled();
+  expect(fetch).toHaveBeenCalledOnce();
+});
+
+it.each(['headers', 'body'])('releases a hung %s request to the normal loader', async (stage) => {
+  vi.useFakeTimers();
+  const normal = fallback();
+  const response = media();
+  const blocked = new Promise<never>((_, reject) => {
+    queueMicrotask(() =>
+      vi
+        .mocked(fetch)
+        .mock.calls[0][1]?.signal?.addEventListener('abort', () => reject(new Error('timeout')))
+    );
+  });
+  vi.spyOn(response, 'arrayBuffer').mockReturnValue(blocked);
+  warm(stage === 'headers' ? blocked : response);
+  request();
+  const timeout = stage === 'headers' ? 5000 : 30000;
+  await vi.advanceTimersByTimeAsync(timeout - 1);
+  expect(normal).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(normal).toHaveBeenCalledOnce();
+});
+
+it('does not block playback if the speculative fetch throws before returning a promise', async () => {
+  const normal = fallback();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => {
+      throw new Error('unavailable');
+    })
+  );
+  rememberManifest(
+    master.href,
+    '#EXTM3U',
+    undefined,
+    new Headers({ 'Velvet-Playback-Segment': segment })
+  );
+  activateReadyManifest(master.href);
+  request();
+  await vi.waitFor(() => expect(normal).toHaveBeenCalledOnce());
 });

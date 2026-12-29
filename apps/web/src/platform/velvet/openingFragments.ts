@@ -1,3 +1,4 @@
+import { linkAbortSignals } from '../../utils/linkAbortSignals';
 import { playbackTimer } from '../performance/playbackTiming';
 import { isSafariUserAgent } from '../../utils/safariUserAgent';
 
@@ -33,17 +34,25 @@ export function warmOpeningFragment(
   if (url.origin !== location.origin || signal?.aborted) return;
   const start = performance.now();
   const finish = playbackTimer(kind);
-  const deadline = AbortSignal.timeout(ttl);
   const native = isSafariUserAgent(navigator.userAgent);
   const limit = (kind === 'init' ? 1 : 12) * 1024 * 1024;
-  const promise = fetch(url, {
-    mode: 'same-origin',
-    credentials: 'same-origin',
-    redirect: 'error',
-    priority: 'high',
-    signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
-  })
-    .then(async (response) => {
+  // Keep the handoff window short. Once headers have arrived, allow a
+  // bounded body transfer to finish instead of downloading the piece twice.
+  const promise = (async () => {
+    const deadline = new AbortController();
+    const link = linkAbortSignals(deadline.signal, signal);
+    let timer = setTimeout(() => deadline.abort(), ttl);
+    try {
+      const response = await fetch(url, {
+        mode: 'same-origin',
+        credentials: 'same-origin',
+        redirect: 'error',
+        priority: 'high',
+        signal: link.signal,
+      });
+      clearTimeout(timer);
+      if (link.signal.aborted) return null;
+      timer = setTimeout(() => deadline.abort(), 30_000);
       if (
         response.status !== 200 ||
         response.redirected ||
@@ -63,15 +72,18 @@ export function warmOpeningFragment(
       ) {
         // Preserve the browser's cache warm without retaining a JS copy.
         await response.body?.pipeTo(new WritableStream());
-        if (!signal?.aborted) finish();
+        if (!link.signal.aborted) finish();
         return null;
       }
       const data = await response.arrayBuffer();
-      if (signal?.aborted || data.byteLength !== size) return null;
+      if (link.signal.aborted || data.byteLength !== size) return null;
       finish();
       return { data, first, end: performance.now() };
-    })
-    .catch(() => null);
+    } finally {
+      clearTimeout(timer);
+      link.dispose();
+    }
+  })().catch(() => null);
   if (native) return;
   forget(url.href);
   if (prepared.size >= 2) forget(prepared.keys().next().value!);

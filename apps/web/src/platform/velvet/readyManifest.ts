@@ -1,3 +1,4 @@
+import { linkAbortSignals } from '../../utils/linkAbortSignals';
 import { clearOpeningFragments, warmOpeningFragment } from './openingFragments';
 import { playbackTimer } from '../performance/playbackTiming';
 import { isSafariUserAgent } from '../../utils/safariUserAgent';
@@ -154,23 +155,27 @@ export function activateReadyManifest(url: string, skipSegment = false) {
     const start = performance.now();
     // Once hls.js claims this request the map timer no longer applies. Bound the
     // fetch itself so a stalled connection returns control to the normal loader.
-    const deadline = AbortSignal.timeout(MASTER_TTL_MS);
-    const playlistReady = playbackTimer('playlist');
-    const promise = fetch(playlistHref, {
-      mode: 'same-origin',
-      credentials: 'same-origin',
-      redirect: 'error',
-      signal: entry.signal ? AbortSignal.any([entry.signal, deadline]) : deadline,
-    })
-      .then(async (response) => {
+    const promise = (async () => {
+      const link = linkAbortSignals(AbortSignal.timeout(MASTER_TTL_MS), entry.signal);
+      const playlistReady = playbackTimer('playlist');
+      try {
+        const response = await fetch(playlistHref, {
+          mode: 'same-origin',
+          credentials: 'same-origin',
+          redirect: 'error',
+          signal: link.signal,
+        });
         if (response.status !== 200) return null;
         const first = performance.now();
         const data = await response.text();
-        if (!data.startsWith('#EXTM3U') || data.length > MAX_PLAYLIST_BYTES) return null;
-        if (!entry.signal?.aborted) playlistReady();
+        if (link.signal.aborted || !data.startsWith('#EXTM3U') || data.length > MAX_PLAYLIST_BYTES)
+          return null;
+        playlistReady();
         return { url: response.url || playlistHref, data, first, end: performance.now() };
-      })
-      .catch(() => null);
+      } finally {
+        link.dispose();
+      }
+    })().catch(() => null);
     preparedPlaylists.set(playlistHref, {
       url: playlistHref,
       start,

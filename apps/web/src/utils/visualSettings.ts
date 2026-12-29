@@ -1,3 +1,4 @@
+import { linkAbortSignals } from './linkAbortSignals';
 import {
   AccountChangedError,
   accountCurrent,
@@ -444,7 +445,7 @@ export const loadVisualSettings = async (
   if (!digest) return getVisualSettingsFromLocalStorage(null);
   const owner = digest;
   const ticket = takeTicket();
-  const readSignal = signal ? AbortSignal.any([signal, account.signal]) : account.signal;
+  const { signal: readSignal, dispose } = linkAbortSignals(account.signal, signal);
   let stored: StoredVisualSettings;
   try {
     stored = await atAccountHome<StoredVisualSettings>(
@@ -462,6 +463,8 @@ export const loadVisualSettings = async (
     if (!(e instanceof AccountChangedError))
       console.warn('Failed to load visual settings from Velvet Core:', e);
     return null;
+  } finally {
+    dispose();
   }
   signal?.throwIfAborted();
   if (!accountCurrent(account) || lastAccountDigest() !== owner) return null;
@@ -647,7 +650,7 @@ export const loadVisualSettingsState = async (
     };
   const owner = digest;
   const ticket = takeTicket();
-  const readSignal = signal ? AbortSignal.any([signal, account.signal]) : account.signal;
+  const { signal: readSignal, dispose } = linkAbortSignals(account.signal, signal);
   let stored: { home: 'core'; state: AccountSettingState } | { home: 'browser' };
   try {
     stored = await atAccountHome<typeof stored>(
@@ -665,6 +668,8 @@ export const loadVisualSettingsState = async (
     if (!(e instanceof AccountChangedError))
       console.warn('Failed to load visual settings from Velvet Core:', e);
     return null;
+  } finally {
+    dispose();
   }
   signal?.throwIfAborted();
   if (!accountCurrent(account) || lastAccountDigest() !== owner) return null;

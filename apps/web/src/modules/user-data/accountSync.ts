@@ -1,3 +1,4 @@
+import { linkAbortSignals } from '../../utils/linkAbortSignals';
 import { OfflineSyncSession } from '../../platform/velvet/offline/syncSession';
 import { IndexedDBOfflineStorage } from '../../platform/velvet/offline/indexedDB';
 import {
@@ -429,25 +430,26 @@ function transportError(error: unknown): AccountSyncTransportError {
 const abortReason = (signal: AbortSignal): unknown =>
   signal.reason ?? new DOMException('The operation was aborted.', 'AbortError');
 // A caller's abort reaches the request alongside the SDK's own, and rejects with its reason.
-const joinSignals = (signal?: AbortSignal, caller?: AbortSignal): AbortSignal | undefined =>
-  signal && caller ? AbortSignal.any([signal, caller]) : (signal ?? caller);
 const read = async (
   target: AccountSyncTarget,
-  signal?: AbortSignal,
-  caller?: AbortSignal,
+  signal: AbortSignal | undefined,
+  caller: AbortSignal,
   expectedAccount?: string
 ) => {
+  const link = linkAbortSignals(signal ?? caller, caller);
   try {
     return await callVelvetSdk(() =>
       readAccountSyncResource({
         body: { target, expectedAccount },
-        signal: compatibleVelvetSignal(joinSignals(signal, caller)),
+        signal: compatibleVelvetSignal(link.signal),
         throwOnError: true,
       })
     );
   } catch (error) {
     if (caller?.aborted) throw abortReason(caller);
     throw transportError(error);
+  } finally {
+    link.dispose();
   }
 };
 // A 409 user_data_erased as the journal takes it: the refused category and the account's map.
@@ -464,21 +466,24 @@ const clearedFrom = (error: unknown, target: AccountSyncTarget): AccountSyncClea
 const apply = async (
   body: Parameters<Parameters<OfflineSyncSession['sync']['flush']>[0]>[0],
   signal: AbortSignal,
-  caller?: AbortSignal,
+  caller: AbortSignal,
   gate?: AccountSyncSendGate
 ) => {
+  const link = linkAbortSignals(signal ?? caller, caller);
   try {
     return await callVelvetSdk(() =>
       applyAccountSyncMutation({
         body,
         // The journal's send gate runs in the step that hands the request to fetch.
         ...(gate ? gatedFetchOptions(gate, () => new AccountSyncWithheldError()) : {}),
-        signal: compatibleVelvetSignal(joinSignals(signal, caller)),
+        signal: compatibleVelvetSignal(link.signal),
         throwOnError: true,
       })
     );
   } catch (error) {
     throw clearedFrom(error, body.target) ?? transportError(error);
+  } finally {
+    link.dispose();
   }
 };
 
@@ -486,8 +491,8 @@ const apply = async (
 // current before it acts, and its account change aborts their requests, so nothing claimed
 // for one account is ever sent or read with the next account's session.
 
-const boundTo = (token: AccountToken, caller?: AbortSignal) => {
-  const signal = joinSignals(token.signal, caller)!;
+// A supplied signal already includes the account signal for the operation.
+const boundTo = (token: AccountToken, signal = token.signal) => {
   // Records whether a document's request ended with its account unconfirmed.
   const tracked = async <T>(target: AccountSyncTarget, request: () => Promise<T>): Promise<T> => {
     const key = noticeKey(target);
@@ -532,10 +537,12 @@ export async function readAccountResource(
 ): Promise<AccountSyncSnapshot> {
   signal?.throwIfAborted();
   const originatingEpoch = accountEpoch();
-  const bound = boundTo(captureAccount(), signal);
+  const token = captureAccount();
   const session = await account();
   if (!session || accountEpoch() !== originatingEpoch)
     throw new AccountSyncTransportError('permission');
+  const link = linkAbortSignals(token.signal, signal);
+  const bound = boundTo(token, link.signal);
   let snapshot;
   try {
     // A read whose ticket a later read or edit took shows the journal's own projection. When
@@ -557,6 +564,8 @@ export async function readAccountResource(
       throw error;
     snapshot = await session.sync.snapshot(target, authority(), Date.now());
     if (!snapshot || (!snapshot.valueKnown && !snapshot.hasLocalIntent)) throw error;
+  } finally {
+    link.dispose();
   }
   if (!snapshot || (!snapshot.valueKnown && !snapshot.hasLocalIntent))
     throw new AccountSyncTransportError('invalid');
@@ -577,7 +586,7 @@ export async function queueAccountResource(
   if (target.kind === 'setting' && !wholeDocumentAllowed(target.id))
     throw new Error('Visual settings are saved as field patches, not whole documents.');
   const token = options.account ?? captureAccount();
-  const signal = joinSignals(token.signal, options.signal)!;
+  const { signal, dispose } = linkAbortSignals(token.signal, options.signal);
   let queued = false;
   try {
     ensureCurrent(token);
@@ -620,6 +629,8 @@ export async function queueAccountResource(
       changed();
     }
     throw error;
+  } finally {
+    dispose();
   }
 }
 
@@ -693,7 +704,7 @@ const storedSetting = (value: AccountSyncMutation['value'] | undefined): StoredA
 // A settings read for the account current now, refused by Core for another account.
 async function pinnedRead(document: UserSettingsDocument, caller?: AbortSignal) {
   const token = captureAccount();
-  const signal = joinSignals(token.signal, caller)!;
+  const { signal, dispose } = linkAbortSignals(token.signal, caller);
   try {
     return await pinned(token, (expectedAccount) =>
       getUserSettings(document, signal, expectedAccount)
@@ -706,6 +717,8 @@ async function pinnedRead(document: UserSettingsDocument, caller?: AbortSignal) 
     )
       throw new AccountChangedError();
     throw error;
+  } finally {
+    dispose();
   }
 }
 
@@ -816,7 +829,7 @@ export async function saveAccountSetting(
   // one before either path is chosen: a save deferred past an account change is neither queued
   // in the next account's journal nor sent with its pin.
   const token = options.account ?? captureAccount();
-  const signal = joinSignals(token.signal, options.signal)!;
+  const { signal, dispose } = linkAbortSignals(token.signal, options.signal);
   try {
     ensureCurrent(token);
     if (admitted())
@@ -842,6 +855,8 @@ export async function saveAccountSetting(
     )
       throw new AccountChangedError();
     throw error;
+  } finally {
+    dispose();
   }
 }
 
@@ -931,7 +946,7 @@ export async function patchAccountSetting(
 ): Promise<PatchedAccountSetting> {
   const token = options.account;
   const target: AccountSyncTarget = { kind: 'setting', id: document };
-  const signal = joinSignals(options.signal, token.signal)!;
+  const { signal, dispose } = linkAbortSignals(token.signal, options.signal);
   try {
     ensureCurrent(token);
     options.signal?.throwIfAborted();
@@ -970,6 +985,8 @@ export async function patchAccountSetting(
     if (!accountCurrent(token) || isAccountMismatch(error) || error instanceof AccountUnboundError)
       throw new AccountChangedError();
     throw error;
+  } finally {
+    dispose();
   }
 }
 

@@ -366,3 +366,36 @@ it('times only completed active hints without resource names or session IDs', as
   await vi.waitFor(() => expect(measure).toHaveBeenCalledOnce());
   expect(measure).toHaveBeenCalledWith('velvet:playback:init', { start: 12 });
 });
+
+it.each(['Safari', 'Chrome'])(
+  'warms and cancels on %s without AbortSignal.any',
+  async (browser) => {
+    const controller = new AbortController();
+    const call = vi.fn<(url: unknown, init: RequestInit) => Promise<Response>>(
+      () => new Promise<Response>(() => {})
+    );
+    vi.stubGlobal('fetch', call);
+    vi.stubGlobal('AbortSignal', class extends AbortSignal {});
+    Object.defineProperty(AbortSignal, 'any', { value: undefined });
+    const ua = vi
+      .spyOn(navigator, 'userAgent', 'get')
+      .mockReturnValue(
+        browser === 'Safari' ? 'Version/16.6 Safari/605.1.15' : 'Chrome/115 Safari/537.36'
+      );
+    try {
+      const url = '/session/master.m3u8';
+      rememberManifest(
+        url,
+        '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nresources/' + 'd'.repeat(32),
+        controller.signal,
+        hints
+      );
+      activateReadyManifest(url);
+      expect(call).toHaveBeenCalledTimes(browser === 'Safari' ? 2 : 3);
+      controller.abort();
+      for (const [, init] of call.mock.calls) expect(init.signal?.aborted).toBe(true);
+    } finally {
+      ua.mockRestore();
+    }
+  }
+);

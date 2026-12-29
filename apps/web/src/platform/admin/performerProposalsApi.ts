@@ -1,3 +1,4 @@
+import { linkAbortSignals } from '../../utils/linkAbortSignals';
 import {
   countPerformerProposals as sdkCountPerformerProposals,
   decidePerformerProposal as sdkDecidePerformerProposal,
@@ -55,27 +56,18 @@ export const listPerformerProposals = async (
     );
 
   // Surface the existing Retry state before the gateway's 30-second deadline.
-  if (
-    typeof AbortSignal.timeout === 'function' &&
-    (!signal || typeof AbortSignal.any === 'function')
-  ) {
-    const timeout = AbortSignal.timeout(PERFORMER_PROPOSAL_LIST_DEADLINE_MS);
-    return read(signal ? AbortSignal.any([signal, timeout]) : timeout);
-  }
-
   signal?.throwIfAborted();
   const controller = new AbortController();
-  const cancel = () => controller.abort(signal?.reason);
-  signal?.addEventListener('abort', cancel, { once: true });
+  const link = linkAbortSignals(controller.signal, signal);
   const timer = setTimeout(
     () => controller.abort(new DOMException('The list request timed out.', 'TimeoutError')),
     PERFORMER_PROPOSAL_LIST_DEADLINE_MS
   );
   try {
-    return await read(controller.signal);
+    return await read(link.signal);
   } finally {
     clearTimeout(timer);
-    signal?.removeEventListener('abort', cancel);
+    link.dispose();
   }
 };
 
