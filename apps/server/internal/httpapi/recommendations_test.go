@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
 	"slices"
 	"sync/atomic"
 	"testing"
@@ -60,6 +61,23 @@ func TestRecommendationsRetrieveRelatedIdentitiesAndBindPagination(t *testing.T)
 	snapshot, err := db.RecommendationCandidates(ctx, storage.RecommendationQuery{LibraryID: library.ID, SceneID: seed.ID, Seed: "stable"})
 	if err != nil || snapshot.TagFrequency[tag.ID] != 4 {
 		t.Fatalf("related tag frequency must count each scene once: %#v %v", snapshot.TagFrequency, err)
+	}
+	ranking, err := db.RecommendationCandidates(ctx, storage.RecommendationQuery{RankingOnly: true, LibraryID: library.ID, SceneID: seed.ID, Seed: "stable"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	full, light := recommendations.Rank(snapshot, "stable"), recommendations.Rank(ranking, "stable")
+	if len(full) != 3 || len(light) != len(full) {
+		t.Fatalf("ranked %d with summaries, %d without", len(full), len(light))
+	}
+	for i := range full {
+		if light[i].Scene.ID != full[i].Scene.ID || light[i].Score != full[i].Score || !reflect.DeepEqual(light[i].Reasons, full[i].Reasons) ||
+			!slices.Equal(light[i].Sources, full[i].Sources) {
+			t.Fatalf("rank %d differs without summaries: %#v, want %#v", i, light[i], full[i])
+		}
+		if light[i].Scene.VersionCount != 0 || full[i].Scene.VersionCount == 0 {
+			t.Fatalf("ranking alone read the summary of scene %s", light[i].Scene.ID)
+		}
 	}
 	handler := httpapi.NewTestHandler(t, httpapi.Dependencies{Identity: identity, Audit: db, Recommendations: recommendations.New(db)})
 	path := "/api/v1/libraries/" + library.ID + "/scenes/" + seed.ID + "/recommendations?limit=2&seed=stable"

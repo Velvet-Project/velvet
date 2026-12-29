@@ -201,11 +201,13 @@ func TestRankMatchesLegacyOnEvaluationFixtures(t *testing.T) {
 }
 
 type fixedStore struct {
+	query    storage.RecommendationQuery
 	hydrated int
 	snapshot storage.RecommendationSnapshot
 }
 
-func (s *fixedStore) RecommendationCandidates(context.Context, storage.RecommendationQuery) (storage.RecommendationSnapshot, error) {
+func (s *fixedStore) RecommendationCandidates(_ context.Context, query storage.RecommendationQuery) (storage.RecommendationSnapshot, error) {
+	s.query = query
 	return s.snapshot, nil
 }
 
@@ -221,6 +223,25 @@ func (s *fixedStore) ListSceneSummaries(_ context.Context, ids, _ []string) ([]s
 		}
 	}
 	return scenes, nil
+}
+
+// Up to 448 candidates are ranked for one scene; summaries for all of them can
+// take longer than the whole request may.
+func TestListLoadsSummariesOnlyForTheReturnedPageOfASceneContext(t *testing.T) {
+	store := &fixedStore{snapshot: syntheticSnapshot(rand.New(rand.NewPCG(7, 11)), 448, 40, 80, true)}
+	want := Rank(store.snapshot, "catalog")
+	page, err := New(store).List(t.Context(), Request{LibraryID: "library", SceneID: "seed", Limit: 12})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !store.query.RankingOnly || store.hydrated != 12 || len(page.Items) != 12 {
+		t.Fatalf("ranking only %v, loaded %d summaries for %d items", store.query.RankingOnly, store.hydrated, len(page.Items))
+	}
+	for index, item := range page.Items {
+		if item.Scene.ID != want[index].Scene.ID || item.Score != want[index].Score {
+			t.Fatalf("item %d = %s, want %s", index, item.Scene.ID, want[index].Scene.ID)
+		}
+	}
 }
 
 func TestListPagesConcatenateToDeterministicRankAndRejectChangedRevision(t *testing.T) {

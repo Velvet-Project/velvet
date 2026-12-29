@@ -29,7 +29,8 @@ type RecommendationSnapshot struct {
 // SceneID and PerformerID names the context. EntityIDs are transient favorite
 // seeds that live only for one request.
 type RecommendationQuery struct {
-	// RankingOnly defers library-wide card summaries until after paging.
+	// RankingOnly defers card summaries until after paging. A performer context
+	// ignores it.
 	RankingOnly bool
 	LibraryID   string
 	SceneID     string
@@ -91,7 +92,7 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 	// filtered source still returns its full bound.
 	category := sceneContentCategorySQL(query.Category, "s")
 	ids := []string{}
-	rankingOnly := query.RankingOnly && sceneID == "" && query.PerformerID == ""
+	rankingOnly := query.RankingOnly && query.PerformerID == ""
 	columns := "s.id"
 	if rankingOnly {
 		columns += ",s.updated_at"
@@ -227,10 +228,7 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 		if err := database.hydrateRankingEntities(ctx, libraryID, &result); err != nil {
 			return result, err
 		}
-		sortRecommendationScenes(result.Scenes)
-		return result, nil
-	}
-	if err := database.hydrateRecommendationScenes(ctx, libraryID, ids, &result); err != nil {
+	} else if err := database.hydrateRecommendationScenes(ctx, libraryID, ids, &result); err != nil {
 		return result, err
 	}
 	if result.Context != nil {
