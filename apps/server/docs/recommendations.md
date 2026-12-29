@@ -2,7 +2,7 @@
 
 Velvet retrieves bounded, explainable catalog candidates in Core and ranks personal suggestions in
 the browser. You can use catalog recommendations without enabling personal storage. The current
-catalog algorithm is `catalog-v1`, exposed through API `v1`; its scores are deterministic heuristics,
+catalog algorithm is `catalog-v1`, or `catalog-v2` for a scene's related scenes, exposed through API `v1`; its scores are deterministic heuristics,
 not probabilities or a trained model.
 
 ## Catalog API
@@ -14,7 +14,7 @@ Use a library, and a scene or performer in it, that the caller can read.
 | --- | --- |
 | `GET /api/v1/libraries/{libraryId}/recommendations` | Recent and seeded exploration candidates |
 | `GET /api/v1/libraries/{libraryId}/account-recommendations` | Opted-in account favorites plus catalog candidates; unavailable without an authorized personal provider |
-| `GET /api/v1/libraries/{libraryId}/scenes/{sceneId}/recommendations` | Related candidates plus recent and exploration fallback |
+| `GET /api/v1/libraries/{libraryId}/scenes/{sceneId}/recommendations` | Related scenes, filled up with recent ones |
 | `GET /api/v1/libraries/{libraryId}/entities/{entityId}/recommendations` | Scenes related to a performer, without the performer's own scenes and without fallback |
 | `GET /api/v1/admin/recommendations/diagnostics` | Administrator-only process counters |
 
@@ -63,12 +63,11 @@ for complete response schemas.
 
 Core considers only scenes in the requested library with an available rendition on an enabled delivery source, excludes merged
 source identities and the context scene itself, and applies the requested video filter. Retrieval
-uses up to 192 related IDs, 128 recent IDs, and two exploration queries of up to 64 IDs each.
+uses 128 recent IDs and two exploration queries of up to 64 IDs each.
 Exploration samples around a seed-derived UUID pivot instead of using a random database sort.
 Duplicate IDs merge source labels; distinct scenes with the same title remain distinct.
 
-The union contains at most 448 candidates for related recommendations, or 256 without a context
-scene. Opted-in account retrieval can add up to 96 favorite-entity candidates (at most
+The union contains at most 256 candidates. Opted-in account retrieval can add up to 96 favorite-entity candidates (at most
 352 unique candidates), using up to eight favorites of each kind supplied by the personal
 provider. The browser sends no favorite IDs, and personal candidate queries and appended
 pages are scoped to the active account. Favorite reasons include matching catalog entities. Each source query has a 750 ms timeout inside the service's three-second request deadline;
@@ -76,6 +75,12 @@ summaries hydrate in batches of at most 200. If one source fails but others yiel
 Core can return the remaining candidates and report `sourceFailures`/`fallback`. An empty catalog
 can return an empty page. If every usable source fails without yielding candidates, the request
 fails. These are bounded candidate sets, not an exhaustive ranking of the library.
+
+Related scenes start from what the scene has: the 24 newest scenes of each of its performers and
+studios, then of its rarest tags, ten in all. The other tags still count for the score. Core checks
+only the best ranked for a playable file and the video filter. A scene that fails makes room for the
+next older ones of the same performer, studio or tag, up to 360 each and about 480 checks for a
+request. Recent scenes follow when the related ones run out; they never come before them.
 
 A performer context stands in for a context scene. Core counts, in SQL, the co-performers, studios,
 and tags of the performer's 40 newest eligible scenes (with the video filter applied) and keeps the

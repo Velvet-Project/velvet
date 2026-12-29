@@ -245,7 +245,7 @@ func TestRankWithSharedCreditsAloneMatchesFullCredits(t *testing.T) {
 			scene.Performers, scene.Studios, scene.Tags = shared(scene.Performers, full.Context.Performers), shared(scene.Studios, full.Context.Studios), shared(scene.Tags, full.Context.Tags)
 		}
 		read := 0
-		light.Credits = func(_ context.Context, scenes []*storage.Scene) error {
+		credits := func(_ context.Context, scenes []*storage.Scene) error {
 			for _, scene := range scenes {
 				read++
 				*scene = complete[scene.ID]
@@ -253,7 +253,7 @@ func TestRankWithSharedCreditsAloneMatchesFullCredits(t *testing.T) {
 			return nil
 		}
 		want := Rank(full, "catalog")
-		got, err := varied(t.Context(), score(light, "catalog"), 12, light.Credits)
+		got, err := varied(t.Context(), score(light, "catalog"), 12, credits)
 		if err != nil || len(got) != len(want) {
 			t.Fatalf("iteration %d: %d items, want %d, %v", iteration, len(got), len(want), err)
 		}

@@ -109,7 +109,7 @@ func (handler *Handler) listRecommendations(response http.ResponseWriter, reques
 		items = append(items, item{scene, v.Score, v.Reasons, v.Sources})
 	}
 	response.Header().Set("Cache-Control", "private, no-store")
-	body := map[string]any{"items": items, "nextCursor": page.NextCursor, "revision": page.Revision, "algorithmVersion": recommendations.Version, "diagnostics": page.Diagnostics}
+	body := map[string]any{"items": items, "nextCursor": page.NextCursor, "revision": page.Revision, "algorithmVersion": page.Version, "diagnostics": page.Diagnostics}
 	if request.PathValue("libraryId") == "default" {
 		body["libraryId"] = params.LibraryID
 	}

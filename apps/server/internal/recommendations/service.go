@@ -20,7 +20,18 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
-const Version = "catalog-v1"
+// Version names the algorithm of an answer; relatedVersion the one of a scene's related scenes.
+const (
+	Version        = "catalog-v1"
+	relatedVersion = "catalog-v2"
+)
+
+func (r Request) version() string {
+	if r.SceneID != "" {
+		return relatedVersion
+	}
+	return Version
+}
 
 var ErrInvalid = errors.New("invalid recommendation request")
 var ErrChanged = errors.New("recommendation candidates changed")
@@ -71,9 +82,11 @@ type Item struct {
 	Sources []string
 }
 type Page struct {
-	Items       []Item
-	NextCursor  *string
-	Revision    string
+	Items      []Item
+	NextCursor *string
+	Revision   string
+	// Version names the algorithm that found and ranked the items.
+	Version     string
 	Diagnostics Diagnostics
 }
 type Diagnostics struct {
@@ -107,6 +120,9 @@ func (s *Service) Diagnostics() Totals {
 type cursor struct {
 	Version, Query, Revision string
 	Offset                   int
+	// Last is the related scene the page ended with. Later checks can change
+	// which scenes come before it without changing the revision.
+	Last string `json:",omitempty"`
 }
 
 func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
@@ -131,7 +147,7 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 	c := cursor{}
 	if r.Cursor != "" {
 		raw, e := base64.RawURLEncoding.DecodeString(r.Cursor)
-		if e != nil || json.Unmarshal(raw, &c) != nil || c.Version != Version || c.Query != query || c.Offset < 1 || c.Offset > 544 {
+		if e != nil || json.Unmarshal(raw, &c) != nil || c.Version != r.version() || c.Query != query || c.Offset < 1 || c.Offset > 544 {
 			return page, ErrInvalid
 		}
 	}
@@ -144,15 +160,23 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 		return page, e
 	}
 	encoded, _ := json.Marshal(snapshot)
+	page.Version = r.version()
 	page.Revision = fmt.Sprintf("%x", sha256.Sum256(encoded))
 	if r.Cursor != "" && c.Revision != page.Revision {
 		return page, ErrChanged
 	}
-	ranked := score(snapshot, r.Seed, r.EntityIDs...)
-	if snapshot.Credits == nil {
+	var ranked []Item
+	more := false
+	if snapshot.Related == nil {
 		ranked = Rank(snapshot, r.Seed, r.EntityIDs...)
-	} else if ranked, e = varied(ctx, ranked, c.Offset+r.Limit, snapshot.Credits); e != nil {
-		return page, e
+	} else {
+		if ranked, more, e = pickRelated(ctx, snapshot, r.Seed, c.Offset+r.Limit); e != nil {
+			return page, e
+		}
+		snapshot.SourceFailures += snapshot.Related.Late()
+		if c.Last != "" && (c.Offset > len(ranked) || ranked[c.Offset-1].Scene.ID != c.Last) {
+			return page, ErrChanged
+		}
 	}
 	if c.Offset > len(ranked) {
 		return page, ErrInvalid
@@ -180,8 +204,12 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 			page.Items[i].Scene = scene
 		}
 	}
-	if end < len(ranked) {
-		encoded, _ := json.Marshal(cursor{Version, query, page.Revision, end})
+	if end < len(ranked) || more && end == c.Offset+r.Limit && end <= 544 {
+		following := cursor{Version: r.version(), Query: query, Revision: page.Revision, Offset: end}
+		if snapshot.Related != nil {
+			following.Last = ranked[end-1].Scene.ID
+		}
+		encoded, _ := json.Marshal(following)
 		next := base64.RawURLEncoding.EncodeToString(encoded)
 		page.NextCursor = &next
 	}

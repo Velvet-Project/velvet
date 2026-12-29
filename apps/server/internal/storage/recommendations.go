@@ -23,9 +23,9 @@ type RecommendationSnapshot struct {
 	Context        *Scene
 	Sources        map[string][]string
 	TagFrequency   map[string]int
-	// Credits reads the performers, studios and tags of up to a page of Scenes
-	// in place. It is set when Scenes carry only those they share with Context.
-	Credits func(context.Context, []*Scene) error `json:"-"`
+	// Related checks and replaces the candidates of a scene context, which carry
+	// only the credits they share with Context.
+	Related RelatedScenes `json:"-"`
 }
 
 // RecommendationQuery selects one bounded candidate retrieval. At most one of
@@ -85,6 +85,23 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 		eligibility += ` AND NOT (` + strings.ReplaceAll(presentationIsVRSQL, "video_presentation.", "p.") + `)`
 	}
 	eligibility += `)`
+	if result.Context != nil {
+		if err := database.relatedTagFrequency(ctx, result.Context.Tags, result.TagFrequency); err != nil {
+			return result, err
+		}
+		source := database.newRelatedSource(*result.Context, result.TagFrequency, eligibility)
+		result.Related = source
+		scenes, err := source.newest(ctx)
+		if err != nil {
+			return result, err
+		}
+		result.Scenes = scenes
+		for _, scene := range scenes {
+			result.Sources[scene.ID] = []string{"related"}
+		}
+		sortRecommendationScenes(result.Scenes)
+		return result, nil
+	}
 	if _, ok := contentcategory.Parse(string(query.Category)); !ok {
 		return result, fmt.Errorf("recommendation category %q is not valid", query.Category)
 	}
@@ -158,9 +175,6 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 			}
 			for _, row := range read.candidates {
 				id := row.id
-				if id == sceneID {
-					continue
-				}
 				if _, ok := result.Sources[id]; !ok {
 					ids = append(ids, id)
 					if rankingOnly {
@@ -210,10 +224,6 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 		}
 		collect("favorites", ` AND EXISTS (SELECT 1 FROM scene_entity_relationships rel WHERE rel.scene_id=s.id AND rel.entity_id IN (`+placeholders+`))`, `s.created_at DESC,s.id DESC LIMIT 96`, values...)
 	}
-	if sceneID != "" {
-		collect("related", ` AND EXISTS (SELECT 1 FROM scene_entity_relationships r JOIN scene_entity_relationships seed ON seed.entity_id=r.entity_id
-   WHERE r.scene_id=s.id AND seed.scene_id=?)`, `s.created_at DESC,s.id DESC LIMIT 192`, sceneID)
-	}
 	collect("recent", "", `s.created_at DESC,s.id DESC LIMIT 128`)
 	sum := sha256.Sum256([]byte(query.Seed))
 	pivot := fmt.Sprintf("%x-%x-%x-%x-%x", sum[:4], sum[4:6], sum[6:8], sum[8:10], sum[10:16])
@@ -225,20 +235,11 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 	if rankingOnly {
 		// Rank uses relationships, provenance and IDs. Metadata, projections,
 		// artwork and rendition selection are needed only for displayed cards.
-		if result.Context != nil {
-			if err := database.hydrateSharedEntities(ctx, &result); err != nil {
-				return result, err
-			}
-		} else if err := database.hydrateRankingEntities(ctx, libraryID, &result); err != nil {
+		if err := database.hydrateRankingEntities(ctx, libraryID, &result); err != nil {
 			return result, err
 		}
 	} else if err := database.hydrateRecommendationScenes(ctx, libraryID, ids, &result); err != nil {
 		return result, err
-	}
-	if result.Context != nil {
-		if err := database.relatedTagFrequency(ctx, result.Context.Tags, result.TagFrequency); err != nil {
-			return result, err
-		}
 	}
 	sortRecommendationScenes(result.Scenes)
 	return result, nil
@@ -266,10 +267,9 @@ func (database *Database) recommendationScene(ctx context.Context, libraryID, sc
 // hydrateSharedEntities gives each candidate only the performers, studios and
 // tags it shares with the context, whose names and kinds are known already.
 // They decide the score. The other credits of up to 448 scenes are hundreds of
-// entities, each possibly on a page of its own; Credits reads them for the few
-// scenes that are compared for variety.
-func (database *Database) hydrateSharedEntities(ctx context.Context, result *RecommendationSnapshot) error {
-	result.Credits = database.recommendationCredits
+// entities, each possibly on a page of its own; they are read for the few scenes
+// that are compared for variety.
+func (database *Database) hydrateSharedEntities(ctx context.Context, seed Scene, scenes []Scene) error {
 	known := map[string]SceneEntitySummary{}
 	kinds := map[string]func(*Scene) *[]SceneEntitySummary{}
 	entities := []string{}
@@ -278,15 +278,15 @@ func (database *Database) hydrateSharedEntities(ctx context.Context, result *Rec
 		func(s *Scene) *[]SceneEntitySummary { return &s.Studios },
 		func(s *Scene) *[]SceneEntitySummary { return &s.Tags },
 	} {
-		for _, entity := range *list(result.Context) {
+		for _, entity := range *list(&seed) {
 			known[entity.ID], kinds[entity.ID] = entity, list
 			entities = append(entities, entity.ID)
 		}
 	}
-	ids := make([]string, len(result.Scenes))
-	byID := make(map[string]*Scene, len(result.Scenes))
-	for i := range result.Scenes {
-		scene := &result.Scenes[i]
+	ids := make([]string, len(scenes))
+	byID := make(map[string]*Scene, len(scenes))
+	for i := range scenes {
+		scene := &scenes[i]
 		scene.Performers, scene.Studios, scene.Tags = []SceneEntitySummary{}, []SceneEntitySummary{}, []SceneEntitySummary{}
 		ids[i], byID[scene.ID] = scene.ID, scene
 	}
@@ -460,7 +460,7 @@ func (database *Database) countRecommendationTags(ctx context.Context, tags []Sc
 func (database *Database) hydrateRecommendationScenes(ctx context.Context, libraryID string, ids []string, result *RecommendationSnapshot) error {
 	// The source limits bound this internal set. Hydrate it once so every
 	// 200 candidates don't repeat all metadata, projection and artwork queries.
-	const maxCandidates = 96 + 192 + 128 + 2*64 // favorites, related, recent, exploration
+	const maxCandidates = 96 + 128 + 2*64 // favorites, recent, exploration
 	scenes, err := database.listSceneSummaries(ctx, ids, []string{libraryID}, maxCandidates)
 	if err != nil {
 		return err
