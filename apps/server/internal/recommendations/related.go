@@ -15,7 +15,8 @@ import (
 // cannot be shown makes room for older scenes, which join the scenes still to
 // be picked. The picks before stay, so every page continues the same list.
 //
-// Recent scenes fill up a list whose related scenes have run out. more reports
+// Recent scenes fill up a list whose related scenes have run out, unless some of
+// those were late. more reports
 // that further picks may exist. When time runs out, the picks so far are the
 // answer, and late is true.
 func pickRelated(ctx context.Context, snapshot storage.RecommendationSnapshot, seed string, need int) (picks []Item, more, late bool, err error) {
@@ -80,6 +81,13 @@ func pickRelated(ctx context.Context, snapshot storage.RecommendationSnapshot, s
 	}
 	if len(picks) == need {
 		return picks, true, false, nil
+	}
+	if source.Late() > 0 {
+		// The missing scenes may be related ones that were late. Recent scenes never stand in for those.
+		if len(picks) == 0 {
+			return nil, false, true, ErrLate
+		}
+		return picks, false, true, nil
 	}
 	recent, err := source.Recent(ctx)
 	if err != nil {

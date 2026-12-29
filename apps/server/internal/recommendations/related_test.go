@@ -251,7 +251,8 @@ func testRelatedScenesThatRunOutOfTime(t *testing.T) {
 		"late summaries":                   {request: scene, snapshot: relatedSnapshot(related()), summaries: late, want: ErrLate},
 		"late checks":                      {request: scene, snapshot: relatedSnapshot(&fakeRelated{total: 100, limit: 480, checked: 1, failAfter: 1}), want: ErrLate},
 		"relations late, only recent left": {request: scene, snapshot: relatedSnapshot(&fakeRelated{limit: 480, recent: 30, late: 2}), want: ErrLate},
-		"one relation late":                {request: scene, snapshot: relatedSnapshot(&fakeRelated{total: 5, limit: 480, recent: 30, late: 1}), items: 12},
+		"one relation late":                {request: scene, snapshot: relatedSnapshot(&fakeRelated{total: 5, limit: 480, recent: 30, late: 1}), items: 5},
+		"three relations late, one scene":  {request: scene, snapshot: relatedSnapshot(&fakeRelated{total: 1, limit: 480, recent: 30, late: 3}), items: 1},
 		"cut short":                        {request: Request{SceneID: "seed", Limit: 60}, snapshot: relatedSnapshot(&fakeRelated{total: 100, limit: 480, failAfter: 24}), items: 24},
 		"nothing related exists":           {request: scene, snapshot: relatedSnapshot(&fakeRelated{limit: 480, recent: 30}), items: 12},
 		"broken read":                      {request: scene, snapshot: relatedSnapshot(related()), summaries: broken, want: broken},
@@ -278,7 +279,7 @@ func testRelatedScenesThatRunOutOfTime(t *testing.T) {
 		if test.cards > 0 && (page.NextCursor == nil || !page.Diagnostics.Fallback) {
 			t.Errorf("%s: no way to the rest, or not counted as a fallback", name)
 		}
-		if name == "cut short" && !page.Diagnostics.Fallback {
+		if (name == "cut short" || strings.Contains(name, "relation")) && err == nil && !page.Diagnostics.Fallback {
 			t.Errorf("%s: not counted as a fallback", name)
 		}
 	}
