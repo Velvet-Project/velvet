@@ -260,7 +260,7 @@ func mp4SampleOffsets(ctx context.Context, stbl []byte, samples []uint32) []int6
 // All advice uses a private descriptor. A durable hit can warm the MP4
 // header and the *actual* opening media together, even for a tail moov.
 func (service *DeliveryService) hintPlaybackStart(ctx context.Context, file *os.File, info os.FileInfo,
-	position func() int64, stepMS, prefix int64, sessionID, digest string, hinted time.Time) bool {
+	position func() int64, stepMS, prefix int64, sessionID, digest string, hinted time.Time, follow bool) bool {
 	beforeIndex := time.Now()
 	index, kind, wait := service.resumeIndexes.load(ctx, file, info, digest, prefix)
 	beforeAdvice := time.Now()
@@ -272,9 +272,7 @@ func (service *DeliveryService) hintPlaybackStart(ctx context.Context, file *os.
 	if offset == 0 && len(index.offsets) > 0 {
 		offset = index.offsets[0]
 	}
-	// FFmpeg needs packets beyond the nominal boundary for interleaving,
-	// decoder reorder and the next keyframe. Keep the 12 MiB cap.
-	start, length := index.openingRange(info.Size(), startMS, offset, stepMS+500)
+	start, length := index.startupRange(startMS, offset, stepMS, follow)
 	if length == 0 {
 		return false
 	}
@@ -289,13 +287,23 @@ func (service *DeliveryService) hintPlaybackStart(ctx context.Context, file *os.
 	return advised && (startMS == 0 || offset > 0)
 }
 
-func (e *resumeIndex) advise(ctx context.Context, file *os.File, start, length int64, warmHeader bool) (bool, bool) {
+// A detail-page hint can cover only the beginning of the active window.
+// Extend that window without resubmitting its prefix or skipping a gap.
+func (e *resumeIndex) missingOpening(start, length int64) sourceRange {
 	e.advisedMu.Lock()
-	if time.Since(e.advisedAt) < 30*time.Second && start >= e.advisedStart && start+length <= e.advisedEnd {
-		e.advisedMu.Unlock()
+	defer e.advisedMu.Unlock()
+	if time.Since(e.advisedAt) < 30*time.Second && start >= e.advisedStart && start < e.advisedEnd {
+		skip := min(length, e.advisedEnd-start)
+		return sourceRange{start + skip, length - skip}
+	}
+	return sourceRange{start, length}
+}
+
+func (e *resumeIndex) advise(ctx context.Context, file *os.File, start, length int64, warmHeader bool) (bool, bool) {
+	missing := e.missingOpening(start, length)
+	if missing.length == 0 {
 		return true, true
 	}
-	e.advisedMu.Unlock()
 	advise := func(off, n int64) error { return sourceroot.AdvisePlaybackRange(file, off, n) }
 	var header sync.WaitGroup
 	if len(e.offsets) > 0 {
@@ -313,13 +321,25 @@ func (e *resumeIndex) advise(ctx context.Context, file *os.File, start, length i
 		})
 	}
 	defer header.Wait()
-	if !adviseChunks(ctx, start, length, advise) {
+	if !adviseChunks(ctx, missing.start, missing.length, advise) {
 		return false, false
 	}
 	e.advisedMu.Lock()
 	e.advisedAt, e.advisedStart, e.advisedEnd = time.Now(), start, start+length
 	e.advisedMu.Unlock()
 	return true, false
+}
+
+// Prime the first streaming window on the already-open startup descriptor.
+// Do not expand speculative, queued, copied or unindexed reads. Include the
+// normal audio lead and never request more than the follower would read.
+func (e *resumeIndex) startupRange(ms, offset, step int64, follow bool) (int64, int64) {
+	start, length := e.openingRange(e.info.Size(), ms, offset, step+500)
+	if follow && e.valid() {
+		window := e.aheadRange(ms, 0)
+		length = max(length, min(32<<20, window.start+window.length-start))
+	}
+	return start, length
 }
 
 // Cover interleaved audio and the first output segment from its preceding
