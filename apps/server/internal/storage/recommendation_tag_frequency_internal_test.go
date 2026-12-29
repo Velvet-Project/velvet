@@ -54,6 +54,14 @@ func TestRelatedTagFrequencyReadsNoLinksOfALargeLibrary(t *testing.T) {
 	if _, err := db.sql.ExecContext(ctx, `ANALYZE scene_entity_relationships`); err != nil {
 		t.Fatal(err)
 	}
+	// A schema with the role's name comes first in the search path; the tables stay where they are.
+	var current string
+	if _, err := db.sql.ExecContext(ctx, `CREATE SCHEMA AUTHORIZATION CURRENT_USER`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.sql.QueryRowContext(ctx, `SELECT current_schema()`).Scan(&current); err != nil || current == "public" {
+		t.Fatalf("the current schema is %q, %v", current, err)
+	}
 	// Any read of the links would wait for this lock.
 	lock, err := db.sql.BeginTx(ctx, nil)
 	if err != nil {

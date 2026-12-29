@@ -436,12 +436,14 @@ func (database *Database) relatedTagFrequency(ctx context.Context, tags []SceneE
 	for i, tag := range tags {
 		ids[i] = tag.ID
 	}
-	rows, err := database.sql.QueryContext(ctx, `WITH common AS MATERIALIZED (
+	rows, err := database.sql.QueryContext(ctx, `WITH home AS MATERIALIZED (SELECT nspname FROM pg_class JOIN pg_namespace ON pg_namespace.oid=relnamespace
+	WHERE pg_class.oid='scene_entity_relationships'::regclass
+ ), common AS MATERIALIZED (
 	SELECT known.id,known.share FROM pg_stats,unnest(most_common_vals::text::text[],most_common_freqs) known(id,share)
-	WHERE schemaname=current_schema() AND tablename='scene_entity_relationships' AND attname='entity_id'
+	WHERE schemaname=(SELECT nspname FROM home) AND tablename='scene_entity_relationships' AND attname='entity_id'
  ), unlisted AS (SELECT CASE WHEN COUNT(*)>=current_setting('default_statistics_target')::int THEN MIN(share)
 	ELSE GREATEST(1-SUM(share),0)/GREATEST((SELECT CASE WHEN n_distinct<0 THEN -n_distinct*(SELECT reltuples FROM pg_class WHERE oid='scene_entity_relationships'::regclass) ELSE n_distinct END FROM pg_stats
-	WHERE schemaname=current_schema() AND tablename='scene_entity_relationships' AND attname='entity_id')-COUNT(*),1) END AS share FROM common HAVING COUNT(*)>0)
+	WHERE schemaname=(SELECT nspname FROM home) AND tablename='scene_entity_relationships' AND attname='entity_id')-COUNT(*),1) END AS share FROM common HAVING COUNT(*)>0)
  SELECT tag.id,ROUND(COALESCE(common.share,(SELECT share FROM unlisted))*links.reltuples)::bigint
  FROM unnest($1::text[]) tag(id) LEFT JOIN common ON common.id=tag.id
  JOIN pg_class links ON links.oid='scene_entity_relationships'::regclass
