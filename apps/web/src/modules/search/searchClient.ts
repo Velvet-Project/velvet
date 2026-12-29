@@ -73,7 +73,10 @@ export function normalizeSearchSuggestions(input: unknown): SearchSuggestionsRes
   };
 }
 
-/** Whether a hit carries any of the card fields newer servers answer. */
+/**
+ * Whether a hit carries any of the card fields newer servers answer. A slow server may leave out all but a scene's
+ * type; asking it for each cover on top would only slow it further.
+ */
 export function hasDiscoveryCard(item: CatalogDiscoveryResult): boolean {
   return (
     item.artworkUrl !== undefined ||
@@ -81,7 +84,8 @@ export function hasDiscoveryCard(item: CatalogDiscoveryResult): boolean {
     item.gender !== undefined ||
     item.previewUrl !== undefined ||
     item.studioName !== undefined ||
-    item.releaseDate !== undefined
+    item.releaseDate !== undefined ||
+    item.contentType !== undefined
   );
 }
 

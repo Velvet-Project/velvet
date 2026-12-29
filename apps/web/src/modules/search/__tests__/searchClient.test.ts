@@ -179,6 +179,21 @@ describe('searchClient', () => {
     });
   });
 
+  it('asks for no artwork one by one when a slow server left out all but the type', async () => {
+    catalog.searchVelvetCatalog.mockResolvedValueOnce({
+      items: [
+        { id: '1', kind: 'scene', title: 'Scene One', contentType: 'film' },
+        { id: 'p1', kind: 'performer', title: 'Performer' },
+      ],
+      counts: { scene: 1, performer: 1 },
+      nextCursor: null,
+    });
+
+    const suggestions = await fetchSearchSuggestions('one');
+    expect(suggestions.scenes[0]).toMatchObject({ contentType: 'film', artworkResolved: true });
+    expect(suggestions.performers[0]).toMatchObject({ artworkResolved: true });
+  });
+
   it('leaves artwork unresolved for hits from servers without cards', async () => {
     catalog.searchVelvetCatalog.mockResolvedValueOnce({
       items: [{ id: 'p1', kind: 'performer', title: 'Performer' }],
