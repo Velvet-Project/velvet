@@ -117,18 +117,10 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 	category := sceneContentCategorySQL(query.Category, "s")
 	ids := []string{}
 	rankingOnly := query.RankingOnly
-	columns := "s.id"
-	if rankingOnly {
-		columns += ",s.updated_at"
-	}
 	var sourceError error
-	type candidate struct {
-		id      string
-		updated time.Time
-	}
 	type sourceRead struct {
 		source     string
-		candidates []candidate
+		candidates []recommendationCandidate
 		err        error
 		late       bool
 	}
@@ -146,44 +138,25 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 		sourcesCtx, cancel = context.WithDeadline(ctx, deadline.Add(-query.Reserve))
 		defer cancel()
 	}
-	read := func(source, statement string, values ...any) {
+	read := func(source string, load func(context.Context) ([]recommendationCandidate, error)) {
 		read := &sourceRead{source: source}
 		reads = append(reads, read)
-		run := func() (err error) {
+		run := func() {
 			sourceCtx, cancel := context.WithTimeout(sourcesCtx, sourceTime)
 			defer cancel()
-			defer func() { read.late = OutOfTime(sourceCtx, err) }()
-			rows, err := database.sql.QueryContext(sourceCtx, database.bind(statement), values...)
-			if err != nil {
-				return fmt.Errorf("retrieve recommendation source: %w", err)
-			}
-			defer rows.Close()
-			for rows.Next() {
-				var row candidate
-				if rankingOnly {
-					var stamp string
-					if err := rows.Scan(&row.id, &stamp); err != nil {
-						return err
-					}
-					row.updated, err = parseTime(stamp)
-					if err != nil {
-						return err
-					}
-				} else if err := rows.Scan(&row.id); err != nil {
-					return err
-				}
-				read.candidates = append(read.candidates, row)
-			}
-			return rows.Err()
+			read.candidates, read.err = load(sourceCtx)
+			read.late = OutOfTime(sourceCtx, read.err)
 		}
 		if rankingOnly {
-			workers.Go(func() error { read.err = run(); return nil })
+			workers.Go(func() error { run(); return nil })
 		} else {
-			read.err = run()
+			run()
 		}
 	}
 	collect := func(source, condition, order string, args ...any) {
-		read(source, "SELECT "+columns+eligibility+category+condition+" ORDER BY "+order, append([]any{libraryID}, args...)...)
+		read(source, func(ctx context.Context) ([]recommendationCandidate, error) {
+			return database.recommendationSource(ctx, "SELECT s.id,s.updated_at"+eligibility+category+condition+" ORDER BY "+order, append([]any{libraryID}, args...)...)
+		})
 	}
 	merge := func() error {
 		_ = workers.Wait()
@@ -223,9 +196,10 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 		// One bounded query per connection, as each one reads that
 		// connection's newest scenes; the performer's own scenes never qualify.
 		for _, entity := range slices.Concat(performerContext.Performers, performerContext.Studios, performerContext.Tags) {
-			read("related", newestEntityScenesSQL(columns, eligibility+category+
-				` AND NOT EXISTS (SELECT 1 FROM scene_entity_relationships own WHERE own.scene_id=s.id AND own.entity_id=?)`, performerRelatedPerEntity),
-				entity.ID, libraryID, query.PerformerID)
+			read("related", func(ctx context.Context) ([]recommendationCandidate, error) {
+				return database.newestEntityScenes(ctx, entity.ID, performerRelatedPerEntity, eligibility+category+
+					` AND NOT EXISTS (SELECT 1 FROM scene_entity_relationships own WHERE own.scene_id=s.id AND own.entity_id=?)`, libraryID, query.PerformerID)
+			})
 		}
 		if err := merge(); err != nil {
 			return result, err
@@ -274,15 +248,77 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 	return result, nil
 }
 
-// newestEntityScenesSQL reads an entity's newest scenes that pass a filter: its
+type recommendationCandidate struct {
+	id      string
+	updated time.Time
+}
+
+// recommendationSource reads the IDs and change times that a statement selects.
+func (database *Database) recommendationSource(ctx context.Context, statement string, values ...any) ([]recommendationCandidate, error) {
+	rows, err := database.sql.QueryContext(ctx, database.bind(statement), values...)
+	if err != nil {
+		return nil, fmt.Errorf("retrieve recommendation source: %w", err)
+	}
+	defer rows.Close()
+	var candidates []recommendationCandidate
+	for rows.Next() {
+		var row recommendationCandidate
+		var updated string
+		if err := rows.Scan(&row.id, &updated); err != nil {
+			return nil, err
+		}
+		if row.updated, err = parseTime(updated); err != nil {
+			return nil, err
+		}
+		candidates = append(candidates, row)
+	}
+	return candidates, rows.Err()
+}
+
+// How many links of an entity one statement may walk: at first, and at most.
+const (
+	newestLinksFirst = 96
+	newestLinksMost  = 384
+)
+
+// newestEntityScenes reads an entity's newest scenes that pass a filter: its
 // links from the newest scene ID down, each scene checked until limit passed.
 // Scene IDs start with the time the scene was made. Ordered by created_at
 // instead, every scene of the entity would be checked before the first is left
-// out, thousands for a popular one. The filter is inside the walk, so scenes it
-// drops take no place. Binds the entity, then the filter's values.
-func newestEntityScenesSQL(columns, filter string, limit int) string {
-	return `SELECT ` + columns + ` FROM (SELECT link.scene_id FROM scene_entity_relationships link WHERE link.entity_id=? ORDER BY link.scene_id DESC) newest
- CROSS JOIN LATERAL (SELECT s.id,s.updated_at` + filter + ` AND s.id=newest.scene_id OFFSET 0) s ORDER BY newest.scene_id DESC LIMIT ` + fmt.Sprint(limit)
+// out, thousands for a popular one.
+func (database *Database) newestEntityScenes(ctx context.Context, entityID string, limit int, filter string, values ...any) ([]recommendationCandidate, error) {
+	var candidates []recommendationCandidate
+	// Above every ID.
+	before := "zzzz"
+	for links := newestLinksFirst; ; links = min(links*2, newestLinksMost) {
+		arguments := append([]any{entityID, before, links}, values...)
+		found, err := database.recommendationSource(ctx, newestEntityScenesSQL(filter), append(arguments, limit-len(candidates))...)
+		if err != nil {
+			return nil, err
+		}
+		if candidates = append(candidates, found...); len(candidates) == limit {
+			return candidates, nil
+		}
+		// All of these links were walked. The last one is where the next begin.
+		err = database.sql.QueryRowContext(ctx, database.bind(`SELECT scene_id FROM scene_entity_relationships WHERE entity_id=? AND scene_id<? ORDER BY scene_id DESC OFFSET ? LIMIT 1`),
+			entityID, before, links-1).Scan(&before)
+		if errors.Is(err, sql.ErrNoRows) {
+			return candidates, nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("read an entity's next scenes: %w", err)
+		}
+	}
+}
+
+// newestEntityScenesSQL walks some links of an entity. The links have a limit of
+// their own: with one only around the whole, PostgreSQL plans to read every
+// link, which at its default page cost means the whole table. Each scene is
+// checked by its ID alone, and the walk ends when enough passed. Binds the
+// entity, the ID to start below, the links, the filter's values and the limit.
+func newestEntityScenesSQL(filter string) string {
+	return `SELECT s.id,s.updated_at FROM (SELECT scene_id FROM scene_entity_relationships WHERE entity_id=? AND scene_id<? ORDER BY scene_id DESC LIMIT ?) newest
+ CROSS JOIN LATERAL (SELECT s.id,s.updated_at` + filter + ` AND s.id=newest.scene_id OFFSET 0) s ORDER BY newest.scene_id DESC LIMIT ?`
 }
 
 // recommendationScene reads what related scenes are ranked against: the scene's credits.
@@ -364,6 +400,13 @@ func (database *Database) recommendationCredits(ctx context.Context, scenes []*S
 	return nil
 }
 
+// performerContextSQL counts the entities of some scenes, then looks each one up by its ID.
+const performerContextSQL = `SELECT ent.kind, ent.id, ent.name
+ FROM (SELECT entity_id,COUNT(*) scenes FROM scene_entity_relationships WHERE scene_id=ANY(?::varchar[]) GROUP BY entity_id) rel
+ CROSS JOIN LATERAL (SELECT * FROM catalog_entities WHERE id=rel.entity_id OFFSET 0) ent
+ WHERE ent.library_id=? AND ent.id<>? AND ent.kind IN (?,?,?)
+ ORDER BY ent.kind, rel.scenes DESC, ent.id`
+
 // performerRecommendationContext stands in for a context scene: the most
 // frequent co-performers, studios and tags across the performer's newest
 // eligible scenes, counted in SQL over that bounded seed set (ties go to the
@@ -379,14 +422,15 @@ func (database *Database) performerRecommendationContext(ctx context.Context, el
 	if err != nil {
 		return performer, fmt.Errorf("read recommendation performer: %w", err)
 	}
-	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT ent.kind, ent.id, ent.name
- FROM (`+newestEntityScenesSQL("s.id", eligibility, performerSeedScenes)+`) seeds
- JOIN scene_entity_relationships rel ON rel.scene_id=seeds.id
- JOIN catalog_entities ent ON ent.id=rel.entity_id
- WHERE ent.library_id=? AND ent.id<>? AND ent.kind IN (?,?,?)
- GROUP BY ent.kind, ent.id, ent.name
- ORDER BY ent.kind, COUNT(*) DESC, ent.id`),
-		query.PerformerID, query.LibraryID, query.LibraryID, query.PerformerID,
+	seeds, err := database.newestEntityScenes(ctx, query.PerformerID, performerSeedScenes, eligibility, query.LibraryID)
+	if err != nil || len(seeds) == 0 {
+		return performer, err
+	}
+	ids := make([]string, len(seeds))
+	for i, seed := range seeds {
+		ids[i] = seed.id
+	}
+	rows, err := database.sql.QueryContext(ctx, database.bind(performerContextSQL), ids, query.LibraryID, query.PerformerID,
 		string(CatalogEntityPerformer), string(CatalogEntityStudio), string(CatalogEntityTag))
 	if err != nil {
 		return performer, fmt.Errorf("aggregate recommendation performer scenes: %w", err)

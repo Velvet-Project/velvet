@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -33,7 +34,10 @@ func TestPerformerCandidatesWalkFromTheNewestLink(t *testing.T) {
 		// The focus shares its scenes with a costar who is in every scene.
 		`INSERT INTO catalog_entities (id,library_id,kind,name,name_key,description,created_at,updated_at)
 			SELECT id,'` + defaultLibraryID + `','performer',id,id,'','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z' FROM unnest(ARRAY['focus','costar']) id`,
-		`INSERT INTO scene_entity_relationships (scene_id,entity_id,position) SELECT id,'costar',1 FROM scenes`,
+		// Links lie in no order among those of other entities, so walking all of the costar's
+		// touches every page and reading the whole table looks cheaper.
+		`INSERT INTO scene_entity_relationships (scene_id,entity_id,position) SELECT id,entity,1
+			FROM scenes CROSS JOIN unnest(ARRAY['costar','x1','x2','x3','x4','x5','x6','x7','x8','x9']) entity ORDER BY md5(id||entity)`,
 		`INSERT INTO scene_entity_relationships (scene_id,entity_id,position) VALUES ('s0000010','focus',2),('s0002798','focus',2)`,
 	} {
 		if _, err := tx.ExecContext(ctx, statement); err != nil {
@@ -68,10 +72,57 @@ func TestPerformerCandidatesWalkFromTheNewestLink(t *testing.T) {
 	if found["s0002798"] || found["s0000010"] {
 		t.Fatal("the performer's own scenes were returned")
 	}
-	plan := explainQuery(t, ctx, db, newestEntityScenesSQL("s.id", ` FROM scenes s WHERE s.library_id=?`, 24), "costar", defaultLibraryID)
-	for _, scan := range regexp.MustCompile(`Scan .*rows=([0-9]+) loops=1\)`).FindAllStringSubmatch(plan, -1) {
-		if rows, _ := strconv.Atoi(scan[1]); rows > 40 {
-			t.Fatalf("a scan read %d rows for 24 scenes:\n%s", rows, plan)
+	// Neither page cost may turn a few links into a read of the whole table.
+	own := ` FROM scenes s WHERE s.library_id=? AND NOT EXISTS (SELECT 1 FROM scene_entity_relationships own WHERE own.scene_id=s.id AND own.entity_id=?)`
+	seeds := []string{"s0002790", "s0002791", "s0002792"}
+	for _, pageCost := range []string{"4", "1.1"} {
+		for name, read := range map[string]struct {
+			statement string
+			values    []any
+		}{
+			"links":   {newestEntityScenesSQL(own), []any{"costar", "zzzz", newestLinksFirst, defaultLibraryID, "focus", 24}},
+			"context": {performerContextSQL, []any{seeds, defaultLibraryID, "focus", "performer", "studio", "tag"}},
+		} {
+			plan := explainAtPageCost(t, ctx, db, pageCost, read.statement, read.values...)
+			if strings.Contains(plan, "Seq Scan on scene_entity_relationships") {
+				t.Errorf("%s at page cost %s reads every link:\n%s", name, pageCost, plan)
+			}
+			for _, scan := range regexp.MustCompile(`Scan .*rows=([0-9]+)(?:\.[0-9]+)? loops=([0-9]+)\)`).FindAllStringSubmatch(plan, -1) {
+				rows, _ := strconv.Atoi(scan[1])
+				loops, _ := strconv.Atoi(scan[2])
+				if rows*loops > 60 {
+					t.Errorf("%s at page cost %s: a scan read %d rows:\n%s", name, pageCost, rows*loops, plan)
+				}
+			}
 		}
 	}
+}
+
+func explainAtPageCost(t *testing.T, ctx context.Context, db *Database, pageCost, statement string, values ...any) string {
+	t.Helper()
+	tx, err := db.sql.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `SET LOCAL random_page_cost = `+pageCost); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := tx.QueryContext(ctx, db.bind(`EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) `+statement), values...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var plan strings.Builder
+	for rows.Next() {
+		var line string
+		if err := rows.Scan(&line); err != nil {
+			t.Fatal(err)
+		}
+		plan.WriteString(line + "\n")
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return plan.String()
 }
