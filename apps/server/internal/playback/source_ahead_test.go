@@ -139,19 +139,19 @@ func TestCephStartupRange(t *testing.T) {
 	e := aheadIndex(t)
 	for _, ms := range []int64{0, 9250, 24000} {
 		offset := e.offsets[ms/1000]
-		start, n := e.startupRange(ms, offset, 1000, true)
+		start, n := e.startupRange(ms, offset, 1000, 12<<20, true)
 		if start != offset-(256<<10) || n != min(32<<20, e.info.Size()-start) {
 			t.Fatalf("position %d: range %d+%d", ms, start, n)
 		}
 		if r := e.aheadRange(ms, start+n); r.length != 0 {
 			t.Fatalf("opening repeated by follower: %v", r)
 		}
-		if _, n := e.startupRange(ms, offset, 1000, false); n > 12<<20 {
+		if _, n := e.startupRange(ms, offset, 1000, 12<<20, false); n > 12<<20 {
 			t.Fatal("speculative read expanded")
 		}
 	}
 	e.moovLen = 0
-	if _, n := e.startupRange(0, e.offsets[0], 1000, true); n > 12<<20 {
+	if _, n := e.startupRange(0, e.offsets[0], 1000, 12<<20, true); n > 12<<20 {
 		t.Fatal("unvalidated index expanded")
 	}
 }
@@ -210,5 +210,58 @@ func TestCephColdIndexOnlyAdvisesMissingPages(t *testing.T) {
 	})
 	if calls != 1 {
 		t.Fatalf("issued %d hints across cancellation", calls)
+	}
+}
+
+func TestCephNegativeIndexRetainsColdPrefixOnlyAtStart(t *testing.T) {
+	const mb = 1 << 20
+	e := &resumeIndex{info: aheadIndex(t).info}
+	for _, follow := range []bool{false, true} {
+		for _, tc := range []struct{ ms, prefix, want int64 }{
+			{0, 12 * mb, 12 * mb}, {0, 50 * mb, 12 * mb}, {0, 4 * mb, 4 * mb},
+			{120_000, 12 * mb, 2 * mb}, {0, 0, 2 * mb},
+		} {
+			start, n := e.startupRange(tc.ms, 0, 1000, tc.prefix, follow)
+			if start != 0 || n != tc.want {
+				t.Fatalf("%v follow=%t: got %d+%d", tc, follow, start, n)
+			}
+		}
+	}
+	e.advisedAt, e.advisedEnd = time.Now(), 12*mb
+	if got := e.missingOpening(0, 12*mb); got.length != 0 {
+		t.Fatalf("repeated prefix %v", got)
+	}
+	e.advisedAt = time.Now().Add(-time.Minute)
+	if got := e.missingOpening(0, 12*mb); got.length != 12*mb {
+		t.Fatalf("missed cold prefix %v", got)
+	}
+}
+
+func TestCephUnindexedProbeSharesCoverageWithNextStart(t *testing.T) {
+	const mb = 1 << 20
+	file, err := os.CreateTemp(t.TempDir(), "unknown-*.mp4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	if err = file.Truncate(48 * mb); err != nil {
+		t.Fatal(err)
+	}
+	info, err := file.Stat()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cache := new(resumeIndexCache)
+	first, kind, _ := cache.load(t.Context(), file, info, "", 4*mb)
+	if kind != "unsupported" {
+		t.Fatalf("probe: %s", kind)
+	}
+	next, kind, _ := cache.load(t.Context(), file, info, "", 12*mb)
+	if kind != "negative" || first != next {
+		t.Fatalf("repeat: %s", kind)
+	}
+	start, n := next.startupRange(0, 0, 1000, 12*mb, true)
+	if got := next.missingOpening(start, n); got != (sourceRange{4 * mb, 8 * mb}) {
+		t.Fatalf("wanted only the additional prefix, got %v", got)
 	}
 }

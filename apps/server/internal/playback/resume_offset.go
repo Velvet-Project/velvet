@@ -125,12 +125,14 @@ lookup:
 	// read. Start the probe prefix before walking boxes on the random FD.
 	var tail int64
 	var primed bool
+	var primedAt time.Time
 	f, _ := file.(*os.File)
 	advise := func(start, count int64) error {
 		return sourceroot.AdvisePlaybackRange(f, start, count)
 	}
 	if f != nil && ctx.Err() == nil && info.Size() > 0 {
 		tail, primed = adviseOpening(ctx, f.Name(), info.Size(), prefix, advise)
+		primedAt = time.Now()
 	}
 	reader := resumeReader{ctx: ctx, file: file}
 	moov, _ := findMoovAt(&reader, 8<<20, 16, func(off, size int64) {
@@ -152,6 +154,11 @@ lookup:
 		if err != nil || current.Size() != info.Size() || !current.ModTime().Equal(info.ModTime()) {
 			reader.failed = true
 		}
+	}
+	// An unsupported index still received the bitrate-sized prefix above.
+	// Publish its actual coverage before waking any joined readers.
+	if primed && len(e.offsets) == 0 {
+		e.advisedAt, e.advisedEnd = primedAt, min(prefix, info.Size(), 32<<20)
 	}
 	if reader.failed || ctx.Err() != nil {
 		e.aborted = true
@@ -279,7 +286,7 @@ func (service *DeliveryService) hintPlaybackStart(ctx context.Context, file *os.
 	if offset == 0 && len(index.offsets) > 0 {
 		offset = index.offsets[0]
 	}
-	start, length := index.startupRange(startMS, offset, stepMS, follow)
+	start, length := index.startupRange(startMS, offset, stepMS, prefix, follow)
 	if length == 0 {
 		return false
 	}
@@ -338,10 +345,14 @@ func (e *resumeIndex) advise(ctx context.Context, file *os.File, start, length i
 }
 
 // Prime the first streaming window on the already-open startup descriptor.
-// Do not expand speculative, queued, copied or unindexed reads. Include the
-// normal audio lead and never request more than the follower would read.
-func (e *resumeIndex) startupRange(ms, offset, step int64, follow bool) (int64, int64) {
+// Only validated indexes can grow to the follower window. When a prior
+// probe found no index, byte zero is still known for a start from the
+// beginning. Keep the same bounded prefix as a cold probe in that case.
+func (e *resumeIndex) startupRange(ms, offset, step, prefix int64, follow bool) (int64, int64) {
 	start, length := e.openingRange(e.info.Size(), ms, offset, step+500)
+	if ms == 0 && offset == 0 && len(e.offsets) == 0 {
+		length = max(length, min(prefix, e.info.Size(), 12<<20))
+	}
 	if follow && e.valid() {
 		window := e.aheadRange(ms, 0)
 		length = max(length, min(32<<20, window.start+window.length-start))
