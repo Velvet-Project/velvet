@@ -284,6 +284,7 @@ func testRelatedScenesThatRunOutOfTime(t *testing.T) {
 		"picking and cards late":           {request: Request{SceneID: "seed", Limit: 60}, snapshot: relatedSnapshot(&fakeRelated{total: 100, limit: 480, failAfter: 24}), cards: 12, items: 12},
 		"performer late":                   {request: performer, snapshot: performerSnapshot(0, true), want: ErrLate},
 		"performer partly late":            {request: performer, snapshot: performerSnapshot(5, true), items: 5},
+		"performer cards partly late":      {request: Request{PerformerID: "seed", Limit: 24}, snapshot: performerSnapshot(40, false), cards: 12, items: 12},
 		"performer without related scenes": {request: performer, snapshot: performerSnapshot(0, false)},
 		"Home":                             {request: home, snapshot: storage.RecommendationSnapshot{Scenes: []storage.Scene{{ID: "recent"}}}, summaries: late, want: context.DeadlineExceeded},
 	} {
@@ -301,6 +302,12 @@ func testRelatedScenesThatRunOutOfTime(t *testing.T) {
 		}
 		if test.cards > 0 && (page.NextCursor == nil || !page.Diagnostics.Fallback) {
 			t.Errorf("%s: no way to the rest, or not counted as a fallback", name)
+		}
+		if name == "performer cards partly late" {
+			whole, err := New(relatedStore{&fixedStore{snapshot: test.snapshot}}).List(test.ctx, test.request)
+			if err != nil || len(whole.Items) != 24 || !slices.Equal(pickedIDs(page.Items), pickedIDs(whole.Items)[:12]) {
+				t.Errorf("%s: %v is not the start of %v (%v)", name, pickedIDs(page.Items), pickedIDs(whole.Items), err)
+			}
 		}
 		if (name == "cut short" || strings.Contains(name, "relation")) && err == nil && !page.Diagnostics.Fallback {
 			t.Errorf("%s: not counted as a fallback", name)
