@@ -23,6 +23,9 @@ type RecommendationSnapshot struct {
 	Context        *Scene
 	Sources        map[string][]string
 	TagFrequency   map[string]int
+	// Credits reads the performers, studios and tags of up to a page of Scenes
+	// in place. It is set when Scenes carry only those they share with Context.
+	Credits func(context.Context, []*Scene) error `json:"-"`
 }
 
 // RecommendationQuery selects one bounded candidate retrieval. At most one of
@@ -66,14 +69,11 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 		return result, err
 	}
 	if sceneID != "" {
-		scenes, err := database.ListSceneSummaries(ctx, []string{sceneID}, []string{libraryID})
+		seed, err := database.recommendationScene(ctx, libraryID, sceneID)
 		if err != nil {
 			return result, err
 		}
-		if len(scenes) != 1 || scenes[0].LibraryID != libraryID {
-			return result, ErrSceneNotFound
-		}
-		result.Context = &scenes[0]
+		result.Context = &seed
 	}
 	eligibility := ` FROM scenes s WHERE s.library_id=? AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=s.id)
  AND EXISTS (SELECT 1 FROM editions e JOIN presentations p ON p.edition_id=e.id JOIN renditions r ON r.presentation_id=p.id
@@ -225,7 +225,11 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 	if rankingOnly {
 		// Rank uses relationships, provenance and IDs. Metadata, projections,
 		// artwork and rendition selection are needed only for displayed cards.
-		if err := database.hydrateRankingEntities(ctx, libraryID, &result); err != nil {
+		if result.Context != nil {
+			if err := database.hydrateSharedEntities(ctx, &result); err != nil {
+				return result, err
+			}
+		} else if err := database.hydrateRankingEntities(ctx, libraryID, &result); err != nil {
 			return result, err
 		}
 	} else if err := database.hydrateRecommendationScenes(ctx, libraryID, ids, &result); err != nil {
@@ -238,6 +242,86 @@ func (database *Database) RecommendationCandidates(ctx context.Context, query Re
 	}
 	sortRecommendationScenes(result.Scenes)
 	return result, nil
+}
+
+// recommendationScene reads what related scenes are ranked against: the scene's credits.
+func (database *Database) recommendationScene(ctx context.Context, libraryID, sceneID string) (Scene, error) {
+	scenes := []Scene{{ID: sceneID, LibraryID: libraryID}}
+	var updated string
+	err := database.sql.QueryRowContext(ctx, database.bind(`SELECT s.updated_at FROM scenes s WHERE s.id=? AND s.library_id=?
+ AND NOT EXISTS (SELECT 1 FROM scene_identity_merges m WHERE m.source_scene_id=s.id)`), sceneID, libraryID).Scan(&updated)
+	if errors.Is(err, sql.ErrNoRows) {
+		return scenes[0], ErrSceneNotFound
+	}
+	if err != nil {
+		return scenes[0], fmt.Errorf("read recommendation scene: %w", err)
+	}
+	if scenes[0].UpdatedAt, err = parseTime(updated); err != nil {
+		return scenes[0], err
+	}
+	err = database.hydrateSceneEntitySummaries(ctx, scenes)
+	return scenes[0], err
+}
+
+// hydrateSharedEntities gives each candidate only the performers, studios and
+// tags it shares with the context, whose names and kinds are known already.
+// They decide the score. The other credits of up to 448 scenes are hundreds of
+// entities, each possibly on a page of its own; Credits reads them for the few
+// scenes that are compared for variety.
+func (database *Database) hydrateSharedEntities(ctx context.Context, result *RecommendationSnapshot) error {
+	result.Credits = database.recommendationCredits
+	known := map[string]SceneEntitySummary{}
+	kinds := map[string]func(*Scene) *[]SceneEntitySummary{}
+	entities := []string{}
+	for _, list := range []func(*Scene) *[]SceneEntitySummary{
+		func(s *Scene) *[]SceneEntitySummary { return &s.Performers },
+		func(s *Scene) *[]SceneEntitySummary { return &s.Studios },
+		func(s *Scene) *[]SceneEntitySummary { return &s.Tags },
+	} {
+		for _, entity := range *list(result.Context) {
+			known[entity.ID], kinds[entity.ID] = entity, list
+			entities = append(entities, entity.ID)
+		}
+	}
+	ids := make([]string, len(result.Scenes))
+	byID := make(map[string]*Scene, len(result.Scenes))
+	for i := range result.Scenes {
+		scene := &result.Scenes[i]
+		scene.Performers, scene.Studios, scene.Tags = []SceneEntitySummary{}, []SceneEntitySummary{}, []SceneEntitySummary{}
+		ids[i], byID[scene.ID] = scene.ID, scene
+	}
+	if len(entities) == 0 || len(ids) == 0 {
+		return nil
+	}
+	rows, err := database.sql.QueryContext(ctx, `SELECT scene_id,entity_id FROM scene_entity_relationships
+ WHERE scene_id=ANY($1::varchar[]) AND entity_id=ANY($2::varchar[]) ORDER BY scene_id,position,entity_id`, ids, entities)
+	if err != nil {
+		return fmt.Errorf("read shared recommendation entities: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var sceneID, entityID string
+		if err := rows.Scan(&sceneID, &entityID); err != nil {
+			return err
+		}
+		list := kinds[entityID](byID[sceneID])
+		*list = append(*list, known[entityID])
+	}
+	return rows.Err()
+}
+
+func (database *Database) recommendationCredits(ctx context.Context, scenes []*Scene) error {
+	loaded := make([]Scene, len(scenes))
+	for i, scene := range scenes {
+		loaded[i].ID = scene.ID
+	}
+	if err := database.hydrateSceneEntitySummaries(ctx, loaded); err != nil {
+		return err
+	}
+	for i, scene := range scenes {
+		scene.Performers, scene.Studios, scene.Tags = loaded[i].Performers, loaded[i].Studios, loaded[i].Tags
+	}
+	return nil
 }
 
 // performerRecommendationContext stands in for a context scene: the most

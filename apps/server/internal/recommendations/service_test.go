@@ -225,6 +225,50 @@ func (s *fixedStore) ListSceneSummaries(_ context.Context, ids, _ []string) ([]s
 	return scenes, nil
 }
 
+// Names and kinds of all candidates are hundreds of entities; ranking may read them only for the best.
+func TestRankWithSharedCreditsAloneMatchesFullCredits(t *testing.T) {
+	random := rand.New(rand.NewPCG(13, 17))
+	for iteration := range 300 {
+		pools := [][2]int{{3, 5}, {1, 80}, {40, 80}, {200, 400}}[iteration%4]
+		full := syntheticSnapshot(random, []int{0, 1, 24, 60, 448}[iteration%5], pools[0], pools[1], true)
+		complete := map[string]storage.Scene{}
+		light := full
+		light.Scenes = slices.Clone(full.Scenes)
+		shared := func(list, context []storage.SceneEntitySummary) []storage.SceneEntitySummary {
+			return slices.DeleteFunc(slices.Clone(list), func(entity storage.SceneEntitySummary) bool {
+				return !slices.ContainsFunc(context, func(known storage.SceneEntitySummary) bool { return known.ID == entity.ID })
+			})
+		}
+		for i := range light.Scenes {
+			scene := &light.Scenes[i]
+			complete[scene.ID] = *scene
+			scene.Performers, scene.Studios, scene.Tags = shared(scene.Performers, full.Context.Performers), shared(scene.Studios, full.Context.Studios), shared(scene.Tags, full.Context.Tags)
+		}
+		read := 0
+		light.Credits = func(_ context.Context, scenes []*storage.Scene) error {
+			for _, scene := range scenes {
+				read++
+				*scene = complete[scene.ID]
+			}
+			return nil
+		}
+		want := Rank(full, "catalog")
+		got, err := varied(t.Context(), score(light, "catalog"), 12, light.Credits)
+		if err != nil || len(got) != len(want) {
+			t.Fatalf("iteration %d: %d items, want %d, %v", iteration, len(got), len(want), err)
+		}
+		for i := range min(12, len(want)) {
+			if !reflect.DeepEqual(got[i], want[i]) {
+				t.Fatalf("iteration %d, item %d: %#v, want %#v", iteration, i, got[i], want[i])
+			}
+		}
+		// Only where nearly all candidates overlap does the selection look further.
+		if pools[0] == 200 && read > 2*creditBatch {
+			t.Fatalf("iteration %d read the credits of %d scenes", iteration, read)
+		}
+	}
+}
+
 // Up to 448 candidates are ranked for one scene; summaries for all of them can
 // take longer than the whole request may.
 func TestListLoadsSummariesOnlyForTheReturnedPageOfASceneContext(t *testing.T) {

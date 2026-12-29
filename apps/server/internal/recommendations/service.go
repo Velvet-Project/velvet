@@ -148,7 +148,12 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 	if r.Cursor != "" && c.Revision != page.Revision {
 		return page, ErrChanged
 	}
-	ranked := Rank(snapshot, r.Seed, r.EntityIDs...)
+	ranked := score(snapshot, r.Seed, r.EntityIDs...)
+	if snapshot.Credits == nil {
+		ranked = Rank(snapshot, r.Seed, r.EntityIDs...)
+	} else if ranked, e = varied(ctx, ranked, c.Offset+r.Limit, snapshot.Credits); e != nil {
+		return page, e
+	}
 	if c.Offset > len(ranked) {
 		return page, ErrInvalid
 	}
@@ -219,6 +224,13 @@ func (s *Service) List(ctx context.Context, r Request) (page Page, err error) {
 // Rank is shared by serving and the executable fixture evaluation. Scores are
 // deterministic heuristics, not probabilities or a trained model.
 func Rank(snapshot storage.RecommendationSnapshot, seed string, favoriteIDs ...string) []Item {
+	// Without reads there is nothing to fail.
+	items, _ := varied(context.Background(), score(snapshot, seed, favoriteIDs...), len(snapshot.Scenes), nil)
+	return items
+}
+
+// score orders the candidates by score and explains each one.
+func score(snapshot storage.RecommendationSnapshot, seed string, favoriteIDs ...string) []Item {
 	items := make([]Item, 0, len(snapshot.Scenes))
 	for _, scene := range snapshot.Scenes {
 		item := Item{Scene: scene, Reasons: []Reason{}, Sources: snapshot.Sources[scene.ID]}
@@ -308,31 +320,73 @@ func Rank(snapshot storage.RecommendationSnapshot, seed string, favoriteIDs ...s
 			}
 		}
 	}
-	// Diversity selection: repeatedly take the first remaining item sharing no
-	// studio or performer with the previous pick, else the first remaining
-	// item. A taken bitmap replaces per-pick slice deletion, which copied the
-	// remaining Items on every pick.
+	return items
+}
+
+// creditBatch is how many scenes' credits are read at a time.
+const creditBatch = 24
+
+// varied is the diversity selection: repeatedly take the first remaining item
+// sharing no studio or performer with the previous pick, else the first
+// remaining item. A taken bitmap replaces per-pick slice deletion, which copied
+// the remaining Items on every pick.
+//
+// It selects the first need items; the rest follow in score order. With
+// credits, items name only the credits they share with the context: two items
+// that overlap in those overlap, and any others are read before they are
+// compared, so the selection is the same.
+func varied(ctx context.Context, items []Item, need int, credits func(context.Context, []*storage.Scene) error) ([]Item, error) {
 	result := make([]Item, 0, len(items))
-	taken := make([]bool, len(items))
+	taken, known := make([]bool, len(items)), make([]bool, len(items))
+	read := func(from int) error {
+		if credits == nil || known[from] {
+			return nil
+		}
+		batch := []*storage.Scene{}
+		for i := from; i < len(items) && len(batch) < creditBatch; i++ {
+			if !known[i] {
+				known[i] = true
+				batch = append(batch, &items[i].Scene)
+			}
+		}
+		return credits(ctx, batch)
+	}
 	first := 0
-	for len(result) < len(items) {
+	for len(result) < min(need, len(items)) {
 		for taken[first] {
 			first++
 		}
 		pick := first
 		if len(result) > 0 {
 			last := result[len(result)-1].Scene
+			overlaps := func(i int) bool {
+				return overlap(last.Studios, items[i].Scene.Studios) || overlap(last.Performers, items[i].Scene.Performers)
+			}
 			for i := first; i < len(items); i++ {
-				if !taken[i] && !overlap(last.Studios, items[i].Scene.Studios) && !overlap(last.Performers, items[i].Scene.Performers) {
+				if taken[i] || overlaps(i) {
+					continue
+				}
+				if err := read(i); err != nil {
+					return nil, err
+				}
+				if !overlaps(i) {
 					pick = i
 					break
 				}
 			}
 		}
+		if err := read(pick); err != nil {
+			return nil, err
+		}
 		taken[pick] = true
 		result = append(result, items[pick])
 	}
-	return result
+	for i, item := range items {
+		if !taken[i] {
+			result = append(result, item)
+		}
+	}
+	return result, nil
 }
 func overlap(a, b []storage.SceneEntitySummary) bool {
 	for _, x := range a {
