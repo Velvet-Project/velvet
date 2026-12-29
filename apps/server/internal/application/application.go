@@ -822,7 +822,8 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		managedAssets:   managedAssets,
 	}
 	recoveryStarted := time.Now()
-	if err := jobService.Start(ctx); err != nil {
+	launchQueuedJobs, err := jobService.StartHeld(ctx)
+	if err != nil {
 		return nil, fmt.Errorf("recover durable jobs: %w", err)
 	}
 	if playbackDelivery != nil {
@@ -1064,6 +1065,9 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	if err := scanService.Recover(ctx); err != nil {
 		return nil, fmt.Errorf("recover interrupted scans: %w", err)
 	}
+	// Last: a queued plugin task must not meet the bundled upgrades above. It would be refused and could use up its
+	// attempts. It can still meet an official update, whose loop runs beside the jobs now and every hour.
+	launchQueuedJobs()
 	slog.Info("server startup complete", "total_ms", time.Since(started).Milliseconds(),
 		"through_storage_ms", storageReady.Sub(started).Milliseconds(),
 		"services_ms", recoveryStarted.Sub(storageReady).Milliseconds(),

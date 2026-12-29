@@ -10,6 +10,7 @@ import (
 
 	"github.com/Velvet-Project/velvet-server/internal/buildinfo"
 	"github.com/Velvet-Project/velvet-server/internal/config"
+	"github.com/Velvet-Project/velvet-server/internal/storage"
 	"github.com/Velvet-Project/velvet-server/internal/testsupport/storagetest"
 )
 
@@ -228,5 +229,45 @@ func TestStartupRejectsUnusableListenPorts(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "VELVET_HTTP_ADDR") || len(recorded.started) != 0 {
 			t.Fatalf("%q: err = %v, started = %v", address, err, recorded.started)
 		}
+	}
+}
+
+// A start that fails near its end leaves nothing behind: Close, which the unwinding calls, ends at once, and the
+// queued jobs, which only the last step lets go, are untouched.
+func TestFailedStartLeavesTheQueuedJobsAlone(t *testing.T) {
+	ctx := context.Background()
+	dsn := storagetest.DSN(t)
+	database, err := storage.Open(ctx, storage.Config{DSN: dsn})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	job, _, err := database.CreateJob(ctx, storage.CreateJobParams{LibraryID: "00000000-0000-4000-8000-000000000001",
+		Type: storage.JobTypeSyntheticMedia, MaxAttempts: 3, ProgressTotal: 2, ProgressUnit: "steps"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	injected := errors.New("a late step cannot start")
+	recorded := recordLifetimes("refresh search words", injected)
+	ended := make(chan error, 1)
+	go func() {
+		_, err := newApplication(ctx, config.Config{HTTPAddress: ":8080", ShutdownTimeout: time.Second,
+			DatabaseDriver: "postgres", DatabaseDSN: dsn, LogLevel: "info"}, buildinfo.Info{Version: "1.0.0"}, Options{}, recorded.life)
+		ended <- err
+	}()
+	select {
+	case err := <-ended:
+		if !errors.Is(err, injected) {
+			t.Fatalf("start: %v", err)
+		}
+	case <-time.After(30 * time.Second):
+		t.Fatal("the failed start does not end")
+	}
+	if !slices.Contains(recorded.stopped, "job service") {
+		t.Fatalf("stopped only %v", recorded.stopped)
+	}
+	left, err := database.GetJob(ctx, job.LibraryID, job.ID)
+	if err != nil || left.Status != storage.JobQueued || left.Attempt != 0 {
+		t.Fatalf("queued job after a failed start: %+v, %v", left, err)
 	}
 }

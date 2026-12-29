@@ -1736,12 +1736,26 @@ func (database *Database) UpsertJobSubtask(ctx context.Context, jobID string, pa
 }
 
 func (database *Database) RecoverAbandonedJobs(ctx context.Context, now time.Time, limit int) ([]Job, error) {
+	result, err := database.RecoverExpiredJobLeases(ctx, now, limit)
+	if ctx.Err() != nil || errors.Is(err, ErrInvalidJob) {
+		return result, err
+	}
+	return result, errors.Join(err, database.reconcileTerminalGeneratedAssets(ctx, now.UTC(), limit))
+}
+
+// expiredJobLeasesSQL names its statuses, so PostgreSQL can prove the predicate of
+// operational_jobs_processing_summary_idx under any plan and never reads the finished jobs.
+const expiredJobLeasesSQL = `SELECT id FROM operational_jobs
+	WHERE status IN ('` + string(JobRunning) + `','` + string(JobCancelling) + `') AND lease_expires_at<=?
+	ORDER BY lease_expires_at,id LIMIT ?`
+
+// RecoverExpiredJobLeases is the part of RecoverAbandonedJobs a start waits for: it returns the jobs a stopped
+// worker held to the queue. It reads only running jobs, never the queue, however long that is.
+func (database *Database) RecoverExpiredJobLeases(ctx context.Context, now time.Time, limit int) ([]Job, error) {
 	if limit < 1 || limit > 500 {
 		return nil, fmt.Errorf("%w: recovery limit is invalid", ErrInvalidJob)
 	}
-	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT id FROM operational_jobs
-		WHERE status IN (?, ?) AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?
-		ORDER BY lease_expires_at ASC, id ASC LIMIT ?`), JobRunning, JobCancelling, formatTime(now.UTC()), limit)
+	rows, err := database.sql.QueryContext(ctx, database.bind(expiredJobLeasesSQL), formatTime(now.UTC()), limit)
 	if err != nil {
 		return nil, fmt.Errorf("find abandoned jobs: %w", err)
 	}
@@ -1774,9 +1788,6 @@ func (database *Database) RecoverAbandonedJobs(ctx context.Context, now time.Tim
 		if recovered {
 			result = append(result, job)
 		}
-	}
-	if err := database.reconcileTerminalGeneratedAssets(ctx, now.UTC(), limit); err != nil {
-		failures = append(failures, err)
 	}
 	return result, errors.Join(failures...)
 }

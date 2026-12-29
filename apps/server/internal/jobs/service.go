@@ -79,6 +79,7 @@ type Repository interface {
 	RequestJobCancellation(context.Context, string, string) (storage.Job, error)
 	FinishJob(context.Context, string, storage.FinishJobParams) (storage.Job, error)
 	RecoverAbandonedJobs(context.Context, time.Time, int) ([]storage.Job, error)
+	RecoverExpiredJobLeases(context.Context, time.Time, int) ([]storage.Job, error)
 	ApplyAssistedPreview(context.Context, string, string, string) (storage.AssistedApplyResult, error)
 	RequestThumbnail(context.Context, string, string, string, storage.ThumbnailParameters) (storage.GeneratedAsset, storage.Job, bool, error)
 	RequestClip(context.Context, string, string, string, storage.ClipParameters) (storage.GeneratedAsset, storage.Job, bool, error)
@@ -342,6 +343,8 @@ type Service struct {
 	waiters                    sync.WaitGroup
 	recoveryCancel             context.CancelFunc
 	recoveryErr                error
+	recoveryLogged             time.Time
+	recoveryLogText            string
 	stopping                   bool
 	generatedAssets            GeneratedAssetRunner
 	metadataProvider           MetadataProviderRunner
@@ -621,42 +624,76 @@ func New(repository Repository) (*Service, error) {
 	return service, nil
 }
 
-// Start recovers durable work before serving requests. Catalog discovery can
-// take minutes on a cold library. Let the existing recovery loop run it on
-// its first tick, with the same cancellation, retry and shutdown semantics.
+// Start is StartHeld for a caller that has nothing to finish before the queued jobs run.
 func (service *Service) Start(ctx context.Context) error {
+	launch, err := service.StartHeld(ctx)
+	if err != nil {
+		return err
+	}
+	launch()
+	return nil
+}
+
+// StartHeld returns the jobs of a stopped worker to the queue before requests are served, and the function that
+// lets the queued jobs run. The caller calls it at the end of its own start: until then no queued job is launched,
+// so none meets a bundled plugin upgrade. While a first start is held, a second one's function launches nothing: the
+// queue waits for the first caller. Starting the queued jobs and catalog discovery can take minutes on
+// a cold library, and no request needs them finished: the recovery loop starts the queued jobs at once and runs
+// discovery on its first tick, with the same cancellation, retry and shutdown semantics.
+func (service *Service) StartHeld(ctx context.Context) (launch func(), err error) {
 	return service.start(ctx, false)
 }
 
-// Recover also runs an explicit maintenance pass before returning.
+// Recover runs an explicit maintenance pass, including catalog discovery.
 func (service *Service) Recover(ctx context.Context) error {
-	return service.start(ctx, true)
+	launch, err := service.start(ctx, true)
+	if err != nil {
+		return err
+	}
+	launch()
+	return nil
 }
 
-func (service *Service) start(ctx context.Context, maintenance bool) error {
+func (service *Service) start(ctx context.Context, maintenance bool) (func(), error) {
 	service.admission.Lock()
 	defer service.admission.Unlock()
 	if service.closed {
-		return ErrServiceClosed
+		return nil, ErrServiceClosed
 	}
 	if maintenance {
 		if err := service.recoverAndLaunch(ctx, false); err != nil {
-			return err
+			return nil, err
 		}
-	} else if err := service.recoverDurable(ctx); err != nil {
-		return err
+	} else if _, err := service.repository.RecoverExpiredJobLeases(ctx, time.Now().UTC(), recoveryBatch); err != nil {
+		return nil, fmt.Errorf("recover abandoned jobs: %w", err)
 	}
-	if service.recoveryCancel == nil {
-		recoveryContext, cancel := context.WithCancel(context.Background())
-		service.recoveryCancel = cancel
-		service.waiters.Add(1)
-		go service.recoveryLoop(recoveryContext)
-		service.startSourceWaitSweep(recoveryContext)
-		service.startNominalFrameRateBackfill(recoveryContext)
-		service.startNominalFrameRateOpen(recoveryContext)
-		service.startSceneOpenAssets(recoveryContext)
+	if service.recoveryCancel != nil {
+		return func() {}, nil
 	}
-	return nil
+	recoveryContext, cancel := context.WithCancel(context.Background())
+	service.recoveryCancel = cancel
+	service.startSourceWaitSweep(recoveryContext)
+	service.startNominalFrameRateBackfill(recoveryContext)
+	service.startNominalFrameRateOpen(recoveryContext)
+	service.startSceneOpenAssets(recoveryContext)
+	var once sync.Once
+	return func() { once.Do(func() { service.runRecoveryLoop(recoveryContext, !maintenance) }) }, nil
+}
+
+// runRecoveryLoop starts the recovery loop unless the service was closed meanwhile.
+func (service *Service) runRecoveryLoop(ctx context.Context, launch bool) {
+	service.admission.Lock()
+	defer service.admission.Unlock()
+	if service.closed {
+		return
+	}
+	service.waiters.Add(1)
+	go func() {
+		if launch {
+			service.launchQueuedAfterStart(ctx)
+		}
+		service.recoveryLoop(ctx)
+	}()
 }
 
 func (service *Service) recoverDurable(ctx context.Context) error {
@@ -1898,6 +1935,22 @@ func (service *Service) RecordGeneratedAssetCapabilityResult(key string, succeed
 	}
 }
 
+// launchQueuedAfterStart starts the queued jobs the last run left. It takes minutes with a long queue on a cold
+// disk, so requests are served meanwhile: it holds no lock, a job is claimed in the database before it runs, and
+// a job somebody asks for starts at once. What it cannot start, the loop's next pass does.
+func (service *Service) launchQueuedAfterStart(ctx context.Context) {
+	started := time.Now()
+	err := service.launchRunnable(ctx, nil)
+	if ctx.Err() != nil {
+		return
+	}
+	service.reportRecovery(err)
+	if err != nil {
+		return
+	}
+	slog.Info("queued jobs listed after the start", "duration_ms", time.Since(started).Milliseconds())
+}
+
 func (service *Service) recoveryLoop(ctx context.Context) {
 	defer service.waiters.Done()
 	ticker := time.NewTicker(service.safetyNetInterval)
@@ -1915,10 +1968,40 @@ func (service *Service) recoveryLoop(ctx context.Context) {
 			if cancelledByShutdown(ctx, err) {
 				return
 			}
-			service.mutex.Lock()
-			service.recoveryErr = err
-			service.mutex.Unlock()
+			service.reportRecovery(err)
 		}
+	}
+}
+
+// A lasting fault is logged once in recoveryRepeatInterval. One whose text changes from pass to pass, as with an
+// ID in it, is logged at most once in recoveryLogInterval: passes run every few seconds.
+const (
+	recoveryLogInterval    = time.Minute
+	recoveryRepeatInterval = 10 * time.Minute
+)
+
+// reportRecovery keeps the last pass's error for Close and logs it, and logs when a logged one is over.
+func (service *Service) reportRecovery(err error) {
+	service.mutex.Lock()
+	service.recoveryErr = err
+	logged, over := false, false
+	if err != nil {
+		pause := recoveryLogInterval
+		if err.Error() == service.recoveryLogText {
+			pause = recoveryRepeatInterval
+		}
+		if logged = time.Since(service.recoveryLogged) >= pause; logged {
+			service.recoveryLogged, service.recoveryLogText = time.Now(), err.Error()
+		}
+	} else if over = service.recoveryLogText != ""; over {
+		service.recoveryLogText = ""
+	}
+	service.mutex.Unlock()
+	if logged {
+		slog.Error("queued jobs could not be recovered; trying again", "error", err)
+	}
+	if over {
+		slog.Info("queued jobs are recovered again")
 	}
 }
 

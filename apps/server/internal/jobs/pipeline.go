@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
 
@@ -219,9 +220,25 @@ func (service *Service) launchRunnable(ctx context.Context, only map[workerLane]
 	if mode == generatedassets.HeavyBackgroundSlow {
 		skipHeavy = service.generatedAssets.(heavyBackgroundRunner).HeavyBackgroundBusy()
 	}
+	var leaseErr error
+	leasesRead := time.Now()
 	for _, lane := range assetJobLanes {
 		if only != nil && !only[lane.worker] {
 			continue
+		}
+		if only == nil {
+			// Listing the lanes of a long queue can take minutes, and this loop is also what refills them and
+			// what returns the jobs of a stopped worker to the queue once their lease is over.
+			if time.Since(leasesRead) >= service.safetyNetInterval {
+				_, err := service.repository.RecoverExpiredJobLeases(ctx, time.Now().UTC(), recoveryBatch)
+				if err != nil {
+					leaseErr = fmt.Errorf("recover abandoned jobs: %w", err)
+				}
+				leasesRead = time.Now()
+			}
+			if err := service.refillViewerLanes(ctx); err != nil {
+				return err
+			}
 		}
 		service.mutex.Lock()
 		full := service.laneFullLocked(lane.worker, 2*service.laneWaitingLimit(lane.worker))
@@ -246,7 +263,7 @@ func (service *Service) launchRunnable(ctx context.Context, only map[workerLane]
 		}
 		service.launchWithViewPriority(lane.worker, marked, recent, queued)
 	}
-	return nil
+	return leaseErr
 }
 
 // policyMayUse reports whether jobs of a policy recovered by type can run in
@@ -273,6 +290,31 @@ func (service *Service) refillLanes(ctx context.Context) error {
 		return nil
 	}
 	return service.launchRunnable(ctx, lanes)
+}
+
+// viewerLanes run what somebody is waiting for. Small indexes hold their queued jobs.
+var viewerLanes = []workerLane{laneInteractiveMetadata, laneInteractiveProviderArtwork, laneInteractiveAsset,
+	laneSceneOpenAsset, laneViewedPreview}
+
+// refillViewerLanes is refillLanes for the viewer lanes that have room again. The other lanes wait for the loop.
+func (service *Service) refillViewerLanes(ctx context.Context) error {
+	var freed map[workerLane]bool
+	for _, lane := range viewerLanes {
+		limit := 2 * service.laneWaitingLimit(lane)
+		service.mutex.Lock()
+		if service.laneBacklog[lane] && service.laneLaunches[lane] < limit {
+			delete(service.laneBacklog, lane)
+			if freed == nil {
+				freed = map[workerLane]bool{}
+			}
+			freed[lane] = true
+		}
+		service.mutex.Unlock()
+	}
+	if freed == nil {
+		return nil
+	}
+	return service.launchRunnable(ctx, freed)
 }
 
 // workerLaneForAsset is the lane a generated asset job runs in, for a job
