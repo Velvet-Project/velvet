@@ -126,6 +126,20 @@ func OpenMetadataMaintenance(ctx context.Context, dsn string) (*Database, error)
 	return database, nil
 }
 
+// readAheadPages is how many pages a bitmap scan asks storage for at a time.
+const readAheadPages = 200
+
+// readAhead raises effective_io_concurrency for the connection. PostgreSQL's
+// own default before version 18 is 1, for a single spinning disk: a page of
+// scenes that is not in memory then waits for each of its claims in turn. A
+// value the operator chose, wherever, and a higher default stay. A server that
+// can't read ahead refuses the setting and keeps its own.
+func readAhead(ctx context.Context, conn *pgx.Conn, pages int) {
+	_, _ = conn.Exec(ctx, `SELECT set_config(name,$1::text,false) FROM pg_settings
+		WHERE name='effective_io_concurrency' AND source='default'
+		AND CASE WHEN name='effective_io_concurrency' THEN setting::int<$1::text::int END`, strconv.Itoa(pages))
+}
+
 func openDatabase(ctx context.Context, config Config) (*Database, error) {
 	if strings.TrimSpace(config.DSN) == "" {
 		return nil, fmt.Errorf("database DSN must not be empty")
@@ -143,6 +157,7 @@ func openDatabase(ctx context.Context, config Config) (*Database, error) {
 		// Supported where the database role may set it. Activity still
 		// reports the wait and fixed command category otherwise.
 		_, _ = conn.Exec(ctx, "SET compute_query_id TO on")
+		readAhead(ctx, conn, readAheadPages)
 		return nil
 	}))
 	sqlDatabase.SetMaxOpenConns(25)
