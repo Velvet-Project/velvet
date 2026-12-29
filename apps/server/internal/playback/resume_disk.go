@@ -41,7 +41,7 @@ func (c *resumeIndexCache) diskPath(digest string) string {
 
 func (e *resumeIndex) valid() bool {
 	size := e.info.Size()
-	if e.moovStart < 0 || e.moovLen <= 0 || e.moovLen > 8<<20+16 || e.moovStart > size-e.moovLen ||
+	if e.moovStart < 0 || e.moovLen <= 0 || e.moovLen > resumeMoovMax+16 || e.moovStart > size-e.moovLen ||
 		len(e.times) == 0 || len(e.times) != len(e.offsets) || len(e.times) > keyframeIndexMax {
 		return false
 	}

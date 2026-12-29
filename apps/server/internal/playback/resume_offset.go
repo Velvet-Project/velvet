@@ -18,6 +18,11 @@ import (
 // 16 * keyframeIndexMax pairs (25.6 MB) stay in the cache.
 const resumeIndexLimit = 16
 
+// Long, high-frame-rate sources can have more than 8 MiB of sample
+// tables. Bound the transient moov payload per hint worker separately
+// from the compact keyframe cache and its disk budget.
+const resumeMoovMax = 16 << 20
+
 type resumeIndexCache struct {
 	root    string
 	diskMu  sync.Mutex
@@ -135,7 +140,7 @@ lookup:
 		primedAt = time.Now()
 	}
 	reader := resumeReader{ctx: ctx, file: file}
-	moov, _ := findMoovAt(&reader, 8<<20, 16, func(off, size int64) {
+	moov, _ := findMoovAt(&reader, resumeMoovMax, 16, func(off, size int64) {
 		e.moovStart, e.moovLen = off, size
 		if primed {
 			adviseColdIndex(ctx, info.Size(), prefix, tail, off, size, advise)
