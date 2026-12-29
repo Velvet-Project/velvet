@@ -121,6 +121,66 @@ describe('API admission at sign-in', () => {
   });
 });
 
+// A minute of one viewer who jumps about a scene without pause, as measured with one-second pieces:
+// WebKit loads about 100 of them ahead after each jump. One refused piece stops the player for good.
+const JUMPING = 4000;
+const pieces = (length, session) =>
+  Array.from({ length }, (_, index) => ({
+    path: `/api/v1/playback-sessions/${session}/resources/piece-${index}`,
+  }));
+
+describe('API admission of video pieces', { timeout: 30_000 }, () => {
+  it('admits a viewer who jumps about without pause', async () => {
+    const send = await start();
+    const statuses = await burst(
+      (request) => send({ ...request, token: 'tv' }),
+      [{ path: '/api/v1/playback-sessions/session-1/master.m3u8' }, ...pieces(JUMPING, 'session-1')]
+    );
+    expect(count(statuses, 200)).toBe(JUMPING + 1);
+  });
+
+  it('admits several such viewers behind one address', async () => {
+    const send = await start();
+    const all = await Promise.all(
+      ['tv', 'phone', 'tablet', 'laptop'].map((token) =>
+        burst((request) => send({ ...request, token }), pieces(JUMPING, token))
+      )
+    );
+    expect(all.map((statuses) => count(statuses, 429))).toEqual([0, 0, 0, 0]);
+  });
+
+  it('refuses a flood, which spends no other budget', async () => {
+    const send = await start();
+    const { client } = API_BUDGETS.fragments;
+    const statuses = await burst(
+      (request) => send({ ...request, token: 'x' }),
+      pieces(client + 20, 'session-1')
+    );
+    expect(count(statuses, 200)).toBe(client);
+    expect(statuses.at(-1)).toBe(429);
+    // Neither a new play nor a neighbor's pieces pay for it.
+    const plan = { path: '/api/v1/scenes/scene-1/playback-plans', method: 'POST' };
+    expect((await send({ ...plan, token: 'x' })).status).toBe(200);
+    const [neighbor] = await burst(
+      (request) => send({ ...request, token: 'tv' }),
+      pieces(1, 'session-2')
+    );
+    expect(neighbor).toBe(200);
+  });
+
+  it('caps pieces from an address that rotates credentials', async () => {
+    const fragments = { client: 40, address: 100 };
+    const send = await start(
+      createApiRateLimiter({ trustedProxies: '127.0.0.1/32', budgets: { fragments } })
+    );
+    const flood = pieces(120, 'session-1').map((request, index) => ({
+      ...request,
+      token: `forged-${index}`,
+    }));
+    expect(count(await burst(send, flood), 200)).toBe(fragments.address);
+  });
+});
+
 describe('API admission still stops floods', () => {
   it('stops one client at its browse budget with Retry-After and an API error', async () => {
     const send = await start();

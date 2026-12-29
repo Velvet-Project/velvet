@@ -38,13 +38,15 @@ export const DEVICE_APPROVAL_ADDRESS_WINDOW_MS = 15 * 60_000;
 // - media: thumbnails, stills and images, which a grid or Home screen asks for by the hundred;
 // - playback: playback sessions, resume, history, client policy and library list.
 // - details: scene metadata and related records fetched together on each switch.
-// - fragments: HLS playlists and segment reads must not starve new plans.
+// - fragments: HLS playlists and segment reads must not starve new plans. Players load minutes ahead
+//   in pieces of one or two seconds, and one refused piece stops playback for good, so this only stops a
+//   flood: it stays well above a viewer who jumps about without pause (api-admission-burst.test.js).
 export const API_BUDGET_WINDOW_MS = 60_000;
 export const API_BUDGETS = Object.freeze({
   browse: Object.freeze({ client: 300, address: 600 }),
   media: Object.freeze({ client: 1200, address: 2400 }),
   details: Object.freeze({ client: 240, address: 480 }),
-  fragments: Object.freeze({ client: 300, address: 600 }),
+  fragments: Object.freeze({ client: 6000, address: 24000 }),
   playback: Object.freeze({ client: 300, address: 600 }),
 });
 
