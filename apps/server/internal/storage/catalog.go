@@ -1656,6 +1656,17 @@ func sceneReleaseDateKeySQL(now time.Time, sceneAlias string) (string, []any) {
 // Keep a ready hover preview visible while its replacement is queued,
 // running or failed. Scrubber manifests retain their newest-per-rendition rule.
 func (database *Database) hydrateScenePreviewAssets(ctx context.Context, scenes []Scene) error {
+	return database.hydrateSceneAssets(ctx, scenes, "preview", "vtt", string(SeekAssetStereoPreview))
+}
+
+// hydrateSceneAssets fills only the named types of hydrateScenePreviewAssets. Each version of an asset is read once: a
+// file can have dozens, each on a page of its own.
+//
+// The page's assets and their links are each looked up as one set, so that PostgreSQL can fetch their pages side by
+// side (see resolveSceneProviderClaims for the empty ID) instead of waiting for one after the other. Previews are found
+// by their file and type, so the file's other assets are not read. A seek manifest also counts when it is of an earlier
+// file, which hides it, so with manifests the links of the page's renditions lead to the assets.
+func (database *Database) hydrateSceneAssets(ctx context.Context, scenes []Scene, types ...string) error {
 	if len(scenes) == 0 {
 		return nil
 	}
@@ -1673,20 +1684,37 @@ func (database *Database) hydrateScenePreviewAssets(ctx context.Context, scenes 
 		indexes[scenes[index].ID+":"+string(SeekAssetStereoPreview)] = index
 		ids[index], libraries[index] = scenes[index].ID, scenes[index].LibraryID
 	}
-	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT edition.scene_id,asset.id,asset.status,asset.asset_type,
-		presentation.projection,presentation.stereo_layout,presentation.eye_order,
-		CASE WHEN asset.asset_type='preview_stereo' THEN asset.parameters_json ELSE '' END
-		FROM unnest(?::varchar[],?::varchar[]) AS requested(scene_id,library_id)
-        JOIN editions edition ON edition.scene_id=requested.scene_id
-        JOIN presentations presentation ON presentation.edition_id=edition.id
-		JOIN renditions rendition ON rendition.presentation_id=presentation.id
-		JOIN generated_asset_renditions link ON link.rendition_id=rendition.id
-		JOIN generated_assets asset ON asset.id=link.asset_id AND asset.blob_id=rendition.blob_id
-		CROSS JOIN (SELECT CAST(? AS text) AS current_window) recipe
-		WHERE asset.library_id=requested.library_id AND asset.asset_type IN ('preview','vtt','preview_stereo')
-		`+newestSeekAssetSQL("rendition.id")+`
-		ORDER BY `+previewReadPreferenceSQL("asset")+` DESC,CASE WHEN asset.status='ready' THEN 0 ELSE 1 END,
-			asset.created_at DESC,asset.id DESC`), ids, libraries, sampling.parameterPattern())
+	const assets = `assets AS MATERIALIZED (SELECT asset.id,asset.library_id,asset.blob_id,asset.status,asset.asset_type,
+		asset.generator_version,asset.parameters_json,asset.created_at FROM generated_assets asset WHERE asset.asset_type=ANY(?::varchar[])`
+	const links = `links AS MATERIALIZED (SELECT link.asset_id,link.rendition_id FROM generated_asset_renditions link WHERE `
+	found := assets + ` AND (asset.blob_id=ANY(ARRAY(SELECT blob_id FROM files)) OR asset.blob_id='')),
+		` + links + `(link.asset_id=ANY(ARRAY(SELECT id FROM assets)) OR link.asset_id=''))`
+	if slices.Contains(types, "vtt") {
+		found = links + `(link.rendition_id=ANY(ARRAY(SELECT rendition_id FROM files)) OR link.rendition_id='')),
+		` + assets + ` AND (asset.id=ANY(ARRAY(SELECT asset_id FROM links)) OR asset.id=''))`
+	}
+	rows, err := database.sql.QueryContext(ctx, database.bind(`WITH files AS MATERIALIZED (
+			SELECT edition.scene_id,requested.library_id,rendition.id rendition_id,rendition.blob_id,
+				presentation.projection,presentation.stereo_layout,presentation.eye_order
+			FROM unnest(?::varchar[],?::varchar[]) AS requested(scene_id,library_id)
+			JOIN editions edition ON edition.scene_id=requested.scene_id
+			JOIN presentations presentation ON presentation.edition_id=edition.id
+			JOIN renditions rendition ON rendition.presentation_id=presentation.id),
+		`+found+`
+		SELECT scene_id,id,status,asset_type,projection,stereo_layout,eye_order,
+			CASE WHEN asset_type='preview_stereo' THEN parameters_json ELSE '' END
+		FROM (SELECT file.scene_id,asset.id,asset.status,asset.asset_type,asset.parameters_json,asset.created_at,
+			file.projection,file.stereo_layout,file.eye_order,`+previewReadPreferenceSQL("asset")+` preference,
+			asset.blob_id=file.blob_id current_file,
+			ROW_NUMBER() OVER (PARTITION BY file.rendition_id,asset.asset_type,
+				CASE WHEN asset.asset_type IN ('preview','preview_stereo') THEN asset.blob_id END
+				ORDER BY `+previewReadPreferenceSQL("asset")+` DESC,asset.created_at DESC,asset.id DESC) version
+			FROM files file JOIN links link ON link.rendition_id=file.rendition_id
+			JOIN assets asset ON asset.id=link.asset_id AND asset.library_id=file.library_id
+			CROSS JOIN (SELECT CAST(? AS text) AS current_window) recipe) versions
+		WHERE version=1 AND current_file
+		ORDER BY preference DESC,CASE WHEN status='ready' THEN 0 ELSE 1 END,created_at DESC,id DESC`),
+		ids, libraries, types, sampling.parameterPattern())
 	if err != nil {
 		return fmt.Errorf("list browse assets: %w", err)
 	}

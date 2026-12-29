@@ -260,7 +260,8 @@ func (recorder *statementRecorder) TraceQueryStart(ctx context.Context, _ *pgx.C
 
 func (*statementRecorder) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
 
-// rowsRead runs a statement again and returns how many rows it fetched from each table, repeated ones included.
+// rowsRead runs a statement again and returns how many rows it fetched from each table, repeated ones included, and
+// how many by each kind of scan.
 func rowsRead(t *testing.T, conn *pgx.Conn, statement pgx.TraceQueryStartData) map[string]float64 {
 	t.Helper()
 	var encoded []byte
@@ -277,8 +278,10 @@ func rowsRead(t *testing.T, conn *pgx.Conn, statement pgx.TraceQueryStartData) m
 	visit = func(node map[string]any) {
 		number := func(key string) float64 { value, _ := node[key].(float64); return value }
 		if table, scanned := node["Relation Name"].(string); scanned {
-			read[table] += number("Actual Loops") *
+			rows := number("Actual Loops") *
 				(number("Actual Rows") + number("Rows Removed by Filter") + number("Rows Removed by Index Recheck"))
+			read[table] += rows
+			read[node["Node Type"].(string)+" "+table] += rows
 		}
 		children, _ := node["Plans"].([]any)
 		for _, child := range children {
@@ -318,7 +321,7 @@ func (fixture discoveryCardsFixture) rowsReadBy(t *testing.T, dsn string, read f
 	}
 	total := map[string]float64{}
 	for _, statement := range recorder.statements {
-		if strings.HasPrefix(statement.SQL, "SELECT") {
+		if strings.HasPrefix(statement.SQL, "SELECT") || strings.HasPrefix(statement.SQL, "WITH") {
 			for table, rows := range rowsRead(t, conn, statement) {
 				total[table] += rows
 			}
@@ -348,6 +351,28 @@ func TestDiscoveryCardsReadNoOtherClaims(t *testing.T) {
 	}
 	if dates := measure(); all != dates || dates == 0 {
 		t.Fatalf("cards read %v claim rows, and %v when only release dates have claims", all, dates)
+	}
+}
+
+// A page reads each version of the assets it shows once, and a card only those of its preview, with the scans that
+// fetch pages ahead.
+func TestScenePreviewAssetsAreReadOnce(t *testing.T) {
+	t.Parallel()
+	const scenes, versions = 12, 10
+	dsn := testDSN(t)
+	fixture := newDiscoveryCardsFixture(t, dsn, scenes, 1)
+	fixture.addHistory(t, versions)
+	for want, types := range map[float64][]string{
+		scenes * versions * 2: {"preview", "vtt", string(SeekAssetStereoPreview)},
+		scenes * versions:     {"preview"},
+	} {
+		got := fixture.rowsReadBy(t, dsn, func(database *Database) error {
+			return database.hydrateSceneAssets(context.Background(), append([]Scene{}, fixture.scenes...), types...)
+		})
+		if got["generated_assets"] != want || got["Bitmap Heap Scan generated_assets"] != want ||
+			got["Bitmap Heap Scan generated_asset_renditions"] != got["generated_asset_renditions"] {
+			t.Errorf("a page read %v for %v, want their %v versions once by bitmap scans", got, types, want)
+		}
 	}
 }
 
