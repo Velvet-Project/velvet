@@ -101,8 +101,28 @@ func (node searchScanNode) addTo(scan searchScan) {
 
 func explainSearch(t *testing.T, database *Database, query string, args []any) searchScan {
 	t.Helper()
+	return explainSearchAtPageCost(t, database, "", query, args)
+}
+
+// randomPageCosts are PostgreSQL's own default, which Velvet's setup keeps, and the usual value for an SSD. At the
+// default it reads whole tables sooner.
+var randomPageCosts = []string{"4", "1.1"}
+
+// explainSearchAtPageCost is explainSearch with this random_page_cost. It undoes what the statement changes.
+func explainSearchAtPageCost(t *testing.T, database *Database, pageCost, query string, args []any) searchScan {
+	t.Helper()
+	transaction, err := database.sql.BeginTx(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = transaction.Rollback() }()
+	if pageCost != "" {
+		if _, err := transaction.ExecContext(context.Background(), `SET LOCAL random_page_cost = `+pageCost); err != nil {
+			t.Fatal(err)
+		}
+	}
 	var text string
-	if err := database.sql.QueryRowContext(context.Background(), `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) `+database.bind(query),
+	if err := transaction.QueryRowContext(context.Background(), `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) `+database.bind(query),
 		args...).Scan(&text); err != nil {
 		t.Fatal(err)
 	}
