@@ -516,22 +516,27 @@ func (database *Database) hydrateSceneMetadata(ctx context.Context, scenes []Sce
 		scenes[i].CustomFields = map[string]string{}
 		scenes[i].MetadataOverrides = []string{}
 	}
-	if err := database.resolveSceneProviderClaims(ctx, sceneIDs, byID); err != nil {
+	if err := database.resolveSceneProviderClaims(ctx, sceneIDs, byID, sceneProviderClaimFields); err != nil {
 		return err
 	}
 	return database.applySceneOverrides(ctx, sceneIDs, byID)
 }
 
+// sceneProviderClaimFields are the claim fields a scene shows.
+var sceneProviderClaimFields = []string{"details", "description", "release_date", "code", "director", "urls"}
+
 // resolveSceneProviderClaims applies the scene-provider family to a page.
 // Claims arrive best-ranked first and the first usable value wins each field;
 // an empty or invalid value never hides another provider's useful one. URLs
-// are additive across providers.
-func (database *Database) resolveSceneProviderClaims(ctx context.Context, sceneIDs []any, byID map[string]*Scene) error {
+// are additive across providers. Only the claims of the named fields are read: a scene can have hundreds, each on a
+// page of its own.
+func (database *Database) resolveSceneProviderClaims(ctx context.Context, sceneIDs []any, byID map[string]*Scene,
+	fields []string) error {
 	unexpired, expiryArguments := unexpiredClaimSQL(sceneProviderClaimExpiry, "p", "c", database.claimResolutionNow())
 	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(sceneIDs)), ",")
 	rows, err := database.sql.QueryContext(ctx, database.bind(`SELECT c.scene_id,c.field_name,c.value_json,`+filmProviderSQL("p")+`
 		FROM scene_provider_metadata_claims c JOIN metadata_providers p ON p.id=c.provider_id
-		WHERE c.scene_id IN (`+placeholders+`) AND c.field_name IN ('details','description','release_date','code','director','urls')
+		WHERE c.scene_id IN (`+placeholders+`) AND c.field_name IN ('`+strings.Join(fields, `','`)+`')
 		AND `+sceneProviderObservationSQL()+` AND `+unexpired+`
 		ORDER BY `+sceneProviderClaimRankOrder), append(append([]any{}, sceneIDs...), expiryArguments...)...)
 	if err != nil {

@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"reflect"
+	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -139,6 +142,7 @@ func TestDiscoveryCardsReadWhatTheListsRead(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	fixture := newDiscoveryCardsFixture(t, testDSN(t), 6, 4)
+	fixture.addHistory(t, 4)
 	results := append(fixture.results(6, 4), DiscoveryResult{Kind: DiscoveryImage, ID: "an-image"})
 	cards, err := fixture.database.DiscoveryCards(ctx, fixture.library.ID, results)
 	if err != nil || len(cards) != len(results) {
@@ -180,6 +184,7 @@ func TestDiscoveryCardsReadWhatTheListsRead(t *testing.T) {
 			if card.Scene == nil || card.Scene.ArtworkAssetID != want.ArtworkAssetID ||
 				card.Scene.ArtworkState != want.ArtworkState || card.Scene.PreviewState != want.PreviewState ||
 				card.Scene.PreviewAssetID != want.PreviewAssetID || card.Scene.ReleaseDate != want.ReleaseDate ||
+				want.PreviewState != "ready" || want.ReleaseDate == "" || !reflect.DeepEqual(card.Scene.PreviewSource, want.PreviewSource) ||
 				len(card.Scene.Studios) != 1 || card.Scene.Studios[0] != want.Studios[0] {
 				t.Fatalf("scene card %#v, list %#v", card.Scene, want)
 			}
@@ -205,6 +210,144 @@ func TestDiscoveryCardsReadWhatTheListsRead(t *testing.T) {
 	}
 	if studio := cards[0]; studio.Entity.SceneCount != 6 || studio.Gender != "" {
 		t.Fatalf("studio card = %#v", studio)
+	}
+}
+
+// addHistory gives every scene versions of each claim field from two providers and versions of its preview and seek
+// manifest, as metadata runs and changed recipes leave them.
+func (fixture discoveryCardsFixture) addHistory(t *testing.T, versions int) {
+	t.Helper()
+	exec := func(query string, arguments ...any) {
+		t.Helper()
+		if _, err := fixture.database.sql.Exec(query, arguments...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`INSERT INTO metadata_providers (id,library_id,provider_key,name,provider_version,endpoint,secret_reference,
+		allowed_fields_json,enabled,outbound_enabled,include_drafts,include_fingerprints,timeout_ms,max_retries,
+		max_result_bytes,created_at,updated_at,adapter_kind,plugin_id)
+		SELECT 'history-'||k,$1,'history-'||k,'History','1','https://example.invalid','','[]',true,true,false,false,1000,0,
+		1000,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z','plugin','history.'||k FROM generate_series(1,2) k`, fixture.library.ID)
+	exec(`INSERT INTO scene_provider_metadata_claims (id,scene_id,provider_id,field_name,value_json,evidence_json,
+		evidence_digest,confidence,authority,observed_at,created_at)
+		SELECT md5(s.id||k||f||v),s.id,'history-'||k,f,CASE f WHEN 'urls' THEN '["https://example.invalid/'||v||'"]'
+			ELSE '"20'||10+k||'-01-'||lpad(v::text,2,'0')||'"' END,'{}',md5(s.id||k||f||v),1,50+k,
+		'2026-01-'||lpad(v::text,2,'0')||'T00:00:00Z','2026-01-01T00:00:00Z'
+		FROM scenes s,generate_series(1,2) k,generate_series(1,$1::int) v,
+		unnest(ARRAY['details','release_date','code','director','urls','title','tags']) f`, versions)
+	exec(`INSERT INTO generated_assets (id,library_id,blob_id,asset_type,generator_version,parameters_json,identity_digest,
+		status,attempt_count,created_at,updated_at)
+		SELECT md5(r.id||t||v),$1,r.blob_id,t,'old','{}',md5(r.id||t||v),'ready',1,
+		'2026-01-'||lpad(v::text,2,'0')||'T00:00:00Z','2026-01-01T00:00:00Z'
+		FROM renditions r,generate_series(1,$2::int) v,unnest(ARRAY['preview','vtt']) t`, fixture.library.ID, versions)
+	exec(`INSERT INTO generated_asset_renditions (asset_id,rendition_id)
+		SELECT md5(r.id||t||v),r.id FROM renditions r,generate_series(1,$1::int) v,unnest(ARRAY['preview','vtt']) t`, versions)
+	exec(`ANALYZE`)
+}
+
+// statementRecorder keeps the statements that run through a pool.
+type statementRecorder struct {
+	sync.Mutex
+	statements []pgx.TraceQueryStartData
+}
+
+func (recorder *statementRecorder) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
+	recorder.Lock()
+	defer recorder.Unlock()
+	recorder.statements = append(recorder.statements, data)
+	return ctx
+}
+
+func (*statementRecorder) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
+
+// rowsRead runs a statement again and returns how many rows it fetched from each table, repeated ones included.
+func rowsRead(t *testing.T, conn *pgx.Conn, statement pgx.TraceQueryStartData) map[string]float64 {
+	t.Helper()
+	var encoded []byte
+	if err := conn.QueryRow(context.Background(), "EXPLAIN (ANALYZE,FORMAT JSON) "+statement.SQL, statement.Args...).
+		Scan(&encoded); err != nil {
+		t.Fatal(err)
+	}
+	var plans []map[string]any
+	if err := json.Unmarshal(encoded, &plans); err != nil {
+		t.Fatal(err)
+	}
+	read := map[string]float64{}
+	var visit func(node map[string]any)
+	visit = func(node map[string]any) {
+		number := func(key string) float64 { value, _ := node[key].(float64); return value }
+		if table, scanned := node["Relation Name"].(string); scanned {
+			read[table] += number("Actual Loops") *
+				(number("Actual Rows") + number("Rows Removed by Filter") + number("Rows Removed by Index Recheck"))
+		}
+		children, _ := node["Plans"].([]any)
+		for _, child := range children {
+			visit(child.(map[string]any))
+		}
+	}
+	visit(plans[0]["Plan"].(map[string]any))
+	return read
+}
+
+// rowsReadBy runs a read and returns how many rows its statements fetched from each table, repeated ones included. On a
+// large library every one of them is a page to fetch.
+func (fixture discoveryCardsFixture) rowsReadBy(t *testing.T, dsn string, read func(*Database) error) map[string]float64 {
+	t.Helper()
+	config, err := pgx.ParseConfig(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The tables are small here; a large library never scans them whole.
+	config.RuntimeParams["enable_seqscan"] = "off"
+	conn, err := pgx.ConnectConfig(context.Background(), config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close(context.Background()) }()
+	recorder := new(statementRecorder)
+	traced := config.Copy()
+	traced.Tracer = recorder
+	pool, original := stdlib.OpenDB(*traced), fixture.database.sql
+	fixture.database.sql = pool
+	defer func() {
+		fixture.database.sql = original
+		_ = pool.Close()
+	}()
+	if err := read(fixture.database); err != nil {
+		t.Fatal(err)
+	}
+	total := map[string]float64{}
+	for _, statement := range recorder.statements {
+		if strings.HasPrefix(statement.SQL, "SELECT") {
+			for table, rows := range rowsRead(t, conn, statement) {
+				total[table] += rows
+			}
+		}
+	}
+	return total
+}
+
+// A card shows only the release date of what metadata providers sent, so claims of other fields cost it nothing.
+func TestDiscoveryCardsReadNoOtherClaims(t *testing.T) {
+	t.Parallel()
+	dsn := testDSN(t)
+	fixture := newDiscoveryCardsFixture(t, dsn, 12, 1)
+	fixture.addHistory(t, 4)
+	measure := func() float64 {
+		return fixture.rowsReadBy(t, dsn, func(database *Database) error {
+			_, err := database.DiscoveryCards(context.Background(), fixture.library.ID, fixture.results(12, 0))
+			return err
+		})["scene_provider_metadata_claims"]
+	}
+	all := measure()
+	if _, err := fixture.database.sql.Exec(`DELETE FROM scene_provider_metadata_claims WHERE field_name<>'release_date'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fixture.database.sql.Exec(`VACUUM ANALYZE scene_provider_metadata_claims`); err != nil {
+		t.Fatal(err)
+	}
+	if dates := measure(); all != dates || dates == 0 {
+		t.Fatalf("cards read %v claim rows, and %v when only release dates have claims", all, dates)
 	}
 }
 

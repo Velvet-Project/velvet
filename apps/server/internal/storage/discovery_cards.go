@@ -17,8 +17,8 @@ type DiscoveryCard struct {
 	// Gender is a performer's resolved gender: its override, else its
 	// best-ranked unexpired provider claim. Empty when unknown.
 	Gender string
-	// Scene is a scene with its cover, preview, studios and release date, as
-	// the scene list hydrates them.
+	// Scene is a scene with its type, cover, preview, studios and release date,
+	// as the scene list hydrates them. Its other fields are not read.
 	Scene *Scene
 }
 
@@ -51,7 +51,7 @@ func (database *Database) DiscoveryCards(ctx context.Context, libraryID string, 
 		func() error { return database.hydrateDiscoverySceneTypes(ctx, libraryID, scenes) },
 		func() error { return database.hydrateDiscoverySceneCovers(ctx, libraryID, scenes) },
 		func() error { return database.hydrateSceneEntitySummaries(ctx, scenes) },
-		func() error { return database.hydrateSceneMetadata(ctx, scenes) },
+		func() error { return database.hydrateDiscoverySceneReleaseDates(ctx, scenes) },
 		func() error { return database.hydrateScenePreviewAssets(ctx, scenes) },
 	}
 	lanes := []func() error{}
@@ -163,6 +163,20 @@ func (database *Database) hydrateDiscoverySceneCovers(ctx context.Context, libra
 		}
 	}
 	return nil
+}
+
+// hydrateDiscoverySceneReleaseDates resolves the release date as hydrateSceneMetadata does. A card shows none of the
+// other provider fields, and their claims are most of what that reads.
+func (database *Database) hydrateDiscoverySceneReleaseDates(ctx context.Context, scenes []Scene) error {
+	ids := make([]any, len(scenes))
+	byID := make(map[string]*Scene, len(scenes))
+	for index := range scenes {
+		ids[index], byID[scenes[index].ID] = scenes[index].ID, &scenes[index]
+	}
+	if err := database.resolveSceneProviderClaims(ctx, ids, byID, []string{"release_date"}); err != nil {
+		return err
+	}
+	return database.applySceneOverrides(ctx, ids, byID)
 }
 
 // Read just the effective type for the bounded page without loading playback graphs.
