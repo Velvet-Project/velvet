@@ -123,14 +123,21 @@ lookup:
 	}
 	// On a miss even the first box header can require a cold remote
 	// read. Start the probe prefix before walking boxes on the random FD.
-	if f, ok := file.(*os.File); ok && ctx.Err() == nil && info.Size() > 0 {
-		adviseOpening(ctx, f.Name(), info.Size(), prefix, func(start, count int64) error {
-			return sourceroot.AdvisePlaybackRange(f, start, count)
-		})
+	var tail int64
+	var primed bool
+	f, _ := file.(*os.File)
+	advise := func(start, count int64) error {
+		return sourceroot.AdvisePlaybackRange(f, start, count)
+	}
+	if f != nil && ctx.Err() == nil && info.Size() > 0 {
+		tail, primed = adviseOpening(ctx, f.Name(), info.Size(), prefix, advise)
 	}
 	reader := resumeReader{ctx: ctx, file: file}
 	moov, _ := findMoovAt(&reader, 8<<20, 16, func(off, size int64) {
 		e.moovStart, e.moovLen = off, size
+		if primed {
+			adviseColdIndex(ctx, info.Size(), prefix, tail, off, size, advise)
+		}
 	})
 	if moov != nil && ctx.Err() == nil {
 		times, track := mp4KeyframesFromMoov(ctx, moov)
