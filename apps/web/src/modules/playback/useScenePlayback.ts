@@ -2,15 +2,11 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import type { Chapter } from '../../utils/chapters';
-import {
-  readAccountQuery,
-  useAccountKey,
-  useAccountQueries,
-} from '../../platform/query/accountQueries';
+import { useAccountKey, useAccountQueries } from '../../platform/query/accountQueries';
 import { queryKeys } from '../../platform/query/keys';
 import { getCanonicalScene, listSceneMarkers } from '../../platform/velvet/canonicalScenesSdk';
 import {
-  readSceneResume,
+  sceneResumeQuery,
   sceneChapters,
   startPositionSeconds,
   xrStereoLayout,
@@ -87,23 +83,8 @@ export function useScenePlayback(input: ScenePlaybackInput): ScenePlayback {
     (handoffAccountEpoch === undefined || handoffAccountEpoch === account.epoch);
   const xr = surface === 'xr';
   const resume = useQuery({
-    queryKey: queryKeys.sceneResume(account, libraryId ?? '', sceneId ?? ''),
-    queryFn: ({ signal }) =>
-      readAccountQuery(account, (token) =>
-        readSceneResume({
-          libraryId,
-          sceneId: sceneId!,
-          signal,
-          account: token.settled ? token : undefined,
-        })
-      ),
+    ...sceneResumeQuery(account, libraryId, sceneId ?? ''),
     enabled: Boolean(sceneId) && !verifyingAccount && !handedOff,
-    // Read once when the scene opens; playback itself moves the position on.
-    // readSceneResume retries transient failures itself and resolves `unknown`
-    // rather than failing.
-    staleTime: Infinity,
-    gcTime: 0,
-    retry: false,
   });
   const scene = useQuery({
     queryKey: queryKeys.canonicalScene(sceneId ?? ''),

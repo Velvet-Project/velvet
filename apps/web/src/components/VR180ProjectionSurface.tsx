@@ -68,10 +68,12 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
 
       try {
         renderer = createVRRenderer(canvas, video, scope);
+        let lastUpload = -Infinity;
         const renderScene = (newFrame = true) => {
           if (disposed || hasReportedError || !renderer || document.hidden) return;
           try {
             renderer.draw(newFrame);
+            if (newFrame) lastUpload = performance.now();
           } catch (error) {
             reportError(error);
           }
@@ -336,6 +338,14 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
           }
           scheduleVideoRender();
         };
+        // Some compositors delay video-frame callbacks even as the media
+        // clock advances. Use existing playback events to recover without
+        // polling or adding a second render loop.
+        const recoverVideoFrame = () => {
+          if (!video.paused && !video.ended && performance.now() - lastUpload >= 150) {
+            handleLoadedData();
+          }
+        };
         const handleVideoPlay = () => scheduleVideoRender();
         const handleVideoPause = () => {
           cancelVideoRender();
@@ -366,6 +376,8 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
         canvas.addEventListener('dblclick', resetViewRef.current);
         canvas.addEventListener('webglcontextlost', handleContextLost);
         video.addEventListener('loadeddata', handleLoadedData);
+        video.addEventListener('playing', recoverVideoFrame);
+        video.addEventListener('timeupdate', recoverVideoFrame);
         video.addEventListener('play', handleVideoPlay);
         video.addEventListener('pause', handleVideoPause);
         video.addEventListener('seeked', handleVideoSeeked);
@@ -391,6 +403,8 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
           canvas.removeEventListener('dblclick', resetViewRef.current);
           canvas.removeEventListener('webglcontextlost', handleContextLost);
           video.removeEventListener('loadeddata', handleLoadedData);
+          video.removeEventListener('playing', recoverVideoFrame);
+          video.removeEventListener('timeupdate', recoverVideoFrame);
           video.removeEventListener('play', handleVideoPlay);
           video.removeEventListener('pause', handleVideoPause);
           video.removeEventListener('seeked', handleVideoSeeked);

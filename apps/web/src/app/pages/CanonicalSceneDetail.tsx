@@ -17,7 +17,6 @@ import {
   ChevronRightIcon,
   ExclamationTriangleIcon,
   EllipsisHorizontalIcon,
-  GlobeAltIcon,
   PencilSquareIcon,
 } from '@heroicons/react/24/outline';
 
@@ -208,15 +207,28 @@ declare module '@tanstack/react-router' {
   }
 }
 
-const sceneSiteIcons: Record<string, string> = {
-  'ftvgirls.com': '/site-icons/ftvgirls.jpg',
-  'indexxx.com': '/site-icons/indexxx.png',
-  'thenude.com': '/site-icons/thenude.png',
-  'theporndb.net': '/site-icons/theporndb.net.ico',
-  'data18.com': '/site-icons/data18.com.ico',
-  'tuxly.com': '/site-icons/tuxly.com.ico',
-  'lovehairy.com': '/site-icons/lovehairy.com.png',
-};
+// Site artwork and duplicate URL labels need not delay mounting the player.
+const SceneSiteLinks = React.lazy(() =>
+  import('./SceneSiteLinks').catch(() => ({ default: PlainSceneLinks }))
+);
+
+function PlainSceneLinks({ urls }: { urls: URL[] }) {
+  return (
+    <>
+      {urls.map((url) => (
+        <a
+          key={url.href}
+          href={url.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="scene-site-link inline-flex min-h-11 items-center text-crimson-300"
+        >
+          {url.hostname}
+        </a>
+      ))}
+    </>
+  );
+}
 
 const ListChoices = React.lazy(() =>
   import('../../components/PersonalCardActions').then((m) => ({ default: m.ListChoices }))
@@ -299,63 +311,19 @@ const SceneBookmark = React.memo(function SceneBookmark({ scene }: { scene: Cano
   );
 });
 
-function sceneSiteLinks(urls: string[]) {
-  const groups = new Map<string, Set<string>>();
+function sceneSiteURLs(urls: string[]) {
+  const unique = new Map<string, URL>();
   for (const raw of urls) {
     try {
       const url = new URL(raw);
-      if (!['http:', 'https:'].includes(url.protocol)) continue;
-      const host = url.hostname.replace(/^www\./, '');
-      const group = groups.get(host) ?? new Set<string>();
-      group.add(url.href);
-      groups.set(host, group);
+      if (url.protocol === 'http:' || url.protocol === 'https:') unique.set(url.href, url);
     } catch {
       continue;
     }
   }
-  return Array.from(groups.values(), (group) => {
-    const paths = Array.from(group, (href) => new URL(href).pathname.split('/').filter(Boolean)[0]);
-    const distinct = paths.every(Boolean) && new Set(paths).size === group.size;
-    return Array.from(group, (href, index) => ({
-      href,
-      suffix: group.size === 1 ? '' : distinct ? '/' + paths[index] : ' (' + (index + 1) + ')',
-    }));
-  }).flat();
+  return Array.from(unique.values());
 }
 
-const SceneSiteLink: React.FC<{ href: string; suffix: string }> = ({ href, suffix }) => {
-  const [iconFailed, setIconFailed] = useState(false);
-  const host = new URL(href).hostname.replace(/^www\./, '');
-  const iconHost = Object.keys(sceneSiteIcons).find(
-    (domain) => host === domain || host.endsWith(`.${domain}`)
-  );
-  const icon = iconHost ? sceneSiteIcons[iconHost] : undefined;
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={href}
-      aria-label={host + suffix}
-      className="scene-site-link inline-flex min-h-11 min-w-11 max-w-full items-center justify-center gap-2 rounded-sm text-crimson-300 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
-    >
-      {icon && !iconFailed ? (
-        <img
-          src={icon}
-          alt=""
-          width={16}
-          height={16}
-          loading="lazy"
-          className="h-4 w-4 shrink-0 object-contain"
-          onError={() => setIconFailed(true)}
-        />
-      ) : (
-        <GlobeAltIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-      )}
-      <span className="truncate">{host + suffix}</span>
-    </a>
-  );
-};
 const relationshipKinds = sceneRelationshipKinds;
 const sceneEditableRelationshipKinds = ['performer', 'studio', 'tag', 'group'] as const;
 type RelationshipKind = (typeof relationshipKinds)[number];
@@ -1151,7 +1119,7 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
   }
   const scene = sceneQuery.data;
   if (!scene) return null;
-  const sceneLinks = sceneSiteLinks(scene.urls ?? []);
+  const sceneLinks = sceneSiteURLs(scene.urls ?? []);
   const showDirector = showsDirectorField(scene.director, scene.credits);
 
   const sceneLabel = isFilm ? t`Film` : (presentationPolicy.content.labels.scene ?? t`Scene`);
@@ -1838,9 +1806,13 @@ const CanonicalSceneDetailContent: React.FC<CanonicalSceneDetailProps & { editin
                     <div>
                       <dt className="text-xs text-pearl-500">{t`Links`}</dt>
                       <dd className="flex min-w-0 flex-col items-start">
-                        {sceneLinks.map(({ href, suffix }) => (
-                          <SceneSiteLink key={href} href={href} suffix={suffix} />
-                        ))}
+                        <React.Suspense
+                          fallback={
+                            <div aria-hidden="true" style={{ minHeight: sceneLinks.length * 44 }} />
+                          }
+                        >
+                          <SceneSiteLinks urls={sceneLinks} />
+                        </React.Suspense>
                       </dd>
                     </div>
                   )}

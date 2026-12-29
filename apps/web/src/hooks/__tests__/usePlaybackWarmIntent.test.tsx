@@ -5,11 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   prefetchPlaybackPlayer: vi.fn(),
+  primeSceneResume: vi.fn(),
   getCanonicalScene: vi.fn(),
   warmPlaybackSession: vi.fn(),
   readSceneResume: vi.fn(),
 }));
 
+vi.mock('../../modules/playback/primeSceneResume', () => ({
+  primeSceneResume: mocks.primeSceneResume,
+}));
 vi.mock('../../components/playerChunks', () => ({
   prefetchPlaybackPlayer: mocks.prefetchPlaybackPlayer,
 }));
@@ -84,13 +88,16 @@ const renderWarmIntent = (mode?: typeof clip) => {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(() => usePlaybackWarmIntent('scene-1', undefined, mode), { wrapper });
+  return renderHook(() => usePlaybackWarmIntent('scene-1', undefined, mode, undefined, 'library'), {
+    wrapper,
+  });
 };
 
 describe('usePlaybackWarmIntent player prefetch', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     mocks.prefetchPlaybackPlayer.mockClear();
+    mocks.primeSceneResume.mockClear();
     mocks.getCanonicalScene.mockReset().mockRejectedValue(new Error('offline'));
     mocks.warmPlaybackSession.mockClear();
     mocks.readSceneResume
@@ -116,6 +123,13 @@ describe('usePlaybackWarmIntent player prefetch', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(300);
     });
+    await vi.waitFor(() => expect(mocks.primeSceneResume).toHaveBeenCalledTimes(1));
+    expect(mocks.primeSceneResume).toHaveBeenCalledWith(
+      expect.any(QueryClient),
+      expect.objectContaining({ settled: true }),
+      'library',
+      'scene-1'
+    );
     expect(mocks.warmPlaybackSession).not.toHaveBeenCalled();
   });
 
@@ -125,6 +139,7 @@ describe('usePlaybackWarmIntent player prefetch', () => {
     await act(async () => {
       result.current.onPointerDown({ button: 0, pointerType: 'mouse' } as React.PointerEvent);
       expect(mocks.getCanonicalScene).toHaveBeenCalledTimes(1);
+      expect(mocks.primeSceneResume).not.toHaveBeenCalled();
       result.current.onClickCapture({ button: 0 } as React.MouseEvent);
     });
     expect(mocks.getCanonicalScene).toHaveBeenCalledTimes(1);
