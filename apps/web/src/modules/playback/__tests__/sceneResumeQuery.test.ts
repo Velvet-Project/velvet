@@ -5,6 +5,7 @@ import {
   observeOfflineAccount,
   retireOfflineAccount,
 } from '../../user-data/accountState';
+import { playbackProgressStore } from '../playbackProgressReporting';
 import { primeSceneResume } from '../primeSceneResume';
 import { sceneResumeQuery } from '../scenePlayback';
 
@@ -27,6 +28,7 @@ beforeEach(() => {
 afterEach(() => {
   retireOfflineAccount();
   client.clear();
+  playbackProgressStore.clear();
   vi.useRealTimers();
 });
 
@@ -77,4 +79,44 @@ it('lets a mounted player keep a slow request across the click timeout', async (
   expect(getSceneResume).toHaveBeenCalledOnce();
   stop();
   expect(signal.aborted).toBe(true);
+});
+
+it('lets the player read after a recent progress write instead of priming a stale position', async () => {
+  const account = captureAccount();
+  playbackProgressStore.upsert({
+    sceneId: 'scene',
+    positionSeconds: 100,
+    durationSeconds: 300,
+    completed: false,
+    updatedAt: Date.now() / 1000,
+  });
+  primeSceneResume(client, account, 'library', 'scene');
+  await vi.advanceTimersByTimeAsync(700);
+  expect(getSceneResume).not.toHaveBeenCalled();
+  getSceneResume.mockResolvedValue({ positionMs: 100000 });
+  const player = new QueryObserver(client, sceneResumeQuery(account, 'library', 'scene'));
+  const stop = player.subscribe(() => {});
+  await vi.advanceTimersByTimeAsync(1);
+  expect(player.getCurrentResult().data).toMatchObject({ seconds: 100 });
+  stop();
+  await vi.advanceTimersByTimeAsync(10000);
+  primeSceneResume(client, account, 'library', 'scene');
+  await vi.advanceTimersByTimeAsync(1);
+  expect(getSceneResume).toHaveBeenCalledTimes(2);
+});
+
+it('allows a fresh read when an early resume lookup exhausted its retries', async () => {
+  const account = captureAccount();
+  getSceneResume.mockRejectedValue(new Error('temporarily unavailable'));
+  primeSceneResume(client, account, 'library', 'scene');
+  await vi.advanceTimersByTimeAsync(1200);
+  expect(getSceneResume).toHaveBeenCalledTimes(3);
+  const options = sceneResumeQuery(account, 'library', 'scene');
+  expect(client.getQueryState(options.queryKey)).toBeUndefined();
+  getSceneResume.mockResolvedValue({ positionMs: 40000 });
+  const player = new QueryObserver(client, options);
+  const stop = player.subscribe(() => {});
+  await vi.advanceTimersByTimeAsync(1);
+  expect(player.getCurrentResult().data).toMatchObject({ seconds: 40 });
+  stop();
 });

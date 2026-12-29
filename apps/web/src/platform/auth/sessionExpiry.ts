@@ -1,3 +1,4 @@
+import { clearPlaybackSessions } from '../velvet/playbackCleanup';
 import { submitLogout } from './logout';
 import {
   beginOfflineLogout,
@@ -14,10 +15,6 @@ interface SessionExpiryFetchGuardOptions {
   logout?: () => void;
 }
 
-// Playback sessions are created by the player, and account changes are published by the account
-// buckets, both of which load after startup; the guard is installed before them, so it loads them
-// only when a session expires (and finds no playback session if no player has loaded yet).
-const loadPlaybackSessions = () => import('../velvet/playbackSessions');
 const loadAccountBuckets = () => import('../../modules/user-data/accountBuckets');
 
 // An expired session is signed out like the sign-out button signs it out: the account the tab's
@@ -28,10 +25,12 @@ export const expireSession = (): Promise<void> => {
   const cached = queryClient.getQueryData<SessionUser | null>(queryKeys.session());
   // Retired now, before anything awaits, as when the sign-out button is pressed.
   if (!beginOfflineLogout(accountSubject(cached))) return Promise.resolve();
-  return loadPlaybackSessions()
-    .then(({ clearPlaybackSessions }) => clearPlaybackSessions())
-    .catch(() => console.warn('Playback sessions could not be cleared before sign-out.'))
-    .then(() => loadAccountBuckets())
+  try {
+    clearPlaybackSessions();
+  } catch {
+    console.warn('Playback sessions could not be cleared before sign-out.');
+  }
+  return loadAccountBuckets()
     .then(({ publishAccountChange }) => {
       // Other tabs of this browser retire the account too, as after the sign-out button.
       publishAccountChange();
