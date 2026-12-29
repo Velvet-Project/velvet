@@ -142,8 +142,9 @@ type DeliveryService struct {
 	cancel     context.CancelFunc
 	queue      chan string
 	cleanupNow chan struct{} // Recover asks for a cleanup before the next tick.
-	// removeFiles replaces os.RemoveAll for expired packages in tests; nil otherwise.
+	// removeFiles replaces os.RemoveAll for evicted and expired packages in tests; nil otherwise.
 	removeFiles func(string) error
+	pruning     sync.Mutex
 	waiters     sync.WaitGroup
 	mu          sync.Mutex
 	closed      bool

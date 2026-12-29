@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -28,8 +29,9 @@ var packageLocks = struct {
 	sync.Mutex
 	entries map[string]*packageLock
 	// leases are plans' reservations of cached packages, by package path.
-	// They live under the same mutex prune holds while it decides and
-	// deletes, so a check and its lease are atomic with eviction.
+	// They live under the same mutex prune holds while it decides and takes
+	// a package out of the cache, so a check and its lease are atomic with
+	// eviction.
 	leases map[string]map[*PackageLease]struct{}
 }{entries: make(map[string]*packageLock), leases: make(map[string]map[*PackageLease]struct{})}
 
@@ -516,6 +518,10 @@ func packageKeyframes(root string) map[string]*[2]int64 {
 	return keyframes
 }
 
+// evictedPackagePrefix names packages taken out of the cache whose files are still being removed. A stop can leave
+// one behind; the next prune removes it. Servers that do not know it remove it as an abandoned build.
+const evictedPackagePrefix = ".package-evicted-"
+
 // removePackage deletes a package's files.
 func (service *DeliveryService) removePackage(path string) error {
 	if service.removeFiles != nil {
@@ -524,7 +530,19 @@ func (service *DeliveryService) removePackage(path string) error {
 	return os.RemoveAll(path)
 }
 
+func (service *DeliveryService) stopped() bool {
+	service.mu.Lock()
+	defer service.mu.Unlock()
+	return service.closed
+}
+
 func (service *DeliveryService) prunePackageCache() {
+	// A session that has just cached its package does not wait for a removal that is under way; the next one in
+	// two minutes sees that package.
+	if !service.pruning.TryLock() {
+		return
+	}
+	defer service.pruning.Unlock()
 	root := filepath.Join(service.config.PersistentRoot, "playback-packages")
 	entries, err := os.ReadDir(root)
 	if err != nil {
@@ -535,6 +553,13 @@ func (service *DeliveryService) prunePackageCache() {
 		modified time.Time
 		bytes    int64
 	}
+	// What cannot be removed is tried again by every prune, so it is logged once for all of it.
+	var failures []error
+	defer func() {
+		if len(failures) > 0 {
+			slog.Warn("remove cached playback packages", "failures", len(failures), "error", failures[0])
+		}
+	}()
 	packages := []cached{}
 	var total int64
 	for _, entry := range entries {
@@ -546,11 +571,23 @@ func (service *DeliveryService) prunePackageCache() {
 				continue
 			}
 		}
+		// A stop waits for one package at most. The next start finds the rest.
+		if service.stopped() {
+			return
+		}
+		evicted := strings.HasPrefix(entry.Name(), evictedPackagePrefix)
+		if evicted {
+			err := service.removePackage(filepath.Join(root, entry.Name()))
+			if err == nil {
+				continue
+			}
+			failures = append(failures, err)
+		}
 		info, err := entry.Info()
 		if err != nil {
 			continue
 		}
-		if strings.HasPrefix(entry.Name(), ".package-") {
+		if !evicted && strings.HasPrefix(entry.Name(), ".package-") {
 			// Builds are bounded to two hours; never evict an in-progress promotion.
 			if time.Since(info.ModTime()) > packageCacheTTL {
 				_ = os.RemoveAll(filepath.Join(root, entry.Name()))
@@ -567,25 +604,63 @@ func (service *DeliveryService) prunePackageCache() {
 				item.bytes += stat.Size()
 			}
 		}
-		total += item.bytes
-		packages = append(packages, item)
+		total += item.bytes // Also of an evicted package that stays: its files take the room.
+		if !evicted {
+			packages = append(packages, item)
+		}
 	}
 	sort.Slice(packages, func(i, j int) bool { return packages[i].modified.Before(packages[j].modified) })
 	count := len(packages)
 	packageLocks.Lock()
-	defer packageLocks.Unlock()
 	sweepExpiredLeases(time.Now())
+	packageLocks.Unlock()
 	for _, item := range packages {
 		if time.Since(item.modified) <= packageCacheTTL && total <= packageCacheMaxBytes && count <= 32 {
 			continue
 		}
-		path := filepath.Join(root, item.name)
-		if packageLocks.entries[path] != nil || packageLeased(path, time.Now()) {
+		if service.stopped() {
+			return
+		}
+		evicted, ok, err := evictPackage(root, item.name, item.modified)
+		if err != nil {
+			failures = append(failures, err)
+		}
+		if !ok {
 			continue
 		}
-		if err := os.RemoveAll(path); err == nil {
-			total -= item.bytes
-			count--
+		count--
+		if evicted != "" {
+			if err := service.removePackage(evicted); err != nil {
+				failures = append(failures, err)
+				continue
+			}
 		}
+		total -= item.bytes
 	}
+}
+
+// evictPackage takes an unused package out of the cache and returns where its files are now. Every plan and every
+// delivery needs packageLocks, and removing the files of a large package takes long, so only the rename happens
+// under it: a session finds the package whole or not at all, and one that makes it again has its place free. A
+// package used or made again since it was listed with this time stays.
+//
+// Where the rename fails, as on a full disk without room for the longer name, the files are deleted under the lock
+// after all: then the cache must be able to shrink. The path is empty, and the error says why.
+func evictPackage(root, name string, modified time.Time) (evicted string, ok bool, err error) {
+	packageLocks.Lock()
+	defer packageLocks.Unlock()
+	now := time.Now()
+	path := filepath.Join(root, name)
+	if packageLocks.entries[path] != nil || packageLeased(path, now) {
+		return "", false, nil
+	}
+	if info, err := os.Lstat(path); err != nil || !info.ModTime().Equal(modified) {
+		return "", false, nil
+	}
+	evicted = filepath.Join(root, evictedPackagePrefix+name+"-"+strconv.FormatInt(now.UnixNano(), 36))
+	if err := os.Rename(path, evicted); err != nil {
+		removeErr := os.RemoveAll(path)
+		return "", removeErr == nil, errors.Join(err, removeErr)
+	}
+	return evicted, true, nil
 }
