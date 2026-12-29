@@ -274,7 +274,8 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
     onPlayVertical
       ? { libraryId: scene.libraryId, renditionId: scene.cardRendition?.id }
       : undefined,
-    manualPreviewAllowed ? onWarmDetail : undefined
+    manualPreviewAllowed ? onWarmDetail : undefined,
+    scene.libraryId
   );
   const remainingSeconds = showProgress ? resume.durationSeconds - resume.positionSeconds : 0;
   const progressPercentage = showProgress
@@ -354,6 +355,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
         >
           <Link
             to={titleRoute(scene.contentType)}
+            viewTransition={false}
             params={{ id: scene.id }}
             onClick={(event) => {
               if (
@@ -522,6 +524,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
           {actions}
           <Link
             to={titleRoute(scene.contentType)}
+            viewTransition={false}
             params={{ id: scene.id }}
             onClick={handleOpen}
             {...warmIntent}
@@ -583,6 +586,7 @@ const CanonicalSceneCard: React.FC<CanonicalSceneCardProps> = ({
           </div>
           <Link
             to={titleRoute(scene.contentType)}
+            viewTransition={false}
             params={{ id: scene.id }}
             onClick={handleOpen}
             {...warmIntent}

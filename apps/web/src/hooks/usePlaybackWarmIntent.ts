@@ -30,7 +30,8 @@ export function usePlaybackWarmIntent(
   sceneId: string,
   resume?: PlaybackProgress,
   clip?: { libraryId: string; renditionId?: string },
-  onWarmDetail?: (scene: CanonicalScene) => void
+  onWarmDetail?: (scene: CanonicalScene) => void,
+  libraryId?: string
 ) {
   const queryClient = useQueryClient();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -127,7 +128,7 @@ export function usePlaybackWarmIntent(
   useEffect(() => cancel, [cancel, sceneId, clip?.libraryId, clip?.renditionId]);
   // Start device probes and detail loading together on press. The player
   // still owns the session and uses its authoritative resume position.
-  const activate = (event: React.MouseEvent) => {
+  const activate = (event: React.MouseEvent, opening = false) => {
     if (
       !canWarm() ||
       event.button ||
@@ -139,6 +140,17 @@ export function usePlaybackWarmIntent(
       return;
     cancel();
     prefetchPlaybackPlayer();
+    // Only a committed title click reads personal progress. A press may
+    // still become a drag, and the clip dialog owns its own handoff.
+    if (opening && !clip && libraryId && !event.defaultPrevented) {
+      const account = captureAccount();
+      if (account.settled)
+        void import('../modules/playback/primeSceneResume')
+          .then(({ primeSceneResume }) =>
+            primeSceneResume(queryClient, account, libraryId, sceneId)
+          )
+          .catch(() => undefined);
+    }
     const detail = fetchDetail();
     const capabilities = import('../platform/velvet/browserPlayback');
     void Promise.all([
@@ -167,7 +179,7 @@ export function usePlaybackWarmIntent(
     onPointerDown: (event: React.PointerEvent) => {
       if (event.pointerType !== 'touch') activate(event);
     },
-    onClickCapture: activate,
+    onClickCapture: (event: React.MouseEvent) => activate(event, true),
     onMouseEnter: dwell,
     onMouseLeave: cancel,
     onFocus: (event: React.FocusEvent) => {

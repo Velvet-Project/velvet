@@ -293,3 +293,36 @@ it('limits positional controls to the canvas and reuses paused frames across all
   expect(uniform).toHaveBeenLastCalledWith('origin', 0, 0, 0);
   expect(upload).toHaveBeenCalledTimes(1);
 });
+
+it('recovers a delayed compositor frame only while playback is advancing', () => {
+  const now = vi.spyOn(performance, 'now').mockReturnValue(10);
+  const { video, callbacks, frame } = mount();
+  fireEvent.loadedData(video);
+  draw.mockClear();
+  video.currentTime = 0.25;
+  now.mockReturnValue(100);
+  fireEvent.timeUpdate(video);
+  expect(draw).not.toHaveBeenCalled();
+  now.mockReturnValue(300);
+  fireEvent.timeUpdate(video);
+  expect(draw).toHaveBeenCalledOnce();
+  now.mockReturnValue(700);
+  fireEvent.timeUpdate(video);
+  frame(0.25);
+  expect(draw).toHaveBeenCalledOnce();
+  expect(callbacks.size).toBe(1);
+  Object.defineProperty(video, 'paused', { value: true });
+  video.currentTime = 0.5;
+  fireEvent.timeUpdate(video);
+  expect(draw).toHaveBeenCalledOnce();
+  cleanup();
+  expect(callbacks.size).toBe(0);
+});
+
+it('paints on playing if loadeddata never arrived and no callback has fired', () => {
+  const { video, callbacks } = mount();
+  draw.mockClear();
+  fireEvent.playing(video);
+  expect(draw).toHaveBeenCalledOnce();
+  expect(callbacks.size).toBe(1);
+});

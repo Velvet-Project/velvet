@@ -1,3 +1,6 @@
+import { queryOptions } from '@tanstack/react-query';
+import { readAccountQuery, type AccountKey } from '../../platform/query/accountQueries';
+import { queryKeys } from '../../platform/query/keys';
 import type { Chapter } from '../../utils/chapters';
 import type { Funscript } from '../../utils/funscript';
 import { normalizeResumeTime } from '../../utils/playbackTrust';
@@ -274,3 +277,20 @@ export async function readSceneResume(input: {
     return UNKNOWN_POSITION;
   }
 }
+
+export const sceneResumeQuery = (
+  account: AccountKey,
+  libraryId: string | undefined,
+  sceneId: string
+) =>
+  queryOptions({
+    queryKey: queryKeys.sceneResume(account, libraryId ?? '', sceneId),
+    queryFn: ({ signal }) =>
+      readAccountQuery(account, (token) =>
+        readSceneResume({ libraryId, sceneId, signal, account: token.settled ? token : undefined })
+      ),
+    // Read once per open. The player moves the position from here on.
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+  });
