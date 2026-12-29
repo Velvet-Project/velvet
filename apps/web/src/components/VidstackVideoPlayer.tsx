@@ -4,6 +4,7 @@ import {
   type HlsMediaFailure,
   type HlsMediaRecovery,
 } from '../platform/velvet/hlsMediaRecovery';
+import { reloadLostRange, type NativeHlsReload } from '../platform/velvet/nativeHlsReload';
 import { installReadyManifest } from '../platform/velvet/readyManifest';
 import React, {
   Suspense,
@@ -970,6 +971,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     let liveUiObserver: MutationObserver | null = null;
     let liveUiFrame: number | null = null;
     let detachMedia: (() => void) | undefined;
+    let nativeReload: NativeHlsReload | undefined;
     let nativeReadinessTimer: number | null = null;
     let stopFirstFrameObserver: (() => void) | undefined;
     let nativeReadinessAttemptCount = 0;
@@ -1430,7 +1432,9 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
 
     const restartForSeek = (target: number, forward = true) => {
       const { start, seekOutsideStream: restart, isTranscoded } = streamBoundsRef.current;
-      if (!video || !restart || !effectiveSource) return false;
+      // Only a jump that needs no new session may load this one again.
+      const reload = () => forward && (nativeReload?.seek(target) ?? false);
+      if (!video || !restart || !effectiveSource) return reload();
       const edge = playlistEdgeRef.current;
       if (
         !shouldRestartPlaybackForSeek(
@@ -1441,7 +1445,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
           edge?.source === effectiveSource ? edge : undefined
         )
       )
-        return false;
+        return reload();
 
       const pending = pendingSeek();
       if (forward && pending && samePosition(target, pending.position))
@@ -1514,6 +1518,10 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     const cleanupVideo = () => {
       detachMedia?.();
       detachMedia = undefined;
+      nativeReload?.detach();
+      if (nativeReload && mediaRecoveryRef.current === nativeReload)
+        mediaRecoveryRef.current = null;
+      nativeReload = undefined;
       stopFirstFrameObserver?.();
       stopFirstFrameObserver = undefined;
       if (!video) return;
@@ -1558,6 +1566,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
         streamStart: effectiveStreamStart,
         autoPlay,
         duration: finiteDuration,
+        heldPosition: () => mediaRecoveryRef.current?.heldPosition(),
         interceptSeek: restartForSeek,
         onChosenPosition: chooseResumePosition,
         requestPlay: () => requestImmediatePlayback(nextVideo),
@@ -1583,6 +1592,8 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       video.addEventListener('seeking', handleSeekingOutsideStream);
       video.addEventListener('ratechange', handleRateChange);
 
+      if (preferNativeHLS && /\.m3u8(?:[?#]|$)/i.test(effectiveSource))
+        mediaRecoveryRef.current = nativeReload = reloadLostRange(nextVideo, effectiveSource);
       nativeReadinessTimer = window.setTimeout(replayNativeHLSReadiness, 0);
       if (!video.paused) handlePlay();
     };
@@ -1639,6 +1650,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     castingAllowed,
     coreResumeProtection,
     effectiveSource,
+    preferNativeHLS,
     finiteDuration,
     hasABLoop,
     keepSavedResume,

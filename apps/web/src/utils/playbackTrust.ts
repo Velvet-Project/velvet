@@ -129,6 +129,8 @@ export interface PlaybackTrustMediaOptions {
   requestPlay: () => void | Promise<unknown>;
   reload: () => void;
   onReady?: () => void;
+  /** Where the viewer is while the media loads again and its own position says nothing. */
+  heldPosition?: () => number | undefined;
   /** Handle a viewer's chosen seek before it reaches the media element. */
   interceptSeek?: (position: number) => boolean;
   onChosenPosition?: (position: number) => void;
@@ -492,7 +494,10 @@ export function createPlaybackTrustRuntime({
     };
     getTrustedPosition = readTrustedPosition;
     const readHandoffPosition = () =>
-      readTrustedPosition() ?? session.initialPosition ?? config.streamStart;
+      config.heldPosition?.() ??
+      readTrustedPosition() ??
+      session.initialPosition ??
+      config.streamStart;
     handoffPositions.set(media, readHandoffPosition);
     let attached = true;
     // Set when another runtime's session takes over this media: this one no longer
