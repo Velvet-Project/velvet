@@ -681,19 +681,25 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 				publisher.vod = nil
 				if flight != nil {
 					if plan, ok := service.vodPlanFor(ctx, work.Session, input); ok {
+						var openingHint chan struct{}
 						if plan.parts == nil {
 							service.config.Startup.detail(sessionID, "grid_ms", step)
 							startMS := work.Session.StartPositionMS
 							hinted, info := time.Now(), publisher.sourceInfo
 							if !queuedHintMatches(warmed, info) {
-								go sourceroot.HintCephPlayback(ctx, input, info, false, func(f *os.File) {
-									prefix := coldPrefix(info.Size(), work.Session.Bitrate, startMS)
-									service.hintPlaybackStart(ctx, f, info, func() int64 { return startMS }, step, prefix, sessionID, work.SourceSHA256, hinted)
-								})
+								openingHint = make(chan struct{})
+								go func() {
+									defer close(openingHint)
+									sourceroot.HintCephPlayback(ctx, input, info, false, func(f *os.File) {
+										prefix := coldPrefix(info.Size(), work.Session.Bitrate, startMS)
+										service.hintPlaybackStart(ctx, f, info, func() int64 { return startMS }, step, prefix, sessionID, work.SourceSHA256, hinted, work.SourceSHA256 != "")
+									})
+								}()
 							}
 						}
 						publisher.vod = newVODRunner(stageRoot, work.Session, plan, service.config.Demand)
 						publisher.vod.sourceDigest = work.SourceSHA256
+						publisher.vod.openingHint = openingHint
 						publisher.vod.waiters = slot.waiters
 						publisher.vod.slot = slot
 						publisher.vod.queuedStarts = slot.starts

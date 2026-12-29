@@ -141,7 +141,7 @@ func (service *Service) WarmPlaybackSource(graph storage.CanonicalSceneGraph, ow
 		hinted := time.Now()
 		sourceroot.HintCephPlayback(ctx, path, info, true, func(f *os.File) {
 			prefix := coldPrefix(info.Size(), bitrate, intent.position.Load())
-			delivery.hintPlaybackStart(ctx, f, info, func() int64 { return delivery.warmSources.sample(intent) }, segmentMS, prefix, "", digest, hinted)
+			delivery.hintPlaybackStart(ctx, f, info, func() int64 { return delivery.warmSources.sample(intent) }, segmentMS, prefix, "", digest, hinted, false)
 		})
 	}
 	delivery.warmSources.schedule(delivery.ctx, item)
@@ -194,7 +194,7 @@ func (s *DeliveryService) warmQueuedStart(ctx context.Context, work storage.Play
 		hinted := time.Now()
 		sourceroot.HintCephPlayback(ctx, path, info, false, func(f *os.File) {
 			prefix := coldPrefix(info.Size(), work.Session.Bitrate, work.Session.StartPositionMS)
-			if s.hintPlaybackStart(ctx, f, info, func() int64 { return work.Session.StartPositionMS }, stepMS, prefix, work.Session.ID, work.SourceSHA256, hinted) {
+			if s.hintPlaybackStart(ctx, f, info, func() int64 { return work.Session.StartPositionMS }, stepMS, prefix, work.Session.ID, work.SourceSHA256, hinted, false) {
 				done <- info
 			}
 		})

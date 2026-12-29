@@ -284,6 +284,7 @@ func vodSegmentIndex(name string) (int, bool) {
 type vodRunner struct {
 	stage        string
 	sourceDigest string
+	openingHint  <-chan struct{}
 	layout       []int64
 	// starts are the segments' start times (ms); keyframes and parts are a
 	// copy's (vodPlan), nil for a transcode.

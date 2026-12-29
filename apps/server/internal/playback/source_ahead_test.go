@@ -134,3 +134,40 @@ func TestVODEdgeProbeOnlyWhileWaiting(t *testing.T) {
 		t.Fatalf("buffered hit signalled probe: %v", err)
 	}
 }
+
+func TestCephStartupRange(t *testing.T) {
+	e := aheadIndex(t)
+	for _, ms := range []int64{0, 9250, 24000} {
+		offset := e.offsets[ms/1000]
+		start, n := e.startupRange(ms, offset, 1000, true)
+		if start != offset-(256<<10) || n != min(32<<20, e.info.Size()-start) {
+			t.Fatalf("position %d: range %d+%d", ms, start, n)
+		}
+		if r := e.aheadRange(ms, start+n); r.length != 0 {
+			t.Fatalf("opening repeated by follower: %v", r)
+		}
+		if _, n := e.startupRange(ms, offset, 1000, false); n > 12<<20 {
+			t.Fatal("speculative read expanded")
+		}
+	}
+	e.moovLen = 0
+	if _, n := e.startupRange(0, e.offsets[0], 1000, true); n > 12<<20 {
+		t.Fatal("unvalidated index expanded")
+	}
+}
+
+func TestCephOpeningExtendsOnlyContiguousRecentAdvice(t *testing.T) {
+	e := aheadIndex(t)
+	e.advisedAt, e.advisedStart, e.advisedEnd = time.Now(), 5<<20, 17<<20
+	for _, tc := range []struct{ start, length, from, n int64 }{
+		{5, 32, 17, 20}, {7, 3, 10, 0}, {1, 25, 1, 25}, {19, 4, 19, 4},
+	} {
+		if got := e.missingOpening(tc.start<<20, tc.length<<20); got != (sourceRange{tc.from << 20, tc.n << 20}) {
+			t.Fatalf("%v => %v", tc, got)
+		}
+	}
+	e.advisedAt = time.Now().Add(-time.Minute)
+	if got := e.missingOpening(5<<20, 32<<20); got.length != 32<<20 {
+		t.Fatal("stale advice suppressed the opening")
+	}
+}

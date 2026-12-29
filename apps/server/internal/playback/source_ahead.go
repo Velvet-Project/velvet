@@ -85,7 +85,7 @@ func (service *DeliveryService) hintCopyStart(ctx context.Context, input string,
 	go sourceroot.HintCephPlayback(ctx, input, info, false, func(f *os.File) {
 		if s.StartPositionMS > 0 {
 			prefix := coldPrefix(info.Size(), s.Bitrate, s.StartPositionMS)
-			service.hintPlaybackStart(ctx, f, info, func() int64 { return s.StartPositionMS }, segmentMS, prefix, s.ID, work.SourceSHA256, start)
+			service.hintPlaybackStart(ctx, f, info, func() int64 { return s.StartPositionMS }, segmentMS, prefix, s.ID, work.SourceSHA256, start, false)
 			return
 		}
 		opened := time.Now()
@@ -172,6 +172,16 @@ func (service *DeliveryService) followSource(ctx context.Context, watch ffmpegWa
 			defer cache.mu.Unlock()
 			return cache.lookupLocked(info, vod.sourceDigest)
 		}
+		// Only this background reader waits. Give the opening worker a short
+		// head start to register a cold index and submit the first window.
+		if watch.base == vod.first && vod.openingHint != nil {
+			select {
+			case <-ctx.Done():
+				return
+			case <-vod.openingHint:
+			case <-time.After(100 * time.Millisecond):
+			}
+		}
 		index := lookup()
 		if index == nil {
 			if _, ok := vod.nextReadPosition(ctx, watch.outputRoot, watch.base); !ok {
@@ -189,20 +199,26 @@ func (service *DeliveryService) followSource(ctx context.Context, watch ffmpegWa
 		if index.aborted || !index.valid() {
 			return
 		}
+		last := watch.base - 1
+		var through int64
+		// Skip overlapping pages when the startup worker already
+		// submitted the range containing this run's first keyframe.
+		first := index.offset(vod.starts[watch.base])
+		if first == 0 {
+			first = index.offsets[0]
+		}
+		index.advisedMu.Lock()
+		if time.Since(index.advisedAt) < 30*time.Second && first >= index.advisedStart && first < index.advisedEnd {
+			through = index.advisedEnd
+		}
+		index.advisedMu.Unlock()
+		if index.aheadRange(vod.starts[watch.base], through).length == 0 {
+			last = watch.base
+			if _, ok := vod.nextReadPosition(ctx, watch.outputRoot, last); !ok {
+				return
+			}
+		}
 		sourceroot.FollowCephPlayback(ctx, path, info, func(f *os.File) {
-			last := watch.base - 1
-			var through int64
-			// Skip overlapping pages when the startup worker already
-			// submitted the range containing this run's first keyframe.
-			first := index.offset(vod.starts[watch.base])
-			if first == 0 {
-				first = index.offsets[0]
-			}
-			index.advisedMu.Lock()
-			if time.Since(index.advisedAt) < 30*time.Second && first >= index.advisedStart && first < index.advisedEnd {
-				through = index.advisedEnd
-			}
-			index.advisedMu.Unlock()
 			for {
 				next, ok := vod.nextReadPosition(ctx, watch.outputRoot, last)
 				if !ok {
@@ -217,11 +233,13 @@ func (service *DeliveryService) followSource(ctx context.Context, watch ffmpegWa
 					return
 				}
 				began := time.Now()
-				err := sourceroot.AdvisePlaybackRange(f, r.start, r.length)
+				advised := adviseChunks(ctx, r.start, r.length, func(start, length int64) error {
+					return sourceroot.AdvisePlaybackRange(f, start, length)
+				})
 				if d := time.Since(began); d >= time.Second || next == watch.base {
-					slog.Info("playback Ceph stream read ahead", "session_id", watch.session.ID, "segment", next, "bytes", r.length, "advise_ms", d.Milliseconds(), "advised", err == nil)
+					slog.Info("playback Ceph stream read ahead", "session_id", watch.session.ID, "segment", next, "bytes", r.length, "advise_ms", d.Milliseconds(), "advised", advised)
 				}
-				if err != nil {
+				if !advised {
 					return
 				}
 				through = r.start + r.length
