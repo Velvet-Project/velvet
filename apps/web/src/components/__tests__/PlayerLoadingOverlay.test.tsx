@@ -232,4 +232,38 @@ describe('PlayerLoadingOverlay stages', () => {
     expect(shownStage()).toBe('');
     expect(announcement()).toBe('');
   });
+
+  it('says so again, with Retry, when the person pauses and plays and it still stands', () => {
+    const media = fakeMediaElement();
+    media.state.currentSrc = NATIVE_HLS;
+    render(
+      <PlayerLoadingOverlay
+        video={media.video}
+        source={NATIVE_HLS}
+        autoPlay
+        recovering={false}
+        recoveryFailed={false}
+        onRetry={vi.fn()}
+      />
+    );
+    act(() => {
+      media.start();
+      media.play(3_000);
+      media.state.readyState = 3;
+      vi.advanceTimersByTime(3_000);
+      media.state.paused = true;
+      media.fire('pause');
+      media.state.paused = false;
+      media.fire('play');
+      media.fire('playing');
+    });
+    expect(shownStage()).toBe('');
+    advance(10_250);
+    advance(PLAYBACK_MEDIA_STAGE_LABEL_AFTER_MS);
+    expect(shownStage()).toBe('Buffering…');
+    advance(PLAYBACK_STAGE_RETRY_AFTER_MS);
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    act(() => media.play(500));
+    expect(shownStage()).toBe('');
+  });
 });

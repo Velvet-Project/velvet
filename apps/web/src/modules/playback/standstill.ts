@@ -1,12 +1,14 @@
 /** The position has to stand this long before it counts, so a slow look or a short gap is none. */
 export const STANDSTILL_AFTER_MS = 1_000;
-/** A start whose first segment is there, but that has not moved for this long. */
+/** A start, also after a pause or a seek, that has a picture but has not moved for this long. */
 export const STUCK_START_AFTER_MS = 10_000;
 export const STANDSTILL_LOOK_MS = 250;
 /** Looks further apart than this: the device slept, or the browser held the timers back. */
 const LOOK_GAP_MS = 2_000;
 const HAVE_CURRENT_DATA = 2;
-const HAVE_ENOUGH_DATA = 4;
+export const HAVE_ENOUGH_DATA = 4;
+
+const INTERRUPTIONS = ['play', 'pause', 'seeking', 'seeked', 'emptied'];
 
 type WebKitVideo = HTMLVideoElement & { webkitCurrentPlaybackTargetIsWireless?: boolean };
 
@@ -24,7 +26,10 @@ interface StandstillCallbacks {
    * hidden page, sleep. Told at each look while it lasts.
    */
   onRelease?: (at: number) => void;
-  /** It has data for its first picture but does not begin to move. Again each time that long. */
+  /**
+   * It has a picture but does not begin to move, or to move again after a pause, a seek or a hidden
+   * page. Told again each time that long.
+   */
   onStuckStart?: () => void;
 }
 
@@ -47,7 +52,6 @@ export function watchStandstill(
   let lookedAt = changedAt;
   let moved = false;
   let standing = false;
-  let begun = false;
 
   const shouldMove = () =>
     playsNativeHls(video) &&
@@ -80,45 +84,37 @@ export function watchStandstill(
       position = video.currentTime;
       changedAt = now;
       moved = true;
-      begun = true;
       standing = false;
       onMove?.();
       return;
     }
+    // With enough data to play on, the decoder is slow, not the line.
+    if (video.readyState === HAVE_ENOUGH_DATA) {
+      if (!standing) changedAt = now;
+      return;
+    }
     if (moved) {
-      if (standing || video.readyState === HAVE_ENOUGH_DATA) return;
-      if (now - changedAt < STANDSTILL_AFTER_MS) return;
+      if (standing || now - changedAt < STANDSTILL_AFTER_MS) return;
       standing = true;
       onStand?.(changedAt);
-    } else if (!begun) {
-      // Before the first segment the server may still be preparing it. With enough data to play on,
-      // the decoder is slow, not the line.
-      if (video.readyState < HAVE_CURRENT_DATA || video.readyState === HAVE_ENOUGH_DATA)
-        changedAt = now;
-      else if (now - changedAt >= STUCK_START_AFTER_MS) {
-        changedAt = now;
-        onStuckStart?.();
-      }
+      // Before the first segment the server may still be preparing it.
+    } else if (video.readyState < HAVE_CURRENT_DATA) {
+      changedAt = now;
+    } else if (now - changedAt >= STUCK_START_AFTER_MS) {
+      changedAt = now;
+      onStuckStart?.();
     }
-  };
-  const onNewSource = () => {
-    begun = false;
-    startOver();
   };
   // Another speed takes the player a moment.
   const onRateChange = () => {
     if (!standing) changedAt = Date.now();
   };
   const timer = setInterval(look, STANDSTILL_LOOK_MS);
-  for (const name of ['play', 'pause', 'seeking', 'seeked'])
-    video.addEventListener(name, onInterruption);
-  video.addEventListener('emptied', onNewSource);
+  for (const name of INTERRUPTIONS) video.addEventListener(name, onInterruption);
   video.addEventListener('ratechange', onRateChange);
   return () => {
     clearInterval(timer);
-    for (const name of ['play', 'pause', 'seeking', 'seeked'])
-      video.removeEventListener(name, onInterruption);
-    video.removeEventListener('emptied', onNewSource);
+    for (const name of INTERRUPTIONS) video.removeEventListener(name, onInterruption);
     video.removeEventListener('ratechange', onRateChange);
   };
 }

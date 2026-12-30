@@ -252,6 +252,44 @@ describe('useBufferingDetector', () => {
       expect(onBuffering).toHaveBeenCalledTimes(1);
     });
 
+    it.each([
+      ['has enough data as soon as it plays', 0],
+      ['gets enough data a moment later', 500],
+    ])('does not blame the line for a slow decoder that %s', (_name, later) => {
+      const { media, onBuffering, onWait } = watchNative({});
+      media.state.readyState = 2;
+      media.fire('waiting');
+      vi.advanceTimersByTime(300);
+      media.state.readyState = later ? 3 : 4;
+      media.fire('playing');
+      vi.advanceTimersByTime(later);
+      media.state.readyState = 4;
+      vi.advanceTimersByTime(30_000);
+      expect(onWait).toHaveBeenCalledTimes(1);
+      expect(onBuffering).not.toHaveBeenCalled();
+      media.play(1_000);
+      media.state.readyState = 3;
+      vi.advanceTimersByTime(3_000);
+      expect(onBuffering).toHaveBeenCalledTimes(1);
+    });
+
+    it('is one wait also when earlier waits have it reported at once', () => {
+      const { media, onBuffering, onWait } = watchNative({ immersive: false });
+      media.state.readyState = 2;
+      media.fire('waiting');
+      vi.advanceTimersByTime(7_600);
+      media.state.readyState = 4;
+      media.play(5_000);
+      breakDown(media);
+      // Before the standstill itself is noticed.
+      vi.advanceTimersByTime(400);
+      expect(onBuffering).toHaveBeenCalledTimes(1);
+      expect(onWait).toHaveBeenCalledTimes(2);
+      vi.advanceTimersByTime(60_000);
+      expect(onBuffering).toHaveBeenCalledTimes(1);
+      expect(onWait).toHaveBeenCalledTimes(2);
+    });
+
     it('counts a short wait as the player tells it when it does play on', () => {
       const { media, onBuffering, onWait } = watchNative({});
       breakDown(media);

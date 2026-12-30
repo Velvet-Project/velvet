@@ -70,7 +70,7 @@ describe('watchStandstill', () => {
 
   it('is no standstill when the browser refused to start it', () => {
     const { media, onStand, onStuckStart } = setup();
-    media.state.readyState = 4;
+    media.state.readyState = 3;
     vi.advanceTimersByTime(60_000);
     expect(onStand).not.toHaveBeenCalled();
     expect(onStuckStart).not.toHaveBeenCalled();
@@ -161,6 +161,74 @@ describe('watchStandstill', () => {
     media.state.readyState = 4;
     vi.advanceTimersByTime(60_000);
     expect(onStand).not.toHaveBeenCalled();
+  });
+
+  it('is no standstill at the end of a cut-off clip, nor on the way back to its start', () => {
+    const { media, onStand, onStuckStart } = playing();
+    media.state.paused = true;
+    media.fire('pause');
+    vi.advanceTimersByTime(60_000);
+    media.state.seeking = true;
+    media.state.currentTime = 1;
+    media.fire('seeking');
+    vi.advanceTimersByTime(500);
+    media.state.seeking = false;
+    media.fire('seeked');
+    media.state.paused = false;
+    media.fire('play');
+    vi.advanceTimersByTime(3_000);
+    media.play(5_000);
+    expect(onStand).not.toHaveBeenCalled();
+    expect(onStuckStart).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'pause and play',
+      (media: ReturnType<typeof fakeMediaElement>) => {
+        media.state.paused = true;
+        media.fire('pause');
+        vi.advanceTimersByTime(1_000);
+        media.state.paused = false;
+        media.fire('play');
+        media.fire('playing');
+      },
+    ],
+    [
+      'another tab and back',
+      () => {
+        const visibility = hide('hidden');
+        vi.advanceTimersByTime(1_000);
+        visibility.mockReturnValue('visible');
+      },
+    ],
+    [
+      'a jump',
+      (media: ReturnType<typeof fakeMediaElement>) => {
+        media.fire('seeking');
+        media.state.currentTime = 100;
+        media.fire('seeked');
+      },
+    ],
+  ])('still tells of a picture that stands after %s, ten seconds later', (_name, meanwhile) => {
+    const { media, onStuckStart } = playing();
+    vi.advanceTimersByTime(3_000);
+    meanwhile(media);
+    vi.advanceTimersByTime(9_500);
+    expect(onStuckStart).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(750);
+    expect(onStuckStart).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives a player whose data runs short again a new second', () => {
+    const { media, onStand } = playing();
+    media.state.readyState = 4;
+    vi.advanceTimersByTime(3_000);
+    media.state.readyState = 3;
+    vi.advanceTimersByTime(750);
+    expect(onStand).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(500);
+    expect(onStand).toHaveBeenCalledExactlyOnceWith(Date.now() - 1_250);
   });
 
   it('is no standstill after a failure', () => {

@@ -26,7 +26,11 @@ export interface NetworkStepUp {
 
 /** The session a player's network shifts go to, as useCanonicalPlaybackSource returns it. */
 export interface NetworkShiftSource {
-  plan: { rendition?: { bitrate?: number }; networkCap?: { bitrate: number } } | null;
+  plan: {
+    rendition?: { bitrate?: number };
+    networkCap?: { bitrate: number };
+    streamPlan?: { video?: { action?: string } };
+  } | null;
   canStepUp: boolean;
   /** Asks for a new session at the position in seconds. */
   shiftNetwork: (action: NetworkShiftAction, position: number, measuredKbps?: number) => unknown;
@@ -140,8 +144,9 @@ export function useNetworkQuality(
       },
       onStuckStart: () => {
         // Only a stream that was just lowered: if it can't begin either, the line is slower yet.
-        // Not when its pieces come fast enough: then the server is still busy converting.
-        if (!afterDown || startReported) return;
+        // Not when its pieces come fast enough: then the server is still busy converting. And not
+        // once it moved: then it is no start, and its first piece may be gone in part.
+        if (!afterDown || moves || startReported) return;
         if (!pieces?.tooSlow(video.currentSrc, firstPieceSeconds(video))) return;
         startReported = true;
         reportDown();

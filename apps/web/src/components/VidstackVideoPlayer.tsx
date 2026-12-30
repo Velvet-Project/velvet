@@ -643,8 +643,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   useNetworkQuality(projectionVideo, {
     enabled: Boolean(networkSource?.plan),
     immersive,
-    converted:
-      (transcodedStream ?? canonicalPlayback.plan?.intent === 'transcode') && !watchingDirectPlay,
+    converted: networkSource?.plan?.streamPlan?.video?.action === 'transcode',
     canStepUp: Boolean(networkSource?.canStepUp),
     bitrate: planStreamBitrate(networkSource?.plan),
     hlsBandwidth,

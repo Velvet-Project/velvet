@@ -38,6 +38,7 @@ describe('network throughput', () => {
     ['near the end of the piece', 48, 50, 49.923, 2],
     ['in a short piece', 46, 47, 46.5, 1],
     ['at the start of the piece, or of a range cut there', 49.923, 50, 49.923, 2],
+    ['in a range cut a hair before it', 49.92299, 50, 49.923, 2],
     ['just before the range', 48, 50, 47.95, 2],
     ['outside of it', 48, 50, 60, 0],
   ])('takes the whole length of the first piece: %s', (_name, start, end, position, seconds) => {

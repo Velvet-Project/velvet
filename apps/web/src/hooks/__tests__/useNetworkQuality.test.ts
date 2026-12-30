@@ -274,6 +274,22 @@ describe('useNetworkQuality', () => {
       expect(onDown).toHaveBeenCalledTimes(1);
     });
 
+    it('does not take a lowered stream that did play for one that cannot begin', () => {
+      const { media, onDown } = lowered();
+      nextSource(media, 'a', { mbit: 5, ms: 10_000 });
+      media.state.readyState = 3;
+      media.play(500);
+      media.state.paused = true;
+      media.fire('pause');
+      // The player let go of what it played: 0.4 s are left around the position.
+      media.state.bufferedStart = 50.2;
+      media.state.bufferedEnd = 50.6;
+      media.state.paused = false;
+      media.fire('play');
+      vi.advanceTimersByTime(60_000);
+      expect(onDown).toHaveBeenCalledTimes(1);
+    });
+
     it('leaves every other start alone, also a later one once the lowered stream played well', () => {
       const first = fakeMediaElement();
       const { onDown } = run(first.video, { immersive: true, converted: true });

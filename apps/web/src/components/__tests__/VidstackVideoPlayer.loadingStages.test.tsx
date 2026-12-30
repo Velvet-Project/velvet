@@ -63,16 +63,28 @@ describe('VidstackVideoPlayer resolving its own session (mini player)', () => {
   });
 
   it.each([
-    ['a converted video', { plan: { intent: 'transcode' } }, true],
-    [
-      'a copied video with converted sound',
-      { plan: { intent: 'transcode' }, watchDirectPlay: true },
-      false,
-    ],
-    ['the file itself', { plan: { intent: 'direct' }, watchDirectPlay: true }, false],
-  ])('looks for a standstill of the line only in %s', (_name, session, converted) => {
-    source.current = session;
-    render(<VidstackVideoPlayer src="" sceneId="scene" autoPlay />);
+    ['a converted video', 'transcode', false, true],
+    ['a copied video', 'copy', true, false],
+    ['a copied video the browser refused before', 'copy', false, false],
+    ['the file itself', undefined, true, false],
+  ])('blames the line only in %s', (_name, action, watchDirectPlay, converted) => {
+    const plan = { intent: 'transcode', streamPlan: { video: { action } } };
+    source.current = { plan, watchDirectPlay };
+    const { unmount } = render(<VidstackVideoPlayer src="" sceneId="scene" autoPlay />);
+    expect(quality.mock.lastCall?.[1]).toMatchObject({ converted });
+    unmount();
+
+    // The scene page passes the session it resolved.
+    source.current = {};
+    render(
+      <VidstackVideoPlayer
+        src=""
+        autoPlay
+        transcodedStream
+        watchDirectPlay={watchDirectPlay}
+        network={{ plan, canStepUp: false, shiftNetwork: vi.fn() }}
+      />
+    );
     expect(quality.mock.lastCall?.[1]).toMatchObject({ converted });
   });
 

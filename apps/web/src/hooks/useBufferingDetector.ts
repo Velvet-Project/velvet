@@ -9,7 +9,7 @@ import {
   VR_BUFFERING_WAIT_COUNT,
   VR_BUFFERING_WINDOW_MS,
 } from '../modules/playback/networkShift';
-import { playsNativeHls, watchStandstill } from '../modules/playback/standstill';
+import { HAVE_ENOUGH_DATA, playsNativeHls, watchStandstill } from '../modules/playback/standstill';
 
 const TICK_MS = 250;
 const HAVE_FUTURE_DATA = 3;
@@ -138,6 +138,9 @@ export function useBufferingDetector(
         })
       : undefined;
     const timer = setInterval(() => {
+      // It says it plays, with enough data: if it stands now, the decoder is slow, not the line.
+      if (held && saidPlaying !== undefined && video.readyState === HAVE_ENOUGH_DATA)
+        endWait(isPlaybackReady());
       if (current) check();
     }, TICK_MS);
     video.addEventListener('waiting', onWaiting);
