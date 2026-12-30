@@ -1,5 +1,10 @@
-import { useCallback } from 'react';
-import { infiniteQueryOptions, keepPreviousData } from '@tanstack/react-query';
+import { useCallback, useRef, useState } from 'react';
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  type UseInfiniteQueryResult,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 
 import { queryKeys } from '../../platform/query/keys';
@@ -12,6 +17,7 @@ import {
 import {
   searchVelvetCatalog,
   type CatalogDiscoveryRequest,
+  type DiscoveryKind,
 } from '../../platform/velvet/catalogDiscoverySdk';
 import { useLibrarySelection, type LibrarySelection } from '../../platform/velvet/librarySelection';
 
@@ -82,6 +88,19 @@ export type SearchFilterKey = keyof typeof SEARCH_FILTER_VALUES;
 export type CatalogSearchFilters = {
   [K in SearchFilterKey]: (typeof SEARCH_FILTER_VALUES)[K][number];
 };
+
+/** The result types of /search. */
+export const publicKinds: DiscoveryKind[] = [
+  'scene',
+  'image',
+  'gallery',
+  'performer',
+  'studio',
+  'tag',
+  'group',
+  'marker',
+];
+export const adminKinds: DiscoveryKind[] = [...publicKinds, 'file', 'folder'];
 
 const searchFilter = <K extends SearchFilterKey>(
   key: K,
@@ -262,3 +281,32 @@ export const catalogDiscoveryQuery = (libraryId: string, request: CatalogDiscove
     getNextPageParam: (page) => page.nextCursor,
     enabled: Boolean(libraryId),
   });
+
+/**
+ * Trying a failed search again. A retry belongs to the search it was asked for. While it runs the error keeps its
+ * place, so the button keeps the focus; when the search is there, a focus still on the button moves on to the results.
+ */
+export function useSearchRetry(
+  libraryId: string,
+  request: CatalogDiscoveryRequest,
+  results: Pick<UseInfiniteQueryResult, 'refetch'>,
+  totals: Pick<UseQueryResult, 'isError' | 'refetch'> | undefined
+) {
+  const searchKey = JSON.stringify([libraryId, request]);
+  const [retriedKey, setRetriedKey] = useState<string | null>(null);
+  const retrying = retriedKey === searchKey;
+  const retryButton = useRef<HTMLButtonElement>(null);
+  const resultsRegion = useRef<HTMLDivElement>(null);
+  const retry = async () => {
+    if (retrying) return;
+    setRetriedKey(searchKey);
+    // A second click joins the running reads.
+    if (totals?.isError) void totals.refetch({ cancelRefetch: false });
+    const { isSuccess } = await results.refetch({ cancelRefetch: false });
+    if (isSuccess && retryButton.current && document.activeElement === retryButton.current) {
+      resultsRegion.current?.focus({ preventScroll: true });
+    }
+    setRetriedKey((key) => (key === searchKey ? null : key));
+  };
+  return { retrying, retry, retryButton, resultsRegion };
+}

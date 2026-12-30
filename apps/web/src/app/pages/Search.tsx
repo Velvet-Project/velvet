@@ -20,22 +20,13 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { startJourney } from '../../platform/performance/journeys';
 import { useAppReadyWhen, useCompleteJourneyWhen } from '../../platform/performance/useJourney';
 import {
+  adminKinds,
   catalogDiscoveryQuery,
   parseCatalogSearchRouteSearch,
+  publicKinds,
   useCatalogBrowseRoute,
+  useSearchRetry,
 } from '../../modules/browse/catalogBrowseRouteState';
-
-const publicKinds: DiscoveryKind[] = [
-  'scene',
-  'image',
-  'gallery',
-  'performer',
-  'studio',
-  'tag',
-  'group',
-  'marker',
-];
-const adminKinds: DiscoveryKind[] = [...publicKinds, 'file', 'folder'];
 
 const SEARCH_PAGE_DEBOUNCE_MS = 300;
 
@@ -222,24 +213,12 @@ const Search: React.FC = () => {
 
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = results;
 
-  // A retry belongs to the search it was asked for. While it runs the error keeps its place, so the button keeps the
-  // focus; when the search is there, a focus still on the button moves on to the results.
-  const searchKey = JSON.stringify([libraryId, request]);
-  const [retriedKey, setRetriedKey] = useState<string | null>(null);
-  const retrying = retriedKey === searchKey;
-  const retryButton = useRef<HTMLButtonElement>(null);
-  const resultsRegion = useRef<HTMLDivElement>(null);
-  const retry = async () => {
-    if (retrying) return;
-    setRetriedKey(searchKey);
-    // A second click joins the running reads.
-    if (split && totals.isError) void totals.refetch({ cancelRefetch: false });
-    const { isSuccess } = await results.refetch({ cancelRefetch: false });
-    if (isSuccess && retryButton.current && document.activeElement === retryButton.current) {
-      resultsRegion.current?.focus({ preventScroll: true });
-    }
-    setRetriedKey((key) => (key === searchKey ? null : key));
-  };
+  const { retrying, retry, retryButton, resultsRegion } = useSearchRetry(
+    libraryId,
+    request,
+    results,
+    split ? totals : undefined
+  );
 
   if (route.isLoading || presence === 'checking') {
     return (
