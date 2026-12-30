@@ -73,7 +73,7 @@ describe('watchNativePieces', () => {
       timing.piece('a', { wait: 9_000 });
       expect(pieces.fastest(address)).toBeUndefined();
       expect(pieces.newest(address, 30_000)).toBeUndefined();
-      expect(pieces.tooSlow(address, 2)).toBe(false);
+      expect(pieces.tooSlow(address, 2, 60_000)).toBe(false);
       expect(pieces.serverLate(address, 30_000)).toBe(false);
     }
   );
@@ -99,7 +99,7 @@ describe('watchNativePieces', () => {
     const pieces = watchNativePieces();
     timing.piece('a', entry);
     expect(pieces.fastest(master('a'))).toBeUndefined();
-    expect(pieces.tooSlow(master('a'), 2)).toBe(false);
+    expect(pieces.tooSlow(master('a'), 2, 60_000)).toBe(false);
   });
 
   it('goes on when the list of the browser is full, and does not clear it', () => {
@@ -119,20 +119,20 @@ describe('watchNativePieces', () => {
     const pieces = watchNativePieces();
     // Two seconds of film that needs 49.8 Mbit/s.
     timing.piece('a', { mbit: read, ms: (2_000 * 49.8) / read });
-    expect(pieces.tooSlow(master('a'), 2)).toBe(slow);
+    expect(pieces.tooSlow(master('a'), 2, 12_000)).toBe(slow);
   });
 
   it('knows a line that is slower than the film from a server that converts slowly', () => {
     const pieces = watchNativePieces();
     // Two seconds of film that took ten to arrive.
     timing.piece('line', { mbit: 5, ms: 10_000 });
-    expect(pieces.tooSlow(master('line'), 2)).toBe(true);
+    expect(pieces.tooSlow(master('line'), 2, 60_000)).toBe(true);
     // Whatever the server took before the first byte, it then came in a second.
     timing.piece('server', { mbit: 50, ms: 1_000 });
-    expect(pieces.tooSlow(master('server'), 2)).toBe(false);
+    expect(pieces.tooSlow(master('server'), 2, 60_000)).toBe(false);
     // A single slow piece is no slow line.
     timing.piece('line', { mbit: 60, ms: 1_000 });
-    expect(pieces.tooSlow(master('line'), 2)).toBe(false);
+    expect(pieces.tooSlow(master('line'), 2, 60_000)).toBe(false);
   });
 
   it('does not need the very first piece to know it', () => {
@@ -140,13 +140,21 @@ describe('watchNativePieces', () => {
     // A heavy piece, then a light one that comes in time: the line is enough for some of it.
     timing.piece('a', { mbit: 5, ms: 10_000, ago: 40_000 });
     timing.piece('a', { mbit: 5, ms: 1_500, ago: 30_000 });
-    expect(pieces.tooSlow(master('a'), 2)).toBe(false);
+    expect(pieces.tooSlow(master('a'), 2, 60_000)).toBe(false);
     // The other way round it is the same.
     timing.piece('b', { mbit: 5, ms: 1_500, ago: 20_000 });
     timing.piece('b', { mbit: 5, ms: 10_000, ago: 5_000 });
-    expect(pieces.tooSlow(master('b'), 2)).toBe(false);
+    expect(pieces.tooSlow(master('b'), 2, 60_000)).toBe(false);
     timing.piece('c', { mbit: 5, ms: 3_000, ago: 3_000 });
-    expect(pieces.tooSlow(master('c'), 2)).toBe(true);
+    expect(pieces.tooSlow(master('c'), 2, 60_000)).toBe(true);
+  });
+
+  it('does not judge by old pieces', () => {
+    const pieces = watchNativePieces();
+    timing.piece('a', { mbit: 5, ms: 10_000, ago: 12_001 });
+    expect(pieces.tooSlow(master('a'), 2, 12_000)).toBe(false);
+    timing.piece('a', { mbit: 5, ms: 10_000 });
+    expect(pieces.tooSlow(master('a'), 2, 12_000)).toBe(true);
   });
 
   it('is silent where the browser has no resource timing, and stops when told to', () => {

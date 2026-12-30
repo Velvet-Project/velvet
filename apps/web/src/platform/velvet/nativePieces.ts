@@ -56,10 +56,11 @@ export interface NativePieces {
    */
   fastest: (master: string, ms?: number) => number | undefined;
   /**
-   * Whether the line carries less than the stream needs: at its best speed even the smallest piece
-   * takes longer to arrive than its `seconds` of film take to play. Pieces are of one length.
+   * Whether the line carries less than the stream needs, by the pieces that arrived within the last
+   * `ms`: at its best speed even the smallest takes longer to arrive than its `seconds` of film take
+   * to play. Pieces are of one length. False when none arrived.
    */
-  tooSlow: (master: string, seconds: number) => boolean;
+  tooSlow: (master: string, seconds: number, ms: number) => boolean;
   /**
    * The speed of the piece that arrived last, if within the last `ms`. For a line so slow that the
    * next one takes long: a faster line would have brought it by now. One that began before the line
@@ -112,22 +113,20 @@ export function watchNativePieces(): NativePieces {
       return undefined;
     }
   };
-  const of = (master: string) => {
+  const of = (master: string, ms = Infinity) => {
     const resources = resourcesOf(master);
     if (!resources) return [];
-    return pieces.filter((piece) => piece.url.startsWith(resources));
+    const since = performance.now() - ms;
+    return pieces.filter((piece) => piece.end >= since && piece.url.startsWith(resources));
   };
   const best = (found: Piece[]) =>
     found.length
       ? Math.round(Math.max(...found.map((piece) => lineSpeed(piece, pieces))))
       : undefined;
   return {
-    fastest: (master, ms = Infinity) => {
-      const since = performance.now() - ms;
-      return best(of(master).filter((piece) => piece.end >= since));
-    },
-    tooSlow: (master, seconds) => {
-      const found = of(master);
+    fastest: (master, ms) => best(of(master, ms)),
+    tooSlow: (master, seconds, ms) => {
+      const found = of(master, ms);
       const speed = best(found);
       if (speed === undefined || seconds <= 0) return false;
       const needed = (Math.min(...found.map(({ bytes }) => bytes)) * 8) / 1000 / seconds;

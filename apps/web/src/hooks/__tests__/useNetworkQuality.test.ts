@@ -667,7 +667,7 @@ describe('useNetworkQuality', () => {
       expect(onDown).toHaveBeenCalledTimes(1);
     });
 
-    it('does not take a lowered stream that did play for one that cannot begin', () => {
+    it('does not take a stream that did play for one that cannot begin', () => {
       const { media, onDown } = lowered();
       nextSource(media, 'a', { mbit: 5, ms: 10_000 });
       media.state.readyState = 3;
@@ -679,42 +679,146 @@ describe('useNetworkQuality', () => {
       media.state.bufferedEnd = 50.6;
       media.state.paused = false;
       media.fire('play');
+      vi.advanceTimersByTime(9_000);
+      // Fast enough, but it took longer than what is left of the first piece.
+      timing.piece('a', { mbit: 50, ms: 1_000 });
       vi.advanceTimersByTime(60_000);
       expect(onDown).toHaveBeenCalledTimes(1);
     });
 
-    it('leaves every other start alone, also a later one once the lowered stream played well', () => {
-      const first = fakeMediaElement();
-      const { onDown } = run(first.video, { immersive: true, converted: true });
-      first.state.paused = false;
-      first.fire('play');
-      nextSource(first, 'a', { mbit: 5, ms: 10_000 });
-      vi.advanceTimersByTime(60_000);
-      expect(onDown).not.toHaveBeenCalled();
+    describe('at any start', () => {
+      // Measured: 44.8 Mbit/s are too few for this stream, 70 are enough.
+      const tooFew = { mbit: 41, ms: 2_430 };
+      const enough = { mbit: 67, ms: 1_480 };
+      const starting = (options: Partial<Parameters<typeof useNetworkQuality>[1]> = {}) => {
+        const media = fakeMediaElement();
+        const watched = run(media.video, { immersive: true, converted: true, ...options });
+        media.state.paused = false;
+        media.fire('play');
+        return { media, ...watched };
+      };
+      const wait = (ms = 60_000) => vi.advanceTimersByTime(ms);
 
-      const later = lowered();
-      nextSource(later.media, 'a', { mbit: 5, ms: 10_000 });
-      later.media.state.readyState = 4;
-      later.media.fire('playing');
-      later.media.play(5_000);
-      nextSource(later.media, 'b', { mbit: 5, ms: 10_000 });
-      vi.advanceTimersByTime(60_000);
-      expect(later.onDown).toHaveBeenCalledTimes(1);
-    });
+      it('lowers a stream the line cannot carry, once, also in the middle of a scene', () => {
+        const { media, onDown } = starting();
+        nextSource(media, 'a', tooFew);
+        wait(9_750);
+        expect(onDown).not.toHaveBeenCalled();
+        wait(500);
+        expect(onDown).toHaveBeenCalledExactlyOnceWith(41_000);
+        for (let piece = 0; piece < 20; piece += 1) {
+          timing.piece('a', tooFew);
+          wait(2_500);
+        }
+        expect(onDown).toHaveBeenCalledTimes(1);
+      });
 
-    it('remembers the step down for the player of the next session', () => {
-      const stepUp = { current: { locked: false } };
-      const before = playing(stepUp);
-      standStill(before.media);
-      expect(before.onDown).toHaveBeenCalledTimes(1);
-      cleanup();
+      it.each([
+        ['on a line too slow, once', { mbit: 42, ms: 2_360 }, [10_000, 42_000]],
+        ['not on a line that is enough', enough, undefined],
+        // The server holds each piece back, which then comes fast.
+        ['not for a slow server', { mbit: 70, ms: 1_400, wait: 8_000 }, undefined],
+      ])('lowers a start for which the player names no range %s', (_name, piece, step) => {
+        const { media, onDown } = starting();
+        nextSource(media, 'a', piece);
+        media.state.bufferedStart = 0;
+        media.state.bufferedEnd = 0;
+        const began = Date.now();
+        const steps: number[][] = [];
+        onDown.mockImplementation((kbps) => steps.push([Date.now() - began, kbps]));
+        while (Date.now() - began < 57_000) {
+          wait((piece.wait ?? 0) + piece.ms);
+          timing.piece('a', piece);
+        }
+        expect(steps).toEqual(step ? [step] : []);
+      });
 
-      const next = fakeMediaElement();
-      const { onDown } = run(next.video, { immersive: true, converted: true, stepUp });
-      next.state.paused = false;
-      nextSource(next, 'a', { mbit: 5, ms: 10_000 });
-      vi.advanceTimersByTime(10_250);
-      expect(onDown).toHaveBeenCalledExactlyOnceWith(5_000);
+      it('leaves a line that is enough alone, whatever the list says the stream needs', () => {
+        const { media, onDown } = starting({ bitrate: 71_100_000 });
+        nextSource(media, 'a', enough);
+        wait();
+        expect(onDown).not.toHaveBeenCalled();
+      });
+
+      it('does not blame the line for a server that converts slowly', () => {
+        const { media, onDown } = starting();
+        media.state.currentSrc = NATIVE_HLS;
+        // Nothing converted yet, for long.
+        media.state.readyState = 1;
+        wait();
+        nextSource(media, 'a', { mbit: 76, ms: 1_300 });
+        wait();
+        expect(onDown).not.toHaveBeenCalled();
+      });
+
+      it('counts its ten seconds from the first piece', () => {
+        const { media, onDown } = starting();
+        media.state.currentSrc = NATIVE_HLS;
+        media.state.readyState = 1;
+        wait();
+        nextSource(media, 'a', tooFew);
+        wait(9_750);
+        expect(onDown).not.toHaveBeenCalled();
+        wait(500);
+        expect(onDown).toHaveBeenCalledTimes(1);
+      });
+
+      it('lets a line that became free in time begin', () => {
+        const { media, onDown } = starting();
+        nextSource(media, 'a', tooFew);
+        wait(8_000);
+        timing.piece('a', { mbit: 76, ms: 1_300 });
+        wait(3_000);
+        expect(onDown).not.toHaveBeenCalled();
+      });
+
+      it('does not judge by a piece from before a long absence', () => {
+        const { media, onDown } = starting();
+        nextSource(media, 'a', tooFew);
+        const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+        wait();
+        visibility.mockRestore();
+        wait();
+        expect(onDown).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ['a slow decoder', { readyState: 4 }],
+        ['a start the browser blocked', { paused: true }],
+        ['a seek', { seeking: true }],
+      ])('does not blame the line for %s', (_name, state) => {
+        const { media, onDown } = starting();
+        nextSource(media, 'a', tooFew);
+        Object.assign(media.state, state);
+        wait();
+        expect(onDown).not.toHaveBeenCalled();
+      });
+
+      it('does not count while the page is hidden', () => {
+        const { media, onDown } = starting();
+        const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+        nextSource(media, 'a', tooFew);
+        for (let piece = 0; piece < 20; piece += 1) {
+          timing.piece('a', tooFew);
+          wait(2_500);
+        }
+        expect(onDown).not.toHaveBeenCalled();
+        visibility.mockRestore();
+      });
+
+      it('leaves a copied video alone', () => {
+        const { media, onDown } = starting({ converted: false });
+        nextSource(media, 'a', tooFew);
+        wait();
+        expect(onDown).not.toHaveBeenCalled();
+      });
+
+      it('lowers nothing without a speed', () => {
+        const { media, onDown } = starting();
+        nextSource(media, 'a');
+        wait();
+        expect(onDown).not.toHaveBeenCalled();
+      });
     });
   });
 });

@@ -19,8 +19,6 @@ import { useBufferingDetector } from './useBufferingDetector';
 export interface NetworkStepUp {
   at?: number;
   locked: boolean;
-  /** Buffering was reported, and no source has played well since. */
-  lowered?: boolean;
 }
 
 /** The session a player's network shifts go to, as useCanonicalPlaybackSource returns it. */
@@ -43,8 +41,11 @@ const SAMPLE_WINDOW_MS = 10_000;
 const RECENT_PIECE_MS = 8_000;
 /** Without one, the last piece still does for this long: on a very slow line each takes long. */
 const LAST_PIECE_MS = 30_000;
-/** This many looks at a moving position in a row: about three seconds of play. */
-const SETTLED_MOVES = 12;
+/**
+ * At a start that long: its first piece arrived when the ten seconds began. Once the line is free a
+ * newer piece says so, and the fastest counts.
+ */
+const START_PIECE_MS = 12_000;
 
 interface NetworkQualityOptions {
   /** Watch only while a planned stream plays. */
@@ -93,9 +94,7 @@ export function useNetworkQuality(
     let playingSince: number | undefined;
     let stepUpTimer: ReturnType<typeof setTimeout> | undefined;
     let downReportedForWait = false;
-    // The source that plays on while its replacement is prepared says nothing about the new one.
-    let afterDown = Boolean(stepUp.current.lowered);
-    let moves = 0;
+    let begun = false;
     let startReported = false;
     const pieces = converted ? watchNativePieces() : undefined;
 
@@ -122,11 +121,10 @@ export function useNetworkQuality(
     };
     const reportDown = () => {
       const { hlsBandwidth, onDown } = latest.current;
-      stepUp.current.lowered = true;
       if (pieces && playsNativeHls(video)) {
         // Its buffered end stands still while pieces arrive, so growth is no speed there.
         onDown(
-          pieces.fastest(video.currentSrc, startReported ? undefined : RECENT_PIECE_MS) ??
+          pieces.fastest(video.currentSrc, startReported ? START_PIECE_MS : RECENT_PIECE_MS) ??
             pieces.newest(video.currentSrc, LAST_PIECE_MS)
         );
         return;
@@ -145,23 +143,21 @@ export function useNetworkQuality(
         downReportedForWait = false;
         const lastStepUpAt = stepUp.current.at;
         if (lastStepUpAt === undefined || Date.now() - lastStepUpAt >= STEP_UP_LOCKOUT_MS) return;
-        stepUp.current = { ...stepUp.current, at: undefined, locked: true };
+        stepUp.current = { locked: true };
         downReportedForWait = true;
         reportDown();
       },
       onStuckStart: () => {
-        // Only a stream that was just lowered: if it can't begin either, the line is slower yet.
-        // Not when its pieces come fast enough: then the server is still busy converting. And not
-        // once it moved: then it is no start, and its first piece may be gone in part.
-        if (!afterDown || moves || startReported) return;
-        if (!pieces?.tooSlow(video.currentSrc, firstPieceSeconds(video))) return;
+        // Not once it moved: then it is no start, and its first piece may be gone in part. Not when
+        // its pieces come fast enough: then the server is still busy converting, or the line is
+        // free again. And not without a speed: a start waits for many things.
+        if (begun || startReported) return;
+        if (!pieces?.tooSlow(video.currentSrc, firstPieceSeconds(video), START_PIECE_MS)) return;
         startReported = true;
         reportDown();
       },
       onMove: () => {
-        if (!afterDown || ++moves < SETTLED_MOVES) return;
-        afterDown = false;
-        stepUp.current.lowered = false;
+        begun = true;
       },
     };
 
@@ -172,8 +168,7 @@ export function useNetworkQuality(
     const onEmptied = () => {
       onSeeking();
       smoothMs = 0;
-      afterDown = Boolean(stepUp.current.lowered);
-      moves = 0;
+      begun = false;
       startReported = false;
     };
     const listeners = [
