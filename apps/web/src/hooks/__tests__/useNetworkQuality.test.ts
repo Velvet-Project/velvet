@@ -245,6 +245,33 @@ describe('useNetworkQuality', () => {
       expect(onDown).toHaveBeenCalledExactlyOnceWith(4_900);
     });
 
+    it.each([
+      ['after it played', true],
+      ['before it began', false],
+    ])('asks for nothing when a seek hangs without any data, %s', (_name, played) => {
+      const { media, onDown } = playing();
+      if (!played) media.fire('emptied');
+      standStill(media, 1_500);
+      media.state.seeking = true;
+      media.state.currentTime += 1;
+      media.fire('seeking');
+      media.fire('waiting');
+      media.fire('canplay');
+      media.state.bufferedEnd = 0;
+      const slowPieces = (seconds: number) => {
+        for (let second = 0; second < seconds; second += 1) {
+          timing.piece('s', { mbit: 5, ms: 900 });
+          vi.advanceTimersByTime(1_000);
+        }
+      };
+      slowPieces(22);
+      media.state.seeking = false;
+      media.fire('seeked');
+      media.fire('playing');
+      slowPieces(30);
+      expect(onDown).not.toHaveBeenCalled();
+    });
+
     it('takes a short dip on a good line for no slow line', () => {
       const { media, onDown } = playing();
       timing.piece('s', { mbit: 76, ago: 1_000 });

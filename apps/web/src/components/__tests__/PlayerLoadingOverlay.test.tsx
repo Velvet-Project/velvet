@@ -274,4 +274,55 @@ describe('PlayerLoadingOverlay stages', () => {
     act(() => media.play(500));
     expect(shownStage()).toBe('');
   });
+
+  it("says that it buffers, with Retry, while a seek hangs in WebKit's own player, and after it", () => {
+    const media = fakeMediaElement();
+    media.state.currentSrc = NATIVE_HLS;
+    render(
+      <PlayerLoadingOverlay
+        video={media.video}
+        source={NATIVE_HLS}
+        autoPlay
+        recovering={false}
+        recoveryFailed={false}
+        onRetry={vi.fn()}
+      />
+    );
+    // The order of events is WebKit's, on a line that became too slow.
+    act(() => {
+      media.start();
+      media.play(3_000);
+      media.state.readyState = 3;
+      vi.advanceTimersByTime(1_500);
+      media.state.seeking = true;
+      media.state.currentTime += 1;
+      media.fire('seeking');
+      media.state.readyState = 2;
+      media.fire('timeupdate');
+      media.fire('waiting');
+      vi.advanceTimersByTime(90);
+      media.state.readyState = 3;
+      media.fire('canplay');
+      media.fire('timeupdate');
+    });
+    advance(PLAYBACK_MEDIA_STAGE_LABEL_AFTER_MS);
+    expect(shownStage()).toBe('Buffering…');
+    advance(PLAYBACK_STAGE_RETRY_AFTER_MS);
+    expect(shownStage()).toContain('Buffering…');
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    act(() => {
+      media.state.seeking = false;
+      media.fire('timeupdate');
+      media.fire('seeked');
+      media.fire('playing');
+    });
+    expect(shownStage()).toBe('');
+    advance(10_250);
+    advance(PLAYBACK_MEDIA_STAGE_LABEL_AFTER_MS);
+    expect(shownStage()).toBe('Buffering…');
+    advance(PLAYBACK_STAGE_RETRY_AFTER_MS);
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    act(() => media.play(500));
+    expect(shownStage()).toBe('');
+  });
 });

@@ -5,7 +5,7 @@ import {
   isMediaStage,
   type PlaybackLoadingStage,
 } from './loadingStage';
-import { watchStandstill } from './standstill';
+import { playsNativeHls, watchStandstill } from './standstill';
 
 type MediaStage = Extract<PlaybackLoadingStage, 'connecting' | 'buffering'>;
 
@@ -17,7 +17,7 @@ type MediaStage = Extract<PlaybackLoadingStage, 'connecting' | 'buffering'>;
  *   element can play (`canplay`, `playing`, or readiness already at HAVE_FUTURE_DATA).
  * - `buffering` when it fires `waiting` while playing after that, until `playing`, `canplay`,
  *   `pause`, `ended`, or time advancing with data again. In WebKit's own HLS player also while the
- *   position stands still, whatever the events say.
+ *   position stands still, whatever the events say, and until a seek it waits in is done.
  *
  * A new load (`emptied`, `loadstart`) starts over at `connecting`.
  */
@@ -33,6 +33,8 @@ export function useMediaElementStage(
       return;
     }
     const canPlay = () => video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+    // WebKit's own HLS player says `canplay` at once in a seek that then hangs without data.
+    const seeksOn = () => video.seeking && playsNativeHls(video);
     let wantsPlay = autoPlay || !video.paused;
     let started = canPlay();
     let waiting = false;
@@ -63,7 +65,7 @@ export function useMediaElementStage(
     };
     const onCanPlay = () => {
       started = true;
-      waiting = false;
+      if (!seeksOn()) waiting = false;
       update();
     };
     const onWaiting = () => {
@@ -71,7 +73,7 @@ export function useMediaElementStage(
       update();
     };
     const onTimeUpdate = () => {
-      if (waiting && canPlay() && !video.paused) {
+      if (waiting && canPlay() && !video.paused && !seeksOn()) {
         waiting = false;
         update();
       }
