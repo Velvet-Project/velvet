@@ -30,7 +30,7 @@ import {
 } from './playerChunks';
 import type { LoopRange, LoopRequest } from '../modules/clips/clipRange';
 import { playbackFailureMessage, playbackStageLabel } from '../modules/playback/loadingStage';
-import { useStageRetryOffer } from '../modules/playback/usePlaybackLoadingStage';
+import { useStageRetryOffer } from '../modules/playback/useStageTimes';
 import ReportProblemButton from './problemReports/ReportProblemButton';
 
 const LazyVidstackVideoPlayer = lazy(loadVidstackVideoPlayer);

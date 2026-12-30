@@ -2,11 +2,8 @@ import React from 'react';
 import { t } from '@lingui/core/macro';
 import type { PlaybackSessionStage } from '../hooks/useCanonicalPlaybackSource';
 import { playbackStageLabel } from '../modules/playback/loadingStage';
-import {
-  useMediaElementStage,
-  useNamedStage,
-  useStageRetryOffer,
-} from '../modules/playback/usePlaybackLoadingStage';
+import { useMediaElementStage } from '../modules/playback/usePlaybackLoadingStage';
+import { useNamedStage, useStageRetryOffer } from '../modules/playback/useStageTimes';
 
 interface PlayerLoadingOverlayProps {
   /** The player's media element, once it exists. */

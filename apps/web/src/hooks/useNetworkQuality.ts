@@ -8,12 +8,11 @@ import {
 import {
   bufferedEndAt,
   bufferedGrowthKbps,
-  firstPieceSeconds,
   hlsThroughputKbps,
   type BufferedSample,
 } from '../platform/velvet/networkThroughput';
 import { playsNativeHls } from '../modules/playback/standstill';
-import { watchNativePieces } from '../platform/velvet/nativePieces';
+import { firstPieceSeconds, watchNativePieces } from '../platform/velvet/nativePieces';
 import { useBufferingDetector } from './useBufferingDetector';
 
 /** When the last step up was asked for, and whether buffering soon after it ended step-ups. */

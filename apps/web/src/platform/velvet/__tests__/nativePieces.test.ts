@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { fakeMediaElement } from '../../../test/fakeMediaElement';
 import { fakeResourceTiming } from '../../../test/fakeResourceTiming';
-import { watchNativePieces } from '../nativePieces';
+import { firstPieceSeconds, watchNativePieces } from '../nativePieces';
 
 const master = (session: string) =>
   `https://velvet.test/api/v1/playback-sessions/${session}/master.m3u8`;
@@ -100,5 +101,19 @@ describe('watchNativePieces', () => {
     expect(timing.listeners.size).toBe(0);
     vi.stubGlobal('PerformanceObserver', undefined);
     expect(watchNativePieces().fastest(master('a'))).toBeUndefined();
+  });
+
+  it.each([
+    ['near the end of the piece', 48, 50, 49.923, 2],
+    ['in a short piece', 46, 47, 46.5, 1],
+    ['at the start of the piece, or of a range cut there', 49.923, 50, 49.923, 2],
+    ['in a range cut a hair before it', 49.92299, 50, 49.923, 2],
+    ['just before the range', 48, 50, 47.95, 2],
+    ['outside of it', 48, 50, 60, 0],
+    ['with no range at all, as in a seek that hangs', 0, 0, 48.929, 0],
+  ])('takes the whole length of the first piece: %s', (_name, start, end, position, seconds) => {
+    const { video, state } = fakeMediaElement();
+    Object.assign(state, { bufferedStart: start, bufferedEnd: end, currentTime: position });
+    expect(firstPieceSeconds(video)).toBeCloseTo(seconds);
   });
 });
