@@ -421,6 +421,49 @@ describe('useNetworkQuality', () => {
       expect(onDown).toHaveBeenCalledExactlyOnceWith(73_000);
     });
 
+    // As seen: the position steps back half a second after it stopped, and then `playing` comes.
+    it.each([
+      [undefined, 2_500],
+      [300, 12_000],
+      [600, 12_250],
+      [800, 12_500],
+      [1_400, 13_000],
+    ])('reports it although the position steps back, with a pause after %s ms', (pause, at) => {
+      const { media, onDown } = playing();
+      const stopped = Date.now();
+      const steps: number[] = [];
+      onDown.mockImplementation(() => steps.push(Date.now() - stopped));
+      media.state.readyState = 2;
+      media.fire('waiting');
+      const acts = new Map([
+        [500, () => (media.state.currentTime -= 0.07)],
+        [
+          540,
+          () => {
+            media.state.readyState = 3;
+            media.fire('canplay');
+            if (!media.state.paused) media.fire('playing');
+          },
+        ],
+      ]);
+      if (pause) {
+        acts.set(pause, () => {
+          media.state.paused = true;
+          media.fire('pause');
+        });
+        acts.set(pause + 1_500, () => {
+          media.state.paused = false;
+          media.fire('play');
+          media.fire('playing');
+        });
+      }
+      for (let ms = 0; ms < 60_000; ms += 20) {
+        acts.get(ms)?.();
+        vi.advanceTimersByTime(20);
+      }
+      expect(steps).toEqual([at]);
+    });
+
     it('reports it with the speed also when the person paused before it was reported', () => {
       const { media, onDown } = playing();
       standStill(media, 1_500);

@@ -325,4 +325,34 @@ describe('PlayerLoadingOverlay stages', () => {
     act(() => media.play(500));
     expect(shownStage()).toBe('');
   });
+
+  it("keeps saying that it buffers when WebKit's own player steps back a little", () => {
+    const media = fakeMediaElement();
+    media.state.currentSrc = NATIVE_HLS;
+    render(
+      <PlayerLoadingOverlay
+        video={media.video}
+        source={NATIVE_HLS}
+        autoPlay
+        recovering={false}
+        recoveryFailed={false}
+        onRetry={vi.fn()}
+      />
+    );
+    act(() => {
+      media.start();
+      media.play(3_000);
+      media.state.readyState = 3;
+    });
+    advance(1_000);
+    advance(PLAYBACK_MEDIA_STAGE_LABEL_AFTER_MS);
+    expect(shownStage()).toBe('Buffering…');
+    media.state.currentTime -= 0.097;
+    for (let look = 0; look < 8; look += 1) {
+      advance(250);
+      expect(shownStage()).toContain('Buffering…');
+    }
+    act(() => media.play(500));
+    expect(shownStage()).toBe('');
+  });
 });

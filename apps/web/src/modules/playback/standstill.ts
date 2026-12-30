@@ -3,6 +3,8 @@ export const STANDSTILL_AFTER_MS = 1_000;
 /** A start, also after a pause or a seek, that has a picture but has not moved for this long. */
 export const STUCK_START_AFTER_MS = 10_000;
 export const STANDSTILL_LOOK_MS = 250;
+/** Half a second after it stopped WebKit steps back to its last picture, about 0.1 s. In seconds. */
+const STEP_BACK = 0.5;
 /** Looks further apart than this: the device slept, or the browser held the timers back. */
 const LOOK_GAP_MS = 2_000;
 const HAVE_CURRENT_DATA = 2;
@@ -79,6 +81,10 @@ export function watchStandstill(
       startOver(slept ? before : now);
       return;
     }
+    // A small step back is no movement, and what comes next counts from there. A short jump by the
+    // person or a loop is a seek, and starts over with its events.
+    const back = position - video.currentTime;
+    if (back > 0 && back < STEP_BACK) position = video.currentTime;
     // Any other position is movement, also the jump back at the end of a loop.
     if (video.currentTime !== position) {
       position = video.currentTime;

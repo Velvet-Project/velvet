@@ -148,6 +148,38 @@ describe('watchStandstill', () => {
     expect(onStand).toHaveBeenCalledTimes(1);
   });
 
+  it('takes the small step back after it stopped for no movement', () => {
+    const { media, onStand, onMove, onRelease } = playing();
+    onMove.mockClear();
+    vi.advanceTimersByTime(500);
+    media.state.currentTime -= 0.097;
+    vi.advanceTimersByTime(250);
+    expect(onStand).not.toHaveBeenCalled();
+    // The standstill goes on from when it stopped.
+    vi.advanceTimersByTime(250);
+    expect(onStand).toHaveBeenCalledExactlyOnceWith(3_000);
+    media.state.currentTime -= 0.097;
+    vi.advanceTimersByTime(5_000);
+    expect(onStand).toHaveBeenCalledTimes(1);
+    expect(onMove).not.toHaveBeenCalled();
+    expect(onRelease).not.toHaveBeenCalled();
+    // The least movement from there ends it.
+    media.state.currentTime += 0.01;
+    vi.advanceTimersByTime(250);
+    expect(onMove).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts over at a short jump back by the person or a short loop', () => {
+    const { media, onStand, onRelease } = playing();
+    vi.advanceTimersByTime(500);
+    media.state.currentTime -= 0.3;
+    media.fire('seeking');
+    media.fire('seeked');
+    expect(onRelease).toHaveBeenCalled();
+    vi.advanceTimersByTime(5_000);
+    expect(onStand).not.toHaveBeenCalled();
+  });
+
   it('takes the jump back at the end of a loop for movement', () => {
     const { media, onStand } = playing();
     vi.advanceTimersByTime(750);
