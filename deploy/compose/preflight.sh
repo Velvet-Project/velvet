@@ -197,7 +197,7 @@ if [ "$LOCAL_IMAGES" = true ]; then
   verify_repo_digest "$VELVET_INIT_IMAGE" "$VELVET_INIT_IMAGE_ID"
   IMAGES="exact locally built images"
 else
-  IMAGES="published images ${VELVET_VERSION:-v0.3.0-beta.3}"
+  IMAGES="published images ${VELVET_VERSION:-v0.6.0-beta.1}"
 fi
 
 # COMPOSE_FILE entries in .env are relative to the working directory. Check the merged

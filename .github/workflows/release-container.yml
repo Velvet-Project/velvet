@@ -78,9 +78,8 @@ jobs:
       # VELVET_PLUGINS_APP_CLIENT_ID, key VELVET_PLUGINS_APP_PRIVATE_KEY) mints a
       # short-lived read-only token for it. Once it is public, leave the client ID
       # unset: the checkout then uses the workflow's own token, which reads any
-      # public repository. VELVET_PLUGINS_REF pins the ref (default main); the
-      # commit it resolved to is labeled on the server image and named in the
-      # release notes.
+      # public repository. The ref below is pinned for 0.6.0-beta.1, here and in the release
+      # notes step; the commit is labeled on the server image and named there.
       - name: Mint a read-only token for the bundled plugins
         id: plugins-token
         if: vars.VELVET_PLUGINS_APP_CLIENT_ID != ''
@@ -95,7 +94,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Velvet-Project/velvet-plugins
-          ref: ${{ vars.VELVET_PLUGINS_REF || 'main' }}
+          ref: db571738ac811100f17d20c7e3507a20ce3bf853
           token: ${{ steps.plugins-token.outputs.token || github.token }}
           path: velvet-plugins
           persist-credentials: false
@@ -677,7 +676,7 @@ jobs:
       - name: Create the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          PLUGINS_REF: ${{ vars.VELVET_PLUGINS_REF || 'main' }}
+          PLUGINS_REF: db571738ac811100f17d20c7e3507a20ce3bf853
         run: |
           server_digest=$(sed -n 's/^velvet-server=//p' "$RUNNER_TEMP/index-digests")
           web_digest=$(sed -n 's/^velvet-web=//p' "$RUNNER_TEMP/index-digests")

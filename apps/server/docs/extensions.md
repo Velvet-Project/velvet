@@ -298,7 +298,7 @@ released may opt out with `--build-arg BUNDLED_PLUGINS=optional`; its migrated p
 their plugin as not installed. The release workflow checks out the velvet-plugins
 repository with a short-lived read-only token from an org-owned GitHub App (the
 `VELVET_PLUGINS_APP_CLIENT_ID` variable and `VELVET_PLUGINS_APP_PRIVATE_KEY` secret;
-`VELVET_PLUGINS_REF` optionally pins the commit), and the direct-install archive carries the bundle
+the workflow file pins the commit), and the direct-install archive carries the bundle
 under `share/velvet/plugins`.
 
 Indexes are capped at 4 MiB and packages at 90 MiB. Each catalog or installation request has a
