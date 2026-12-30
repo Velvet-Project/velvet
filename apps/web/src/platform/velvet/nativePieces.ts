@@ -33,7 +33,9 @@ const LONGEST_PIECE_SECONDS = 2;
  * How many seconds of film the first piece of a stream holds, from the buffered range around the
  * position. The position can lie anywhere in the piece, as after a step down, so what is left of it
  * says nothing. A range that begins about at the position may be cut there: then the piece counts
- * as a long one, and rather a slow line goes unnoticed than a fast one is blamed.
+ * as a long one, and rather a slow line goes unnoticed than a fast one is blamed. So it does
+ * without a range there: WebKit can have the first picture and name none for as long as the start
+ * takes.
  */
 export function firstPieceSeconds(video: HTMLMediaElement): number {
   const { buffered: ranges, currentTime: time } = video;
@@ -43,7 +45,7 @@ export function firstPieceSeconds(video: HTMLMediaElement): number {
     if (start > time + 0.1 || start + length < time) continue;
     return start < time - 0.1 ? length : Math.max(length, LONGEST_PIECE_SECONDS);
   }
-  return 0;
+  return LONGEST_PIECE_SECONDS;
 }
 
 export interface NativePieces {

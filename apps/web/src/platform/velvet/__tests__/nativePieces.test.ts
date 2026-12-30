@@ -162,8 +162,8 @@ describe('watchNativePieces', () => {
     ['at the start of the piece, or of a range cut there', 49.923, 50, 49.923, 2],
     ['in a range cut a hair before it', 49.92299, 50, 49.923, 2],
     ['just before the range', 48, 50, 47.95, 2],
-    ['outside of it', 48, 50, 60, 0],
-    ['with no range at all, as in a seek that hangs', 0, 0, 48.929, 0],
+    ['in a range elsewhere', 48, 50, 51, 2],
+    ['with no range at all', 0, 0, 48.929, 2],
   ])('takes the whole length of the first piece: %s', (_name, start, end, position, seconds) => {
     const { video, state } = fakeMediaElement();
     Object.assign(state, { bufferedStart: start, bufferedEnd: end, currentTime: position });

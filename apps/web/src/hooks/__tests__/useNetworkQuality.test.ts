@@ -589,17 +589,19 @@ describe('useNetworkQuality', () => {
       media.fire('waiting');
       media.fire('canplay');
       media.state.bufferedEnd = 0;
-      const slowPieces = (seconds: number) => {
-        for (let second = 0; second < seconds; second += 1) {
-          timing.piece('s', { mbit: 5, ms: 900 });
-          vi.advanceTimersByTime(1_000);
+      const pieces = (count: number, ms: number) => {
+        for (let piece = 0; piece < count; piece += 1) {
+          timing.piece('s', { mbit: 5, ms });
+          vi.advanceTimersByTime(ms);
         }
       };
-      slowPieces(22);
+      // Too slow, but it is a seek.
+      pieces(9, 2_400);
+      expect(onDown).not.toHaveBeenCalled();
       media.state.seeking = false;
       media.fire('seeked');
       media.fire('playing');
-      slowPieces(30);
+      pieces(30, 900);
       expect(onDown).not.toHaveBeenCalled();
     });
 
@@ -636,6 +638,22 @@ describe('useNetworkQuality', () => {
       media.fire('canplay');
       media.fire('playing');
       vi.advanceTimersByTime(10_250);
+      expect(onDown).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ['no range at all', 0, 0],
+      ['a range a second ahead', 51, 53],
+    ])('lowers it again also when the player names %s', (_name, start, end) => {
+      const { media, onDown } = lowered();
+      nextSource(media, 'a', { mbit: 42, ms: 2_400 });
+      Object.assign(media.state, { bufferedStart: start, bufferedEnd: end });
+      vi.advanceTimersByTime(9_750);
+      expect(onDown).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(500);
+      expect(onDown).toHaveBeenCalledTimes(2);
+      expect(onDown).toHaveBeenLastCalledWith(42_000);
+      vi.advanceTimersByTime(47_000);
       expect(onDown).toHaveBeenCalledTimes(2);
     });
 
