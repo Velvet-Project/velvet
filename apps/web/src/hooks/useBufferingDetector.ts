@@ -73,6 +73,9 @@ export function useBufferingDetector(
     // last said `playing` during one.
     let held = false;
     let saidPlaying: number | undefined;
+    // Paused during a wait nobody was told of. Pause and play does not free a standstill, and the
+    // player then says no more than that it plays.
+    let pausedInWait = false;
     const holdsWaits = () => standstill && playsNativeHls(video);
     const check = () => {
       const now = Date.now();
@@ -86,6 +89,7 @@ export function useBufferingDetector(
       if (recent < waitCount && waited < totalMs) return;
       waits = [];
       current = undefined;
+      pausedInWait = false;
       callbacks.current.onBuffering();
     };
     const beginWait = (start: number) => {
@@ -114,6 +118,9 @@ export function useBufferingDetector(
       else endWait(isPlaybackReady());
     };
     const interrupt = () => endWait(false);
+    const forgetPause = () => {
+      pausedInWait = false;
+    };
     // It looks before the count does, so that sleep is no wait.
     const stopWatching = standstill
       ? watchStandstill(video, {
@@ -122,6 +129,7 @@ export function useBufferingDetector(
             if (!current && !held) beginWait(since);
           },
           onMove: () => {
+            forgetPause();
             if (!flowing) {
               // It moved as soon as it said so, a look ago at most.
               const now = Date.now();
@@ -132,9 +140,21 @@ export function useBufferingDetector(
           },
           // A hidden page or a sleeping device does not wait for the line.
           onRelease: (at) => {
-            if (held) endWait(false, Math.max(at, current?.start ?? at));
+            if (!held) return;
+            endWait(false, Math.max(at, current?.start ?? at));
+            // A report, also one from ending it, leaves no waits.
+            pausedInWait = video.paused && waits.length > 0;
           },
-          onStuckStart: () => callbacks.current.onStuckStart?.(),
+          onStuckStart: () => {
+            if (!pausedInWait) {
+              callbacks.current.onStuckStart?.();
+              return;
+            }
+            // It goes on standing where it stood before the pause.
+            pausedInWait = false;
+            waits = [];
+            callbacks.current.onBuffering();
+          },
         })
       : undefined;
     const timer = setInterval(() => {
@@ -147,6 +167,8 @@ export function useBufferingDetector(
     video.addEventListener('playing', resume);
     video.addEventListener('seeked', resume);
     for (const name of INTERRUPTIONS) video.addEventListener(name, interrupt);
+    video.addEventListener('seeking', forgetPause);
+    video.addEventListener('emptied', forgetPause);
     return () => {
       clearInterval(timer);
       stopWatching?.();
@@ -154,6 +176,8 @@ export function useBufferingDetector(
       video.removeEventListener('playing', resume);
       video.removeEventListener('seeked', resume);
       for (const name of INTERRUPTIONS) video.removeEventListener(name, interrupt);
+      video.removeEventListener('seeking', forgetPause);
+      video.removeEventListener('emptied', forgetPause);
     };
   }, [enabled, immersive, standstill, video]);
 }

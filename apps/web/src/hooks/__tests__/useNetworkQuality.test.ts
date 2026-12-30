@@ -228,6 +228,23 @@ describe('useNetworkQuality', () => {
       expect(onDown).toHaveBeenCalledExactlyOnceWith(undefined);
     });
 
+    it('reports it with the speed also when the person paused before it was reported', () => {
+      const { media, onDown } = playing();
+      standStill(media, 1_500);
+      media.state.paused = true;
+      media.fire('pause');
+      media.state.paused = false;
+      media.fire('play');
+      media.fire('playing');
+      vi.advanceTimersByTime(5_000);
+      timing.piece('s', { mbit: 4.9, ms: 400 });
+      // Many pieces lie around the position.
+      media.state.bufferedStart = 0;
+      media.state.bufferedEnd = 48;
+      vi.advanceTimersByTime(60_000);
+      expect(onDown).toHaveBeenCalledExactlyOnceWith(4_900);
+    });
+
     it('takes a short dip on a good line for no slow line', () => {
       const { media, onDown } = playing();
       timing.piece('s', { mbit: 76, ago: 1_000 });

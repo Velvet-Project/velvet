@@ -273,6 +273,71 @@ describe('useBufferingDetector', () => {
       expect(onBuffering).toHaveBeenCalledTimes(1);
     });
 
+    /** As WebKit did: `play` and `playing` at once, no `waiting`, and the position stays. */
+    const pauseAndPlay = (media: ReturnType<typeof fakeMediaElement>) => {
+      media.state.paused = true;
+      media.fire('pause');
+      vi.advanceTimersByTime(2_000);
+      media.state.paused = false;
+      media.fire('play');
+      media.fire('playing');
+    };
+
+    it.each([true, false])(
+      'is reported, once, after a pause in it (immersive: %s)',
+      (immersive) => {
+        const { media, onBuffering } = watchNative({ immersive });
+        breakDown(media);
+        vi.advanceTimersByTime(1_000);
+        pauseAndPlay(media);
+        // Pressed twice.
+        vi.advanceTimersByTime(3_000);
+        pauseAndPlay(media);
+        vi.advanceTimersByTime(9_500);
+        expect(onBuffering).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(750);
+        expect(onBuffering).toHaveBeenCalledTimes(1);
+        vi.advanceTimersByTime(60_000);
+        expect(onBuffering).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    it('is not reported again after a pause when it was before', () => {
+      const { media, onBuffering } = watchNative({});
+      breakDown(media);
+      vi.advanceTimersByTime(3_000);
+      expect(onBuffering).toHaveBeenCalledTimes(1);
+      pauseAndPlay(media);
+      vi.advanceTimersByTime(60_000);
+      expect(onBuffering).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['it moved after that', (media: ReturnType<typeof fakeMediaElement>) => media.play(500)],
+      [
+        'the person went elsewhere',
+        (media: ReturnType<typeof fakeMediaElement>) => {
+          media.state.currentTime = 90;
+          media.fire('seeking');
+          media.fire('seeked');
+        },
+      ],
+      ['a new source came', (media: ReturnType<typeof fakeMediaElement>) => media.fire('emptied')],
+    ])('is forgotten after a pause when %s', (_name, then) => {
+      const { media, onBuffering } = watchNative({});
+      breakDown(media);
+      vi.advanceTimersByTime(1_000);
+      pauseAndPlay(media);
+      then(media);
+      media.state.paused = true;
+      media.fire('pause');
+      media.state.paused = false;
+      media.fire('play');
+      media.fire('playing');
+      vi.advanceTimersByTime(60_000);
+      expect(onBuffering).not.toHaveBeenCalled();
+    });
+
     it('is one wait also when earlier waits have it reported at once', () => {
       const { media, onBuffering, onWait } = watchNative({ immersive: false });
       media.state.readyState = 2;

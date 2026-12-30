@@ -249,16 +249,24 @@ describe('PlayerLoadingOverlay stages', () => {
     act(() => {
       media.start();
       media.play(3_000);
+      media.state.readyState = 2;
+      media.fire('waiting');
+      vi.advanceTimersByTime(300);
       media.state.readyState = 3;
+      media.fire('playing');
       vi.advanceTimersByTime(3_000);
       media.state.paused = true;
       media.fire('pause');
+      vi.advanceTimersByTime(2_000);
+      // As WebKit did: both at once, and no `waiting` after them.
       media.state.paused = false;
       media.fire('play');
       media.fire('playing');
     });
     expect(shownStage()).toBe('');
-    advance(10_250);
+    advance(6_500);
+    act(() => media.fire('stalled'));
+    advance(3_750);
     advance(PLAYBACK_MEDIA_STAGE_LABEL_AFTER_MS);
     expect(shownStage()).toBe('Buffering…');
     advance(PLAYBACK_STAGE_RETRY_AFTER_MS);
