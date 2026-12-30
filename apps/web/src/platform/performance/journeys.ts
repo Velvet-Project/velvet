@@ -37,6 +37,8 @@ export interface JourneyTracker {
   observeFirstFrame: (video: HTMLVideoElement, delivery?: PlaybackDelivery) => () => void;
 }
 
+/** How long after it plays the first frame may still come. */
+const LOST_FRAME_MS = 2_000;
 const MAX_DURATION_MS = 600_000;
 const PREFIX = 'velvet:journey:';
 
@@ -128,8 +130,19 @@ export const createJourneyTracker = ({
         decodedAt = perf.now();
       };
       let stopped = false;
+      let lost: ReturnType<typeof setTimeout> | undefined;
+      // A frame that never comes gives no sample. Its request must not stay open: WebKit then
+      // answers no one else's either.
+      const giveUpLater = () => {
+        lost ??= setTimeout(() => {
+          pending.delete('play_first_frame');
+          stop();
+        }, LOST_FRAME_MS);
+      };
       const stop = () => {
         stopped = true;
+        clearTimeout(lost);
+        video.removeEventListener('playing', giveUpLater);
         video.removeEventListener('loadeddata', decoded);
         video.removeEventListener('loadeddata', onFirstFrame);
         video.removeEventListener('playing', onFirstFrame);
@@ -153,6 +166,7 @@ export const createJourneyTracker = ({
         onFirstFrame();
       } else if (typeof video.requestVideoFrameCallback === 'function') {
         video.addEventListener('loadeddata', decoded, { once: true });
+        video.addEventListener('playing', giveUpLater);
         frame = video.requestVideoFrameCallback((_, metadata) => {
           if (stopped) return;
           const start = pending.get('play_first_frame');

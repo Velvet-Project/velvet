@@ -2,7 +2,7 @@ import React from 'react';
 import { i18n } from '@lingui/core';
 import { generateMessageId } from '@lingui/message-utils/generateMessageId';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, afterEach, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import VR180ProjectionSurface from '../VR180ProjectionSurface';
 import { isVRTextureLimitError, projectionScopeForMode } from '../../utils/vrProjection';
 
@@ -97,12 +97,17 @@ function mount(paused = false) {
     videoHeight: { value: 2048 },
     paused: { configurable: true, value: paused },
     requestVideoFrameCallback: {
+      configurable: true,
       value: (callback: VideoFrameRequestCallback) => {
         callbacks.set(++next, callback);
         return next;
       },
     },
-    cancelVideoFrameCallback: { value: (id: number) => callbacks.delete(id) },
+    cancelVideoFrameCallback: {
+      configurable: true,
+      writable: true,
+      value: (id: number) => callbacks.delete(id),
+    },
   });
   render(
     <VR180ProjectionSurface
@@ -325,4 +330,154 @@ it('paints on playing if loadeddata never arrived and no callback has fired', ()
   fireEvent.playing(video);
   expect(draw).toHaveBeenCalledOnce();
   expect(callbacks.size).toBe(1);
+});
+
+// WebKit listens for frames from the first request on, until none is open. At a new source it can
+// stop listening while a request is open, and that one is then never answered.
+describe('when WebKit loses a request', () => {
+  const define = (video: HTMLVideoElement, name: string) =>
+    Object.defineProperty(video, name, { configurable: true, value: true });
+  const FRAME_MS = 40;
+  const playing = () => {
+    const player = mount();
+    const { video, callbacks, frame } = player;
+    let listens = true;
+    let most = 0;
+    const ask = video.requestVideoFrameCallback.bind(video);
+    Object.defineProperty(video, 'requestVideoFrameCallback', {
+      value: (callback: VideoFrameRequestCallback) => {
+        if (callbacks.size === 0) listens = true;
+        const id = ask(callback);
+        most = Math.max(most, callbacks.size);
+        return id;
+      },
+    });
+    let answered = 0;
+    /** Plays for `ms`: a frame every 40 ms, `late` ms after it was asked for, and time updates. */
+    const play = (ms: number, late = 0) => {
+      let due = 0;
+      for (let at = 0; at < ms; at += FRAME_MS) {
+        vi.advanceTimersByTime(FRAME_MS);
+        video.currentTime += FRAME_MS / 1_000;
+        due += FRAME_MS;
+        if (listens && callbacks.size && due > late) {
+          due = 0;
+          answered += 1;
+          frame(video.currentTime);
+        }
+        if (at % 240 === 0) fireEvent.timeUpdate(video);
+      }
+    };
+    fireEvent.playing(video);
+    return {
+      ...player,
+      play,
+      lose: () => (listens = false),
+      most: () => most,
+      answered: () => answered,
+    };
+  };
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('asks again, and draws each frame once', () => {
+    const { play, lose, most } = playing();
+    play(1_000);
+    lose();
+    play(1_000);
+    draw.mockClear();
+    play(2_000);
+    expect(draw).toHaveBeenCalledTimes(50);
+    expect(most()).toBe(1);
+  });
+
+  it('gets its frames once another request that was lost too is given up', () => {
+    const { video, callbacks, play, lose, answered } = playing();
+    const other = video.requestVideoFrameCallback(() => undefined);
+    lose();
+    const before = answered();
+    play(2_000);
+    expect(answered()).toBe(before);
+    video.cancelVideoFrameCallback(other);
+    play(1_000);
+    draw.mockClear();
+    play(1_000);
+    expect(draw).toHaveBeenCalledTimes(25);
+    expect(callbacks.size).toBe(1);
+  });
+
+  it.each([0, 80, 200, 400])('asks again for none that is up to %s ms late', (late) => {
+    const { video, play, most, answered } = playing();
+    const cancel = vi.spyOn(video, 'cancelVideoFrameCallback');
+    const ask = vi.spyOn(video, 'requestVideoFrameCallback');
+    const before = answered();
+    play(8_000, late);
+    expect(cancel).not.toHaveBeenCalled();
+    expect(ask).toHaveBeenCalledTimes(answered() - before);
+    expect(most()).toBe(1);
+  });
+
+  it.each([
+    ['the page is hidden', () => vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)],
+    ['it seeks', (video: HTMLVideoElement) => define(video, 'seeking')],
+    ['it is paused', (video: HTMLVideoElement) => define(video, 'paused')],
+    ['it is over', (video: HTMLVideoElement) => define(video, 'ended')],
+  ])('neither cancels nor asks while %s', (_name, begin) => {
+    const { video, lose, play } = playing();
+    play(1_000);
+    lose();
+    begin(video);
+    const ask = vi.spyOn(video, 'requestVideoFrameCallback');
+    const cancel = vi.spyOn(video, 'cancelVideoFrameCallback');
+    play(5_000);
+    expect(ask).not.toHaveBeenCalled();
+    expect(cancel).not.toHaveBeenCalled();
+  });
+
+  it('draws once and keeps one loop when the cancelled one still comes', () => {
+    const { video, callbacks, play, lose } = playing();
+    lose();
+    const [old] = [...callbacks.values()];
+    play(480);
+    // Cancelled in between, and asked anew.
+    play(480);
+    expect([...callbacks.values()]).not.toContain(old);
+    draw.mockClear();
+    old!(1, { mediaTime: video.currentTime + 1 } as VideoFrameCallbackMetadata);
+    expect(draw).not.toHaveBeenCalled();
+    expect(callbacks.size).toBe(1);
+    play(1_000);
+    expect(draw).toHaveBeenCalledTimes(25);
+    expect(callbacks.size).toBe(1);
+  });
+
+  it('gets each picture of a film with one a second, with one request open', () => {
+    const { video, callbacks, frame, most } = playing();
+    const ask = vi.spyOn(video, 'requestVideoFrameCallback');
+    for (let second = 1; second <= 20; second += 1) {
+      for (let quarter = 0; quarter < 4; quarter += 1) {
+        vi.advanceTimersByTime(250);
+        video.currentTime += 0.25;
+        fireEvent.timeUpdate(video);
+        expect(callbacks.size).toBe(1);
+      }
+      draw.mockClear();
+      // The picture of this second, as soon as it is there.
+      frame(second + 0.001);
+      expect(draw).toHaveBeenCalledOnce();
+    }
+    expect(most()).toBe(1);
+    expect(ask.mock.calls.length).toBeLessThanOrEqual(60);
+  });
+
+  it('asks for nothing while the video stands still or is paused', () => {
+    const { video, lose, play } = playing();
+    lose();
+    const ask = vi.spyOn(video, 'requestVideoFrameCallback');
+    vi.advanceTimersByTime(60_000);
+    expect(ask).not.toHaveBeenCalled();
+    Object.defineProperty(video, 'paused', { configurable: true, value: true });
+    play(2_000);
+    expect(ask).not.toHaveBeenCalled();
+  });
 });

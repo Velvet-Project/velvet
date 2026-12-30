@@ -18,6 +18,8 @@ interface VR180ProjectionSurfaceProps {
   onError: (error: Error) => void;
 }
 
+/** A video frame that has not come for this long, while the video plays, does not come any more. */
+const LOST_FRAME_REQUEST_MS = 500;
 const INITIAL_FIELD_OF_VIEW = 72;
 
 const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
@@ -119,6 +121,7 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
         // A video-frame callback can arrive much later than loadeddata. Paint
         // the drawable frame immediately and skip only a matching first callback.
         let openingTime: number | undefined;
+        let askedAt = 0;
         const cancelVideoRender = () => {
           openingTime = undefined;
           if (videoFrameRequest !== null && 'cancelVideoFrameCallback' in video) {
@@ -143,7 +146,10 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
             return;
 
           if ('requestVideoFrameCallback' in video) {
-            videoFrameRequest = video.requestVideoFrameCallback((_, frame) => {
+            askedAt = performance.now();
+            const request = video.requestVideoFrameCallback((_, frame) => {
+              // One that was cancelled may still come. Another is open then, or none is wanted.
+              if (request !== videoFrameRequest) return;
               videoFrameRequest = null;
               // currentTime and mediaTime may have different precision. Never
               // discard a new frame just because it arrived in the same tick.
@@ -151,6 +157,7 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
               openingTime = undefined;
               scheduleVideoRender();
             });
+            videoFrameRequest = request;
             return;
           }
 
@@ -342,7 +349,18 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
         // clock advances. Use existing playback events to recover without
         // polling or adding a second render loop.
         const recoverVideoFrame = () => {
-          if (!video.paused && !video.ended && performance.now() - lastUpload >= 150) {
+          const now = performance.now();
+          if (!video.paused && !video.ended && now - lastUpload >= 150) {
+            // WebKit can lose a request for good, as at a new source. It listens for frames again
+            // when it is asked while no request is open.
+            if (
+              videoFrameRequest !== null &&
+              !document.hidden &&
+              !video.seeking &&
+              openingTime !== video.currentTime &&
+              now - askedAt >= LOST_FRAME_REQUEST_MS
+            )
+              cancelVideoRender();
             handleLoadedData();
           }
         };

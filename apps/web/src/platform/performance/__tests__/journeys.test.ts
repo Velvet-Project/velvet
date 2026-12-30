@@ -172,6 +172,45 @@ describe('journey tracker', () => {
     expect(samples[0]).not.toHaveProperty('delivery');
   });
 
+  it('gives up a frame that never comes, without a sample, and keeps one that comes in time', () => {
+    vi.useFakeTimers();
+    try {
+      const video = document.createElement('video');
+      let present!: VideoFrameRequestCallback;
+      video.requestVideoFrameCallback = (callback) => {
+        present = callback;
+        return 7;
+      };
+      video.cancelVideoFrameCallback = vi.fn();
+      tracker.start('play_first_frame');
+      tracker.observeFirstFrame(video);
+      vi.advanceTimersByTime(60_000);
+      expect(video.cancelVideoFrameCallback).not.toHaveBeenCalled();
+      video.dispatchEvent(new Event('playing'));
+      vi.advanceTimersByTime(1_999);
+      expect(video.cancelVideoFrameCallback).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(video.cancelVideoFrameCallback).toHaveBeenCalledExactlyOnceWith(7);
+      expect(samples).toHaveLength(0);
+
+      // Its start does not count for the next video.
+      tracker.observeFirstFrame(video);
+      present(0, {} as VideoFrameCallbackMetadata);
+      expect(samples).toHaveLength(0);
+
+      tracker.start('play_first_frame');
+      tracker.observeFirstFrame(video);
+      video.dispatchEvent(new Event('playing'));
+      vi.advanceTimersByTime(1_000);
+      present(0, {} as VideoFrameCallbackMetadata);
+      expect(samples).toHaveLength(1);
+      vi.advanceTimersByTime(5_000);
+      expect(video.cancelVideoFrameCallback).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('separates estimated display time from a late callback without shortening the journey', () => {
     const video = document.createElement('video');
     let present!: VideoFrameRequestCallback;
