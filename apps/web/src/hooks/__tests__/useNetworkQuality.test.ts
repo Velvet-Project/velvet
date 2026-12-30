@@ -223,9 +223,63 @@ describe('useNetworkQuality', () => {
 
     it('reports it without a speed when no piece arrived lately', () => {
       const { media, onDown } = playing();
-      timing.piece('s', { mbit: 76, ago: 6_000 });
+      media.play(20_000);
+      timing.piece('s', { mbit: 5, ago: 28_000 });
       standStill(media);
       expect(onDown).toHaveBeenCalledExactlyOnceWith(undefined);
+    });
+
+    it.each([
+      // As seen: begun on a line of 80, ended on one of 5. The server lowers more than by half.
+      ['the speed of a slow one', [{ mbit: 12, ms: 8_400, ago: 6_500 }], 12_000],
+      [
+        'the last one, not a faster one from before the line became slow',
+        [
+          { mbit: 73, ago: 15_000 },
+          { mbit: 12, ms: 8_400, ago: 6_500 },
+        ],
+        12_000,
+      ],
+      // Then the server halves, as it does without a speed.
+      ['that of a fast one', [{ mbit: 73, ago: 6_500 }], 73_000],
+    ])('reports it with the last piece when the next takes long: %s', (_name, told, speed) => {
+      const { media, onDown } = playing();
+      for (const piece of told) timing.piece('s', piece);
+      standStill(media);
+      expect(onDown).toHaveBeenCalledExactlyOnceWith(speed);
+    });
+
+    it.each([
+      ['no piece since', [{ mbit: 73, ago: 9_000 }], undefined, 73_000],
+      ['a fast one a second before', [{ mbit: 73, ago: 1_000 }], undefined, 73_000],
+      ['one from before it that ends in the standstill', [], { mbit: 12, ms: 8_400 }, 12_000],
+      ['a fast one in the standstill', [], { mbit: 42 }, 42_000],
+    ])('never waits longer for it, from the standstill to the last step: %s', (...told) => {
+      const [, before, during, speed] = told;
+      const { media, onDown } = playing();
+      for (const piece of before) timing.piece('s', piece);
+      const stopped = Date.now();
+      const steps: unknown[] = [];
+      onDown.mockImplementation((kbps) => steps.push([Date.now() - stopped, kbps]));
+      standStill(media, 1_000);
+      if (during) timing.piece('s', during);
+      vi.advanceTimersByTime(1_500);
+      expect(steps).toEqual([[2_500, speed]]);
+      // Three seconds to the first piece of the next stream, and ten in which it cannot begin.
+      nextSource(media, 'a', { mbit: 5, ms: 3_000 });
+      vi.advanceTimersByTime(60_000);
+      expect(steps).toEqual([
+        [2_500, speed],
+        [15_500, 5_000],
+      ]);
+    });
+
+    it('reports a line that is free again by its newer piece', () => {
+      const { media, onDown } = playing();
+      timing.piece('s', { mbit: 5, ms: 8_400, ago: 6_500 });
+      timing.piece('s', { mbit: 73 });
+      standStill(media);
+      expect(onDown).toHaveBeenCalledExactlyOnceWith(73_000);
     });
 
     it('reports it with the speed also when the person paused before it was reported', () => {

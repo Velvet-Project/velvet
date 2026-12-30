@@ -54,6 +54,12 @@ export interface NativePieces {
    * takes longer to arrive than its `seconds` of film take to play. Pieces are of one length.
    */
   tooSlow: (master: string, seconds: number) => boolean;
+  /**
+   * The speed of the piece that arrived last, if within the last `ms`. For a line so slow that the
+   * next one takes long: a faster line would have brought it by now. One that began before the line
+   * became slow reads too high, never too low.
+   */
+  newest: (master: string, ms: number) => number | undefined;
   stop: () => void;
 }
 
@@ -100,6 +106,12 @@ export function watchNativePieces(): NativePieces {
       if (speed === undefined || seconds <= 0) return false;
       const needed = (Math.min(...found.map(({ bytes }) => bytes)) * 8) / 1000 / seconds;
       return speed < TOO_SLOW_SHARE * needed;
+    },
+    newest: (master, ms) => {
+      const last = of(master)
+        .sort((a, b) => a.end - b.end)
+        .at(-1);
+      return last && last.end >= performance.now() - ms ? best([last]) : undefined;
     },
     stop: () => observer?.disconnect(),
   };

@@ -36,6 +36,20 @@ describe('watchNativePieces', () => {
     expect(pieces.fastest(master('a'), 8_000)).toBeUndefined();
   });
 
+  it('tells the piece of the stream that arrived last, until it is too old', () => {
+    const pieces = watchNativePieces();
+    expect(pieces.newest(master('a'), 30_000)).toBeUndefined();
+    // The browser may tell of them in another order.
+    timing.piece('a', { mbit: 12, ms: 8_000, ago: 9_000 });
+    timing.piece('a', { mbit: 73, ago: 18_000 });
+    timing.piece('b', { mbit: 40 });
+    expect(pieces.newest(master('a'), 30_000)).toBe(12_000);
+    vi.advanceTimersByTime(21_000);
+    expect(pieces.newest(master('a'), 30_000)).toBe(12_000);
+    vi.advanceTimersByTime(1);
+    expect(pieces.newest(master('a'), 30_000)).toBeUndefined();
+  });
+
   it('counts pieces that arrive beside each other together', () => {
     const pieces = watchNativePieces();
     timing.piece('a', { mbit: 2.5, ms: 4_000 });

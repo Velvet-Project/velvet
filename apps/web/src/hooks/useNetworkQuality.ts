@@ -41,6 +41,8 @@ const SAMPLE_MS = 1_000;
 const SAMPLE_WINDOW_MS = 10_000;
 /** A piece that arrived this long before a report still tells about the line. */
 const RECENT_PIECE_MS = 8_000;
+/** Without one, the last piece still does for this long: on a very slow line each takes long. */
+const LAST_PIECE_MS = 30_000;
 /** This many looks at a moving position in a row: about three seconds of play. */
 const SETTLED_MOVES = 12;
 
@@ -122,7 +124,10 @@ export function useNetworkQuality(
       stepUp.current.lowered = true;
       if (pieces && playsNativeHls(video)) {
         // Its buffered end stands still while pieces arrive, so growth is no speed there.
-        onDown(pieces.fastest(video.currentSrc, startReported ? undefined : RECENT_PIECE_MS));
+        onDown(
+          pieces.fastest(video.currentSrc, startReported ? undefined : RECENT_PIECE_MS) ??
+            pieces.newest(video.currentSrc, LAST_PIECE_MS)
+        );
         return;
       }
       onDown(hlsThroughputKbps(hlsBandwidth?.()) ?? bufferedGrowthKbps(samples, bitrate));
