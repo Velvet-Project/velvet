@@ -2,6 +2,8 @@ package remotetranscode
 
 import (
 	"context"
+	"crypto/sha256"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -19,7 +21,7 @@ func (read jobBodyReader) Read(buffer []byte) (int, error) { return read(buffer)
 func TestWorkerRejectsInvalidAuthorizationBeforeReadingJobBody(t *testing.T) {
 	key := []byte(testWorkerKeyA)
 	worker := &Worker{auth: NewAuthenticator(map[string][]byte{"gpu1": key})}
-	for _, name := range []string{"unknown worker", "expired timestamp", "future timestamp", "malformed nonce"} {
+	for _, name := range []string{"unknown worker", "expired timestamp", "future timestamp", "malformed nonce", "wrong key"} {
 		t.Run(name, func(t *testing.T) {
 			bodyRead := false
 			request := httptest.NewRequest(http.MethodPost, "/v1/jobs", jobBodyReader(func([]byte) (int, error) {
@@ -27,7 +29,10 @@ func TestWorkerRejectsInvalidAuthorizationBeforeReadingJobBody(t *testing.T) {
 				return 0, io.EOF
 			}))
 			workerName, now := "gpu1", time.Now()
+			signingKey := key
 			switch name {
+			case "wrong key":
+				signingKey = []byte(testWorkerKeyB)
 			case "unknown worker":
 				workerName = "gpu2"
 			case "expired timestamp":
@@ -35,7 +40,7 @@ func TestWorkerRejectsInvalidAuthorizationBeforeReadingJobBody(t *testing.T) {
 			case "future timestamp":
 				now = now.Add(2 * maxClockSkew)
 			}
-			nonce, err := SignRequest(request, workerName, key, DirServerToWorker, nil, now)
+			nonce, err := SignRequest(request, workerName, signingKey, DirServerToWorker, nil, now)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -52,7 +57,69 @@ func TestWorkerRejectsInvalidAuthorizationBeforeReadingJobBody(t *testing.T) {
 	}
 }
 
-func TestWorkerBoundsRequestsReadingBodiesBeforeAuthentication(t *testing.T) {
+func TestWorkerRequiresSingleSignedJobDigestBeforeReading(t *testing.T) {
+	key := []byte(testWorkerKeyA)
+	body := []byte("{}")
+	digest := fmt.Sprintf("%x", sha256.Sum256(body))
+	field := ",sha256=" + digest
+	for name, replacement := range map[string]string{
+		"legacy":       "",
+		"duplicate":    field + field,
+		"short":        field[:len(field)-2],
+		"not hex":      ",sha256=" + strings.Repeat("x", 64),
+		"noncanonical": ",sha256=" + strings.ToUpper(digest),
+		"changed":      ",sha256=" + strings.Repeat("0", 64),
+		"extra header": field,
+		"oversized":    field + strings.Repeat(" ", maxAuthorizationBytes),
+	} {
+		t.Run(name, func(t *testing.T) {
+			worker := &Worker{auth: NewAuthenticator(map[string][]byte{"gpu1": key})}
+			request := httptest.NewRequest(http.MethodPost, "/v1/jobs", jobBodyReader(func([]byte) (int, error) {
+				t.Fatal("read body before authenticating header")
+				return 0, io.EOF
+			}))
+			if _, err := SignRequest(request, "gpu1", key, DirServerToWorker, body, time.Now()); err != nil {
+				t.Fatal(err)
+			}
+			header := request.Header.Get("Authorization")
+			if !strings.Contains(header, field) {
+				t.Fatal("signed header lacks the job digest")
+			}
+			request.Header.Set("Authorization", strings.Replace(header, field, replacement, 1))
+			if name == "extra header" {
+				request.Header.Add("Authorization", header)
+			}
+			response := httptest.NewRecorder()
+			worker.Handler().ServeHTTP(response, request)
+			if response.Code != http.StatusUnauthorized || response.Header().Get(ProofHeader) != "" {
+				t.Fatalf("status = %d, want 401 without proof", response.Code)
+			}
+		})
+	}
+}
+
+func TestWorkerRechecksTimestampAfterReadingJob(t *testing.T) {
+	key := []byte(testWorkerKeyA)
+	now := time.Now().Truncate(time.Second)
+	worker := &Worker{auth: NewAuthenticator(map[string][]byte{"gpu1": key})}
+	worker.auth.now = func() time.Time { return now }
+	bodyRead := false
+	request := httptest.NewRequest(http.MethodPost, "/v1/jobs", jobBodyReader(func([]byte) (int, error) {
+		bodyRead = true
+		now = now.Add(time.Second)
+		return 0, io.EOF
+	}))
+	if _, err := SignRequest(request, "gpu1", key, DirServerToWorker, nil, now.Add(-maxClockSkew)); err != nil {
+		t.Fatal(err)
+	}
+	response := httptest.NewRecorder()
+	worker.Handler().ServeHTTP(response, request)
+	if !bodyRead || response.Code != http.StatusUnauthorized || response.Header().Get(ProofHeader) != "" {
+		t.Fatalf("expired while reading: status = %d, want 401 without proof", response.Code)
+	}
+}
+
+func TestWorkerBoundsAuthenticatedJobReads(t *testing.T) {
 	const slots = 8
 	key := []byte(testWorkerKeyA)
 	worker := &Worker{
@@ -77,12 +144,16 @@ func TestWorkerBoundsRequestsReadingBodiesBeforeAuthentication(t *testing.T) {
 		}
 		return request
 	}
-	for range slots {
+	var firstHeader http.Header
+	for i := range slots {
 		request := newRequest(jobBodyReader(func([]byte) (int, error) {
 			started <- struct{}{}
 			<-hold
 			return 0, io.EOF
 		}), nil)
+		if i == 0 {
+			firstHeader = request.Header.Clone()
+		}
 		go func() {
 			response := httptest.NewRecorder()
 			handler.ServeHTTP(response, request)
@@ -106,6 +177,14 @@ func TestWorkerBoundsRequestsReadingBodiesBeforeAuthentication(t *testing.T) {
 	if bodyRead || response.Result().StatusCode != http.StatusServiceUnavailable {
 		t.Errorf("at capacity: read body = %t, status = %d, want unread body and 503", bodyRead, response.Result().StatusCode)
 	}
+	// The first upload is still in flight. Its nonce must already be spent,
+	// and a replay must fail authentication even when every slot is busy.
+	request.Header = firstHeader
+	response = httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	if bodyRead || response.Code != http.StatusUnauthorized {
+		t.Errorf("replayed upload: read body = %t, status = %d, want unread body and 401", bodyRead, response.Code)
+	}
 
 	close(release)
 	release = nil
@@ -116,8 +195,15 @@ func TestWorkerBoundsRequestsReadingBodiesBeforeAuthentication(t *testing.T) {
 	}
 
 	response = httptest.NewRecorder()
+	oversized := strings.Repeat(" ", MaxJobRequestBytes+1)
+	handler.ServeHTTP(response, newRequest(strings.NewReader(oversized), []byte(oversized)))
+	if response.Code != http.StatusBadRequest || response.Header().Get(ProofHeader) != "" ||
+		!strings.Contains(response.Body.String(), "request body exceeds 1 MiB limit") {
+		t.Fatalf("oversized job: status = %d, want size error with 400 and no proof", response.Code)
+	}
+	response = httptest.NewRecorder()
 	handler.ServeHTTP(response, newRequest(strings.NewReader("{}"), []byte("modified body")))
-	if response.Result().StatusCode != http.StatusUnauthorized {
+	if response.Result().StatusCode != http.StatusUnauthorized || response.Header().Get(ProofHeader) != "" {
 		t.Fatalf("after release: status = %d, want 401 for mismatched body signature", response.Result().StatusCode)
 	}
 	response = httptest.NewRecorder()

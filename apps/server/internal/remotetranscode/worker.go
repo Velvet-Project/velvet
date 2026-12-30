@@ -34,9 +34,9 @@ import (
 const (
 	workerWatchInterval = 50 * time.Millisecond
 
-	// Limit body reads and signature verification before job admission.
+	// Bound authenticated uploads independently of active FFmpeg jobs.
 	jobRequestReadTimeout = 30 * time.Second
-	maxPendingJobAuth     = 8
+	maxPendingJobReads    = 8
 	// frameWriteTimeout bounds writing one frame to the server (a file frame is
 	// at most MaxFileFrameBytes). A server that stops reading then frees the
 	// job slot, its scratch files and FFmpeg instead of holding them forever.
@@ -66,7 +66,7 @@ type Worker struct {
 
 	mu           sync.Mutex
 	shuttingDown bool
-	pendingAuth  int
+	pendingReads int
 	active       map[string]context.CancelFunc
 	jobsWG       sync.WaitGroup
 }
@@ -374,28 +374,28 @@ func stopJobBodyRead(writer http.ResponseWriter, controller *http.ResponseContro
 
 func (worker *Worker) readAuthenticatedJob(writer http.ResponseWriter, request *http.Request,
 	controller *http.ResponseController) ([]byte, string, bool) {
+	signed, ok := worker.auth.authenticateHeader(request, DirServerToWorker)
+	if !ok {
+		stopJobBodyRead(writer, controller)
+		writer.WriteHeader(http.StatusUnauthorized)
+		return nil, "", false
+	}
+
 	worker.mu.Lock()
-	if worker.pendingAuth >= maxPendingJobAuth {
+	if worker.pendingReads >= maxPendingJobReads {
 		worker.mu.Unlock()
 		stopJobBodyRead(writer, controller)
 		writer.Header().Set("Retry-After", "1")
 		writeJSONError(writer, http.StatusServiceUnavailable, "too many pending job requests")
 		return nil, "", false
 	}
-	worker.pendingAuth++
+	worker.pendingReads++
 	worker.mu.Unlock()
 	defer func() {
 		worker.mu.Lock()
-		worker.pendingAuth--
+		worker.pendingReads--
 		worker.mu.Unlock()
 	}()
-
-	signed, ok := worker.auth.parseAuthorization(request)
-	if !ok {
-		stopJobBodyRead(writer, controller)
-		writer.WriteHeader(http.StatusUnauthorized)
-		return nil, "", false
-	}
 
 	_ = controller.SetReadDeadline(time.Now().Add(jobRequestReadTimeout))
 	body, err := io.ReadAll(io.LimitReader(request.Body, MaxJobRequestBytes+1))
@@ -410,7 +410,7 @@ func (worker *Worker) readAuthenticatedJob(writer http.ResponseWriter, request *
 		return nil, "", false
 	}
 	_ = controller.SetReadDeadline(time.Time{})
-	if !worker.auth.verifyAuthorization(request, DirServerToWorker, body, signed) {
+	if !worker.auth.verifyBody(signed, body) {
 		writer.WriteHeader(http.StatusUnauthorized)
 		return nil, "", false
 	}

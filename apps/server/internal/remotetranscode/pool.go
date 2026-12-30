@@ -304,10 +304,6 @@ func (pool *Pool) pollWorker(ctx context.Context, worker *workerEntry) {
 }
 
 func (pool *Pool) applyCapabilities(worker *workerEntry, caps CapabilitiesResponse, unconfirmed, tracked int) bool {
-	if caps.Protocol == audioStreamProtocol {
-		caps.Protocol = ProtocolVersion
-		caps.Features = append(slices.Clip(caps.Features), FeatureAudioStream)
-	}
 	reason := pool.rejectionReason(caps)
 	pool.mu.Lock()
 	defer pool.mu.Unlock()

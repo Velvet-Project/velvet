@@ -44,12 +44,14 @@ const (
 	replayTTL             = 5 * time.Minute
 	defaultReplayCapacity = 100_000
 	nonceBytes            = 16
+	// A signed job header is under 256 bytes even with the longest worker
+	// name. Bound parsing before taking a body-read slot.
+	maxAuthorizationBytes = 512
 )
 
 // canonicalRequestText is what a request signature covers. The worker name is
 // part of it, so a signature proves the name it claims and not only a key.
-func canonicalRequestText(worker, direction, method, requestURI, ts, nonce string, body []byte) string {
-	digest := sha256.Sum256(body)
+func canonicalRequestText(worker, direction, method, requestURI, ts, nonce string, digest [sha256.Size]byte) string {
 	return strings.Join([]string{
 		authVersion,
 		worker,
@@ -83,10 +85,17 @@ func SignRequest(request *http.Request, worker string, key []byte, direction str
 	}
 	nonce := base64.RawURLEncoding.EncodeToString(rawNonce[:])
 	ts := strconv.FormatInt(now.Unix(), 10)
-	text := canonicalRequestText(worker, direction, request.Method, request.URL.RequestURI(), ts, nonce, body)
+	digest := sha256.Sum256(body)
+	text := canonicalRequestText(worker, direction, request.Method, request.URL.RequestURI(), ts, nonce, digest)
 	sig := base64.RawURLEncoding.EncodeToString(computeHMAC(key, text))
-	request.Header.Set("Authorization", fmt.Sprintf("%s key=%s,ts=%s,nonce=%s,sig=%s",
-		authScheme, worker, ts, nonce, sig))
+	// Only job submissions carry a body. Keep capability probes compatible so
+	// the pool can report a version mismatch before sending any jobs.
+	var bodyField string
+	if request.Method == http.MethodPost {
+		bodyField = ",sha256=" + hex.EncodeToString(digest[:])
+	}
+	request.Header.Set("Authorization", fmt.Sprintf("%s key=%s,ts=%s,nonce=%s%s,sig=%s",
+		authScheme, worker, ts, nonce, bodyField, sig))
 	return nonce, nil
 }
 
@@ -199,18 +208,23 @@ func (auth *Authenticator) clock() time.Time {
 }
 
 type requestAuthorization struct {
-	worker, tsText, nonce string
-	timestamp             time.Time
-	signature, key        []byte
+	worker, nonce string
+	timestamp     time.Time
+	digest        [sha256.Size]byte
 }
 
 func validAuthTimestamp(timestamp, now time.Time) bool {
 	return !timestamp.Before(now.Add(-maxClockSkew)) && !timestamp.After(now.Add(maxClockSkew))
 }
 
-// parseAuthorization validates the header without reading the request body or recording the nonce.
-func (auth *Authenticator) parseAuthorization(request *http.Request) (requestAuthorization, bool) {
-	header := strings.TrimSpace(request.Header.Get("Authorization"))
+// authenticateHeader verifies the signed digest and claims the nonce before
+// a body read. Even an interrupted submission needs a fresh nonce on retry.
+func (auth *Authenticator) authenticateHeader(request *http.Request, direction string) (requestAuthorization, bool) {
+	headers := request.Header.Values("Authorization")
+	if len(headers) != 1 || len(headers[0]) > maxAuthorizationBytes {
+		return requestAuthorization{}, false
+	}
+	header := strings.TrimSpace(headers[0])
 	params, found := strings.CutPrefix(header, authScheme+" ")
 	if !found {
 		return requestAuthorization{}, false
@@ -226,8 +240,20 @@ func (auth *Authenticator) parseAuthorization(request *http.Request) (requestAut
 		}
 		fields[name] = value
 	}
-	if len(fields) != 4 {
-		return requestAuthorization{}, false
+	var digest [sha256.Size]byte
+	if request.Method == http.MethodPost {
+		encoded := fields["sha256"]
+		if len(fields) != 5 || len(encoded) != hex.EncodedLen(sha256.Size) {
+			return requestAuthorization{}, false
+		}
+		if _, err := hex.Decode(digest[:], []byte(encoded)); err != nil || hex.EncodeToString(digest[:]) != encoded {
+			return requestAuthorization{}, false
+		}
+	} else {
+		if len(fields) != 4 {
+			return requestAuthorization{}, false
+		}
+		digest = sha256.Sum256(nil)
 	}
 	worker := fields["key"]
 	tsText := fields["ts"]
@@ -256,25 +282,22 @@ func (auth *Authenticator) parseAuthorization(request *http.Request) (requestAut
 	if !exists || len(key) < MinKeyLength {
 		return requestAuthorization{}, false
 	}
-	return requestAuthorization{worker: worker, tsText: tsText, nonce: nonce, timestamp: timestamp, signature: sig, key: key}, true
+	text := canonicalRequestText(worker, direction, request.Method, request.URL.RequestURI(), tsText, nonce, digest)
+	if !hmac.Equal(sig, computeHMAC(key, text)) || !auth.replay[worker].add(nonce, auth.clock) {
+		return requestAuthorization{}, false
+	}
+	return requestAuthorization{worker: worker, nonce: nonce, timestamp: timestamp, digest: digest}, true
 }
 
-func (auth *Authenticator) verifyAuthorization(request *http.Request, direction string, body []byte, signed requestAuthorization) bool {
-	now := auth.clock()
-	if !validAuthTimestamp(signed.timestamp, now) {
-		return false
-	}
-	text := canonicalRequestText(signed.worker, direction, request.Method, request.URL.RequestURI(), signed.tsText, signed.nonce, body)
-	if !hmac.Equal(signed.signature, computeHMAC(signed.key, text)) {
-		return false
-	}
-	return auth.replay[signed.worker].add(signed.nonce, auth.clock)
+// verifyBody also rechecks the time window after a potentially slow upload.
+func (auth *Authenticator) verifyBody(signed requestAuthorization, body []byte) bool {
+	return validAuthTimestamp(signed.timestamp, auth.clock()) && sha256.Sum256(body) == signed.digest
 }
 
 // VerifyRequest checks the Authorization header, timestamp window, HMAC and replay cache.
 func (auth *Authenticator) VerifyRequest(request *http.Request, direction string, body []byte) (worker, nonce string, ok bool) {
-	signed, ok := auth.parseAuthorization(request)
-	if !ok || !auth.verifyAuthorization(request, direction, body, signed) {
+	signed, ok := auth.authenticateHeader(request, direction)
+	if !ok || !auth.verifyBody(signed, body) {
 		return "", "", false
 	}
 	return signed.worker, signed.nonce, true

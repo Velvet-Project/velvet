@@ -28,8 +28,8 @@ func TestJobFeatures(t *testing.T) {
 	}
 }
 
-// TestPoolKeepsWorkersWithoutFeatures: a worker that reports no features (an
-// older release) is still accepted and gets default-track jobs; a job that maps
+// TestPoolKeepsWorkersWithoutFeatures: a compatible worker that reports no
+// features is still accepted and gets default-track jobs; a job that maps
 // another audio stream skips it.
 func TestPoolKeepsWorkersWithoutFeatures(t *testing.T) {
 	var oldJobs atomic.Int32
@@ -99,27 +99,21 @@ func TestWorkerReportsFeatures(t *testing.T) {
 	}
 }
 
-// TestPoolAcceptsProtocol3Workers: an unreleased build reports protocol 3 and no
-// features but maps any audio stream, so it is kept with FeatureAudioStream.
-func TestPoolAcceptsProtocol3Workers(t *testing.T) {
+func TestPoolRequiresSignedJobProtocolEvenWithFeatures(t *testing.T) {
 	worker, endpoint := newPoolTestWorker(t, "dev1", testWorkerKeyA, nil)
-	worker.mu.Lock()
-	worker.caps.Protocol = audioStreamProtocol
-	worker.mu.Unlock()
 	pool := newTestJobPool(t, endpoint)
 
-	if !pool.Supports("dev1", FeatureAudioStream) {
-		t.Fatal("protocol 3 worker lacks the audio-stream feature")
-	}
-	if name, _, ok := pool.SoftwareWorker([]string{FeatureAudioStream}); !ok || name != "dev1" {
-		t.Fatalf("non-default-track software job: worker %q, %v; want dev1", name, ok)
-	}
-
-	worker.mu.Lock()
-	worker.caps.Protocol = audioStreamProtocol + 1
-	worker.mu.Unlock()
-	pool.PollOnce(t.Context())
-	if _, _, ok := pool.SoftwareWorker(nil); ok {
-		t.Fatal("protocol 4 worker was accepted")
+	for _, tc := range []struct {
+		version   int
+		available bool
+	}{{2, false}, {3, false}, {4, true}} {
+		worker.mu.Lock()
+		worker.caps.Protocol = tc.version
+		worker.caps.Features = []string{FeatureAudioStream}
+		worker.mu.Unlock()
+		pool.PollOnce(t.Context())
+		if _, _, ok := pool.SoftwareWorker(nil); ok != tc.available || pool.Supports("dev1", FeatureAudioStream) != tc.available {
+			t.Fatalf("protocol %d: expected worker availability %t", tc.version, tc.available)
+		}
 	}
 }

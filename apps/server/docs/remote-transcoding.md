@@ -4,11 +4,12 @@ Velvet Server can offload playback video transcodes to one or more stateless GPU
 running on separate hosts on the same LAN. When no workers are configured, Velvet runs unchanged on
 the server host.
 
-Workers speak protocol 2. The server also accepts protocol 3, which some unreleased development
-builds report, and treats it as protocol 2 with `audioStream`. It refuses any other version and
-logs both versions. Newer workers also report `features`. The server sends a job that needs a
-feature only to workers that report it, so workers and the server can be upgraded at different
-times. An older worker keeps every job it ran before.
+**Upgrade Velvet Server and its workers together.** Job submission requires protocol 4 on both
+ends. The server can still poll workers that report protocol 2 or the development protocol 3,
+but it logs the mismatch and excludes them from scheduling. There is no fallback to the old
+job format. Plan for local encoding capacity during a rolling upgrade. A compatible worker
+rejoins on the next successful poll. Within protocol 4, the server sends a job that needs an
+optional feature only to workers that report it.
 
 ## What runs remotely and what stays on the server
 
@@ -66,11 +67,17 @@ manifest and segment to clients.
 ## Security model
 
 - **Per-worker symmetric keys and HMAC-SHA256:** every worker has its own random pre-shared key (at least
-  32 bytes with 16 distinct bytes and no commas). Every request in both directions (`server-to-worker` and `worker-to-server`) is
-  signed in `Authorization: Velvet-HMAC-SHA256 key=<worker>,ts=<unix>,nonce=<nonce>,sig=<sig>` over
-  the signing format version, worker name, direction, HTTP method, request URI, Unix timestamp, 128-bit
-  random nonce, and SHA-256 of the request body. The server refuses a configuration in which two
-  workers share a key, since the key is what proves a worker's name. Requests outside a ±120 second clock window or carrying a
+  32 bytes with 16 distinct bytes and no commas). The server refuses to let workers share a key.
+  Each signature covers the signing format version, worker name, direction, HTTP method, request
+  URI, Unix timestamp, 128-bit random nonce and SHA-256 of the request body.
+  Capability and source requests use `Authorization: Velvet-HMAC-SHA256 key=<worker>,ts=<unix>,nonce=<nonce>,sig=<sig>`
+  and sign the digest of an empty body.
+- **Job submissions** use `Authorization: Velvet-HMAC-SHA256 key=<worker>,ts=<unix>,nonce=<nonce>,sha256=<digest>,sig=<sig>`.
+  The digest is the 64 lowercase hexadecimal digits of SHA-256 over the exact bytes sent.
+  The worker verifies the signature and records the nonce before reserving a read slot. It checks
+  the received bytes against the signed digest before parsing JSON. Each retry needs a fresh nonce,
+  even if the previous upload stopped early or the worker was busy.
+- **Replay protection** applies in both directions. Requests outside a ±120 second clock window or carrying a
   previously seen nonce (tracked in a 100,000-entry, 5-minute replay cache per worker that rejects
   new requests while that worker's cache is full) are rejected with `401`.
 - **Mutual response proof:** every authenticated response carries a `Velvet-Proof` header containing
@@ -103,8 +110,9 @@ manifest and segment to clients.
   root filesystem, no capabilities, and `no-new-privileges`. On the worker host, firewall outbound
   worker traffic so it can reach only Velvet Server. For example, allow new connections from the
   worker container to `192.0.2.20:8091` and deny other outbound destinations. Keep the keys file secret.
-- **Bounded I/O:** the worker reads a job request for at most 30 seconds and gives each frame it
-  writes 2 minutes, so a peer that stops reading frees the job's slot, scratch files and FFmpeg.
+- **Bounded I/O:** the worker reads up to eight authenticated job bodies at once, each limited to
+  1 MiB and 30 seconds. Each frame write has a two-minute deadline so a peer that stops
+  reading frees the job's slot, scratch files and FFmpeg.
 - **No worker-supplied URLs or redirects:** the server only connects to URLs from
   `VELVET_REMOTE_TRANSCODE_WORKERS`, and the worker only connects to
   `VELVET_TRANSCODE_WORKER_SERVER_URL`. Neither side follows HTTP redirects.
@@ -207,7 +215,7 @@ The worker also honors `VELVET_FFMPEG_PATH`, `VELVET_FFPROBE_PATH`, `VELVET_HARD
   finishes probing or is upgraded, the next 30-second poll accepts it automatically.
 - **Missing feature:** a job that maps an audio stream other than the first (`audioStream`) goes
   only to a worker that reports the feature. Without a free one, it runs on the server, as when no
-  worker is available. Older workers report no features and still run first-stream jobs.
+  worker is available. Workers without that feature can still run first-stream jobs.
 - **Worker at capacity:** playback reserves a slot at job launch. On a busy response (503), it
   tries one eligible alternate worker. Hardware retries keep the same encoder backend. After a
   canceled or disconnected run, a capabilities poll must confirm the slot is free.
@@ -255,7 +263,10 @@ The worker also honors `VELVET_FFMPEG_PATH`, `VELVET_FFPROBE_PATH`, `VELVET_HARD
 - Output is bounded per file (512 MiB, playlists 8 MiB), not per job: a faulty worker can still
   write many valid segments, as a faulty local FFmpeg can. Watch the stage volume's free space.
 
-## Wire protocol v1 summary
+## Wire protocol 4 summary
+
+The HTTP routes keep the `/v1` prefix. The `protocol` field in the capabilities response
+determines job compatibility.
 
 | Endpoint | Direction | Auth | Purpose |
 | --- | --- | --- | --- |

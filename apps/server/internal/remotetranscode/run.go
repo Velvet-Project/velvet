@@ -149,7 +149,7 @@ func (pool *Pool) Start(ctx context.Context, job Job) (*hardwarestall.Command, e
 		return nil, fmt.Errorf("%w: remote worker %s rejected authentication", ErrUnavailable, job.Worker)
 	}
 	proof := response.Header.Get(ProofHeader)
-	// An overloaded worker can return 503 before verifying the request and signing its response.
+	// An overloaded worker can return 503 before reading the body and signing its response.
 	if response.StatusCode == http.StatusServiceUnavailable && proof == "" {
 		_ = response.Body.Close()
 		pool.sources.Revoke(sourceID)

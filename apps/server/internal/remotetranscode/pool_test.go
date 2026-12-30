@@ -217,7 +217,7 @@ func TestPoolAcceptanceRejectionEncodersCapacityAndRecovery(t *testing.T) {
 
 	// 5. Rejections: protocol, not ready, runtime mismatch.
 	for desc, mutate := range map[string]func(*CapabilitiesResponse){
-		"bad protocol":               func(c *CapabilitiesResponse) { c.Protocol = audioStreamProtocol + 1 },
+		"future protocol":            func(c *CapabilitiesResponse) { c.Protocol = ProtocolVersion + 1 },
 		"not ready":                  func(c *CapabilitiesResponse) { c.Ready = false },
 		"runtime mismatch":           func(c *CapabilitiesResponse) { c.Runtime.Version = "n7.0.0" },
 		"max jobs above cap":         func(c *CapabilitiesResponse) { c.MaxJobs = 65 },
@@ -680,12 +680,12 @@ func TestPoolWaitsForExplicitDeviceProof(t *testing.T) {
 	} {
 		t.Run(tc.state, func(t *testing.T) {
 			worker.mu.Lock()
-			worker.raw = `{"protocol":2,"ready":true,"maxJobs":1,
+			worker.raw = fmt.Sprintf(`{"protocol":%d,"ready":true,"maxJobs":1,
 				"runtime":{"version":"n8.1.3","buildConfiguration":"--enable-gpl"},
 				"devices":[{"backend":"vaapi",
 				"selector":"/dev/dri/renderD128","deviceId":"vaapi-111","encodeMode":"default",
-				"h264":{"state":"` + tc.state + `"},"h264CPUDecode":{"state":"failed"},
-				"hevc":{"state":"failed"},"hevcCPUDecode":{"state":"failed"}}]}`
+				"h264":{"state":"%s"},"h264CPUDecode":{"state":"failed"},
+				"hevc":{"state":"failed"},"hevcCPUDecode":{"state":"failed"}}]}`, ProtocolVersion, tc.state)
 			worker.mu.Unlock()
 			pool.PollOnce(t.Context())
 			if got := len(pool.Encoders()); (got == 1) != tc.proven {

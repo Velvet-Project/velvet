@@ -1,6 +1,8 @@
 package remotetranscode
 
 import (
+	"encoding/base64"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,6 +14,32 @@ const (
 	testWorkerKeyA = "0123456789abcdef0123456789abcdef0123456789abcdef"
 	testWorkerKeyB = "fedcba9876543210fedcba9876543210fedcba9876543210"
 )
+
+// Peers must be able to authenticate capability probes across protocol
+// versions. Source reads use the same bodyless header format.
+func TestBodylessRequestsKeepSigningFormat(t *testing.T) {
+	key := []byte(testWorkerKeyA)
+	now := time.Now()
+	for _, tc := range []struct{ method, uri, direction string }{
+		{http.MethodGet, "/v1/capabilities", DirServerToWorker},
+		{http.MethodGet, "/v1/source/example", DirWorkerToServer},
+		{http.MethodHead, "/v1/source/example", DirWorkerToServer},
+	} {
+		req := httptest.NewRequest(tc.method, tc.uri, nil)
+		nonce, err := SignRequest(req, "gpu1", key, tc.direction, nil, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		const emptySHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		text := fmt.Sprintf("velvet-remote-transcode-v1\ngpu1\n%s\n%s\n%s\n%d\n%s\n%s",
+			tc.direction, tc.method, tc.uri, now.Unix(), nonce, emptySHA256)
+		sig := base64.RawURLEncoding.EncodeToString(computeHMAC(key, text))
+		want := fmt.Sprintf("Velvet-HMAC-SHA256 key=gpu1,ts=%d,nonce=%s,sig=%s", now.Unix(), nonce, sig)
+		if req.Header.Get("Authorization") != want {
+			t.Errorf("%s %s: changed bodyless signing format", tc.method, tc.uri)
+		}
+	}
+}
 
 // A signature proves the worker name it was made for, even where two names
 // were given the same key.
