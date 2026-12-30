@@ -464,6 +464,101 @@ describe('useNetworkQuality', () => {
       expect(steps).toEqual([at]);
     });
 
+    // The times are those of the browser. It moves on after a look, then stops; 0.4 s later it steps
+    // back and says that it plays, or the pause comes first and it moves a little in it.
+    describe.each([0, 60, 120, 180, 240])('as recorded, stopping %s ms after a look', (offset) => {
+      type Act = [number, (media: Media) => void];
+      const pause: Act[1] = (media) => {
+        media.state.paused = true;
+        media.fire('pause');
+      };
+      const play: Act[1] = (media) => {
+        media.state.paused = false;
+        media.fire('play');
+        media.fire('playing');
+      };
+      const move =
+        (seconds: number): Act[1] =>
+        (media) =>
+          (media.state.currentTime += seconds);
+      const canPlay: Act[1] = (media) => {
+        media.state.readyState = 3;
+        media.fire('canplay');
+        if (!media.state.paused) media.fire('playing');
+      };
+      it.each<[string, number, Act[]]>([
+        [
+          'without a pause',
+          2_500,
+          [
+            [375, move(-0.046)],
+            [380, canPlay],
+          ],
+        ],
+        [
+          'paused after 1.29 s',
+          12_320,
+          [
+            [375, move(-0.046)],
+            [380, canPlay],
+            [1_290, pause],
+            [2_320, play],
+          ],
+        ],
+        [
+          'paused after 0.34 s, for five seconds',
+          15_350,
+          [
+            [340, pause],
+            [410, move(0.003)],
+            [1_130, canPlay],
+            [5_340, move(-0.055)],
+            [5_350, play],
+          ],
+        ],
+        [
+          'paused after 0.5 s, back in the pause',
+          12_300,
+          [
+            [500, pause],
+            [510, move(0.022)],
+            [900, canPlay],
+            [1_400, move(-0.07)],
+            [2_300, play],
+          ],
+        ],
+        [
+          'paused after 0.5 s, back once it plays',
+          12_300,
+          [
+            [500, pause],
+            [510, move(0.022)],
+            [900, canPlay],
+            [2_300, play],
+            [2_330, move(-0.07)],
+          ],
+        ],
+      ])('reports it once: %s', (_name, limit, acts) => {
+        const { media, onDown } = playing();
+        vi.advanceTimersByTime(offset);
+        media.state.currentTime += 0.105;
+        const stopped = Date.now();
+        const steps: number[] = [];
+        onDown.mockImplementation(() => steps.push(Date.now() - stopped));
+        media.state.readyState = 2;
+        media.fire('waiting');
+        for (const [at, act] of acts) {
+          vi.advanceTimersByTime(stopped + at - Date.now());
+          act(media);
+        }
+        vi.advanceTimersByTime(60_000);
+        expect(steps).toHaveLength(1);
+        expect(steps[0]).toBeGreaterThanOrEqual(limit);
+        // At the next look.
+        expect(steps[0]).toBeLessThanOrEqual(limit + 250);
+      });
+    });
+
     it('reports it with the speed also when the person paused before it was reported', () => {
       const { media, onDown } = playing();
       standStill(media, 1_500);

@@ -148,6 +148,18 @@ describe('watchStandstill', () => {
     expect(onStand).toHaveBeenCalledTimes(1);
   });
 
+  it('takes what it moved before it said that it waits for no movement after it', () => {
+    const { media, onStand, onMove } = playing();
+    onMove.mockClear();
+    vi.advanceTimersByTime(100);
+    media.state.currentTime += 0.105;
+    media.fire('waiting');
+    expect(onMove).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(10_000);
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onStand).toHaveBeenCalledExactlyOnceWith(3_100);
+  });
+
   it('takes the small step back after it stopped for no movement', () => {
     const { media, onStand, onMove, onRelease } = playing();
     onMove.mockClear();

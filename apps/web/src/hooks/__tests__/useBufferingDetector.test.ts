@@ -347,6 +347,24 @@ describe('useBufferingDetector', () => {
       expect(onBuffering).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['before the first look', 0],
+      ['after the first look', 250],
+    ])('does not count waking up when the player says that it waits %s', (_name, later) => {
+      const { media, onBuffering } = watchNative({});
+      media.state.readyState = 4;
+      media.play(1_000);
+      vi.setSystemTime(Date.now() + 3_600_000);
+      vi.advanceTimersByTime(later);
+      media.state.currentTime += 0.1;
+      media.state.readyState = 2;
+      media.fire('waiting');
+      vi.advanceTimersByTime(later ? 2_000 : 6_000);
+      media.state.readyState = 4;
+      media.play(5_000);
+      expect(onBuffering).not.toHaveBeenCalled();
+    });
+
     it('is one wait also when earlier waits have it reported at once', () => {
       const { media, onBuffering, onWait } = watchNative({ immersive: false });
       media.state.readyState = 2;

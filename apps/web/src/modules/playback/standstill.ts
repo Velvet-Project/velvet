@@ -117,10 +117,17 @@ export function watchStandstill(
   };
   const timer = setInterval(look, STANDSTILL_LOOK_MS);
   for (const name of INTERRUPTIONS) video.addEventListener(name, onInterruption);
+  // What it still moved before this is no movement after it. After sleep the timer has to look first:
+  // it sees the gap.
+  const onWaiting = () => {
+    if (Date.now() - lookedAt <= LOOK_GAP_MS) look();
+  };
+  video.addEventListener('waiting', onWaiting);
   video.addEventListener('ratechange', onRateChange);
   return () => {
     clearInterval(timer);
     for (const name of INTERRUPTIONS) video.removeEventListener(name, onInterruption);
+    video.removeEventListener('waiting', onWaiting);
     video.removeEventListener('ratechange', onRateChange);
   };
 }
