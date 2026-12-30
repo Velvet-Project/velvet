@@ -516,6 +516,17 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     projectionVideo.addEventListener('durationchange', update);
     return () => projectionVideo.removeEventListener('durationchange', update);
   }, [finiteDuration, projectionVideo]);
+  // WebKit forgets the subtitles inside a stream when its source goes. Vidstack keeps them, and two
+  // that both say they show switch each other off without end. Those beside it have an address.
+  useEffect(() => {
+    if (!projectionVideo || !preferNativeHLS) return;
+    const dropOldTracks = () => {
+      const tracks = mediaPlayerRef.current?.textTracks;
+      for (const track of tracks?.toArray() ?? []) if (!track.src) tracks?.remove(track);
+    };
+    projectionVideo.addEventListener('emptied', dropOldTracks);
+    return () => projectionVideo.removeEventListener('emptied', dropOldTracks);
+  }, [preferNativeHLS, projectionVideo]);
   // A clip made on a longer version can start past the end of this one. Its loop would end as
   // soon as it starts, over and over, so it stays off.
   const hasABLoop =
