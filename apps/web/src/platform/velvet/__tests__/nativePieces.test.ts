@@ -69,6 +69,17 @@ describe('watchNativePieces', () => {
     expect(clear).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['of 52, enough', 48.4, false],
+    ['of 44.8', 41, true],
+    ['of 44.8, read lower', 40, true],
+  ])('leaves a margin for measuring errors: a line %s', (_name, read, slow) => {
+    const pieces = watchNativePieces();
+    // Two seconds of film that needs 49.8 Mbit/s.
+    timing.piece('a', { mbit: read, ms: (2_000 * 49.8) / read });
+    expect(pieces.tooSlow(master('a'), 2)).toBe(slow);
+  });
+
   it('knows a line that is slower than the film from a server that converts slowly', () => {
     const pieces = watchNativePieces();
     // Two seconds of film that took ten to arrive.

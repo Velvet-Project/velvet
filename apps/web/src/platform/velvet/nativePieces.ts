@@ -1,6 +1,8 @@
 /** Lists and start files are smaller, and too short to tell the speed of a line. */
 const MIN_PIECE_BYTES = 100_000;
 const KEPT_PIECES = 50;
+/** Only a line below this share of what is needed is too slow: a margin for measuring errors. */
+const TOO_SLOW_SHARE = 0.9;
 
 interface Piece {
   url: string;
@@ -96,7 +98,8 @@ export function watchNativePieces(): NativePieces {
       const found = of(master);
       const speed = best(found);
       if (speed === undefined || seconds <= 0) return false;
-      return speed < (Math.min(...found.map(({ bytes }) => bytes)) * 8) / 1000 / seconds;
+      const needed = (Math.min(...found.map(({ bytes }) => bytes)) * 8) / 1000 / seconds;
+      return speed < TOO_SLOW_SHARE * needed;
     },
     stop: () => observer?.disconnect(),
   };
