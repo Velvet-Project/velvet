@@ -181,13 +181,33 @@ export function useDirectPlayWatchdog(
     let presented = 0;
     let callbackHandle: number | undefined;
     const frameCallbacks = typeof element.requestVideoFrameCallback === 'function';
-    if (frameCallbacks) {
-      const onFrame = (_now: number, metadata: FrameMetadata) => {
+    let request = 0;
+    let requestAtTick = 0;
+    const askForFrame = () => {
+      const own = ++request;
+      callbackHandle = element.requestVideoFrameCallback?.((_now, metadata) => {
+        // A cancelled one may still come.
+        if (own !== request) return;
         presented = Math.max(presented + 1, metadata?.presentedFrames ?? 0);
-        callbackHandle = element.requestVideoFrameCallback?.(onFrame);
-      };
-      callbackHandle = element.requestVideoFrameCallback?.(onFrame);
-    }
+        askForFrame();
+      });
+    };
+    if (frameCallbacks) askForFrame();
+    // WebKit can lose a request, and answers the next only when none was open, no matter whose. So
+    // while the page does not show the video, as behind the VR view or scrolled out of view, one
+    // without an answer for a tick is cancelled, and the next comes a tick later. A video the page
+    // shows keeps its request: there a missing answer counts against it. If it is shown again just
+    // as none is open, the next still comes.
+    const letGoOfLostRequest = (clockMoved: boolean) => {
+      if (callbackHandle === undefined) askForFrame();
+      else if (!clockMoved || composited(element)) return;
+      else if (request === requestAtTick) {
+        element.cancelVideoFrameCallback?.(callbackHandle);
+        callbackHandle = undefined;
+        request += 1;
+      }
+      requestAtTick = request;
+    };
     const decodedFrames = () => {
       if (typeof element.getVideoPlaybackQuality !== 'function') return 0;
       try {
@@ -266,6 +286,7 @@ export function useDirectPlayWatchdog(
       const frames = decodedFrames();
       if (frames > initialFrames) countersMoved = true;
       const time = element.currentTime;
+      if (frameCallbacks) letGoOfLostRequest(time > lastTime);
       const firstFrameReady = !started && readySignal && element.readyState >= HAVE_CURRENT_DATA;
       const timeProgress = time > lastTime + 0.05 || firstFrameReady;
       const frameProgress = frames > lastFrames || presented > lastPresented || canvasChanged();

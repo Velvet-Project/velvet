@@ -1,9 +1,10 @@
 import React from 'react';
 import { i18n } from '@lingui/core';
 import { generateMessageId } from '@lingui/message-utils/generateMessageId';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import VR180ProjectionSurface from '../VR180ProjectionSurface';
+import { useDirectPlayWatchdog } from '../../hooks/useDirectPlayWatchdog';
 import { isVRTextureLimitError, projectionScopeForMode } from '../../utils/vrProjection';
 
 const draw = vi.hoisted(() => vi.fn());
@@ -449,6 +450,20 @@ describe('when WebKit loses a request', () => {
     play(1_000);
     expect(draw).toHaveBeenCalledTimes(25);
     expect(callbacks.size).toBe(1);
+  });
+
+  it('gets its frames beside the watchdog of a copied video, whose request was lost too', () => {
+    const { video, play, lose } = playing();
+    const onFailure = vi.fn();
+    renderHook(() => useDirectPlayWatchdog(video, { enabled: true, onFailure }));
+    play(1_000);
+    lose();
+    play(4_000);
+    draw.mockClear();
+    play(4_000);
+    expect(draw.mock.calls.length).toBeGreaterThanOrEqual(99);
+    expect(draw.mock.calls.length).toBeLessThanOrEqual(101);
+    expect(onFailure).not.toHaveBeenCalled();
   });
 
   it('gets each picture of a film with one a second, with one request open', () => {

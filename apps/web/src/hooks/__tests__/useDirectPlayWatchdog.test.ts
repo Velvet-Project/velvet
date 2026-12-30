@@ -590,4 +590,149 @@ describe('useDirectPlayWatchdog', () => {
     vi.advanceTimersByTime(20_000);
     expect(onFailure).not.toHaveBeenCalled();
   });
+
+  describe('a frame request that WebKit may have lost', () => {
+    const watched = (shown = false) => {
+      const media = videoElement();
+      media.state.readyState = 4;
+      media.state.bufferedEnd = 10_000;
+      if (shown) onScreen(media.video);
+      const open = new Map<number, (now: number, metadata: { presentedFrames?: number }) => void>();
+      let next = 0;
+      const ask = vi.fn((callback: (now: number, metadata: object) => void) => {
+        open.set(++next, callback);
+        return next;
+      });
+      const cancel = vi.fn((handle: number) => open.delete(handle));
+      Object.defineProperty(media.video, 'requestVideoFrameCallback', { value: ask });
+      Object.defineProperty(media.video, 'cancelVideoFrameCallback', { value: cancel });
+      const onFailure = vi.fn();
+      renderHook(() => useDirectPlayWatchdog(media.video, { enabled: true, onFailure }));
+      media.play();
+      const answer = () => {
+        const [entry] = [...open];
+        if (!entry) return;
+        open.delete(entry[0]);
+        entry[1](0, {});
+      };
+      /** The clock moves; the counters of decoded frames do not, so only the answers tell. */
+      const clock = (ms: number, everyMs = Infinity) => {
+        for (let at = 50; at <= ms; at += 50) {
+          media.state.currentTime += 0.05;
+          vi.advanceTimersByTime(50);
+          if (at % everyMs === 0) answer();
+        }
+      };
+      return { ...media, open, ask, cancel, onFailure, answer, clock };
+    };
+
+    it('is left alone while answers come', () => {
+      const { ask, cancel, clock, onFailure } = watched();
+      clock(30_000, 400);
+      expect(cancel).not.toHaveBeenCalled();
+      expect(ask).toHaveBeenCalledTimes(76);
+      expect(onFailure).not.toHaveBeenCalled();
+    });
+
+    it('is let go for one tick while the page does not show the video; an answer to it no longer counts', () => {
+      const { open, ask, clock } = watched();
+      const [lost] = [...open.values()];
+      clock(1_000);
+      expect(open.size).toBe(0);
+      lost!(0, {});
+      expect(open.size).toBe(0);
+      expect(ask).toHaveBeenCalledTimes(1);
+      clock(500);
+      expect(open.size).toBe(1);
+      expect(ask).toHaveBeenCalledTimes(2);
+    });
+
+    it('is kept for a video the page shows, where a missing answer counts against it', () => {
+      const { ask, cancel, clock, onFailure } = watched(true);
+      clock(9_000);
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(cancel).not.toHaveBeenCalled();
+      expect(onFailure).toHaveBeenCalledExactlyOnceWith('stalled_unverified');
+    });
+
+    it('does not take a film with few frames for a frozen one', () => {
+      for (const everyMs of [
+        1_000, 1_500, 2_000, 2_500, 3_000, 3_500, 4_000, 5_000, 6_000, 7_000,
+      ]) {
+        for (const shown of [false, true]) {
+          const { clock, onFailure } = watched(shown);
+          clock(120_000, everyMs);
+          expect(onFailure).not.toHaveBeenCalled();
+        }
+      }
+    });
+
+    describe('when the video is shown again just as none is open', () => {
+      // As when the VR view is left, or the page is scrolled back.
+      const shownInTheGap = () => {
+        const watched_ = watched();
+        watched_.clock(1_000);
+        expect(watched_.open.size).toBe(0);
+        onScreen(watched_.video);
+        return watched_;
+      };
+
+      it('asks again, and finds nothing wrong while answers come', () => {
+        const { open, clock, onFailure } = shownInTheGap();
+        clock(60_000, 100);
+        expect(onFailure).not.toHaveBeenCalled();
+        expect(open.size).toBe(1);
+      });
+
+      it('finds a frozen picture as soon as without the gap', () => {
+        const verdictAfter = ({ clock, onFailure }: ReturnType<typeof watched>) => {
+          let ms = 0;
+          while (!onFailure.mock.calls.length && ms < 60_000) {
+            clock(50);
+            ms += 50;
+          }
+          expect(onFailure).toHaveBeenCalledExactlyOnceWith('stalled_unverified');
+          return ms;
+        };
+        const kept = watched();
+        kept.clock(500);
+        expect(kept.open.size).toBe(1);
+        onScreen(kept.video);
+        const withoutGap = verdictAfter(kept);
+        expect(verdictAfter(shownInTheGap())).toBe(withoutGap);
+      });
+    });
+
+    it('finds nothing wrong with a video scrolled out of view and back, again and again', () => {
+      const { video, open, clock, onFailure } = watched(true);
+      for (let round = 0; round < 20; round += 1) {
+        video.remove();
+        // Out of view it gets no answers.
+        clock(700 + round * 90);
+        onScreen(video);
+        clock(9_000, 100);
+        expect(onFailure).not.toHaveBeenCalled();
+        expect(open.size).toBe(1);
+      }
+    });
+
+    it('finds a film that freezes in the VR view by its decoded frames, after eight seconds', () => {
+      const { state, clock, onFailure } = watched();
+      for (let second = 0; second < 5; second += 1) {
+        state.frames += 25;
+        clock(1_000);
+      }
+      // The last ones came a second ago.
+      clock(7_000);
+      expect(onFailure).not.toHaveBeenCalled();
+      clock(500);
+      expect(onFailure).toHaveBeenCalledExactlyOnceWith('stalled');
+    });
+
+    it('is kept while the clock stands still', () => {
+      const { cancel } = watched();
+      vi.advanceTimersByTime(3_000);
+      expect(cancel).not.toHaveBeenCalled();
+    });
+  });
 });
