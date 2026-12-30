@@ -201,12 +201,13 @@ describe('useNetworkQuality', () => {
       expect(watched.onDown).toHaveBeenCalledTimes(1);
       return watched;
     };
-    /** The next source: its first two seconds are there, and it should play. */
+    /** The next source: its first piece, 48 to 50 s, is there, and it should play from 49.923, as seen. */
     const nextSource = (media: Media, session: string, piece?: { mbit: number; ms: number }) => {
       media.state.currentSrc = NATIVE_HLS.replace('/s/', `/${session}/`);
       media.state.readyState = 0;
-      media.state.currentTime = 60;
-      media.state.bufferedEnd = 62;
+      media.state.currentTime = 49.923;
+      media.state.bufferedStart = 48;
+      media.state.bufferedEnd = 50;
       media.fire('emptied');
       vi.advanceTimersByTime(3_000);
       if (piece) timing.piece(session, piece);
@@ -251,6 +252,16 @@ describe('useNetworkQuality', () => {
         vi.advanceTimersByTime(60_000);
         expect(onDown).toHaveBeenCalledTimes(step + 2);
       }
+    });
+
+    it('lowers it again also when the player claims to have a little more than its picture', () => {
+      const { media, onDown } = lowered();
+      nextSource(media, 'a', { mbit: 5, ms: 10_000 });
+      media.state.readyState = 3;
+      media.fire('canplay');
+      media.fire('playing');
+      vi.advanceTimersByTime(10_250);
+      expect(onDown).toHaveBeenCalledTimes(2);
     });
 
     it.each([

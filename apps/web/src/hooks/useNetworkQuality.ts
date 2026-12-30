@@ -8,6 +8,7 @@ import {
 import {
   bufferedEndAt,
   bufferedGrowthKbps,
+  firstPieceSeconds,
   hlsThroughputKbps,
   type BufferedSample,
 } from '../platform/velvet/networkThroughput';
@@ -141,8 +142,7 @@ export function useNetworkQuality(
         // Only a stream that was just lowered: if it can't begin either, the line is slower yet.
         // Not when its pieces come fast enough: then the server is still busy converting.
         if (!afterDown || startReported) return;
-        const firstPiece = bufferedEndAt(video) - video.currentTime;
-        if (!pieces?.tooSlow(video.currentSrc, firstPiece)) return;
+        if (!pieces?.tooSlow(video.currentSrc, firstPieceSeconds(video))) return;
         startReported = true;
         reportDown();
       },

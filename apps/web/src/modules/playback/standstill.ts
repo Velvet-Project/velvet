@@ -33,8 +33,9 @@ interface StandstillCallbacks {
  * runs out it can say `waiting`, `playing` at once after it, and then stand still with a readyState
  * of HAVE_FUTURE_DATA, so neither its events nor its state tell.
  *
- * Only a position that moved since the last start, seek or source can stand still, and not while the
- * player has enough data: a slow decoder is none. Paused, ended, seeking, failed, hidden and cast videos are not watched.
+ * Only a position that moved since the last start, seek or source can stand still, and not while
+ * the player has enough data: a slow decoder is none. Paused, ended, seeking, failed, hidden and
+ * cast videos are not watched.
  */
 export function watchStandstill(
   element: HTMLVideoElement,
@@ -92,7 +93,8 @@ export function watchStandstill(
     } else if (!begun) {
       // Before the first segment the server may still be preparing it. With enough data to play on,
       // the decoder is slow, not the line.
-      if (video.readyState !== HAVE_CURRENT_DATA) changedAt = now;
+      if (video.readyState < HAVE_CURRENT_DATA || video.readyState === HAVE_ENOUGH_DATA)
+        changedAt = now;
       else if (now - changedAt >= STUCK_START_AFTER_MS) {
         changedAt = now;
         onStuckStart?.();

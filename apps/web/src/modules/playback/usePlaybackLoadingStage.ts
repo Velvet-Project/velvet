@@ -48,6 +48,7 @@ export function useMediaElementStage(
     };
     const stopWatching = watchStandstill(video, {
       onStand: () => setStanding(true),
+      onStuckStart: () => setStanding(true),
       onMove: () => setStanding(false),
       onRelease: () => setStanding(false),
     });

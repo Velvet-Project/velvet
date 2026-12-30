@@ -5,6 +5,7 @@ export interface FakeMediaState {
   seeking: boolean;
   readyState: number;
   currentTime: number;
+  bufferedStart: number;
   bufferedEnd: number;
   ended: boolean;
   /** Empty unless the test names one. */
@@ -22,6 +23,7 @@ export function fakeMediaElement() {
     seeking: false,
     readyState: 0,
     currentTime: 0,
+    bufferedStart: 0,
     bufferedEnd: 0,
     ended: false,
     currentSrc: '',
@@ -35,7 +37,7 @@ export function fakeMediaElement() {
   Object.defineProperty(video, 'buffered', {
     get: () => ({
       length: state.bufferedEnd > 0 ? 1 : 0,
-      start: () => 0,
+      start: () => state.bufferedStart,
       end: () => state.bufferedEnd,
     }),
   });

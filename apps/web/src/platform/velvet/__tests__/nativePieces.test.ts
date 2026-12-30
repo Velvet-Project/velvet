@@ -81,6 +81,20 @@ describe('watchNativePieces', () => {
     expect(pieces.tooSlow(master('line'), 2)).toBe(false);
   });
 
+  it('does not need the very first piece to know it', () => {
+    const pieces = watchNativePieces();
+    // A heavy piece, then a light one that comes in time: the line is enough for some of it.
+    timing.piece('a', { mbit: 5, ms: 10_000, ago: 40_000 });
+    timing.piece('a', { mbit: 5, ms: 1_500, ago: 30_000 });
+    expect(pieces.tooSlow(master('a'), 2)).toBe(false);
+    // The other way round it is the same.
+    timing.piece('b', { mbit: 5, ms: 1_500, ago: 20_000 });
+    timing.piece('b', { mbit: 5, ms: 10_000, ago: 5_000 });
+    expect(pieces.tooSlow(master('b'), 2)).toBe(false);
+    timing.piece('c', { mbit: 5, ms: 3_000, ago: 3_000 });
+    expect(pieces.tooSlow(master('c'), 2)).toBe(true);
+  });
+
   it('is silent where the browser has no resource timing, and stops when told to', () => {
     watchNativePieces().stop();
     expect(timing.listeners.size).toBe(0);

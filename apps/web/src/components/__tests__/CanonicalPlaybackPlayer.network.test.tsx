@@ -245,6 +245,7 @@ it("goes down step by step in WebKit's own player until a stream begins or none 
     });
     const media = await findPlayer(step);
     media.state.readyState = 2;
+    media.state.bufferedStart = 754;
     media.state.bufferedEnd = 756;
     act(() => {
       media.fire('emptied');

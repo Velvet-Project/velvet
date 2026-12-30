@@ -33,6 +33,26 @@ export function bufferedEndAt(video: HTMLMediaElement): number {
   return time;
 }
 
+/** Converted video comes in pieces of at most this long. */
+const LONGEST_PIECE_SECONDS = 2;
+
+/**
+ * How many seconds of film the first piece of a stream holds, from the buffered range around the
+ * position. The position can lie anywhere in the piece, as after a step down, so what is left of it
+ * says nothing. A range that begins at the position may be cut there: then the piece counts as a
+ * long one, and rather a slow line goes unnoticed than a fast one is blamed.
+ */
+export function firstPieceSeconds(video: HTMLMediaElement): number {
+  const { buffered: ranges, currentTime: time } = video;
+  for (let index = 0; index < ranges.length; index += 1) {
+    const start = ranges.start(index);
+    const length = ranges.end(index) - start;
+    if (start > time + 0.1 || start + length < time) continue;
+    return start < time ? length : Math.max(length, LONGEST_PIECE_SECONDS);
+  }
+  return 0;
+}
+
 /** Estimates kbit/s from buffered media seconds gained per second and the stream bitrate. */
 export function bufferedGrowthKbps(
   samples: readonly BufferedSample[],

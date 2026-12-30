@@ -27,8 +27,11 @@ export interface NativePieces {
    * harm, since a step down is at least half.
    */
   fastest: (master: string, ms?: number) => number | undefined;
-  /** Whether even the fastest took longer to arrive than its share of the film takes to play. */
-  tooSlow: (master: string, firstPieceSeconds: number) => boolean;
+  /**
+   * Whether the line carries less than the stream needs: at its best speed even the smallest piece
+   * takes longer to arrive than its `seconds` of film take to play. Pieces are of one length.
+   */
+  tooSlow: (master: string, seconds: number) => boolean;
   stop: () => void;
 }
 
@@ -69,11 +72,11 @@ export function watchNativePieces(): NativePieces {
       const since = performance.now() - ms;
       return best(of(master).filter((piece) => piece.end >= since));
     },
-    tooSlow: (master, firstPieceSeconds) => {
+    tooSlow: (master, seconds) => {
       const found = of(master);
       const speed = best(found);
-      if (speed === undefined || firstPieceSeconds <= 0) return false;
-      return speed < (found[0].bytes * 8) / 1000 / firstPieceSeconds;
+      if (speed === undefined || seconds <= 0) return false;
+      return speed < (Math.min(...found.map(({ bytes }) => bytes)) * 8) / 1000 / seconds;
     },
     stop: () => observer?.disconnect(),
   };
