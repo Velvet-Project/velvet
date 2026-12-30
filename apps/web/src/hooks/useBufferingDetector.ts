@@ -73,9 +73,9 @@ export function useBufferingDetector(
     // last said `playing` during one.
     let held = false;
     let saidPlaying: number | undefined;
-    // Paused during a wait nobody was told of. Pause and play does not free a standstill, and the
-    // player then says no more than that it plays.
-    let pausedInWait = false;
+    // When it was paused during a wait nobody was told of. Pause and play does not free a standstill,
+    // and the player then says no more than that it plays. After a long pause it is a new start.
+    let pausedInWait: number | undefined;
     const holdsWaits = () => standstill && playsNativeHls(video);
     const check = () => {
       const now = Date.now();
@@ -89,7 +89,7 @@ export function useBufferingDetector(
       if (recent < waitCount && waited < totalMs) return;
       waits = [];
       current = undefined;
-      pausedInWait = false;
+      pausedInWait = undefined;
       callbacks.current.onBuffering();
     };
     const beginWait = (start: number) => {
@@ -119,7 +119,7 @@ export function useBufferingDetector(
     };
     const interrupt = () => endWait(false);
     const forgetPause = () => {
-      pausedInWait = false;
+      pausedInWait = undefined;
     };
     // It looks before the count does, so that sleep is no wait.
     const stopWatching = standstill
@@ -143,15 +143,15 @@ export function useBufferingDetector(
             if (!held) return;
             endWait(false, Math.max(at, current?.start ?? at));
             // A report, also one from ending it, leaves no waits.
-            pausedInWait = video.paused && waits.length > 0;
+            pausedInWait = video.paused && waits.length > 0 ? at : undefined;
           },
           onStuckStart: () => {
-            if (!pausedInWait) {
+            if (Date.now() - (pausedInWait ?? -Infinity) > BUFFERING_WAIT_WINDOW_MS) {
               callbacks.current.onStuckStart?.();
               return;
             }
             // It goes on standing where it stood before the pause.
-            pausedInWait = false;
+            pausedInWait = undefined;
             waits = [];
             callbacks.current.onBuffering();
           },

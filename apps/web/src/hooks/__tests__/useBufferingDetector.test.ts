@@ -274,10 +274,10 @@ describe('useBufferingDetector', () => {
     });
 
     /** As WebKit did: `play` and `playing` at once, no `waiting`, and the position stays. */
-    const pauseAndPlay = (media: ReturnType<typeof fakeMediaElement>) => {
+    const pauseAndPlay = (media: ReturnType<typeof fakeMediaElement>, ms = 2_000) => {
       media.state.paused = true;
       media.fire('pause');
-      vi.advanceTimersByTime(2_000);
+      vi.advanceTimersByTime(ms);
       media.state.paused = false;
       media.fire('play');
       media.fire('playing');
@@ -301,6 +301,15 @@ describe('useBufferingDetector', () => {
         expect(onBuffering).toHaveBeenCalledTimes(1);
       }
     );
+
+    it('is forgotten after a long pause: then the server may take its time', () => {
+      const { media, onBuffering } = watchNative({});
+      breakDown(media);
+      pauseAndPlay(media, 180_000);
+      vi.advanceTimersByTime(12_000);
+      media.play(5_000);
+      expect(onBuffering).not.toHaveBeenCalled();
+    });
 
     it('is not reported again after a pause when it was before', () => {
       const { media, onBuffering } = watchNative({});
