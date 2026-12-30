@@ -4,7 +4,7 @@ import {
   createSortedRowModel,
   flexRender,
   rowSortingFeature,
-  sortFns,
+  sortFn_basic,
   tableFeatures,
   useTable,
   type ColumnDef,
@@ -53,7 +53,6 @@ const getHeaderAriaSort = (sortDirection: false | 'asc' | 'desc') => {
 const connectedClientsFeatures = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
-  sortFns,
 });
 
 const ConnectedClientsTable: React.FC<ConnectedClientsTableProps> = ({ clients }) => {
@@ -92,6 +91,7 @@ const ConnectedClientsTable: React.FC<ConnectedClientsTableProps> = ({ clients }
       {
         accessorKey: 'requestCount',
         enableSorting: true,
+        sortFn: sortFn_basic,
         sortDescFirst: true,
         header: () => t`Requests`,
         cell: ({ row }) => (

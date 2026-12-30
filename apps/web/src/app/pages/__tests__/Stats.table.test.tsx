@@ -38,7 +38,7 @@ const statsPayload = {
       version: '2.0.0',
       ip: '10.0.0.2',
       userId: 'user-bravo',
-      requestCount: 9,
+      requestCount: 12,
       lastPath: '/bravo',
       firstSeen: '2026-06-01T11:50:00.000Z',
       lastSeen: '2026-06-01T11:58:00.000Z',
@@ -81,6 +81,12 @@ describe('Stats connected clients table', () => {
 
     expect(getClientRows()[0]).toHaveTextContent('Bravo');
     expect(getClientRows()[1]).toHaveTextContent('Alpha');
+    const header = screen.getByRole('columnheader', { name: 'Requests' });
+    expect(header).toHaveAttribute('aria-sort', 'descending');
+    await user.click(within(header).getByRole('button'));
+    expect(header).toHaveAttribute('aria-sort', 'ascending');
+    expect(getClientRows()[0]).toHaveTextContent('Alpha');
+    expect(getClientRows()[1]).toHaveTextContent('Bravo');
   });
 
   it('renders fresh cached stats without a second lifecycle fetch', () => {
