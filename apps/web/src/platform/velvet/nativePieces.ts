@@ -1,6 +1,8 @@
 /** Lists and start files are smaller, and too short to tell the speed of a line. */
 const MIN_PIECE_BYTES = 100_000;
 const KEPT_PIECES = 50;
+/** On time, the server takes a few hundredths of a piece's time. Converting too late, about half. */
+const LATE_SHARE = 0.25;
 /** Only a line below this share of what is needed is too slow: a margin for measuring errors. */
 const TOO_SLOW_SHARE = 0.9;
 
@@ -10,6 +12,8 @@ interface Piece {
   /** From its first byte to its last, in performance time. What came before was the server's. */
   start: number;
   end: number;
+  /** How long the server took before that first byte, in ms. */
+  wait: number;
 }
 
 /** What the line carried while this piece arrived, in kbit/s: others that came beside it count. */
@@ -60,6 +64,11 @@ export interface NativePieces {
    * became slow reads too high, never too low.
    */
   newest: (master: string, ms: number) => number | undefined;
+  /**
+   * Whether a piece that arrived within the last `ms` waited for the server for much of its time, and
+   * then came faster than it plays.
+   */
+  serverLate: (master: string, ms: number) => boolean;
   stop: () => void;
 }
 
@@ -74,12 +83,18 @@ export function watchNativePieces(): NativePieces {
   try {
     observer = new PerformanceObserver((list) => {
       for (const entry of list.getEntries() as PerformanceResourceTiming[]) {
-        const { name: url, responseStart: start, responseEnd: end } = entry;
+        const { name: url, requestStart, responseStart: start, responseEnd: end } = entry;
         // 0 from the browser's cache, and without a start where a browser or a proxy tells neither.
         const bytes = entry.transferSize;
         if (!url.includes('/playback-sessions/')) continue;
         if (bytes >= MIN_PIECE_BYTES && start > 0 && end > start)
-          pieces.push({ url, bytes, start, end });
+          pieces.push({
+            url,
+            bytes,
+            start,
+            end,
+            wait: requestStart > 0 ? start - requestStart : 0,
+          });
       }
       pieces = pieces.slice(-KEPT_PIECES);
     });
@@ -87,8 +102,17 @@ export function watchNativePieces(): NativePieces {
   } catch {
     // Without it there is no speed.
   }
+  const resourcesOf = (master: string) => {
+    try {
+      return new URL('resources/', new URL(master, document.baseURI)).href;
+    } catch {
+      // hls.js plays from a blob: address, which has none.
+      return undefined;
+    }
+  };
   const of = (master: string) => {
-    const resources = new URL('resources/', new URL(master, document.baseURI)).href;
+    const resources = resourcesOf(master);
+    if (!resources) return [];
     return pieces.filter((piece) => piece.url.startsWith(resources));
   };
   const best = (found: Piece[]) =>
@@ -113,6 +137,14 @@ export function watchNativePieces(): NativePieces {
         .at(-1);
       return last && last.end >= performance.now() - ms ? best([last]) : undefined;
     },
+    serverLate: (master, ms) =>
+      of(master).some(
+        ({ start, end, wait }) =>
+          end >= performance.now() - ms &&
+          // On a line that is too slow a piece can wait behind another one, for the line.
+          end - start < LONGEST_PIECE_SECONDS * 1_000 &&
+          wait > LATE_SHARE * (wait + end - start)
+      ),
     stop: () => observer?.disconnect(),
   };
 }

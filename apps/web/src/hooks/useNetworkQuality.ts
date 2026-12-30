@@ -81,6 +81,7 @@ export function useNetworkQuality(
   const detectorCallbacks = useRef<{
     onWait: () => void;
     onBuffering: () => void;
+    isServerLate: (ms: number) => boolean;
     onStuckStart: () => void;
     onMove: () => void;
   } | null>(null);
@@ -133,6 +134,8 @@ export function useNetworkQuality(
       onDown(hlsThroughputKbps(hlsBandwidth?.()) ?? bufferedGrowthKbps(samples, bitrate));
     };
     detectorCallbacks.current = {
+      isServerLate: (ms) =>
+        playsNativeHls(video) && Boolean(pieces?.serverLate(video.currentSrc, ms)),
       onBuffering: () => {
         if (!downReportedForWait) reportDown();
       },
@@ -209,6 +212,7 @@ export function useNetworkQuality(
     immersive: options.immersive,
     standstill: options.converted,
     onBuffering: () => detectorCallbacks.current?.onBuffering(),
+    isServerLate: (ms) => detectorCallbacks.current?.isServerLate(ms) ?? false,
     onWait: () => detectorCallbacks.current?.onWait(),
     onStuckStart: () => detectorCallbacks.current?.onStuckStart(),
     onMove: () => detectorCallbacks.current?.onMove(),

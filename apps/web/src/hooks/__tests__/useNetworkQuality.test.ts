@@ -177,6 +177,64 @@ describe('useNetworkQuality', () => {
     expect(onUp).toHaveBeenCalledTimes(2);
   });
 
+  // Chromium and Firefox. Everything runs that runs there for a converted video: the count of the
+  // waits, the watcher and the pieces, which are listed there too.
+  describe('in hls.js, with a converted video', () => {
+    const onError = vi.fn();
+    beforeEach(() => {
+      fakeResourceTiming().piece('s', { mbit: 5, ms: 1_000, wait: 1_200 });
+      window.addEventListener('error', onError);
+    });
+    afterEach(() => {
+      window.removeEventListener('error', onError);
+      expect(onError).not.toHaveBeenCalled();
+      vi.unstubAllGlobals();
+    });
+    const playing = (immersive: boolean) => {
+      const media = fakeMediaElement();
+      media.state.currentSrc = 'blob:https://velvet.test/1';
+      const { onDown } = run(media.video, {
+        immersive,
+        converted: true,
+        hlsBandwidth: () => 5_000_000,
+      });
+      media.start();
+      media.play(20_000);
+      return { media, onDown };
+    };
+
+    it.each([
+      ['VR', true, 2_500],
+      ['flat', false, 8_000],
+    ])('lowers the quality once in one long wait: %s', (_name, immersive, limit) => {
+      const { media, onDown } = playing(immersive);
+      media.state.readyState = 2;
+      media.fire('waiting');
+      vi.advanceTimersByTime(limit - 250);
+      expect(onDown).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(250);
+      expect(onDown).toHaveBeenCalledExactlyOnceWith(5_000);
+      vi.advanceTimersByTime(60_000);
+      expect(onDown).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['VR', true, 2],
+      ['flat', false, 3],
+    ])('lowers the quality once in several short waits: %s', (_name, immersive, count) => {
+      const { media, onDown } = playing(immersive);
+      for (let wait = 1; wait < count; wait += 1) {
+        media.wait(500);
+        media.play(5_000);
+      }
+      expect(onDown).not.toHaveBeenCalled();
+      media.wait(500);
+      expect(onDown).toHaveBeenCalledExactlyOnceWith(5_000);
+      media.play(5_000);
+      expect(onDown).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("in WebKit's own player", () => {
     let timing: ReturnType<typeof fakeResourceTiming>;
     beforeEach(() => (timing = fakeResourceTiming()));
@@ -272,6 +330,87 @@ describe('useNetworkQuality', () => {
         [2_500, speed],
         [15_500, 5_000],
       ]);
+    });
+
+    describe('when the server is late, not the line', () => {
+      const latePiece = { mbit: 42, ms: 1_100, wait: 1_200 };
+      const late = () => {
+        const watched = playing();
+        const stopped = Date.now();
+        const steps: number[] = [];
+        watched.onDown.mockImplementation(() => steps.push(Date.now() - stopped));
+        standStill(watched.media, 1_000);
+        timing.piece('s', latePiece);
+        return { ...watched, steps };
+      };
+
+      it('keeps the quality when the video goes on, and does not count that wait later', () => {
+        const { media, steps } = late();
+        vi.advanceTimersByTime(10_000);
+        media.play(5_000);
+        standStill(media, 2_000);
+        media.play(60_000);
+        expect(steps).toEqual([]);
+      });
+
+      it('lowers it once, ten seconds after the limit, when the video goes on standing', () => {
+        const { steps } = late();
+        for (let second = 0; second < 60; second += 2) {
+          vi.advanceTimersByTime(2_000);
+          timing.piece('s', latePiece);
+        }
+        expect(steps).toEqual([12_500]);
+      });
+
+      it('lowers it at the limit when the server was late only before the standstill', () => {
+        const { media, onDown } = playing();
+        timing.piece('s', { ...latePiece, ago: 250 });
+        standStill(media, 2_250);
+        expect(onDown).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(250);
+        expect(onDown).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([
+        ['ends in the standstill', { mbit: 41, ms: 2_400, wait: 1_200 }, undefined],
+        ['waited behind another one', { mbit: 5, ms: 6_000, wait: 4_000 }, undefined],
+        ['waited, with a pause after four seconds', { mbit: 5, ms: 6_000, wait: 4_000 }, 4_000],
+      ])('lowers it at the limit when a piece on a slow line %s', (_name, piece, pause) => {
+        const { media, onDown } = playing();
+        const stopped = Date.now();
+        const steps: number[] = [];
+        onDown.mockImplementation(() => steps.push(Date.now() - stopped));
+        standStill(media, 500);
+        timing.piece('s', piece);
+        vi.advanceTimersByTime((pause ?? 4_000) - 500);
+        if (pause) {
+          media.state.paused = true;
+          media.fire('pause');
+          vi.advanceTimersByTime(1_000);
+          media.state.paused = false;
+          media.fire('play');
+          media.fire('playing');
+        }
+        vi.advanceTimersByTime(120_000);
+        expect(steps).toEqual([2_500]);
+      });
+
+      it.each([
+        ['a pause', 'pause', { paused: true }, { paused: false }, ['play', 'playing']],
+        ['a seek', 'seeking', { seeking: true }, { seeking: false }, ['seeked', 'playing']],
+        ['a new source', 'emptied', { readyState: 0 }, { readyState: 3 }, ['playing']],
+      ])('lowers nothing because of %s meanwhile', (_name, begin, during, after, end) => {
+        const { media, steps } = late();
+        vi.advanceTimersByTime(4_000);
+        Object.assign(media.state, during);
+        media.fire(begin);
+        vi.advanceTimersByTime(1_000);
+        Object.assign(media.state, after);
+        for (const name of end) media.fire(name);
+        vi.advanceTimersByTime(5_000);
+        media.play(10_000);
+        expect(steps).toEqual([]);
+      });
     });
 
     it('reports a line that is free again by its newer piece', () => {

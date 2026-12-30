@@ -12,6 +12,8 @@ import {
 import { HAVE_ENOUGH_DATA, playsNativeHls, watchStandstill } from '../modules/playback/standstill';
 
 const TICK_MS = 250;
+/** How much longer a wait may last in which the server, not the line, was late with a piece. */
+const LATE_SERVER_MS = 10_000;
 const HAVE_FUTURE_DATA = 3;
 // Each ends a stretch of play: startup or a resume, a pause, a seek, a new source.
 const INTERRUPTIONS = ['play', 'pause', 'seeking', 'emptied'] as const;
@@ -27,6 +29,8 @@ interface BufferingDetectorOptions {
   standstill?: boolean;
   /** Buffering reached a threshold and counting starts again. */
   onBuffering: () => void;
+  /** With `standstill`: whether the server was late with a piece that arrived within the last `ms`. */
+  isServerLate?: (ms: number) => boolean;
   /** A counted mid-play wait began. */
   onWait?: () => void;
   /** With `standstill`: the source has its first picture but has not begun to play. */
@@ -38,6 +42,8 @@ interface BufferingDetectorOptions {
 interface Wait {
   start: number;
   end?: number;
+  /** The server's fault, so it counts only when it lasts. */
+  late?: boolean;
 }
 
 /** Reports mid-play waits for data after playback starts or resumes. */
@@ -48,15 +54,16 @@ export function useBufferingDetector(
     immersive = false,
     standstill = false,
     onBuffering,
+    isServerLate,
     onWait,
     onStuckStart,
     onMove,
   }: BufferingDetectorOptions
 ): void {
-  const callbacks = useRef({ onBuffering, onWait, onStuckStart, onMove });
+  const callbacks = useRef({ onBuffering, isServerLate, onWait, onStuckStart, onMove });
   useEffect(() => {
-    callbacks.current = { onBuffering, onWait, onStuckStart, onMove };
-  }, [onBuffering, onWait, onStuckStart, onMove]);
+    callbacks.current = { onBuffering, isServerLate, onWait, onStuckStart, onMove };
+  }, [onBuffering, isServerLate, onWait, onStuckStart, onMove]);
 
   useEffect(() => {
     if (!enabled || !video) return;
@@ -87,6 +94,15 @@ export function useBufferingDetector(
         0
       );
       if (recent < waitCount && waited < totalMs) return;
+      const lasted = current ? now - current.start : Infinity;
+      if (
+        current &&
+        lasted < totalMs + LATE_SERVER_MS &&
+        callbacks.current.isServerLate?.(lasted)
+      ) {
+        current.late = true;
+        return;
+      }
       waits = [];
       current = undefined;
       pausedInWait = undefined;
@@ -109,6 +125,7 @@ export function useBufferingDetector(
       flowing = isFlowing;
       held = false;
       if (!current) return;
+      if (current.late) waits.pop();
       current.end = end;
       current = undefined;
       check();

@@ -24,15 +24,22 @@ export function fakeResourceTiming() {
   );
   return {
     listeners,
-    /** A piece of a session that took `ms` to arrive, ending `ago` ms before now. */
+    /** A piece of a session that took `ms` to arrive after a `wait`, ending `ago` ms before now. */
     piece: (
       session: string,
-      { mbit = 8, ms = 1_000, ago = 0, ...entry }: Record<string, number> & { mbit?: number } = {}
+      {
+        mbit = 8,
+        ms = 1_000,
+        ago = 0,
+        wait = 10,
+        ...entry
+      }: Record<string, number> & { mbit?: number } = {}
     ) => {
       const responseEnd = performance.now() - ago;
       const told = {
         name: `https://velvet.test/api/v1/playback-sessions/${session}/resources/piece`,
         transferSize: (mbit * 1_000_000 * (ms / 1_000)) / 8,
+        requestStart: responseEnd - ms - wait,
         responseStart: responseEnd - ms,
         responseEnd,
         ...entry,

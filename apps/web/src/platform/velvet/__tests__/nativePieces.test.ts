@@ -50,6 +50,34 @@ describe('watchNativePieces', () => {
     expect(pieces.newest(master('a'), 30_000)).toBeUndefined();
   });
 
+  it.each([
+    // As seen: 1.2 of 2.3 seconds, on a line that was fast enough.
+    ['was late with a piece', { wait: 1_200, ms: 1_100 }, true],
+    ['was on time on a fast line', { wait: 13, ms: 1_360 }, false],
+    ['took a little on a slow line', { wait: 1_200, ms: 10_000 }, false],
+    ['was late before that', { wait: 1_200, ms: 1_100, ago: 2_501 }, false],
+    ['was late, on a line just fast enough', { wait: 9_000, ms: 1_999 }, true],
+    ['seems late, but the line was slow', { wait: 9_000, ms: 2_000 }, false],
+    ['does not tell when it was asked', { requestStart: 0 }, false],
+  ])('tells whether the server %s', (_name, piece, late) => {
+    const pieces = watchNativePieces();
+    timing.piece('a', piece);
+    timing.piece('b', { wait: 9_000 });
+    expect(pieces.serverLate(master('a'), 2_500)).toBe(late);
+  });
+
+  it.each(['blob:https://velvet.test/1', 'data:video/mp4,', '', 'https://'])(
+    'has no pieces for an address that is no list: %s',
+    (address) => {
+      const pieces = watchNativePieces();
+      timing.piece('a', { wait: 9_000 });
+      expect(pieces.fastest(address)).toBeUndefined();
+      expect(pieces.newest(address, 30_000)).toBeUndefined();
+      expect(pieces.tooSlow(address, 2)).toBe(false);
+      expect(pieces.serverLate(address, 30_000)).toBe(false);
+    }
+  );
+
   it('counts pieces that arrive beside each other together', () => {
     const pieces = watchNativePieces();
     timing.piece('a', { mbit: 2.5, ms: 4_000 });
