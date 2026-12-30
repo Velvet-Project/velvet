@@ -1,55 +1,45 @@
-# Security policy
+# Security
 
-## Reporting a vulnerability
+> [!CAUTION]
+> [Report a vulnerability privately on GitHub](https://github.com/Velvet-Project/velvet/security/advisories/new).
+> Even if you have a patch, keep the details out of public issues, pull requests, discussions
+> and chat until a fix is available.
 
-Report vulnerabilities privately through GitHub's private vulnerability reporting on this
-repository: open the **Security** tab and choose **Report a vulnerability**. Do not open a public
-issue, discussion or chat message about a vulnerability that has not been fixed yet.
+## What counts?
 
-Please include:
+- A viewer can open a restricted library or see someone else's watch history.
+- A revoked player credential still grants access to videos.
+- A plugin can read files outside its permissions.
+- The default Compose setup exposes an internal service.
 
-- the affected component (server, Web app and gateway, an SDK, the compose stack, or a container
-  image) and the version or image tag;
-- what an attacker can do, and what they need first (an account, a role, network position);
-- steps to reproduce it, ideally against a fresh compose stack with synthetic media;
-- any proof-of-concept code, and whether you believe it is being exploited.
+This policy covers Velvet Server, the web app and gateway, our container images, Compose files
+and scripts, SDKs and API specification. Report official Velvet plugin issues here too.
 
-Do not include your own media, paths, credentials, access tokens, device identifiers or server
-addresses. Use placeholders.
+## What to send
 
-A report must describe a problem you have reproduced, with a proof of concept or exact steps.
-Reports produced by automated or AI tools and not verified by a person are closed.
+Only the [latest release](https://github.com/Velvet-Project/velvet/releases) receives security fixes.
+If you're running an older version, [update](https://github.com/Velvet-Project/velvet/blob/main/docs/install.md#later-updates)
+and check again.
 
-Reports are acknowledged as soon as possible. Fixes are released as new image tags, and the
-advisory is published once a fix is available. Reporters are credited unless they prefer not to be.
+1. Which component and version or image tag did you test?
+2. What could someone do, and what access would they need? Have you seen signs of exploitation?
+3. How can we reproduce it? Include exact steps or a proof of concept you verified yourself.
 
-## Supported versions
+Use synthetic media and test accounts. Remove real library details, viewing history, file paths,
+addresses, device IDs, credentials and tokens from logs and screenshots.
 
-Velvet is in early pre-release. Only the latest published release receives security fixes;
-upgrade to it before reporting.
+We close unverified scanner and AI reports. Please describe the impact you confirmed.
 
-## Scope
+## What happens next?
 
-In scope:
+We'll reply as soon as we can, publish an advisory when a fix is available and ship container
+fixes as new image tags. We'll credit you unless you prefer to stay anonymous.
 
-- Velvet Server (`apps/server`) and the Web app and gateway (`apps/web`), including
-  authentication, authorization and role checks, session handling, media player credentials,
-  playback grants and the plugin sandbox's boundaries;
-- the published container images `ghcr.io/velvet-project/velvet-server` and
-  `ghcr.io/velvet-project/velvet-web`;
-- the compose stack and scripts in `deploy/compose/`, where their defaults are unsafe;
-- the SDKs (`apps/server/sdk`) and the API specification (`apps/server/api`).
+## What's outside scope?
 
-Out of scope:
+Report flaws in third-party plugins, identity providers, proxies, container runtimes and hosts
+to their maintainers. Report problems in Velvet's handling of those integrations here.
 
-- vulnerabilities in your OIDC provider, reverse proxy, container runtime or host;
-- problems that need an administrator account or access to the host to exploit, unless they let
-  an administrator escape the boundaries Velvet promises (for example, the plugin sandbox);
-- deployments that turned sign-in off (`VELVET_DISABLE_AUTH=true`) or exposed internal services
-  contrary to the documentation;
-- third-party plugins, which their authors support;
-- denial of service by volume alone, and reports from automated scanners without a demonstrated
-  impact.
-
-The first-party plugins live in their own repository. Until it is public, report their
-vulnerabilities here too.
+We exclude traffic volume alone, deployments with sign-in disabled or internal services exposed
+against our guidance, and issues requiring administrator or host access unless they cross a
+boundary Velvet promises to enforce, such as the plugin sandbox.
