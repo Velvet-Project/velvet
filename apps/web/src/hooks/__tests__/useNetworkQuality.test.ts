@@ -2,7 +2,8 @@ import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { STEP_UP_AFTER_MS, STEP_UP_LOCKOUT_MS } from '../../modules/playback/networkShift';
-import { fakeMediaElement } from '../../test/fakeMediaElement';
+import { fakeMediaElement, NATIVE_HLS } from '../../test/fakeMediaElement';
+import { fakeResourceTiming } from '../../test/fakeResourceTiming';
 import { useNetworkQuality } from '../useNetworkQuality';
 
 const run = (
@@ -174,5 +175,126 @@ describe('useNetworkQuality', () => {
     expect(onDown).not.toHaveBeenCalled();
     vi.advanceTimersByTime(STEP_UP_AFTER_MS);
     expect(onUp).toHaveBeenCalledTimes(2);
+  });
+
+  describe("in WebKit's own player", () => {
+    let timing: ReturnType<typeof fakeResourceTiming>;
+    beforeEach(() => (timing = fakeResourceTiming()));
+    afterEach(() => vi.unstubAllGlobals());
+    type Media = ReturnType<typeof fakeMediaElement>;
+
+    const playing = (stepUp?: Parameters<typeof useNetworkQuality>[1]['stepUp']) => {
+      const media = fakeMediaElement();
+      media.state.currentSrc = NATIVE_HLS;
+      const watched = run(media.video, { immersive: true, converted: true, stepUp });
+      media.start();
+      media.play(20_000);
+      return { media, ...watched };
+    };
+    const standStill = (media: Media, ms = 3_000) => {
+      media.state.readyState = 3;
+      vi.advanceTimersByTime(ms);
+    };
+    const lowered = () => {
+      const watched = playing();
+      standStill(watched.media);
+      expect(watched.onDown).toHaveBeenCalledTimes(1);
+      return watched;
+    };
+    /** The next source: its first two seconds are there, and it should play. */
+    const nextSource = (media: Media, session: string, piece?: { mbit: number; ms: number }) => {
+      media.state.currentSrc = NATIVE_HLS.replace('/s/', `/${session}/`);
+      media.state.readyState = 0;
+      media.state.currentTime = 60;
+      media.state.bufferedEnd = 62;
+      media.fire('emptied');
+      vi.advanceTimersByTime(3_000);
+      if (piece) timing.piece(session, piece);
+      media.state.readyState = 2;
+    };
+
+    it('reports a standstill with the speed at which pieces still arrive', () => {
+      const { media, onDown } = playing();
+      timing.piece('s', { mbit: 4.9, ms: 400 });
+      standStill(media);
+      expect(onDown).toHaveBeenCalledExactlyOnceWith(4_900);
+    });
+
+    it('reports it without a speed when no piece arrived lately', () => {
+      const { media, onDown } = playing();
+      timing.piece('s', { mbit: 76, ago: 6_000 });
+      standStill(media);
+      expect(onDown).toHaveBeenCalledExactlyOnceWith(undefined);
+    });
+
+    it('takes a short dip on a good line for no slow line', () => {
+      const { media, onDown } = playing();
+      timing.piece('s', { mbit: 76, ago: 1_000 });
+      timing.piece('s', { mbit: 3, ms: 1_000 });
+      standStill(media);
+      // At this speed the server only halves, as it does without one.
+      expect(onDown).toHaveBeenCalledExactlyOnceWith(76_000);
+      nextSource(media, 'a', { mbit: 76, ms: 700 });
+      vi.advanceTimersByTime(60_000);
+      expect(onDown).toHaveBeenCalledTimes(1);
+    });
+
+    it('lowers a stream again that was just lowered and cannot begin, once, with its speed', () => {
+      const { media, onDown } = lowered();
+      for (const [step, session] of ['a', 'b', 'c'].entries()) {
+        nextSource(media, session, { mbit: 5, ms: 10_000 });
+        vi.advanceTimersByTime(9_750);
+        expect(onDown).toHaveBeenCalledTimes(step + 1);
+        vi.advanceTimersByTime(500);
+        expect(onDown).toHaveBeenCalledTimes(step + 2);
+        expect(onDown).toHaveBeenLastCalledWith(5_000);
+        vi.advanceTimersByTime(60_000);
+        expect(onDown).toHaveBeenCalledTimes(step + 2);
+      }
+    });
+
+    it.each([
+      ['its pieces arrive fast: the server still converts', { mbit: 50, ms: 1_000 }],
+      ['the browser does not tell how they arrive', undefined],
+    ])('does not blame the line when %s', (_name, piece) => {
+      const { media, onDown } = lowered();
+      nextSource(media, 'a', piece);
+      vi.advanceTimersByTime(120_000);
+      expect(onDown).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves every other start alone, also a later one once the lowered stream played well', () => {
+      const first = fakeMediaElement();
+      const { onDown } = run(first.video, { immersive: true, converted: true });
+      first.state.paused = false;
+      first.fire('play');
+      nextSource(first, 'a', { mbit: 5, ms: 10_000 });
+      vi.advanceTimersByTime(60_000);
+      expect(onDown).not.toHaveBeenCalled();
+
+      const later = lowered();
+      nextSource(later.media, 'a', { mbit: 5, ms: 10_000 });
+      later.media.state.readyState = 4;
+      later.media.fire('playing');
+      later.media.play(5_000);
+      nextSource(later.media, 'b', { mbit: 5, ms: 10_000 });
+      vi.advanceTimersByTime(60_000);
+      expect(later.onDown).toHaveBeenCalledTimes(1);
+    });
+
+    it('remembers the step down for the player of the next session', () => {
+      const stepUp = { current: { locked: false } };
+      const before = playing(stepUp);
+      standStill(before.media);
+      expect(before.onDown).toHaveBeenCalledTimes(1);
+      cleanup();
+
+      const next = fakeMediaElement();
+      const { onDown } = run(next.video, { immersive: true, converted: true, stepUp });
+      next.state.paused = false;
+      nextSource(next, 'a', { mbit: 5, ms: 10_000 });
+      vi.advanceTimersByTime(10_250);
+      expect(onDown).toHaveBeenCalledExactlyOnceWith(5_000);
+    });
   });
 });

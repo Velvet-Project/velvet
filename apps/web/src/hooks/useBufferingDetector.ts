@@ -9,6 +9,7 @@ import {
   VR_BUFFERING_WAIT_COUNT,
   VR_BUFFERING_WINDOW_MS,
 } from '../modules/playback/networkShift';
+import { playsNativeHls, watchStandstill } from '../modules/playback/standstill';
 
 const TICK_MS = 250;
 const HAVE_FUTURE_DATA = 3;
@@ -19,10 +20,19 @@ interface BufferingDetectorOptions {
   /** Watch only while a planned stream plays. */
   enabled: boolean;
   immersive?: boolean;
+  /**
+   * Count a position that stands still in WebKit's own HLS player as a wait, whatever its events
+   * say. Only for a converted stream: a copied one that stands still is the watchdog's.
+   */
+  standstill?: boolean;
   /** Buffering reached a threshold and counting starts again. */
   onBuffering: () => void;
   /** A counted mid-play wait began. */
   onWait?: () => void;
+  /** With `standstill`: the source has its first picture but has not begun to play. */
+  onStuckStart?: () => void;
+  /** With `standstill`: the position moved. */
+  onMove?: () => void;
 }
 
 interface Wait {
@@ -33,12 +43,20 @@ interface Wait {
 /** Reports mid-play waits for data after playback starts or resumes. */
 export function useBufferingDetector(
   video: HTMLVideoElement | null,
-  { enabled, immersive = false, onBuffering, onWait }: BufferingDetectorOptions
+  {
+    enabled,
+    immersive = false,
+    standstill = false,
+    onBuffering,
+    onWait,
+    onStuckStart,
+    onMove,
+  }: BufferingDetectorOptions
 ): void {
-  const callbacks = useRef({ onBuffering, onWait });
+  const callbacks = useRef({ onBuffering, onWait, onStuckStart, onMove });
   useEffect(() => {
-    callbacks.current = { onBuffering, onWait };
-  }, [onBuffering, onWait]);
+    callbacks.current = { onBuffering, onWait, onStuckStart, onMove };
+  }, [onBuffering, onWait, onStuckStart, onMove]);
 
   useEffect(() => {
     if (!enabled || !video) return;
@@ -51,6 +69,11 @@ export function useBufferingDetector(
     let flowing = isPlaybackReady();
     let waits: Wait[] = [];
     let current: Wait | undefined;
+    // In WebKit's own player only a moving position ends a wait, not `playing`. This is when it
+    // last said `playing` during one.
+    let held = false;
+    let saidPlaying: number | undefined;
+    const holdsWaits = () => standstill && playsNativeHls(video);
     const check = () => {
       const now = Date.now();
       waits = waits.filter((wait) => (wait.end ?? now) > now - waitWindowMs);
@@ -65,23 +88,55 @@ export function useBufferingDetector(
       current = undefined;
       callbacks.current.onBuffering();
     };
-    const onWaiting = () => {
-      if (!flowing || video.paused || video.seeking) return;
+    const beginWait = (start: number) => {
       flowing = false;
-      current = { start: Date.now() };
+      held = holdsWaits();
+      saidPlaying = undefined;
+      current = { start };
       waits.push(current);
       callbacks.current.onWait?.();
       check();
     };
-    const endWait = (isFlowing: boolean) => {
+    const onWaiting = () => {
+      if (!flowing || video.paused || video.seeking) return;
+      beginWait(Date.now());
+    };
+    const endWait = (isFlowing: boolean, end = Date.now()) => {
       flowing = isFlowing;
+      held = false;
       if (!current) return;
-      current.end = Date.now();
+      current.end = end;
       current = undefined;
       check();
     };
-    const resume = () => endWait(isPlaybackReady());
+    const resume = () => {
+      if (held) saidPlaying = Date.now();
+      else endWait(isPlaybackReady());
+    };
     const interrupt = () => endWait(false);
+    // It looks before the count does, so that sleep is no wait.
+    const stopWatching = standstill
+      ? watchStandstill(video, {
+          onStand: (since) => {
+            // After a report the position has to move first.
+            if (!current && !held) beginWait(since);
+          },
+          onMove: () => {
+            if (!flowing) {
+              // It moved as soon as it said so, a look ago at most.
+              const now = Date.now();
+              const atOnce = saidPlaying !== undefined && now - saidPlaying <= 2 * TICK_MS;
+              endWait(isPlaybackReady(), atOnce ? saidPlaying : now);
+            }
+            callbacks.current.onMove?.();
+          },
+          // A hidden page or a sleeping device does not wait for the line.
+          onRelease: (at) => {
+            if (held) endWait(false, Math.max(at, current?.start ?? at));
+          },
+          onStuckStart: () => callbacks.current.onStuckStart?.(),
+        })
+      : undefined;
     const timer = setInterval(() => {
       if (current) check();
     }, TICK_MS);
@@ -91,10 +146,11 @@ export function useBufferingDetector(
     for (const name of INTERRUPTIONS) video.addEventListener(name, interrupt);
     return () => {
       clearInterval(timer);
+      stopWatching?.();
       video.removeEventListener('waiting', onWaiting);
       video.removeEventListener('playing', resume);
       video.removeEventListener('seeked', resume);
       for (const name of INTERRUPTIONS) video.removeEventListener(name, interrupt);
     };
-  }, [enabled, immersive, video]);
+  }, [enabled, immersive, standstill, video]);
 }

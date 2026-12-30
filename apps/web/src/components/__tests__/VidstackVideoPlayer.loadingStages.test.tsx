@@ -8,6 +8,9 @@ const source = vi.hoisted(() => ({
   retry: vi.fn(),
 }));
 
+const quality = vi.hoisted(() => vi.fn());
+vi.mock('../../hooks/useNetworkQuality', () => ({ useNetworkQuality: quality }));
+
 vi.mock('../../hooks/useCanonicalPlaybackSource', () => ({
   useCanonicalPlaybackSource: () => ({
     plan: null,
@@ -57,6 +60,20 @@ describe('VidstackVideoPlayer resolving its own session (mini player)', () => {
   afterEach(() => {
     source.current = {};
     vi.clearAllMocks();
+  });
+
+  it.each([
+    ['a converted video', { plan: { intent: 'transcode' } }, true],
+    [
+      'a copied video with converted sound',
+      { plan: { intent: 'transcode' }, watchDirectPlay: true },
+      false,
+    ],
+    ['the file itself', { plan: { intent: 'direct' }, watchDirectPlay: true }, false],
+  ])('looks for a standstill of the line only in %s', (_name, session, converted) => {
+    source.current = session;
+    render(<VidstackVideoPlayer src="" sceneId="scene" autoPlay />);
+    expect(quality.mock.lastCall?.[1]).toMatchObject({ converted });
   });
 
   it('names the session stage in the player chrome', () => {

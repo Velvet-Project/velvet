@@ -11,12 +11,16 @@ import {
   hlsThroughputKbps,
   type BufferedSample,
 } from '../platform/velvet/networkThroughput';
+import { playsNativeHls } from '../modules/playback/standstill';
+import { watchNativePieces } from '../platform/velvet/nativePieces';
 import { useBufferingDetector } from './useBufferingDetector';
 
 /** When the last step up was asked for, and whether buffering soon after it ended step-ups. */
 export interface NetworkStepUp {
   at?: number;
   locked: boolean;
+  /** Buffering was reported, and no source has played well since. */
+  lowered?: boolean;
 }
 
 /** The session a player's network shifts go to, as useCanonicalPlaybackSource returns it. */
@@ -31,11 +35,17 @@ export interface NetworkShiftSource {
 
 const SAMPLE_MS = 1_000;
 const SAMPLE_WINDOW_MS = 10_000;
+/** A piece that arrived this long before a report still tells about the line. */
+const RECENT_PIECE_MS = 8_000;
+/** This many looks at a moving position in a row: about three seconds of play. */
+const SETTLED_MOVES = 12;
 
 interface NetworkQualityOptions {
   /** Watch only while a planned stream plays. */
   enabled: boolean;
   immersive?: boolean;
+  /** The server converts the video, so a standstill is not a copied file the browser can't play. */
+  converted?: boolean;
   /** Whether the current plan's network cap can step up. */
   canStepUp: boolean;
   /** What the stream sends, in bits/s. */
@@ -53,7 +63,7 @@ export function useNetworkQuality(
   video: HTMLVideoElement | null,
   options: NetworkQualityOptions
 ): void {
-  const { enabled, canStepUp, bitrate } = options;
+  const { enabled, canStepUp, bitrate, converted } = options;
   const latest = useRef(options);
   useEffect(() => {
     latest.current = options;
@@ -62,7 +72,12 @@ export function useNetworkQuality(
   // Keep the lockout through source and media element changes within this playback.
   const ownStepUp = useRef<NetworkStepUp>({ locked: false });
   const stepUp = options.stepUp ?? ownStepUp;
-  const detectorCallbacks = useRef<{ onWait: () => void; onBuffering: () => void } | null>(null);
+  const detectorCallbacks = useRef<{
+    onWait: () => void;
+    onBuffering: () => void;
+    onStuckStart: () => void;
+    onMove: () => void;
+  } | null>(null);
 
   useEffect(() => {
     if (!enabled || !video) return;
@@ -71,6 +86,11 @@ export function useNetworkQuality(
     let playingSince: number | undefined;
     let stepUpTimer: ReturnType<typeof setTimeout> | undefined;
     let downReportedForWait = false;
+    // The source that plays on while its replacement is prepared says nothing about the new one.
+    let afterDown = Boolean(stepUp.current.lowered);
+    let moves = 0;
+    let startReported = false;
+    const pieces = converted ? watchNativePieces() : undefined;
 
     const isPlaybackReady = () =>
       !video.paused && !video.seeking && video.readyState >= video.HAVE_FUTURE_DATA;
@@ -95,6 +115,12 @@ export function useNetworkQuality(
     };
     const reportDown = () => {
       const { hlsBandwidth, onDown } = latest.current;
+      stepUp.current.lowered = true;
+      if (pieces && playsNativeHls(video)) {
+        // Its buffered end stands still while pieces arrive, so growth is no speed there.
+        onDown(pieces.fastest(video.currentSrc, startReported ? undefined : RECENT_PIECE_MS));
+        return;
+      }
       onDown(hlsThroughputKbps(hlsBandwidth?.()) ?? bufferedGrowthKbps(samples, bitrate));
     };
     detectorCallbacks.current = {
@@ -107,9 +133,23 @@ export function useNetworkQuality(
         downReportedForWait = false;
         const lastStepUpAt = stepUp.current.at;
         if (lastStepUpAt === undefined || Date.now() - lastStepUpAt >= STEP_UP_LOCKOUT_MS) return;
-        stepUp.current = { locked: true };
+        stepUp.current = { ...stepUp.current, at: undefined, locked: true };
         downReportedForWait = true;
         reportDown();
+      },
+      onStuckStart: () => {
+        // Only a stream that was just lowered: if it can't begin either, the line is slower yet.
+        // Not when its pieces come fast enough: then the server is still busy converting.
+        if (!afterDown || startReported) return;
+        const firstPiece = bufferedEndAt(video) - video.currentTime;
+        if (!pieces?.tooSlow(video.currentSrc, firstPiece)) return;
+        startReported = true;
+        reportDown();
+      },
+      onMove: () => {
+        if (!afterDown || ++moves < SETTLED_MOVES) return;
+        afterDown = false;
+        stepUp.current.lowered = false;
       },
     };
 
@@ -120,6 +160,9 @@ export function useNetworkQuality(
     const onEmptied = () => {
       onSeeking();
       smoothMs = 0;
+      afterDown = Boolean(stepUp.current.lowered);
+      moves = 0;
+      startReported = false;
     };
     const listeners = [
       ['playing', resumeTracking],
@@ -144,17 +187,21 @@ export function useNetworkQuality(
     }, SAMPLE_MS);
 
     return () => {
+      pieces?.stop();
       clearInterval(sampleTimer);
       clearTimeout(stepUpTimer);
       for (const [name, listener] of listeners) video.removeEventListener(name, listener);
       detectorCallbacks.current = null;
     };
-  }, [bitrate, canStepUp, enabled, stepUp, video]);
+  }, [bitrate, canStepUp, converted, enabled, stepUp, video]);
 
   useBufferingDetector(video, {
     enabled,
     immersive: options.immersive,
+    standstill: options.converted,
     onBuffering: () => detectorCallbacks.current?.onBuffering(),
     onWait: () => detectorCallbacks.current?.onWait(),
+    onStuckStart: () => detectorCallbacks.current?.onStuckStart(),
+    onMove: () => detectorCallbacks.current?.onMove(),
   });
 }

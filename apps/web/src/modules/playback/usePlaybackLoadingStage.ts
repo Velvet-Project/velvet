@@ -5,6 +5,7 @@ import {
   isMediaStage,
   type PlaybackLoadingStage,
 } from './loadingStage';
+import { watchStandstill } from './standstill';
 
 type MediaStage = Extract<PlaybackLoadingStage, 'connecting' | 'buffering'>;
 
@@ -15,7 +16,8 @@ type MediaStage = Extract<PlaybackLoadingStage, 'connecting' | 'buffering'>;
  * - `connecting` from a source the viewer wants played (autoplay, or a `play` request) until the
  *   element can play (`canplay`, `playing`, or readiness already at HAVE_FUTURE_DATA).
  * - `buffering` when it fires `waiting` while playing after that, until `playing`, `canplay`,
- *   `pause`, `ended`, or time advancing with data again.
+ *   `pause`, `ended`, or time advancing with data again. In WebKit's own HLS player also while the
+ *   position stands still, whatever the events say.
  *
  * A new load (`emptied`, `loadstart`) starts over at `connecting`.
  */
@@ -34,8 +36,21 @@ export function useMediaElementStage(
     let wantsPlay = autoPlay || !video.paused;
     let started = canPlay();
     let waiting = false;
+    let standing = false;
     const update = () =>
-      setStage(!started ? (wantsPlay ? 'connecting' : null) : waiting ? 'buffering' : null);
+      setStage(
+        !started ? (wantsPlay ? 'connecting' : null) : waiting || standing ? 'buffering' : null
+      );
+    const setStanding = (next: boolean) => {
+      if (standing === next) return;
+      standing = next;
+      update();
+    };
+    const stopWatching = watchStandstill(video, {
+      onStand: () => setStanding(true),
+      onMove: () => setStanding(false),
+      onRelease: () => setStanding(false),
+    });
     const onPlay = () => {
       wantsPlay = true;
       update();
@@ -83,6 +98,7 @@ export function useMediaElementStage(
     for (const [type, listener] of listeners) video.addEventListener(type, listener);
     update();
     return () => {
+      stopWatching();
       for (const [type, listener] of listeners) video.removeEventListener(type, listener);
     };
   }, [autoPlay, source, video]);

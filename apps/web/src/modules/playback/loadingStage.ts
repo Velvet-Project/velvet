@@ -13,7 +13,8 @@ import type { PlaybackFailureKind } from '../../platform/velvet/playbackPreparat
  *   Retry-After.
  * - `connecting`: the player has the manifest URL and wants to play, but the media element has
  *   not reached `canplay` yet (manifest and first segment loading).
- * - `buffering`: after it could play, the element fired `waiting` while playing.
+ * - `buffering`: after it could play, the element fired `waiting` while playing, or its position
+ *   stands still in WebKit's own HLS player.
  *
  * Native clients name the same stages from the same signals.
  */

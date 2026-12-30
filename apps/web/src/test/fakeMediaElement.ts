@@ -6,7 +6,13 @@ export interface FakeMediaState {
   readyState: number;
   currentTime: number;
   bufferedEnd: number;
+  ended: boolean;
+  /** Empty unless the test names one. */
+  currentSrc: string;
 }
+
+/** A list that WebKit's own HLS player reads. */
+export const NATIVE_HLS = 'https://velvet.test/api/v1/playback-sessions/s/master.m3u8';
 
 /** A controllable video element for tests with fake timers. */
 export function fakeMediaElement() {
@@ -17,7 +23,11 @@ export function fakeMediaElement() {
     readyState: 0,
     currentTime: 0,
     bufferedEnd: 0,
+    ended: false,
+    currentSrc: '',
   };
+  Object.defineProperty(video, 'ended', { get: () => state.ended });
+  Object.defineProperty(video, 'currentSrc', { get: () => state.currentSrc });
   Object.defineProperty(video, 'paused', { get: () => state.paused });
   Object.defineProperty(video, 'seeking', { get: () => state.seeking });
   Object.defineProperty(video, 'readyState', { get: () => state.readyState });
@@ -42,6 +52,13 @@ export function fakeMediaElement() {
       fire('play');
       state.readyState = 4;
       fire('playing');
+    },
+    /** Plays for ms: the position moves along. */
+    play: (ms: number) => {
+      for (let played = 0; played < ms; played += 250) {
+        state.currentTime += 0.25;
+        vi.advanceTimersByTime(250);
+      }
     },
     /** A mid-play wait of ms, then playing again. */
     wait: (ms: number) => {

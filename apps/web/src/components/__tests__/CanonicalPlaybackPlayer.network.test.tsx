@@ -11,7 +11,8 @@ import {
   revokeCanonicalPlayback,
   type PlaybackPlan,
 } from '../../platform/velvet/canonicalScenesSdk';
-import { fakeMediaElement } from '../../test/fakeMediaElement';
+import { fakeMediaElement, NATIVE_HLS } from '../../test/fakeMediaElement';
+import { fakeResourceTiming } from '../../test/fakeResourceTiming';
 import type { NetworkShiftSource } from '../../hooks/useNetworkQuality';
 
 const scene = '00000000-0000-4000-8000-000000000042';
@@ -42,6 +43,7 @@ interface PlayerProps {
 }
 
 // Wires the caller's session to the network watcher as VidstackVideoPlayer does.
+const player = vi.hoisted(() => ({ native: false }));
 const players = new Map<string, ReturnType<typeof fakeMediaElement>>();
 vi.mock('../VidstackVideoPlayer', async () => {
   const { useNetworkQuality } = await import('../../hooks/useNetworkQuality');
@@ -54,9 +56,11 @@ vi.mock('../VidstackVideoPlayer', async () => {
       }, [media, src]);
       useNetworkQuality(media.video, {
         enabled: Boolean(network?.plan),
+        immersive: player.native,
+        converted: player.native,
         canStepUp: Boolean(network?.canStepUp),
         bitrate: planStreamBitrate(network?.plan),
-        hlsBandwidth: src.endsWith('.m3u8') ? () => 3_200_000 : undefined,
+        hlsBandwidth: src.endsWith('.m3u8') && !player.native ? () => 3_200_000 : undefined,
         stepUp: network?.stepUp,
         onDown: (kbps) => network?.shiftNetwork('down', media.video.currentTime, kbps),
         onUp: () => network?.shiftNetwork('up', media.video.currentTime),
@@ -104,6 +108,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  player.native = false;
   clearPlaybackSessions();
   clearPlaybackRestartBudgets();
   players.clear();
@@ -208,4 +213,47 @@ it('carries the step-up lockout through a source swap and still allows later dow
     measuredKbps: 800,
   });
   await findPlayer(lowest);
+});
+
+it("goes down step by step in WebKit's own player until a stream begins or none is lower", async () => {
+  player.native = true;
+  const timing = fakeResourceTiming();
+  const caps = [24_900_000, 12_400_000, 6_200_000, 4_000_000, 2_000_000, 2_000_000];
+  const steps = caps.map((bitrate, index) => ({
+    ...plan(`step-${index}`, { bitrate, canStepUp: true }),
+    startPositionMs: 754_000,
+  }));
+  vi.mocked(resolveCanonicalPlayback).mockResolvedValueOnce(plan('first'));
+  for (const step of steps) vi.mocked(resolveCanonicalPlayback).mockResolvedValueOnce(step);
+  await act(async () => {
+    renderPlayer();
+  });
+
+  const first = await findPlayer(plan('first'));
+  first.state.currentSrc = NATIVE_HLS;
+  first.state.currentTime = 750;
+  await act(async () => {
+    first.start();
+    first.play(4_000);
+    first.state.readyState = 3;
+    await vi.advanceTimersByTimeAsync(3_000);
+  });
+  for (const [index, step] of steps.entries()) {
+    expect(request(index + 1)).toMatchObject({
+      network: { action: 'down', fromSessionId: index ? `step-${index - 1}` : 'first' },
+      startPositionMs: 754_000,
+    });
+    const media = await findPlayer(step);
+    media.state.readyState = 2;
+    media.state.bufferedEnd = 756;
+    act(() => {
+      media.fire('emptied');
+      timing.piece('s', { mbit: 1, ms: 3_000 });
+    });
+    await act(async () => vi.advanceTimersByTimeAsync(11_000));
+  }
+  // The last one is no lower than the one before: that is the end of it.
+  await act(async () => vi.advanceTimersByTimeAsync(120_000));
+  expect(resolveCanonicalPlayback).toHaveBeenCalledTimes(1 + steps.length);
+  vi.unstubAllGlobals();
 });

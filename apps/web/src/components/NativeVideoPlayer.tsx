@@ -251,6 +251,7 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
   useNetworkQuality(videoElement, {
     enabled: Boolean(sceneId) && Boolean(canonicalPlayback.plan),
     immersive,
+    converted: canonicalPlayback.plan?.streamPlan?.video?.action === 'transcode',
     canStepUp: canonicalPlayback.canStepUp,
     bitrate: planStreamBitrate(canonicalPlayback.plan),
     hlsBandwidth: isHlsSource ? () => hlsRef.current?.bandwidthEstimate : undefined,

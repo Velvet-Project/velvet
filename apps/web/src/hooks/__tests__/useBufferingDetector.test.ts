@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useBufferingDetector } from '../useBufferingDetector';
-import { fakeMediaElement } from '../../test/fakeMediaElement';
+import { fakeMediaElement, NATIVE_HLS } from '../../test/fakeMediaElement';
 
 const watch = (video: HTMLVideoElement, enabled = true) => {
   const onBuffering = vi.fn();
@@ -156,5 +156,122 @@ describe('useBufferingDetector', () => {
     media.start();
     media.wait(9_000);
     expect(onBuffering).not.toHaveBeenCalled();
+  });
+
+  describe("a standstill in WebKit's own player", () => {
+    const watchNative = (options: {
+      immersive?: boolean;
+      standstill?: boolean;
+      source?: string;
+    }) => {
+      const media = fakeMediaElement();
+      media.state.currentSrc = options.source ?? NATIVE_HLS;
+      const onBuffering = vi.fn();
+      const onWait = vi.fn();
+      const { immersive = true, standstill = true } = options;
+      renderHook(() =>
+        useBufferingDetector(media.video, {
+          enabled: true,
+          immersive,
+          standstill,
+          onBuffering,
+          onWait,
+        })
+      );
+      media.start();
+      media.play(5_000);
+      media.state.readyState = 3;
+      return { media, onBuffering, onWait };
+    };
+    /** What WebKit did when the line broke down: `waiting`, and `playing` 0.3 s later. */
+    const breakDown = (media: ReturnType<typeof fakeMediaElement>) => {
+      media.state.readyState = 2;
+      media.fire('waiting');
+      vi.advanceTimersByTime(300);
+      media.state.readyState = 3;
+      media.fire('playing');
+    };
+
+    it('is reported although the player says it plays', () => {
+      const { media, onBuffering, onWait } = watchNative({});
+      breakDown(media);
+      vi.advanceTimersByTime(2_000);
+      expect(onBuffering).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(500);
+      expect(onBuffering).toHaveBeenCalledTimes(1);
+      expect(onWait).toHaveBeenCalledTimes(1);
+    });
+
+    it('is reported after eight seconds for a flat video', () => {
+      const { media, onBuffering } = watchNative({ immersive: false });
+      breakDown(media);
+      vi.advanceTimersByTime(7_250);
+      expect(onBuffering).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(750);
+      expect(onBuffering).toHaveBeenCalledTimes(1);
+    });
+
+    it('is reported without any event', () => {
+      const { onBuffering, onWait } = watchNative({});
+      vi.advanceTimersByTime(3_000);
+      expect(onBuffering).toHaveBeenCalledTimes(1);
+      expect(onWait).toHaveBeenCalledTimes(1);
+    });
+
+    it('is reported once until the position moves, whatever the player says meanwhile', () => {
+      const { media, onBuffering } = watchNative({});
+      for (let round = 0; round < 20; round += 1) {
+        breakDown(media);
+        vi.advanceTimersByTime(3_000);
+      }
+      expect(onBuffering).toHaveBeenCalledTimes(1);
+      media.play(5_000);
+      vi.advanceTimersByTime(3_000);
+      expect(onBuffering).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      [
+        'a hidden page',
+        () => {
+          const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+          vi.advanceTimersByTime(60_000);
+          visibility.mockRestore();
+        },
+      ],
+      ['a sleeping device', () => vi.setSystemTime(Date.now() + 3_600_000)],
+    ])('does not count %s after a short wait, and counts again later', (_name, away) => {
+      const { media, onBuffering } = watchNative({});
+      breakDown(media);
+      vi.advanceTimersByTime(500);
+      away();
+      vi.advanceTimersByTime(60_000);
+      expect(onBuffering).not.toHaveBeenCalled();
+      media.play(60_000);
+      vi.advanceTimersByTime(2_750);
+      expect(onBuffering).toHaveBeenCalledTimes(1);
+    });
+
+    it('counts a short wait as the player tells it when it does play on', () => {
+      const { media, onBuffering, onWait } = watchNative({});
+      breakDown(media);
+      media.play(5_000);
+      expect(onWait).toHaveBeenCalledTimes(1);
+      expect(onBuffering).not.toHaveBeenCalled();
+      breakDown(media);
+      media.play(1_000);
+      expect(onBuffering).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['a copied stream', { standstill: false }],
+      ['hls.js', { source: 'blob:https://velvet.test/1' }],
+    ])('is not looked for in %s', (_name, options) => {
+      const { media, onBuffering, onWait } = watchNative(options);
+      breakDown(media);
+      vi.advanceTimersByTime(60_000);
+      expect(onWait).toHaveBeenCalledTimes(1);
+      expect(onBuffering).not.toHaveBeenCalled();
+    });
   });
 });

@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PlayerLoadingOverlay from '../PlayerLoadingOverlay';
+import { fakeMediaElement, NATIVE_HLS } from '../../test/fakeMediaElement';
 import {
   PLAYBACK_MEDIA_STAGE_LABEL_AFTER_MS,
   PLAYBACK_STAGE_RETRY_AFTER_MS,
@@ -192,5 +193,43 @@ describe('PlayerLoadingOverlay stages', () => {
     advance(PLAYBACK_STAGE_RETRY_AFTER_MS);
     expect(announcement()).toBe('Reconnecting stream…');
     expect(screen.queryByTestId('player-loading-stage')).toBeNull();
+  });
+
+  it("says that it buffers, with Retry, while WebKit's own player stands still but says it plays", () => {
+    const media = fakeMediaElement();
+    media.state.currentSrc = NATIVE_HLS;
+    const onRetry = vi.fn();
+    render(
+      <PlayerLoadingOverlay
+        video={media.video}
+        source={NATIVE_HLS}
+        autoPlay
+        recovering={false}
+        recoveryFailed={false}
+        onRetry={onRetry}
+      />
+    );
+    act(() => {
+      media.start();
+      media.play(3_000);
+      media.state.readyState = 2;
+      media.fire('waiting');
+      vi.advanceTimersByTime(300);
+      media.state.readyState = 3;
+      media.fire('playing');
+    });
+    expect(shownStage()).toBe('');
+    advance(1_000);
+    advance(PLAYBACK_MEDIA_STAGE_LABEL_AFTER_MS);
+    expect(shownStage()).toBe('Buffering…');
+    expect(announcement()).toBe('Buffering…');
+    // It goes on saying so.
+    act(() => media.fire('playing'));
+    advance(PLAYBACK_STAGE_RETRY_AFTER_MS);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    act(() => media.play(500));
+    expect(shownStage()).toBe('');
+    expect(announcement()).toBe('');
   });
 });

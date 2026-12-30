@@ -1,0 +1,80 @@
+/** Lists and start files are smaller, and too short to tell the speed of a line. */
+const MIN_PIECE_BYTES = 100_000;
+const KEPT_PIECES = 50;
+
+interface Piece {
+  url: string;
+  bytes: number;
+  /** From its first byte to its last, in performance time. What came before was the server's. */
+  start: number;
+  end: number;
+}
+
+/** What the line carried while this piece arrived, in kbit/s: others that came beside it count. */
+const lineSpeed = (piece: Piece, pieces: Piece[]) => {
+  let bytes = 0;
+  for (const other of pieces) {
+    const together = Math.min(piece.end, other.end) - Math.max(piece.start, other.start);
+    if (together > 0) bytes += (other.bytes * together) / (other.end - other.start);
+  }
+  return (bytes * 8) / (piece.end - piece.start);
+};
+
+export interface NativePieces {
+  /**
+   * The highest speed at which pieces of a stream arrived within the last `ms`, in kbit/s. A single
+   * one can read far too low, and too low a speed costs quality for long; too high a one does no
+   * harm, since a step down is at least half.
+   */
+  fastest: (master: string, ms?: number) => number | undefined;
+  /** Whether even the fastest took longer to arrive than its share of the film takes to play. */
+  tooSlow: (master: string, firstPieceSeconds: number) => boolean;
+  stop: () => void;
+}
+
+/**
+ * The transfers of the pieces WebKit's own HLS player loads, from the browser's resource timing.
+ * The player itself tells no speed. Pieces it broke off or still loads are missing. An observer
+ * goes on being told when the browser's own list is full or was cleared, and changes nothing in it.
+ */
+export function watchNativePieces(): NativePieces {
+  let pieces: Piece[] = [];
+  let observer: PerformanceObserver | undefined;
+  try {
+    observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as PerformanceResourceTiming[]) {
+        const { name: url, responseStart: start, responseEnd: end } = entry;
+        // 0 from the browser's cache, and without a start where a browser or a proxy tells neither.
+        const bytes = entry.transferSize;
+        if (!url.includes('/playback-sessions/')) continue;
+        if (bytes >= MIN_PIECE_BYTES && start > 0 && end > start)
+          pieces.push({ url, bytes, start, end });
+      }
+      pieces = pieces.slice(-KEPT_PIECES);
+    });
+    observer.observe({ type: 'resource', buffered: true });
+  } catch {
+    // Without it there is no speed.
+  }
+  const of = (master: string) => {
+    const resources = new URL('resources/', new URL(master, document.baseURI)).href;
+    return pieces.filter((piece) => piece.url.startsWith(resources));
+  };
+  const best = (found: Piece[]) =>
+    found.length
+      ? Math.round(Math.max(...found.map((piece) => lineSpeed(piece, pieces))))
+      : undefined;
+  return {
+    fastest: (master, ms = Infinity) => {
+      const since = performance.now() - ms;
+      return best(of(master).filter((piece) => piece.end >= since));
+    },
+    tooSlow: (master, firstPieceSeconds) => {
+      const found = of(master);
+      const speed = best(found);
+      if (speed === undefined || firstPieceSeconds <= 0) return false;
+      return speed < (found[0].bytes * 8) / 1000 / firstPieceSeconds;
+    },
+    stop: () => observer?.disconnect(),
+  };
+}

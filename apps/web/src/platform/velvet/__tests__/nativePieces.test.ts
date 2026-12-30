@@ -1,0 +1,90 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { fakeResourceTiming } from '../../../test/fakeResourceTiming';
+import { watchNativePieces } from '../nativePieces';
+
+const master = (session: string) =>
+  `https://velvet.test/api/v1/playback-sessions/${session}/master.m3u8`;
+
+describe('watchNativePieces', () => {
+  let timing: ReturnType<typeof fakeResourceTiming>;
+  beforeEach(() => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    vi.advanceTimersByTime(100_000);
+    timing = fakeResourceTiming();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('tells the fastest of the recent pieces of the stream', () => {
+    timing.piece('a', { mbit: 76, ago: 9_000 });
+    const pieces = watchNativePieces();
+    timing.piece('a', { mbit: 2.6, ago: 3_000 });
+    timing.piece('a', { mbit: 4.8, ago: 1_000 });
+    timing.piece('b', { mbit: 40 });
+    expect(pieces.fastest(master('a'), 8_000)).toBe(4_800);
+    expect(pieces.fastest(master('a'))).toBe(76_000);
+    expect(pieces.fastest(master('b'))).toBe(40_000);
+  });
+
+  it('tells nothing rather than an old speed', () => {
+    const pieces = watchNativePieces();
+    timing.piece('a', { mbit: 76, ago: 8_001 });
+    expect(pieces.fastest(master('a'), 8_000)).toBeUndefined();
+  });
+
+  it('counts pieces that arrive beside each other together', () => {
+    const pieces = watchNativePieces();
+    timing.piece('a', { mbit: 2.5, ms: 4_000 });
+    timing.piece('a', { mbit: 2.5, ms: 4_000 });
+    expect(pieces.fastest(master('a'))).toBe(5_000);
+    timing.piece('c', { mbit: 2, ms: 4_000, ago: 50_000 });
+    // Beside it for half of its time only.
+    timing.piece('c', { mbit: 2, ms: 2_000, ago: 50_000 });
+    expect(pieces.fastest(master('c'))).toBe(4_000);
+  });
+
+  it.each([
+    ['from the browser cache', { transferSize: 0 }],
+    ['whose size a proxy or browser hides', { transferSize: 0, encodedBodySize: 0 }],
+    ['whose start is hidden', { responseStart: 0 }],
+    ['too small to tell', { transferSize: 99_999 }],
+    ['without a duration', { ms: 0, transferSize: 1_000_000 }],
+  ])('leaves out a piece %s', (_name, entry) => {
+    const pieces = watchNativePieces();
+    timing.piece('a', entry);
+    expect(pieces.fastest(master('a'))).toBeUndefined();
+    expect(pieces.tooSlow(master('a'), 2)).toBe(false);
+  });
+
+  it('goes on when the list of the browser is full, and does not clear it', () => {
+    const clear = vi.spyOn(performance, 'clearResourceTimings');
+    for (let index = 0; index < 250; index += 1) timing.piece('old', { ago: 60_000 });
+    const pieces = watchNativePieces();
+    timing.piece('a', { mbit: 5 });
+    expect(pieces.fastest(master('a'), 8_000)).toBe(5_000);
+    expect(clear).not.toHaveBeenCalled();
+  });
+
+  it('knows a line that is slower than the film from a server that converts slowly', () => {
+    const pieces = watchNativePieces();
+    // Two seconds of film that took ten to arrive.
+    timing.piece('line', { mbit: 5, ms: 10_000 });
+    expect(pieces.tooSlow(master('line'), 2)).toBe(true);
+    // Whatever the server took before the first byte, it then came in a second.
+    timing.piece('server', { mbit: 50, ms: 1_000 });
+    expect(pieces.tooSlow(master('server'), 2)).toBe(false);
+    // A single slow piece is no slow line.
+    timing.piece('line', { mbit: 60, ms: 1_000 });
+    expect(pieces.tooSlow(master('line'), 2)).toBe(false);
+  });
+
+  it('is silent where the browser has no resource timing, and stops when told to', () => {
+    watchNativePieces().stop();
+    expect(timing.listeners.size).toBe(0);
+    vi.stubGlobal('PerformanceObserver', undefined);
+    expect(watchNativePieces().fastest(master('a'))).toBeUndefined();
+  });
+});
