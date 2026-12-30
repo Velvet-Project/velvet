@@ -895,6 +895,8 @@ func TestLoadRejectsOutOfRangeSettings(t *testing.T) {
 }
 
 func TestLoadPersonalizationPIN(t *testing.T) {
+	t.Setenv("VELVET_PERSONALIZATION_PIN", "")
+	t.Setenv("VELVET_PERSONALIZATION_PIN_FILE", "")
 	configuration, err := Load()
 	if err != nil {
 		t.Fatalf("load without a PIN: %v", err)
@@ -903,10 +905,13 @@ func TestLoadPersonalizationPIN(t *testing.T) {
 		t.Fatal("no PIN configured, yet one is required")
 	}
 
-	t.Setenv("VELVET_PERSONALIZATION_PIN", " 2468 ")
+	// A short numeric PIN can occur in unrelated values such as CI run IDs.
+	// Use a distinctive value so we can also detect a leak under another key.
+	const envPIN = "velvet-test-pin-2468"
+	t.Setenv("VELVET_PERSONALIZATION_PIN", " "+envPIN+" ")
 	configuration, err = Load()
 	if err != nil || !configuration.PersonalizationPIN.Configured() ||
-		!configuration.PersonalizationPIN.Matches("2468") || configuration.PersonalizationPIN.Matches("1357") {
+		!configuration.PersonalizationPIN.Matches(envPIN) || configuration.PersonalizationPIN.Matches("1357") {
 		t.Fatalf("PIN from the environment: %v", err)
 	}
 	// Loaded, the PIN leaves the environment, so no child process inherits it.
@@ -917,8 +922,10 @@ func TestLoadPersonalizationPIN(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(child), "VELVET_PERSONALIZATION_PIN") || strings.Contains(string(child), "2468") {
-		t.Fatal("a child process inherited the personalization PIN")
+	for entry := range strings.SplitSeq(string(child), "\n") {
+		if strings.HasPrefix(entry, "VELVET_PERSONALIZATION_PIN=") || strings.Contains(entry, envPIN) {
+			t.Fatal("a child process inherited the personalization PIN")
+		}
 	}
 
 	// An empty variable is unset, so a profile may pass it through blank
@@ -930,7 +937,7 @@ func TestLoadPersonalizationPIN(t *testing.T) {
 	}
 	t.Setenv("VELVET_PERSONALIZATION_PIN_FILE", path)
 	configuration, err = Load()
-	if err != nil || !configuration.PersonalizationPIN.Matches("8642") || configuration.PersonalizationPIN.Matches("2468") {
+	if err != nil || !configuration.PersonalizationPIN.Matches("8642") || configuration.PersonalizationPIN.Matches(envPIN) {
 		t.Fatalf("PIN from a file: %v", err)
 	}
 }
