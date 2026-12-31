@@ -657,6 +657,29 @@ describe('browser playback session leases', () => {
       direct.release();
     });
 
+    it('names the rendition of a refused copy, never of a converted picture or another failure', async () => {
+      const refusal = async (intent: string, action: string, cause: unknown) => {
+        vi.mocked(isCanonicalPlaybackReady).mockRejectedValue(
+          new PlaybackPreparationError('session_failed', { cause })
+        );
+        vi.mocked(resolveCanonicalPlayback).mockResolvedValueOnce({
+          ...plan,
+          intent,
+          rendition: { id: 'rendition' },
+          streamPlan: { video: { action } },
+        } as typeof plan);
+        const lease = acquirePlaybackSession(scene, browserPlaybackRequest());
+        const error = await lease.ready.catch((reason: unknown) => reason);
+        lease.release();
+        return (error as PlaybackPreparationError).refusedCopy;
+      };
+      expect(await refusal('direct', 'copy', 'playback_failed')).toBe('rendition');
+      expect(await refusal('remux', 'copy', 'playback_failed')).toBe('rendition');
+      expect(await refusal('transcode', 'copy', 'playback_failed')).toBe('rendition');
+      expect(await refusal('transcode', 'transcode', 'playback_failed')).toBeUndefined();
+      expect(await refusal('direct', 'copy', null)).toBeUndefined();
+    });
+
     it('names a session that never became ready a timeout', async () => {
       vi.mocked(isCanonicalPlaybackReady).mockResolvedValue(false);
       const lease = acquirePlaybackSession(scene, browserPlaybackRequest());

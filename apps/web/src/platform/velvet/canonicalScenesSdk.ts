@@ -35,8 +35,8 @@ import {
   compatibleVelvetSignal as compatibleSignal,
 } from './sdkTransport';
 import {
+  PLAYBACK_RESTART_REQUIRED,
   PlaybackRestartRequiredError,
-  isPlaybackRestartRequired,
   playbackSessionEndedCode,
 } from './playbackRestart';
 import {
@@ -260,11 +260,10 @@ export const isCanonicalPlaybackReady = async (
   }
   if (response.status === 409) {
     // A session whose GPU stalled must be replaced by a new one, not reported as broken.
-    if (await isPlaybackRestartRequired(masterManifestUrl, signal)) {
-      throw new PlaybackRestartRequiredError();
-    }
+    const code = await playbackSessionEndedCode(masterManifestUrl, signal);
+    if (code === PLAYBACK_RESTART_REQUIRED) throw new PlaybackRestartRequiredError();
     // 409 playback_failed: the server ended the session. The caller knows whether it converted.
-    throw new PlaybackPreparationError('session_failed');
+    throw new PlaybackPreparationError('session_failed', { cause: code });
   }
   if (
     response.status === 503 &&

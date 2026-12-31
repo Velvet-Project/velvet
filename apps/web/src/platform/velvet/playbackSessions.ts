@@ -12,6 +12,7 @@ import {
   type PlaybackPlanRequest,
 } from './canonicalScenesSdk';
 import { PlaybackPreparationError, isPlaybackServerBusyError } from './playbackPreparation';
+import { PLAYBACK_FAILED } from './playbackRestart';
 import {
   reportDiagnosticError,
   reportPlaybackSession,
@@ -171,12 +172,14 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
           });
         } catch (error) {
           // The server ended a session it was converting: the file could not be converted.
-          if (
-            error instanceof PlaybackPreparationError &&
-            error.kind === 'session_failed' &&
-            plan.intent !== 'direct'
-          ) {
-            throw new PlaybackPreparationError('conversion_failed', { cause: error });
+          if (error instanceof PlaybackPreparationError && error.kind === 'session_failed') {
+            const failed =
+              plan.intent === 'direct'
+                ? error
+                : new PlaybackPreparationError('conversion_failed', { cause: error });
+            if (error.cause === PLAYBACK_FAILED && plan.streamPlan?.video?.action === 'copy')
+              failed.refusedCopy = plan.rendition?.id;
+            throw failed;
           }
           throw error;
         }

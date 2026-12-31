@@ -5,6 +5,9 @@
  */
 export const PLAYBACK_RESTART_REQUIRED = 'playback_restart_required';
 
+/** A session ended for any reason without a code of its own: a refused package, or a source out of reach. */
+export const PLAYBACK_FAILED = 'playback_failed';
+
 /**
  * Most automatic replacements of one play intent before the failure is shown instead
  * (useCanonicalPlaybackSource keeps the count; a viewer's retry resets it).
@@ -46,12 +49,6 @@ export async function playbackSessionEndedCode(
     return null;
   }
 }
-
-export const isPlaybackRestartRequired = async (
-  masterManifestUrl: string,
-  signal?: AbortSignal
-): Promise<boolean> =>
-  (await playbackSessionEndedCode(masterManifestUrl, signal)) === PLAYBACK_RESTART_REQUIRED;
 
 /** How long an untouched restart budget is kept for its play intent. */
 const RESTART_BUDGET_TTL_MS = 10 * 60_000;

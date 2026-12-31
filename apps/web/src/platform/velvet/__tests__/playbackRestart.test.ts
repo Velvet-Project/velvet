@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   MAX_ENDED_PLAYBACK_SESSIONS,
+  PLAYBACK_FAILED,
+  PLAYBACK_RESTART_REQUIRED,
   PlaybackRestartRequiredError,
   clearPlaybackRestartBudgets,
   holdPlaybackSession,
-  isPlaybackRestartRequired,
+  playbackSessionEndedCode,
   playbackSessionRestartRequired,
   recordPlaybackSessionRestartRequired,
 } from '../playbackRestart';
@@ -26,16 +28,16 @@ describe('playback_restart_required', () => {
     vi.unstubAllGlobals();
   });
 
-  it('recognizes the restart code and nothing else', async () => {
+  it('reads why a session ended, and nothing else', async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(restartRequired());
     vi.stubGlobal('fetch', fetchMock);
-    expect(await isPlaybackRestartRequired(master)).toBe(true);
+    expect(await playbackSessionEndedCode(master)).toBe(PLAYBACK_RESTART_REQUIRED);
     fetchMock.mockResolvedValueOnce(answer(409, { error: { code: 'playback_failed' } }));
-    expect(await isPlaybackRestartRequired(master)).toBe(false);
+    expect(await playbackSessionEndedCode(master)).toBe(PLAYBACK_FAILED);
     fetchMock.mockResolvedValueOnce(answer(200));
-    expect(await isPlaybackRestartRequired(master)).toBe(false);
+    expect(await playbackSessionEndedCode(master)).toBeNull();
     fetchMock.mockRejectedValueOnce(new TypeError('network'));
-    expect(await isPlaybackRestartRequired(master)).toBe(false);
+    expect(await playbackSessionEndedCode(master)).toBeNull();
   });
 
   it('turns a restart-required session into a distinct readiness error', async () => {

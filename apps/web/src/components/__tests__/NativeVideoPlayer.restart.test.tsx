@@ -92,6 +92,8 @@ it('replaces the session when hls.js reports a fatal 409', async () => {
   );
 
   await waitFor(() => expect(source.handleSourceFailure).toHaveBeenCalledTimes(1));
+  // Nothing played yet: 0 is no place to go on from.
+  expect(source.handleSourceFailure).toHaveBeenCalledWith(undefined);
   expect(screen.queryByText('Playback interrupted')).toBeNull();
 });
 

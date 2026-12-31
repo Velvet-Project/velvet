@@ -269,7 +269,8 @@ const NativeVideoPlayer: React.FC<NativeVideoPlayerProps> = ({
   // viewer was; until it answers, the dead session is not reloaded.
   const sourceFailureRef = useRef<(() => Promise<boolean>) | undefined>(undefined);
   sourceFailureRef.current = sceneId
-    ? () => canonicalPlayback.handleSourceFailure(videoRef.current?.currentTime)
+    ? // 0 before the media is at its place: the session's own start counts.
+      () => canonicalPlayback.handleSourceFailure(videoRef.current?.currentTime || undefined)
     : undefined;
   // A replacement or seek session starts where the viewer was.
   const effectiveInitialPosition =

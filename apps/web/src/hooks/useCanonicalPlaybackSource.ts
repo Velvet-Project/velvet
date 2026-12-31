@@ -30,16 +30,19 @@ import { resolvePlaybackProbeSource } from '../platform/velvet/playbackProbeSour
 import { reportDiagnosticError, reportPlaybackState } from '../modules/diagnostics/diagnosticsSink';
 import { accountEpoch, type AccountToken } from '../modules/user-data/accountState';
 import {
+  PlaybackPreparationError,
   isPlaybackServerBusyError,
   playbackFailureKind,
   type PlaybackFailureKind,
 } from '../platform/velvet/playbackPreparation';
 import {
   MAX_AUTOMATIC_PLAYBACK_RESTARTS,
+  PLAYBACK_FAILED,
+  PLAYBACK_RESTART_REQUIRED,
   holdPlaybackSession,
-  isPlaybackRestartRequired,
   isPlaybackRestartRequiredError,
   playbackRestartBudget,
+  playbackSessionEndedCode,
   playbackSessionRestartRequired,
   recordPlaybackSessionRestartRequired,
   resetPlaybackRestartBudget,
@@ -291,6 +294,8 @@ export function useCanonicalPlaybackSource({
   const planRef = useRef<PlaybackPlan | null>(null);
   const failureRef = useRef(directPlayFailure);
   failureRef.current = directPlayFailure;
+  // The server refused the copy, so a viewer's retry asks for it again.
+  const refusedRef = useRef(false);
   const startRef = useRef(startPosition);
   startRef.current = startPosition;
   const pendingStartRef = useRef<PendingStart | undefined>(undefined);
@@ -314,6 +319,7 @@ export function useCanonicalPlaybackSource({
   /**
    * A viewer's retry: a fresh session and a fresh restart budget. It starts at position when
    * given, else where the last session was asked to start (a seek or restart position is kept).
+   * A copy the server refused is asked for again: its storage may be back.
    */
   const retry = useCallback(
     (position?: number) => {
@@ -321,6 +327,11 @@ export function useCanonicalPlaybackSource({
       movedFrom.current = new Set();
       // The viewer asked again: a new session, never the one that kept them waiting.
       replaceRef.current = true;
+      if (refusedRef.current) {
+        refusedRef.current = false;
+        failureRef.current = undefined;
+        setDirectPlayFailure(undefined);
+      }
       replaceAt(position ?? lastStartRef.current);
     },
     [replaceAt]
@@ -332,6 +343,7 @@ export function useCanonicalPlaybackSource({
   // A new source resets direct-play fallback and network shift history.
   useEffect(() => {
     setDirectPlayFailure(undefined);
+    refusedRef.current = false;
     setReasking(false);
     setDecodeCeiling(undefined);
     decodeCeilingRef.current = undefined;
@@ -428,7 +440,8 @@ export function useCanonicalPlaybackSource({
   /**
    * Called when the current session's stream failed, with the viewer's position (seconds).
    * Resolves true when the session ended with `playback_restart_required` and a replacement
-   * starting at that position is under way: the player must not reload the dead session.
+   * starting at that position is under way: the player must not reload the dead session. A copied
+   * stream that ended with `playback_failed` is replaced by a conversion instead, once.
    * Resolves false to recover as usual.
    */
   const handleSourceFailure = useCallback(
@@ -450,8 +463,17 @@ export function useCanonicalPlaybackSource({
       if (playbackSessionRestartRequired(id)) return replace();
       checking.current = id;
       try {
-        const required = await isPlaybackRestartRequired(current.masterManifestUrl);
-        if (!required) return false;
+        const code = await playbackSessionEndedCode(current.masterManifestUrl);
+        if (code === PLAYBACK_FAILED && planRef.current?.sessionId === id) {
+          // The watchdog may have asked for the conversion already.
+          if (!reportDirectPlayFailure('stalled_unverified'))
+            return replacingRef.current && current.streamPlan?.video?.action === 'copy';
+          refusedRef.current = true;
+          movedFrom.current.add(id);
+          replaceAt(position ?? lastStartRef.current);
+          return true;
+        }
+        if (code !== PLAYBACK_RESTART_REQUIRED) return false;
         // Confirmed for this id: it is dead for every consumer, whether or not this one still
         // has a restart left, so no player picks its lease up again.
         recordPlaybackSessionRestartRequired(id);
@@ -464,7 +486,7 @@ export function useCanonicalPlaybackSource({
         if (checking.current === id) checking.current = null;
       }
     },
-    [replaceAt]
+    [replaceAt, reportDirectPlayFailure]
   );
 
   // Lets go of the shown plan: its stream is no longer played here.
@@ -638,6 +660,15 @@ export function useCanonicalPlaybackSource({
         ) {
           // The GPU stalled before this session could start: a new session plans around it.
           budget.count += 1;
+          replaceAt(start, follow);
+          return;
+        }
+        const refused = error instanceof PlaybackPreparationError && error.refusedCopy;
+        if (refused && !failureRef.current && consumerRef.current !== 'preview') {
+          // The server refused the copy before the player had it: ask once for a conversion.
+          refusedRef.current = true;
+          failureRef.current = { reason: 'stalled_unverified', renditionId: refused };
+          setDirectPlayFailure(failureRef.current);
           replaceAt(start, follow);
           return;
         }

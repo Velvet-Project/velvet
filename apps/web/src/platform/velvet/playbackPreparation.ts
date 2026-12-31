@@ -22,6 +22,8 @@ export type PlaybackFailureKind =
 
 export class PlaybackPreparationError extends Error {
   readonly kind: PlaybackFailureKind;
+  /** The rendition whose copied picture the server refused: a conversion may still play. */
+  refusedCopy?: string;
 
   constructor(kind: PlaybackFailureKind, options?: { cause?: unknown }) {
     // The message predates the kinds; callers that log or match it keep working.
