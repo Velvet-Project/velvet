@@ -52,13 +52,15 @@ type BackgroundBudget struct {
 	// StartupRemaining lets background Ceph seeks yield to interactive playback.
 	StartupRemaining func() time.Duration
 
-	percent func(context.Context) (int, bool)
-	cores   float64
-	mu      sync.Mutex
-	inUse   int
-	devices map[string]int
-	heavy   bool
-	wake    chan struct{}
+	percent     func(context.Context) (int, bool)
+	cores       float64
+	mu          sync.Mutex
+	inUse       int
+	preclaimed  int
+	sampleUntil time.Time
+	devices     map[string]int
+	heavy       bool
+	wake        chan struct{}
 }
 
 func NewBackgroundBudget(percent func(context.Context) (int, bool)) *BackgroundBudget {
@@ -101,6 +103,19 @@ func (budget *BackgroundBudget) notifyLocked() {
 }
 
 func (budget *BackgroundBudget) wait(ctx context.Context, device string, want int) (int, func(), error) {
+	return budget.admit(ctx, device, want, false)
+}
+
+// Fingerprints claim CPU before their job lease and can hold it across all
+// 25 seeks. Leave space for the two preview cuts while graph timings are
+// cold. Only preclaims are limited; there is still one shared CPU ceiling.
+func (budget *BackgroundBudget) allowSampling() {
+	budget.mu.Lock()
+	defer budget.mu.Unlock()
+	budget.sampleUntil = time.Now().Add(graphSpeedBudget)
+}
+
+func (budget *BackgroundBudget) admit(ctx context.Context, device string, want int, preclaim bool) (int, func(), error) {
 	for ctx.Err() == nil {
 		percent, valid := 0, true
 		if device == "" {
@@ -114,6 +129,12 @@ func (budget *BackgroundBudget) wait(ctx context.Context, device string, want in
 			// small worker where the percentage would round to zero.
 			limit := max(1, int(budget.cores*float64(percent)/100))
 			available = limit - budget.inUse
+			if preclaim && time.Now().Before(budget.sampleUntil) {
+				// Keep a full pair of two-thread grabs on small hosts. Count
+				// only preclaims here so a running sample isn't charged twice.
+				bulkLimit := max(mediaexec.BackgroundThreadCap, limit-2)
+				available = min(available, bulkLimit-budget.preclaimed)
+			}
 			if want > mediaexec.BackgroundThreadCap {
 				// Retain an independent one-thread damage check when the
 				// configured budget can support at least two threads.
@@ -124,6 +145,9 @@ func (budget *BackgroundBudget) wait(ctx context.Context, device string, want in
 		if valid && take >= minimum {
 			if device == "" {
 				budget.inUse += take
+				if preclaim {
+					budget.preclaimed += take
+				}
 			} else {
 				budget.devices[device] += take
 			}
@@ -133,6 +157,9 @@ func (budget *BackgroundBudget) wait(ctx context.Context, device string, want in
 				defer budget.mu.Unlock()
 				if device == "" {
 					budget.inUse -= take
+					if preclaim {
+						budget.preclaimed -= take
+					}
 				} else {
 					budget.devices[device] -= take
 				}
@@ -257,7 +284,7 @@ func (service *Service) ReserveBackgroundFingerprint(wait, work context.Context)
 	if budget == nil {
 		return work, func() {}, nil
 	}
-	allotment, release, err := budget.wait(wait, "", mediaexec.BackgroundThreadCap*stashPHashFrameConcurrency)
+	allotment, release, err := budget.admit(wait, "", mediaexec.BackgroundThreadCap*stashPHashFrameConcurrency, true)
 	if err != nil {
 		return work, nil, err
 	}

@@ -425,6 +425,11 @@ func New(repository Repository, config Config) *Service {
 	service.graphs = newGraphProber(config.FFmpegPath, config.FFprobePath, scratch)
 	service.graphs.budget = config.BackgroundBudget
 	if config.BackgroundBudget != nil {
+		// Fingerprint workers can fill the pool before the first preview
+		// even reaches its speed comparison after a server restart.
+		if config.BackgroundDevice.Backend != hwgraph.Software {
+			config.BackgroundBudget.allowSampling()
+		}
 		service.graphs.base = mediaexec.WithThreadLimit(service.graphs.base, mediaexec.BackgroundThreadCap)
 	}
 	// A file's stall that leaves its device running has the device's probe

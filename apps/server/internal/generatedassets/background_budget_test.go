@@ -17,6 +17,79 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/testsupport/storagetest"
 )
 
+func TestBackgroundFingerprintAdmissionLeavesRoomForColdPreview(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		budget := NewBackgroundBudget(func(context.Context) (int, bool) { return 50, true })
+		budget.cores = 32
+		service := New(nil, Config{BackgroundBudget: budget})
+		defer service.CloseGraphProbes()
+		ctx := context.WithValue(WithBackgroundMedia(t.Context()), backgroundBudgetKey{}, budget)
+		claim := func(want int) func() {
+			t.Helper()
+			wait, cancel := context.WithTimeout(ctx, time.Second)
+			defer cancel()
+			work, release, err := service.ReserveBackgroundFingerprint(wait, ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(release)
+			if got := work.Value(cpuAllotmentKey{}); got != want {
+				t.Fatalf("fingerprint reserved %v threads, want %d", got, want)
+			}
+			return release
+		}
+		first := claim(8)
+		second := claim(6)
+		for i := 0; i < graphSpeedRounds; i++ {
+			wait, cancel := context.WithTimeout(ctx, time.Second)
+			sample, release, err := backgroundExecutor(wait, PlannedExecutor{Generator: ffmpegGenerator{}}, false)
+			cancel()
+			if err != nil || mediaexec.ThreadLimit(sample) != 2 || budget.inUse != 16 {
+				t.Fatalf("round %d: preview admission %v, total %d", i, err, budget.inUse)
+			}
+			if i == 0 {
+				second()
+				second = claim(6) // the running sample already uses the headroom
+			}
+			release()
+		}
+		wait, cancel := context.WithTimeout(ctx, time.Second)
+		defer cancel()
+		if _, free, err := service.ReserveBackgroundFingerprint(wait, ctx); !errors.Is(err, context.DeadlineExceeded) {
+			free()
+			t.Fatal("third fingerprint took the sampling capacity")
+		}
+		time.Sleep(graphSpeedBudget)
+		third := claim(2)
+		first()
+		second()
+		third()
+		if budget.preclaimed != 0 || budget.inUse != 0 {
+			t.Fatal("CPU permits leaked")
+		}
+	})
+}
+
+func TestBackgroundFingerprintAdmissionOnSmallAndSoftwareWorkers(t *testing.T) {
+	for _, tc := range []struct {
+		cores   int
+		backend hwgraph.Backend
+	}{{1, ""}, {2, ""}, {4, ""}, {8, hwgraph.Software}} {
+		budget := NewBackgroundBudget(func(context.Context) (int, bool) { return 100, true })
+		budget.cores = float64(tc.cores)
+		service := New(nil, Config{BackgroundBudget: budget, BackgroundDevice: hwgraph.DeviceSelector{Backend: tc.backend}})
+		defer service.CloseGraphProbes()
+		work, release, err := service.ReserveBackgroundFingerprint(t.Context(), t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		release()
+		if got := work.Value(cpuAllotmentKey{}); got != tc.cores {
+			t.Fatalf("worker with %d cores reserved %v", tc.cores, got)
+		}
+	}
+}
+
 func TestBackgroundCPUAdmissionCountsParallelGrabsAndUsesLiveLimit(t *testing.T) {
 	var percent atomic.Int32
 	percent.Store(50)

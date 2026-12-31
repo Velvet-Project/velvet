@@ -279,6 +279,9 @@ func (prober *graphProber) measure(ctx context.Context, key, class string, hardw
 
 	measureCtx, cancel := context.WithTimeout(ctx, graphSpeedBudget)
 	defer cancel()
+	if prober.budget != nil && isBackgroundMedia(ctx) {
+		prober.budget.allowSampling()
+	}
 	stopOnShutdown := context.AfterFunc(prober.base, cancel)
 	defer stopOnShutdown()
 	software := ffmpegGenerator{path: hardware.path, probePath: hardware.probePath}
