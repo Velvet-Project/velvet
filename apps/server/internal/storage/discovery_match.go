@@ -327,8 +327,11 @@ func (match discoveryMatch) scoreSQL(fields []weightedField) (string, []any) {
 					discoveryContainsTier*field.weight))
 				continue
 			}
-			parts = append(parts, fmt.Sprintf(`velvet_search_tier(%s,?::text)*%d`, field.column, field.weight))
-			args = append(args, term)
+			// Every positive tier requires a literal match for a folded term.
+			// Skip ranking the other fields of a matching document.
+			parts = append(parts, fmt.Sprintf(`CASE WHEN strpos(%[1]s,?::text)>0 THEN velvet_search_tier(%[1]s,?::text)*%[2]d ELSE 0 END`,
+				field.column, field.weight))
+			args = append(args, term, term)
 		}
 		best := `GREATEST(` + strings.Join(parts, ",") + `)`
 		if len(fallbacks) == 0 {

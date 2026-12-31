@@ -27,6 +27,15 @@ finds: until they are ready, and for words of one or two letters, a search reads
 by relevance and twice in another order. SHA-256 identity keys are left out, so a query of only hex digits
 reads the images table too.
 
+The web search page waits for two characters while typing. Enter and direct
+links still search for one character. A single Han character, Japanese kana
+or complete Hangul syllable starts a search immediately.
+
+For image matches, search reads the browser's membership and pending changes
+in one database snapshot. It rechecks affected images against the live visibility
+rules. A pending reset, missing membership data or more than 4,096 relevant
+changes or affected images makes it check all matches against the live rules.
+
 `qMode` `prefix` and `equals` keep the literal per-column matching. `description` distinguishes
 `any`, `present`, and `missing`; kinds without descriptions are always missing. `parentId` restricts
 performer, studio, tag, or group results to one hierarchy node, and `includeDescendants=true`

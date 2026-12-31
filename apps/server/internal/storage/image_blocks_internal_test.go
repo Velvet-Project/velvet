@@ -654,10 +654,10 @@ var statementsWithoutBlocks = map[string]string{
 	"search, browse, folders": "2 70edabc33d992da7",
 	"search, browse, items":   "5 f081e907ae7d4af3",
 	"search, browse, later":   "5 94ec25faeefb500f",
-	"search, by name":         "6 6e5a863bb086b62a",
-	"search, described":       "6 d820e81c7f1f0a34",
+	"search, by name":         "6 3f271db441eb8b77",
+	"search, described":       "6 4da9aced04bbe81f",
 	"search, folders":         "6 8b11c5d93ea9123f",
-	"search, search":          "6 07a76713a3fb67b1",
+	"search, search":          "6 6c9f4fda28ff5a37",
 	"search, target":          "2 e395e6b93f3f8eb8",
 }
 

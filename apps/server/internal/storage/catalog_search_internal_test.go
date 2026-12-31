@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/url"
 	"slices"
 	"strings"
@@ -936,6 +937,107 @@ func TestCatalogSearchFiltersScenesByDescription(t *testing.T) {
 		}
 		if got := fixture.search(SearchCatalogParams{Query: query}); len(got) != 3 {
 			t.Errorf("query %q, any: %v", query, got)
+		}
+	}
+}
+
+// A field without the term has no tier, so a score may skip it: with every tier, no term, and characters LIKE would read
+// as wildcards, which a fold leaves in neither.
+func TestSearchTierNeedsTheTermInTheField(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	var compared, different int
+	if err := fixture.database.sql.QueryRowContext(fixture.ctx, `WITH texts AS (SELECT DISTINCT COALESCE(velvet_search_fold(value), '') AS value FROM unnest(ARRAY[
+			'', 'Harbor', 'harbor lane', 'The old harbor', 'Harborside', 'old harborside', 'Unharbored', 'har', '100% harbor', 'har_bor', 'a\b', 'Café Straße',
+			'CAFE', '東京 harbor', '東京', 'İstanbul', 'istanbul', 'ΣΊΣΥΦΟΣ', 'o''harbor', 'x', '%', '_']) value)
+		SELECT COUNT(*), COUNT(*) FILTER (WHERE velvet_search_tier(field.value, term.value)
+			<> CASE WHEN strpos(field.value, term.value) > 0 THEN velvet_search_tier(field.value, term.value) ELSE 0 END)
+		FROM texts field CROSS JOIN texts term`).Scan(&compared, &different); err != nil {
+		t.Fatal(err)
+	}
+	if compared < 200 || different != 0 {
+		t.Errorf("%d of %d tiers differ", different, compared)
+	}
+}
+
+// A word scores by the best field that holds it, whichever that is. No field's score may be lost.
+func TestCatalogSearchScoresEveryField(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	want := map[string]int64{"title": 1000, "people": 950, "code": 900, "studio": 700, "tags": 500, "files": 400, "details": 40,
+		"name": 1000, "aliases": 900}
+	sceneFields, performerFields := []string{"title", "people", "code", "studio", "tags", "files", "details"}, []string{"name", "aliases"}
+	for _, field := range sceneFields {
+		fixture.scene(field, "Evening")
+	}
+	for _, field := range performerFields {
+		fixture.entity(field, "performer", "Evening "+field)
+	}
+	fixture.documents()
+	// The documents are written as they are stored, so that one field holds the word and nothing else.
+	for _, field := range sceneFields {
+		document := "harbor"
+		if field == "details" { // Descriptions are searched apart from the document.
+			document = ""
+		}
+		fixture.run(`UPDATE scene_search_documents SET title='',people='',code='',studio='',tags='',files='',details='',document=? WHERE scene_id=?`, document, field)
+		fixture.run(`UPDATE scene_search_documents SET `+field+`='harbor' WHERE scene_id=?`, field)
+	}
+	for _, field := range performerFields {
+		fixture.run(`UPDATE entity_search_names SET name='',aliases='',document='harbor' WHERE entity_id=?`, field)
+		fixture.run(`UPDATE entity_search_names SET `+field+`='harbor' WHERE entity_id=?`, field)
+	}
+	page, err := fixture.database.SearchCatalog(fixture.ctx, SearchCatalogParams{LibraryID: defaultLibraryID, Query: "harbor",
+		Kinds: []DiscoveryKind{DiscoveryScene, DiscoveryPerformer}, Limit: 50})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]int64{}
+	for _, item := range page.Items {
+		got[item.ID] = item.Score
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("scores %v, want %v", got, want)
+	}
+}
+
+// Each word scores by itself, the whole text on top, and a mistyped word by the known word it stands for, at a share.
+func TestCatalogSearchScoresSeveralAndCorrectedWords(t *testing.T) {
+	t.Parallel()
+	fixture := newSearchInternalFixture(t)
+	stored := map[string]map[string]string{
+		"apart":   {"title": "harbor", "tags": "old"},
+		"phrase":  {"title": "old harbor"},
+		"swapped": {"people": "harbor old"},
+		"code":    {"code": "harbor"},
+	}
+	for id := range stored {
+		fixture.scene(id, "Evening")
+	}
+	fixture.documents()
+	for id, fields := range stored {
+		fixture.run(`UPDATE scene_search_documents SET title=?,people=?,code=?,tags=?,studio='',files='',details='',document=? WHERE scene_id=?`,
+			fields["title"], fields["people"], fields["code"], fields["tags"],
+			strings.TrimSpace(fields["title"]+" "+fields["people"]+" "+fields["code"]+" "+fields["tags"]), id)
+	}
+	fixture.run(`INSERT INTO search_words (word) VALUES ('harbor') ON CONFLICT DO NOTHING`)
+	for query, want := range map[string]map[string]int64{
+		// apart: 1000 for the title, 500 for the tag. phrase: 950 and 900, and twice 1000. swapped: 902 and 855.
+		"old harbor": {"apart": 1500, "phrase": 3850, "swapped": 1757},
+		// 26 % of the score for "harbor".
+		"harbr": {"apart": 260, "phrase": 234, "swapped": 234, "code": 234},
+	} {
+		page, err := fixture.database.SearchCatalog(fixture.ctx, SearchCatalogParams{LibraryID: defaultLibraryID, Query: query,
+			Kinds: []DiscoveryKind{DiscoveryScene}, Limit: 50})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := map[string]int64{}
+		for _, item := range page.Items {
+			got[item.ID] = item.Score
+		}
+		if !maps.Equal(got, want) {
+			t.Errorf("%q: scores %v, want %v", query, got, want)
 		}
 	}
 }

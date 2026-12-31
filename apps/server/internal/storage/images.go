@@ -307,10 +307,22 @@ func catalogImageMatches(condition string) string {
 		WHERE library_id=? AND ` + condition
 }
 
-// currentImageVisibilitySQL is imageVisibilitySQL answered from the image browser's stored membership
-// while no change to it is pending.
+// waitingImageLimit is how many image changes, or images they reach, may wait before every image is checked live. A
+// refresh takes as many one by one.
+const waitingImageLimit = "4096"
+
+// waitingImagesSQL selects the images whose stored membership may be old. A changed date alone cannot make it so: the
+// rule reads none (changedImages leaves it out too). The limits keep PostgreSQL from expecting more than it can hash.
+const waitingImagesSQL = `WITH changes AS MATERIALIZED (SELECT dependency,key_id FROM browse_page_changes
+		WHERE kind='image' AND dependency<>'timestamp' LIMIT ` + waitingImageLimit + `+1)
+	SELECT id FROM (` + changedImages + `) waiting(id) LIMIT ` + waitingImageLimit + `+1`
+
+// currentImageVisibilitySQL is imageVisibilitySQL answered from the image browser's stored membership, but for the images
+// a change waits for. One statement reads both, so from one snapshot.
 const currentImageVisibilitySQL = `CASE WHEN (SELECT EXISTS (SELECT 1 FROM browse_page_ready WHERE kind='image')
-		AND NOT EXISTS (SELECT 1 FROM browse_page_changes WHERE kind='image'))
+		AND NOT EXISTS (SELECT 1 FROM browse_page_changes WHERE kind='image' AND dependency='reset')
+		AND NOT EXISTS (SELECT 1 FROM browse_page_changes WHERE kind='image' AND dependency<>'timestamp' OFFSET ` + waitingImageLimit + `))
+		AND (SELECT COUNT(*)<=` + waitingImageLimit + ` FROM (` + waitingImagesSQL + `) waiting) AND ci.id NOT IN (` + waitingImagesSQL + `)
 	THEN EXISTS (SELECT 1 FROM browse_page_members member WHERE member.kind='image' AND member.id=ci.id)
 	ELSE ` + imageVisibilitySQL + ` END`
 

@@ -567,21 +567,20 @@ func (database *Database) GetCatalogStatistics(ctx context.Context, libraryID st
 		(SELECT COUNT(*) FROM renditions r JOIN presentations p ON p.id=r.presentation_id JOIN editions e ON e.id=p.edition_id JOIN scenes s ON s.id=e.scene_id WHERE s.library_id=?),
 		(SELECT COUNT(*) FROM (SELECT blob_id FROM file_locations WHERE library_id=? UNION
 			SELECT member_blob_id FROM archive_image_locations WHERE library_id=?) discovery_blobs),
-		((SELECT COUNT(*) FROM file_locations WHERE library_id=?)+
-			(SELECT COUNT(*) FROM archive_image_locations WHERE library_id=?)),
-		((SELECT COUNT(*) FROM file_locations WHERE library_id=? AND available=?)+
-			(SELECT COUNT(*) FROM archive_image_locations WHERE library_id=? AND available=?)),
-		(SELECT COALESCE(SUM(size_bytes),0) FROM file_locations WHERE library_id=? AND available=?),
+		files.total+members.total, files.present+members.present, files.bytes,
 		(SELECT COUNT(*)`+images+`),
 		(SELECT COUNT(*) FROM catalog_galleries WHERE library_id=? AND `+BrowsableGallerySQL+`),
-		(SELECT COUNT(*) FROM catalog_entities WHERE library_id=? AND kind='performer'),
-		(SELECT COUNT(*) FROM catalog_entities WHERE library_id=? AND kind='studio'),
-		(SELECT COUNT(*) FROM catalog_entities WHERE library_id=? AND kind='tag'),
-		(SELECT COUNT(*) FROM catalog_entities WHERE library_id=? AND kind='group'),
-		(SELECT COUNT(*) FROM scene_markers m JOIN scenes s ON s.id=m.scene_id WHERE s.library_id=?)`),
-		libraryID, libraryID, libraryID, libraryID, libraryID, libraryID, libraryID, libraryID, libraryID,
-		true, libraryID, true, libraryID, true,
-		libraryID, libraryID, libraryID, libraryID, libraryID, libraryID, libraryID).Scan(
+		entities.performers,entities.studios,entities.tags,entities.groups,
+		(SELECT COUNT(*) FROM scene_markers m JOIN scenes s ON s.id=m.scene_id WHERE s.library_id=?)
+		FROM (SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE available) AS present,
+			COALESCE(SUM(size_bytes) FILTER (WHERE available),0) AS bytes FROM file_locations WHERE library_id=?) files
+		CROSS JOIN (SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE available) AS present
+			FROM archive_image_locations WHERE library_id=?) members
+		CROSS JOIN (SELECT COUNT(*) FILTER (WHERE kind='performer') AS performers,
+			COUNT(*) FILTER (WHERE kind='studio') AS studios, COUNT(*) FILTER (WHERE kind='tag') AS tags,
+			COUNT(*) FILTER (WHERE kind='group') AS groups FROM catalog_entities WHERE library_id=?) entities`),
+		libraryID, libraryID, libraryID, libraryID, libraryID, libraryID,
+		libraryID, libraryID, libraryID, libraryID, libraryID, libraryID).Scan(
 		&stats.Scenes, &stats.Editions, &stats.Presentations, &stats.Renditions, &stats.Blobs,
 		&stats.Locations, &stats.AvailableLocations, &stats.AvailableBytes, &stats.Images, &stats.Galleries,
 		&stats.Performers, &stats.Studios, &stats.Tags, &stats.Groups, &stats.Markers)
