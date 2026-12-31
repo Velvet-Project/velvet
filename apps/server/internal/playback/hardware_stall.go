@@ -361,6 +361,12 @@ func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments [
 	commandCtx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	output := &boundedCommandOutput{}
+	defer func() {
+		// FFmpeg also ends with 0 when it can no longer read its source: validateLongerSound asks for this.
+		if watch.publisher != nil && output.String() != "" {
+			service.printedErrors.Store(watch.publisher.raw, true)
+		}
+	}()
 	var stdout, stderr io.Writer = output, output
 	fastStart := watch.remote == nil && watch.vod != nil && watch.publisher != nil &&
 		!watch.publisher.started

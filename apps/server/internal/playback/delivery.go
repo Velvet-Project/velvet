@@ -178,6 +178,8 @@ type DeliveryService struct {
 	// keyframes are copied sources' keyframe indexes (keyframe_index.go).
 	keyframes     keyframeCache
 	resumeIndexes resumeIndexCache
+	// printedErrors are the stages whose FFmpeg printed an error, whatever its exit code.
+	printedErrors sync.Map
 	// masterWatches are master requests waiting for a first publication.
 	masterWatches masterWatches
 }
@@ -577,6 +579,7 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 	}
 	defer os.RemoveAll(stageRoot)
 	defer forgetStage(stageRoot)
+	defer service.printedErrors.Delete(stageRoot)
 	var key string
 	if flight == nil {
 		key = playbackPackageKey(work)
@@ -766,7 +769,11 @@ func (service *DeliveryService) packageWork(ctx context.Context, work storage.Pl
 				packageErr = err
 				continue
 			}
-			if err := service.validateHLSPackage(ctx, stageRoot, packaged, 0); err != nil {
+			err = service.validateHLSPackage(ctx, stageRoot, packaged, 0)
+			if publisher != nil && errors.Is(err, errHLSPackageShort) {
+				err = service.validateLongerSound(ctx, input, stageRoot, packaged, err)
+			}
+			if err != nil {
 				if publisher != nil && publisher.started {
 					return err
 				}
@@ -1347,8 +1354,12 @@ func validateHLSStreamGraph(payload []byte, plan transcode.Plan, viewMode, stere
 			durationOK = hlsDurationWithin(duration, expectedDuration)
 		}
 	}
-	if !durationOK || !videoSeen ||
-		(plan.Audio.Action != transcode.ActionOmit && !audioSeen) || (plan.Audio.Action == transcode.ActionOmit && audioSeen) {
+	streamsOK := videoSeen && audioSeen == (plan.Audio.Action != transcode.ActionOmit)
+	if missing := expectedDuration - duration; streamsOK && !durationOK && probeDuration == 0 && durationErr == nil &&
+		duration > 0 && missing > 0 && missing <= longerSoundMaxMS/1000.0 {
+		return errHLSPackageShort
+	}
+	if !durationOK || !streamsOK {
 		return errors.New("HLS output does not match the requested stream graph")
 	}
 	bitrate, _ := strconv.ParseInt(probe.Format.Bitrate, 10, 64)
@@ -1530,6 +1541,81 @@ func (service *DeliveryService) validateHLSPackage(ctx context.Context, root str
 		service.noteMain10Failure(session, "")
 	}
 	return err
+}
+
+// errHLSPackageShort is a finished package that only ends too early, by no more than longerSoundMaxMS. One that ends
+// earlier is refused at once: reading the source's end would only delay it, and the page can then no longer ask for a
+// conversion.
+var errHLSPackageShort = errors.New("HLS output does not match the requested stream graph: it ends too early")
+
+// longerSoundMaxMS is how long sound may run on after the picture. The Web takes 8 s of real time without a new
+// picture for a frozen decoder and remembers it for the device.
+const longerSoundMaxMS = 3_500
+
+// sourceEndTimeout bounds the read of a source's end. Tests shorten it.
+var sourceEndTimeout = 10 * time.Second
+
+// validateLongerSound accepts a copied package refused as short only because the source's sound runs on after its
+// picture: FFmpeg measures a package by its picture, the catalog by the longest stream. The picture's end is read from
+// the source, so a copy that lost its source still fails, as does anything unclear. A picture track that breaks off
+// early looks the same and is played to its end, as the original file would be.
+func (service *DeliveryService) validateLongerSound(ctx context.Context, input, root string,
+	session storage.PlaybackSession, short error) error {
+	plan := playbackStreamPlan(session)
+	if _, printed := service.printedErrors.Load(root); printed || !copiesVideo(plan) {
+		return short
+	}
+	picture, sound, err := service.sourceEnds(ctx, input, plan.ExpectedDurationMS)
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if err != nil {
+		return fmt.Errorf("%w: %w", short, err)
+	}
+	if sound < plan.ExpectedDurationMS-1000 || plan.ExpectedDurationMS-picture > longerSoundMaxMS {
+		return short
+	}
+	plan.ExpectedDurationMS = picture
+	encoded, err := json.Marshal(plan)
+	if err != nil {
+		return err
+	}
+	session.StreamPlanJSON = string(encoded)
+	return service.validateHLSPackage(ctx, root, session, 0)
+}
+
+// sourceEnds is when (ms) input's last picture and last sound end, read from its last keyframe on.
+func (service *DeliveryService) sourceEnds(ctx context.Context, input string, durationMS int64) (picture, sound int64, err error) {
+	ctx, cancel := context.WithTimeout(ctx, sourceEndTimeout)
+	defer cancel()
+	command := mediaexec.FFprobe(ctx, service.config.FFprobePath, "-v", "error", "-read_intervals", startSeconds(durationMS)+"%",
+		"-show_entries", "packet=codec_type,pts_time,duration_time,flags:format=start_time", "-of", "csv", input)
+	printed := &boundedCommandOutput{}
+	command.Stderr = printed
+	output, err := command.Output()
+	if err != nil || printed.String() != "" {
+		return 0, 0, errors.New("the picture's end could not be read") // What FFprobe printed names the file.
+	}
+	start := 0.0
+	ends := map[string]float64{}
+	for line := range strings.Lines(string(output)) {
+		// A packet with side data ends with a comma more.
+		fields := strings.Split(strings.TrimRight(strings.TrimSpace(line), ","), ",")
+		if len(fields) == 2 && fields[0] == "format" {
+			start, _ = strconv.ParseFloat(fields[1], 64)
+		}
+		if len(fields) != 5 || strings.Contains(fields[4], "D") { // D: the file's edit list drops it.
+			continue
+		}
+		if at, err := strconv.ParseFloat(fields[2], 64); err == nil {
+			length, _ := strconv.ParseFloat(fields[3], 64)
+			ends[fields[1]] = max(ends[fields[1]], at+length)
+		}
+	}
+	if ends["video"] <= start || ends["audio"] <= start {
+		return 0, 0, errors.New("the source's end has no picture or no sound")
+	}
+	return int64(math.Round((ends["video"] - start) * 1000)), int64(math.Round((ends["audio"] - start) * 1000)), nil
 }
 
 // invokeFFmpegExecutor packages session with executor into outputRoot.
