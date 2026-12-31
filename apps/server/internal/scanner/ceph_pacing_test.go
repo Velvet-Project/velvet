@@ -386,3 +386,38 @@ func TestCephStallRequiresTwoRealReadsAndRespectsPlayback(t *testing.T) {
 		check(2)
 	})
 }
+
+func TestCephLongSingleStallKeepsTwoProductiveReaders(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		playing := false
+		s := NewWithOptions(nil, Options{Streaming: func() bool { return playing }})
+		p := &s.readGate.pace
+		for range 2 {
+			defer p.startLarge()()
+		}
+		slow, fast := &cephHashWindow{}, &cephHashWindow{}
+		check := func(want int) {
+			t.Helper()
+			if n, media := s.VerificationLimits(); n != want || media != 1 {
+				t.Fatalf("got %d readers and %d media, want %d and 1", n, media, want)
+			}
+		}
+		p.beginRead(slow, time.Now())
+		time.Sleep(samplePeriod - time.Millisecond)
+		p.observe(fast, time.Now(), 65536, time.Millisecond, false)
+		check(2)
+		time.Sleep(time.Millisecond)
+		check(3)
+		playing = true
+		check(2)
+		playing = false
+		time.Sleep(cephBlockedRead)
+		check(2)
+		p.observe(fast, time.Now(), 65536, time.Millisecond, false)
+		check(3)
+		p.observe(slow, time.Now(), 65536, samplePeriod, false)
+		if n, _ := s.VerificationLimits(); n != 2 {
+			t.Fatalf("spare remained after recovery: %d", n)
+		}
+	})
+}

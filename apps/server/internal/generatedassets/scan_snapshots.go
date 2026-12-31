@@ -27,6 +27,10 @@ type ScanSnapshots struct {
 	count    int
 	ready    map[string]*scanCopy
 	closed   bool
+	// After an unclaimed copy expires, try just one file per interval
+	// until a fingerprint job proves it can consume the copies again.
+	backoff time.Duration
+	retryAt time.Time
 }
 
 func NewScanSnapshots(root string, limit int64, busy func() bool) *ScanSnapshots {
@@ -51,7 +55,8 @@ func (s *ScanSnapshots) Begin(source os.FileInfo) (io.Writer, func(string)) {
 		return nil, nil
 	}
 	s.mu.Lock()
-	if s.closed || s.count >= 2 || s.reserved > s.limit-source.Size() {
+	waiting := s.backoff > 0 && (s.count > 0 || time.Now().Before(s.retryAt))
+	if s.closed || waiting || s.count >= 2 || s.reserved > s.limit-source.Size() {
 		s.mu.Unlock()
 		return nil, nil
 	}
@@ -146,8 +151,11 @@ func (s *ScanSnapshots) expire(digest string, c *scanCopy) {
 		return
 	}
 	delete(s.ready, digest)
+	s.backoff = min(time.Hour, max(15*time.Minute, 2*s.backoff))
+	delay := s.backoff
+	s.retryAt = time.Now().Add(delay)
 	s.mu.Unlock()
-	slog.Info("unused Ceph verification snapshot expired", "bytes", c.written)
+	slog.Info("unused Ceph verification snapshot expired", "bytes", c.written, "retry_after", delay)
 	c.release()
 }
 
@@ -194,6 +202,9 @@ func (s *ScanSnapshots) take(ctx context.Context, location storage.InspectionLoc
 		c.release()
 		return nil
 	}
+	s.mu.Lock()
+	s.backoff, s.retryAt = 0, time.Time{}
+	s.mu.Unlock()
 	slog.Info("fingerprinting reused Ceph verification snapshot", "bytes", c.written)
 	return &sourceReproduction{input: path, cleanup: c.release}
 }

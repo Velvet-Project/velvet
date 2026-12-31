@@ -73,6 +73,8 @@ intensity, available workers and playback limits can reduce actual concurrency.
   admissions. Active hashes keep their progress.
 - If two large files each spend at least three seconds inside a read or
   read-ahead call, the scanner can start a third file while they wait.
+  The same spare can start after a single ten-second stall when another
+  reader has delivered bytes within the past three seconds.
   This only uses available processing capacity. A third stalled read
   cannot trigger a fourth. The temporary slot closes as reads recover.
   Playback, startup protection and administrator pauses take precedence.
@@ -114,8 +116,11 @@ Only fingerprint jobs can claim these private files. Each job checks the
 source identity, verifies the local SHA-256 against the catalog, and uses
 the same local bytes to repeat a failed decode. Without a usable copy the
 normal source and damage-confirmation path still applies. A job releases its
-copy on exit. Unclaimed copies expire after 15 minutes. Startup cleans up
-abandoned process directories under `.phash-source-staging`.
+copy on exit. Unclaimed copies expire after 15 minutes. Each expiry suspends
+new copies for 15 minutes, then 30 minutes, then one hour. After each pause
+only one trial copy is allowed until a fingerprint job verifies and reuses
+a copy. Verification continues throughout. Startup cleans up abandoned
+process directories under `.phash-source-staging`.
 
 Compare the ready, reused and expired snapshot counts and byte sizes in
 server logs. For scan throughput, count only verification work. A separate

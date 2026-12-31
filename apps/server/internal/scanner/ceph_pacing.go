@@ -68,9 +68,9 @@ func (p *cephPacing) blocked(now time.Time) int {
 	return n
 }
 
-// One independent file can make progress while both baseline readers
-// wait for the same placement group. Never add a fourth reader on a stall,
-// even if the extra reader blocks too. Existing hashes drain normally.
+// Replace one long-blocked reader when its peer is still delivering bytes.
+// If both stall, try one independent file sooner. Never fan out past three
+// on a stall, even if that spare also blocks.
 func (p *cephPacing) limits(now time.Time) (readers, media int) {
 	if p.playback() {
 		return minCephReaders, 1
@@ -78,6 +78,13 @@ func (p *cephPacing) limits(now time.Time) (readers, media int) {
 	blocked := p.blocked(now)
 	if blocked >= minCephReaders {
 		return minCephReaders + 1, 1
+	}
+	if blocked == 1 && p.large >= minCephReaders && now.Sub(p.lastRead) < cephBlockedRead {
+		for _, start := range p.inflight {
+			if now.Sub(start) >= samplePeriod && p.lastRead.After(start) {
+				return minCephReaders + 1, 1
+			}
+		}
 	}
 	if blocked > 0 || p.pressure || (p.large > 0 && now.Sub(p.lastRead) >= samplePeriod) {
 		return minCephReaders, 1
@@ -100,19 +107,19 @@ func (p *cephPacing) acquire(ctx context.Context, control *processing.Controller
 		limit, media := p.limits(now)
 		if p.open < limit {
 			p.open++
-			logStall := false
+			logBlocked := 0
 			if media == 1 && p.open > minCephReaders {
 				// Keep the temporary admission out of normal growth trials.
 				p.target, p.baseline = minCephReaders, 0
 				p.cooldown = now.Add(3 * samplePeriod)
 				if now.Sub(p.lastStallLog) >= time.Minute {
 					p.lastStallLog = now
-					logStall = true
+					logBlocked = p.blocked(now)
 				}
 			}
 			p.mu.Unlock()
-			if logStall {
-				slog.Info("Ceph verification started another file while reads are blocked", "blocked_readers", minCephReaders)
+			if logBlocked > 0 {
+				slog.Info("Ceph verification started another file while reads are blocked", "blocked_readers", logBlocked)
 			}
 			return func() {
 				p.mu.Lock()

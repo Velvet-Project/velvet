@@ -159,6 +159,8 @@ func TestScanSnapshotBoundaries(t *testing.T) {
 	if len(f.staged(t)) != 0 {
 		t.Fatal("idle copy stayed")
 	}
+	checkRefusal()
+	s.retryAt = time.Now()
 	captureScan(t, f, s)
 	s.expire(f.digest, c) // delayed callback for the prior copy
 	lease := s.take(t.Context(), f.location, f.path, f.digest)
@@ -254,4 +256,38 @@ func TestScanSnapshotYieldsToPlaybackAndLowDisk(t *testing.T) {
 		}
 		_ = s.Close()
 	}
+}
+
+func TestScanSnapshotBackoffAllowsOneTrialUntilProvenReuse(t *testing.T) {
+	f := newProofFixture(t)
+	s := NewScanSnapshots(f.persistent, 3*f.location.Size, nil)
+	defer s.Close()
+	for _, want := range []time.Duration{15 * time.Minute, 30 * time.Minute, time.Hour, time.Hour} {
+		c := captureScan(t, f, s)
+		if s.backoff > 0 {
+			if w, _ := s.Begin(c.source); w != nil {
+				t.Fatal("second trial admitted")
+			}
+		}
+		c.timer.Stop()
+		s.expire(f.digest, c)
+		if s.backoff != want || s.count != 0 || s.reserved != 0 {
+			t.Fatalf("backoff %v, want %v; count %d", s.backoff, want, s.count)
+		}
+		if w, _ := s.Begin(c.source); w != nil {
+			t.Fatal("copy during cooldown")
+		}
+		s.retryAt = time.Now()
+	}
+	c := captureScan(t, f, s)
+	lease := s.take(t.Context(), f.location, f.path, f.digest)
+	if lease == nil {
+		t.Fatal("trial was not claimed")
+	}
+	defer lease.cleanup()
+	w, done := s.Begin(c.source)
+	if w == nil {
+		t.Fatal("successful reuse did not restore normal capacity")
+	}
+	done("")
 }
