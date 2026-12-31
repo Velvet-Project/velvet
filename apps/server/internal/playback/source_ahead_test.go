@@ -69,6 +69,41 @@ func TestCephAheadWindow(t *testing.T) {
 	}
 }
 
+func TestCephLongGOPPreroll(t *testing.T) {
+	const mb = 1 << 20
+	e := aheadIndex(t)
+	e.times = []int64{0, 24024, 30030, 36036, 42042}
+	e.offsets = []int64{mb, 5 * mb, 52 * mb, 80 * mb, 90 * mb}
+	offset := e.offset(29000)
+	// The output cursor cannot advance until FFmpeg reads through nearly
+	// all 47 MiB from the previous keyframe. Cover the first segment too.
+	start, n := e.startupRange(29000, offset, 1000, mb, true)
+	if start != offset-256*1024 || n != 64*mb || start+n < e.offsets[2] {
+		t.Fatalf("insufficient preroll: %d+%d", start, n)
+	}
+	if r := e.aheadRange(29000, start+n); r.length != 0 {
+		t.Fatalf("repeated opening: %v", r)
+	}
+	// A follower already reading the same GOP needs only the extension.
+	if r := e.aheadRange(29000, offset+32*mb); r != (sourceRange{37 * mb, 32 * mb}) {
+		t.Fatalf("extension: %v", r)
+	}
+	if _, n := e.startupRange(29000, offset, 1000, mb, false); n > 12*mb {
+		t.Fatal("speculative read expanded")
+	}
+	if _, n := e.startupRange(25000, offset, 1000, mb, true); n != 32*mb {
+		t.Fatal("short preroll expanded")
+	}
+	e.offsets[2] = 99 * mb
+	e.offsets, e.times = e.offsets[:3], e.times[:3]
+	if r := e.aheadRange(29000, 0); r.length != 64*mb {
+		t.Fatalf("oversized GOP uncapped: %v", r)
+	}
+	if r := e.aheadRange(34000, 0); r.length != mb {
+		t.Fatalf("advice past EOF: %v", r)
+	}
+}
+
 func TestCephAheadStopsWithRun(t *testing.T) {
 	vod, _ := vodTestRunner(t, 0, 3)
 	if next, ok := vod.nextReadPosition(t.Context(), "run", 0); !ok || next != 3 {

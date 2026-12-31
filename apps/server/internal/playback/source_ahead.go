@@ -283,10 +283,25 @@ func (vod *vodRunner) nextReadPosition(ctx context.Context, dir string, last int
 	return 0, false
 }
 
+const (
+	sourceWindowBytes  = 32 << 20
+	maxSeekWindowBytes = 2 * sourceWindowBytes
+)
+
+// FFmpeg must decode from the preceding keyframe before it can emit the
+// requested frame. A long GOP can consume the entire normal window before
+// the first output segment wakes the follower. Use only known adjacent
+// offsets to budget extra room. Never treat the rest of the file as a GOP.
+func (e *resumeIndex) preroll(ms int64, next int) (age, span int64) {
+	if next == 0 || next >= len(e.times) {
+		return 0, 0
+	}
+	return ms - e.times[next-1], e.offsets[next] - e.offsets[next-1]
+}
+
 // Validated keyframes bound advice by both media time and bytes. Avoid
 // small repeated syscalls and never pass length zero (through EOF).
 func (e *resumeIndex) aheadRange(ms, through int64) sourceRange {
-	const maxWindow = 32 << 20
 	i := sort.Search(len(e.times), func(i int) bool { return e.times[i] > ms })
 	left := e.offsets[max(0, i-1)]
 	j := sort.Search(len(e.times), func(i int) bool { return e.times[i] >= ms && e.times[i]-ms >= 8000 })
@@ -294,7 +309,11 @@ func (e *resumeIndex) aheadRange(ms, through int64) sourceRange {
 	if j < len(e.offsets) {
 		right = e.offsets[j]
 	}
-	end := left + min(right-left, maxWindow)
+	window := int64(sourceWindowBytes)
+	if age, span := e.preroll(ms, i); age >= segmentMS && span > sourceWindowBytes/2 {
+		window += min(span, maxSeekWindowBytes-sourceWindowBytes)
+	}
+	end := left + min(right-left, window)
 	from := max(left, through)
 	if end <= from || (through > 0 && end-from < 2<<20 && end < e.info.Size()) {
 		return sourceRange{}

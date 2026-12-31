@@ -296,6 +296,13 @@ func (service *DeliveryService) hintPlaybackStart(ctx context.Context, file *os.
 		return false
 	}
 	advised, duplicate := index.advise(ctx, file, start, length, kind == "disk" || kind == "hit")
+	if follow && sessionID != "" && startMS > 0 && len(index.times) > 0 {
+		next := sort.Search(len(index.times), func(i int) bool { return index.times[i] > startMS })
+		if age, span := index.preroll(startMS, next); span > 0 {
+			service.config.Startup.detail(sessionID, "seek_preroll_ms", age)
+			service.config.Startup.detail(sessionID, "seek_gop_bytes", span)
+		}
+	}
 	slog.Info("playback Ceph read ahead", "session_id", sessionID, "open_ms", beforeIndex.Sub(hinted).Milliseconds(),
 		"resume_index", kind, "join_wait_ms", wait.Milliseconds(), "resume_index_ms", beforeAdvice.Sub(beforeIndex).Milliseconds(),
 		"advise_ms", time.Since(beforeAdvice).Milliseconds(), "advised", advised, "deduplicated", duplicate,
@@ -360,7 +367,12 @@ func (e *resumeIndex) startupRange(ms, offset, step, prefix int64, follow bool) 
 	}
 	if follow && e.valid() {
 		window := e.aheadRange(ms, 0)
-		length = max(length, min(32<<20, window.start+window.length-start))
+		// Keep the interleaved audio margin inside the same byte budget.
+		budget := int64(sourceWindowBytes)
+		if window.length > sourceWindowBytes {
+			budget = maxSeekWindowBytes
+		}
+		length = max(length, min(budget, window.start+window.length-start))
 	}
 	return start, length
 }
