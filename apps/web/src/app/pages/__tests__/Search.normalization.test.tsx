@@ -11,6 +11,7 @@ import Search from '../Search';
 const searchVelvetCatalog = vi.fn();
 const getVelvetCatalogStatistics = vi.fn();
 const listVelvetLibraries = vi.fn();
+const viewer = vi.hoisted(() => ({ roles: ['user'] }));
 const savedSearches = vi.hoisted(() => ({ available: false, searchPage: false }));
 const saveSearch = vi.hoisted(() => vi.fn());
 const settings = vi.hoisted(() => ({
@@ -32,7 +33,7 @@ vi.mock('../../../platform/velvet/canonicalScenesSdk', () => ({
   listVelvetLibraries: (...args: unknown[]) => listVelvetLibraries(...args),
 }));
 vi.mock('../../context/SessionAuthProvider', () => ({
-  useSessionAuth: () => ({ user: { roles: ['user'] } }),
+  useSessionAuth: () => ({ user: viewer }),
 }));
 vi.mock('../../context/SettingsProvider', () => ({
   useSettings: () => ({
@@ -136,6 +137,8 @@ describe('canonical catalog search', () => {
     localStorage.clear();
     router = null;
     observers.length = 0;
+    viewer.roles = ['user'];
+    getVelvetCatalogStatistics.mockReset();
     savedSearches.available = false;
     savedSearches.searchPage = false;
     saveSearch.mockReset();
@@ -274,9 +277,41 @@ describe('canonical catalog search', () => {
     expect(screen.queryByText('No catalog items match this view.')).toBeNull();
     fireEvent.click(all);
     await screen.findByText('Searching catalog…');
-    expect(all.textContent).not.toContain('0');
+    const region = screen.getByRole('region', { name: 'Search results' });
+    expect(region).toHaveAttribute('aria-busy', 'true');
+    expect(all.textContent).toBe('All');
+    expect(all).not.toHaveAccessibleDescription();
     await act(async () => resolve(page([hit('scene', 'scene-1', 'Scene One')])));
     expect(await screen.findByRole('link', { name: /Scene One/ })).toBeTruthy();
+    expect(region).toHaveAttribute('aria-busy', 'false');
+    expect(all).toHaveAccessibleDescription('1');
+    expect(screen.getByRole('button', { name: 'Tags' })).toHaveAccessibleDescription('0');
+  });
+
+  it('keeps admin tools separate from result types and loads statistics only on request', async () => {
+    viewer.roles = ['admin'];
+    getVelvetCatalogStatistics.mockResolvedValue({
+      scenes: 17,
+      editions: 18,
+      renditions: 19,
+      blobs: 20,
+      availableLocations: 21,
+    });
+    renderSearch('/search?q=noir');
+    const types = await screen.findByRole('navigation', { name: 'Result type' });
+    expect(types).toContainElement(screen.getByRole('button', { name: 'Folders' }));
+    expect(types).not.toContainElement(screen.getByRole('link', { name: 'Search films' }));
+    expect(screen.queryByRole('button', { name: 'Catalog statistics' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    const stats = await screen.findByRole('button', { name: 'Catalog statistics' });
+    expect(stats).toHaveAttribute('aria-expanded', 'false');
+    expect(getVelvetCatalogStatistics).not.toHaveBeenCalled();
+    fireEvent.click(stats);
+    expect(await screen.findByText(/17 scenes/)).toBeInTheDocument();
+    expect(stats).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(stats);
+    expect(screen.queryByText(/17 scenes/)).toBeNull();
+    expect(getVelvetCatalogStatistics).toHaveBeenCalledTimes(1);
   });
 
   it('shows browse results before independent counts arrive and keeps them on count failure', async () => {
@@ -297,6 +332,19 @@ describe('canonical catalog search', () => {
     await act(async () => reject(new Error('Count unavailable')));
     expect(screen.getByRole('link', { name: /Scene One/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'All' }).textContent).not.toContain('0');
+  });
+
+  it('announces an empty page even if the separate count request fails', async () => {
+    searchVelvetCatalog.mockImplementation((_library, request) =>
+      request.resultMode === 'counts'
+        ? Promise.reject(new Error('Count unavailable'))
+        : Promise.resolve(page([]))
+    );
+    renderSearch('/search?tab=scene');
+    const empty = await screen.findByText('No catalog items match this view.');
+    expect(empty).toHaveAttribute('role', 'status');
+    expect(screen.getByRole('button', { name: 'Scenes' })).not.toHaveAccessibleDescription();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('lets a narrow screen browse one type without scrolling a tab strip', async () => {
@@ -601,6 +649,23 @@ describe('canonical catalog search', () => {
     expect(screen.getByRole('button', { name: 'Filters' }).getAttribute('aria-expanded')).toBe(
       'true'
     );
+  });
+
+  it('collapses active filters without losing settings or repeating the search', async () => {
+    renderSearch('/search?q=noir&qMode=prefix&description=missing');
+    await screen.findByRole('link', { name: /Scene One/ });
+    const toggle = screen.getByRole('button', { name: 'Filters' });
+    expect(toggle).toHaveAccessibleDescription('2');
+    expect(screen.queryByRole('button', { name: 'Catalog statistics' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Files' })).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByLabelText('Match')).toBeNull();
+    expect(locationSearch()).toMatchObject({ qMode: 'prefix', description: 'missing' });
+    fireEvent.click(toggle);
+    expect(await screen.findByLabelText('Match')).toHaveValue('prefix');
+    expect(screen.getByLabelText('Description')).toHaveValue('missing');
+    expect(searchVelvetCatalog).toHaveBeenCalledTimes(1);
   });
 
   it('hides saved searches when the server does not store them', async () => {

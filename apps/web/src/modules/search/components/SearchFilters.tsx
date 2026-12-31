@@ -1,9 +1,13 @@
 import React from 'react';
+import { ChartBarIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 import { t } from '@lingui/core/macro';
 
 import { SEARCH_FILTER_VALUES, type SearchFilterKey } from '../../browse/catalogBrowseRouteState';
 
+const SearchCatalogStatistics = React.lazy(() => import('./SearchCatalogStatistics'));
+
 interface SearchFiltersProps {
+  adminLibraryId?: string;
   query: string;
   queryMode: string;
   description: string;
@@ -15,6 +19,7 @@ interface SearchFiltersProps {
 
 /** How the search matches, which descriptions it keeps, and its order. */
 const SearchFilters: React.FC<SearchFiltersProps> = ({
+  adminLibraryId,
   query,
   queryMode,
   description,
@@ -22,6 +27,7 @@ const SearchFilters: React.FC<SearchFiltersProps> = ({
   direction,
   setSearch,
 }) => {
+  const [showStatistics, setShowStatistics] = React.useState(false);
   const set = (key: SearchFilterKey) => (event: React.ChangeEvent<HTMLSelectElement>) =>
     setSearch({
       [key]: event.target.value === SEARCH_FILTER_VALUES[key][0] ? undefined : event.target.value,
@@ -80,6 +86,28 @@ const SearchFilters: React.FC<SearchFiltersProps> = ({
           <option value="desc">{t`Descending`}</option>
         </select>
       </label>
+      {adminLibraryId && (
+        <div className="col-span-full">
+          <button
+            type="button"
+            aria-expanded={showStatistics}
+            onClick={() => setShowStatistics(!showStatistics)}
+            className="flex min-h-11 items-center gap-2 text-sm text-pearl-400 hover:text-pearl-100"
+          >
+            <ChartBarIcon aria-hidden="true" className="h-5 w-5" />
+            {t`Catalog statistics`}
+            <ChevronDownIcon
+              aria-hidden="true"
+              className={`h-4 w-4 ${showStatistics ? 'rotate-180' : ''}`}
+            />
+          </button>
+          {showStatistics && (
+            <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
+              <SearchCatalogStatistics libraryId={adminLibraryId} />
+            </React.Suspense>
+          )}
+        </div>
+      )}
     </section>
   );
 };

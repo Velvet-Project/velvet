@@ -1,7 +1,12 @@
 import { CatalogVisibility } from '../../platform/velvet/catalogVisibility';
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
-import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import {
+  AdjustmentsHorizontalIcon,
+  ArrowPathIcon,
+  ArrowUpRightIcon,
+  MagnifyingGlassIcon,
+} from '@heroicons/react/24/outline';
 import { t } from '@lingui/core/macro';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
@@ -65,22 +70,23 @@ const SearchQueryInput: React.FC<{
   return (
     <form
       role="search"
-      className="mt-5 flex gap-2"
+      className="relative flex min-w-0 flex-1 items-center"
       onSubmit={(event) => {
         event.preventDefault();
         send(input.trim(), true);
       }}
     >
-      <label className="sr-only" htmlFor="catalog-search">{t`Search catalog`}</label>
+      <MagnifyingGlassIcon className="pointer-events-none absolute start-3 h-5 w-5 text-pearl-400" />
       <input
         id="catalog-search"
+        aria-label={t`Search catalog`}
         name="query"
         type="search"
         value={input}
         onChange={(event) => setInput(event.target.value)}
         placeholder={t`Search titles, performers, studios, tags, codes and file names`}
         autoComplete="off"
-        className="min-h-[44px] min-w-0 flex-1 rounded-md border border-noir-600 bg-noir-850 px-3 text-pearl-100 placeholder:text-pearl-500"
+        className="min-h-11 w-full truncate rounded-lg border border-noir-600 bg-noir-850 pe-3 ps-10 text-pearl-100 placeholder:text-pearl-500"
       />
     </form>
   );
@@ -98,10 +104,6 @@ const SearchSavedSearches = React.lazy(
 // administrators load statistics.
 const SearchFilters = React.lazy(() => import('../../modules/search/components/SearchFilters'));
 const SearchLoadMore = React.lazy(() => import('../../modules/search/components/SearchLoadMore'));
-const SearchCatalogStatistics = React.lazy(
-  () => import('../../modules/search/components/SearchCatalogStatistics')
-);
-
 const Search: React.FC = () => {
   const route = useCatalogBrowseRoute(parseCatalogSearchRouteSearch);
   const { libraries, setSearch } = route;
@@ -127,15 +129,15 @@ const Search: React.FC = () => {
     ? (requestedKind as DiscoveryKind)
     : null;
 
-  // The filters stay open while any differs from its default, so no filter is ever hidden.
-  const [showStatistics, setShowStatistics] = useState(false);
-  const [filtersShown, setFiltersShown] = useState(false);
-  const filtersOpen =
-    filtersShown ||
-    queryMode !== 'contains' ||
-    description !== 'any' ||
-    sort !== 'relevance' ||
-    direction !== 'asc';
+  // Restored filters start expanded. Collapsing the controls keeps the URL intact.
+  const [filtersShown, setFiltersShown] = useState<boolean>();
+  const filterCount = [
+    queryMode !== 'contains',
+    description !== 'any',
+    sort !== 'relevance',
+    direction !== 'asc',
+  ].filter(Boolean).length;
+  const filtersOpen = filtersShown ?? filterCount > 0;
   // Best match needs search text; without it the list is by name.
   const effectiveSort: SearchSort = !query && sort === 'relevance' ? 'name' : sort;
   const request: CatalogDiscoveryRequest = {
@@ -149,16 +151,7 @@ const Search: React.FC = () => {
     ...(effectiveSort === 'relevance' ? {} : { direction }),
   };
   const explicitAll = useLocation({ select: (location) => location.search.tab === 'all' });
-  const requested = Boolean(
-    query ||
-    targetId ||
-    activeKind ||
-    explicitAll ||
-    queryMode !== 'contains' ||
-    description !== 'any' ||
-    sort !== 'relevance' ||
-    direction !== 'asc'
-  );
+  const requested = Boolean(query || targetId || activeKind || explicitAll || filterCount);
   // Relevance searches share their match work. Browsing can paint the first
   // page without counting the library, and later pages never recount it.
   const split = !query && !targetId;
@@ -179,19 +172,32 @@ const Search: React.FC = () => {
     placeholderData: undefined,
   });
   const waiting = requested && (results.isPending || results.isPlaceholderData);
-  const showCounts =
-    requested &&
-    results.isSuccess &&
-    !results.isPlaceholderData &&
-    (!split || (totals.isSuccess && !totals.isPlaceholderData));
+  const pageReady = requested && results.isSuccess && !results.isPlaceholderData;
+  const showCounts = pageReady && (!split || (totals.isSuccess && !totals.isPlaceholderData));
   const items = useMemo(
     () => results.data?.pages.flatMap((page) => page.items) ?? [],
     [results.data]
   );
   const counts = (split ? totals.data?.counts : results.data?.pages[0]?.counts) ?? {};
   const total = Object.values(counts).reduce((sum, count) => sum + (count ?? 0), 0);
-  const countFor = (kind: DiscoveryKind | null) =>
-    showCounts && (!activeKind || kind === activeKind) ? (kind ? counts[kind] : total) : undefined;
+  const resultTypes = [null, ...availableKinds].map((kind) => ({
+    kind,
+    selected: requested && activeKind === kind,
+    label: kind ? searchKindLabel(kind) : t`All`,
+    count:
+      showCounts && (!activeKind || kind === activeKind)
+        ? kind
+          ? counts[kind]
+          : total
+        : undefined,
+  }));
+  const status = !requested
+    ? t`Enter a search or choose a result type to browse.`
+    : waiting
+      ? t`Searching catalog…`
+      : pageReady && !items.length && !results.hasNextPage
+        ? t`No catalog items match this view.`
+        : null;
   const resultsRendered = results.isSuccess && !results.isFetching;
   useCompleteJourneyWhen('search_results', resultsRendered, results.data);
   useAppReadyWhen(resultsRendered || (!requested && !route.isLoading));
@@ -237,17 +243,27 @@ const Search: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto min-h-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-      <header className="border-b border-noir-700 pb-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <h1 className="text-2xl font-semibold tracking-tight text-pearl-50">{t`Search`}</h1>
-          {libraries.length > 1 ? (
-            <label className="text-sm text-pearl-400">
+    <div className="mx-auto min-h-full max-w-7xl px-4 pb-6 pt-3 sm:px-6 lg:px-8">
+      <header>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <h1 className="me-auto text-2xl font-semibold tracking-tight text-pearl-50">{t`Search`}</h1>
+          {films && (
+            <Link
+              to="/films"
+              search={{ q: query, library: libraryId || undefined }}
+              className="inline-flex min-h-11 items-center gap-1 text-sm text-crimson-300 hover:text-crimson-200"
+            >
+              {t`Search films`}
+              <ArrowUpRightIcon className="h-4 w-4 rtl:-scale-x-100" />
+            </Link>
+          )}
+          {libraries.length > 1 && (
+            <label className="flex w-full min-w-0 items-center gap-2 text-sm text-pearl-400 sm:w-auto">
               {t`Library`}
               <select
                 value={libraryId}
                 onChange={(event) => route.selectLibrary(event.target.value)}
-                className="ms-3 min-h-[44px] rounded-md border border-noir-600 bg-noir-850 px-3 text-pearl-100"
+                className="min-h-11 min-w-0 flex-auto truncate rounded-md border border-noir-600 bg-noir-850 px-3 text-pearl-100 sm:max-w-48"
               >
                 {libraries.map((library) => (
                   <option key={library.id} value={library.id}>
@@ -256,31 +272,34 @@ const Search: React.FC = () => {
                 ))}
               </select>
             </label>
-          ) : null}
+          )}
         </div>
-        <SearchQueryInput
-          query={query}
-          onQueryChange={(text, options) => setRouteSearch(text, activeKind, options)}
-        />
-        <p role="status" className="mt-1 min-h-5 text-sm text-pearl-400">
-          {waiting
-            ? t`Searching catalog…`
-            : !requested
-              ? t`Enter a search or choose a result type to browse.`
-              : null}
-        </p>
-      </header>
-
-      <div className="mt-5">
-        <button
-          type="button"
-          aria-expanded={filtersOpen}
-          onClick={() => setFiltersShown(!filtersOpen)}
-          className="min-h-[40px] rounded-md border border-noir-600 px-3 text-sm text-pearl-300 hover:bg-noir-800"
-        >{t`Filters`}</button>
+        <div className="mt-3 flex gap-2 sm:gap-3">
+          <SearchQueryInput
+            query={query}
+            onQueryChange={(text, options) => setRouteSearch(text, activeKind, options)}
+          />
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            aria-label={t`Filters`}
+            aria-description={filterCount ? String(filterCount) : undefined}
+            onClick={() => setFiltersShown(!filtersOpen)}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium hover:bg-noir-800 sm:px-4 ${filtersOpen ? 'border-crimson-400 bg-crimson-900/50 text-crimson-200' : 'border-noir-600 text-pearl-200'}`}
+          >
+            <AdjustmentsHorizontalIcon className="h-5 w-5" />
+            <span className="sr-only sm:not-sr-only">{t`Filters`}</span>
+            {filterCount > 0 && (
+              <span className="rounded-full bg-crimson-600 px-1.5 text-xs leading-5 text-white">
+                {filterCount}
+              </span>
+            )}
+          </button>
+        </div>
         {filtersOpen && (
           <React.Suspense fallback={null}>
             <SearchFilters
+              adminLibraryId={isAdmin ? libraryId : undefined}
               query={query}
               queryMode={queryMode}
               description={description}
@@ -290,11 +309,11 @@ const Search: React.FC = () => {
             />
           </React.Suspense>
         )}
-      </div>
+      </header>
 
       <nav
         aria-label={t`Result type`}
-        className="mt-3 flex items-center gap-1 border-b border-noir-700 pb-2 lg:flex-wrap"
+        className="mt-2 flex flex-wrap items-center gap-x-4 lg:border-b lg:border-noir-700"
       >
         <select
           aria-label={t`Result type`}
@@ -306,36 +325,29 @@ const Search: React.FC = () => {
           }}
         >
           {!requested && <option disabled value="">{t`Result type`}</option>}
-          {[null, ...availableKinds].map((kind) => (
+          {resultTypes.map(({ kind, label, count }) => (
             <option key={kind ?? 'all'} value={kind ?? 'all'}>
-              {kind ? searchKindLabel(kind) : t`All`}
-              {countFor(kind) != null ? ` · ${countFor(kind)}` : ''}
+              {label}
+              {count != null ? ` · ${count}` : ''}
             </option>
           ))}
         </select>
-        {[null, ...availableKinds].map((kind) => (
+        {resultTypes.map(({ kind, label, count, selected }) => (
           <button
             key={kind ?? 'all'}
             type="button"
             onClick={() => setRouteSearch(query, kind, { push: true })}
-            aria-pressed={requested && activeKind === kind}
-            className={`hidden lg:block min-h-[44px] rounded-md px-3 text-sm ${requested && activeKind === kind ? 'bg-crimson-600 text-white' : 'text-pearl-400 hover:bg-noir-800'}`}
+            aria-label={label}
+            aria-description={count?.toString()}
+            aria-pressed={selected}
+            className={`hidden min-h-11 min-w-11 items-center justify-center gap-1 border-b-2 text-sm lg:flex ${selected ? 'border-crimson-400 font-semibold text-crimson-200' : 'border-transparent text-pearl-200 hover:text-crimson-200'}`}
           >
-            {kind ? searchKindLabel(kind) : t`All`}{' '}
-            {requested && (
-              <span aria-hidden="true" className="inline-block min-w-[7ch] text-end tabular-nums">
-                {countFor(kind) ?? '–'}
-              </span>
+            {label}
+            {count != null && (
+              <span className="text-xs font-normal tabular-nums text-pearl-400">{count}</span>
             )}
           </button>
         ))}
-        {films && (
-          <Link
-            to="/films"
-            search={{ q: query, library: libraryId || undefined }}
-            className="inline-flex min-h-[44px] items-center rounded-md px-3 text-sm text-pearl-400 hover:bg-noir-800"
-          >{t`Search films`}</Link>
-        )}
       </nav>
 
       <React.Suspense fallback={null}>
@@ -350,17 +362,13 @@ const Search: React.FC = () => {
         />
       </React.Suspense>
 
-      {isAdmin && (
-        <details
-          onToggle={(event) => setShowStatistics(event.currentTarget.open)}
-          className="my-2 text-sm text-pearl-400"
-        >
-          <summary className="cursor-pointer py-3">{t`Catalog statistics`}</summary>
-          <React.Suspense fallback={null}>
-            {showStatistics && <SearchCatalogStatistics libraryId={libraryId} />}
-          </React.Suspense>
-        </details>
-      )}
+      <p
+        role="status"
+        className={status ? 'mt-4 flex items-center gap-2 text-sm text-pearl-400' : 'sr-only'}
+      >
+        {waiting && <ArrowPathIcon className="h-4 w-4 animate-spin text-crimson-300" />}
+        {status}
+      </p>
 
       {requested && results.isFetchNextPageError && (
         // The results stay, and Load more below them repeats the page that failed.
@@ -393,15 +401,9 @@ const Search: React.FC = () => {
         role={requested ? 'region' : undefined}
         aria-label={requested ? t`Search results` : undefined}
         tabIndex={-1}
-        aria-busy={results.isPlaceholderData}
+        aria-busy={waiting}
         className={`outline-none ${results.isPlaceholderData ? 'opacity-70' : ''}`}
       >
-        {showCounts && items.length === 0 && (
-          <div className="mt-8 rounded-lg border border-noir-700 bg-noir-850 p-8 text-center">
-            <MagnifyingGlassIcon className="mx-auto h-6 w-6 text-pearl-600" />
-            <p className="mt-3 text-sm text-pearl-400">{t`No catalog items match this view.`}</p>
-          </div>
-        )}
         {requested && items.length > 0 && (
           <React.Suspense fallback={<p role="status">{t`Loading…`}</p>}>
             <SearchResultsGrid items={items} libraryId={libraryId} />
