@@ -16,6 +16,7 @@ import {
 import { useLibraryPresence } from '../../platform/velvet/useLibraryPresence';
 import { useSearchScope } from '../../modules/search/searchScope';
 import { searchKindLabel } from '../../modules/search/searchKindLabel';
+import { searchesWhileTyping } from '../../modules/search/searchTyping';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { startJourney } from '../../platform/performance/journeys';
 import { useAppReadyWhen, useCompleteJourneyWhen } from '../../platform/performance/useJourney';
@@ -59,7 +60,10 @@ const SearchQueryInput: React.FC<{
     onQueryChange(next, { push });
   };
   // A new tab changes the callback but must not re-send the old text.
-  const onSettled = useEffectEvent(send);
+  // A single letter counts as an empty box until another one or Enter follows.
+  const onSettled = useEffectEvent((next: string) =>
+    send(next === sent.current || searchesWhileTyping(next) ? next : '')
+  );
   useEffect(() => onSettled(settled), [settled]);
 
   return (

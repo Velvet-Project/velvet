@@ -327,8 +327,19 @@ const GpuQuarantineLine: React.FC<{ status?: HardwareStallStatus }> = ({ status 
   );
 };
 
+// PopoverPanel mounts its children only while open. Subscribe to the same
+// query then to refresh a stale badge immediately and keep live controls.
+const LiveProcessingUpdates = () => {
+  useQuery({ ...processingMonitorQuery(), notifyOnChangeProps: [] });
+  return null;
+};
+
 const BackgroundTaskMonitor: React.FC = () => {
-  const query = useQuery(processingMonitorQuery());
+  const query = useQuery({
+    ...processingMonitorQuery(),
+    staleTime: 30_000,
+    refetchInterval: 30_000,
+  });
   // Each control saves only its own setting (PATCH), never the page's whole snapshot.
   const change = useAdminMutation(processingPolicyPatchMutation);
   const data = query.data;
@@ -361,6 +372,7 @@ const BackgroundTaskMonitor: React.FC = () => {
         anchor="bottom end"
         className="z-[250] max-h-[min(600px,calc(100dvh-10rem))] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-noir-700 bg-noir-900 p-4 text-pearl-100 [--anchor-gap:8px] focus:outline-none"
       >
+        <LiveProcessingUpdates />
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h2 className="text-base font-semibold">{t`Background activity`}</h2>
           {data && (

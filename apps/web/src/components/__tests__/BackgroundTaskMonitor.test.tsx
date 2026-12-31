@@ -454,3 +454,25 @@ it('says when the GPU quarantine list has not loaded yet', async () => {
   ).toBeVisible();
   expect(screen.queryByRole('link', { name: /Files kept off the GPU/ })).not.toBeInTheDocument();
 });
+
+it('polls the closed badge sparingly and refreshes immediately when opened', async () => {
+  vi.useFakeTimers();
+  try {
+    renderMonitor(idle);
+    await React.act(async () => vi.advanceTimersByTimeAsync(10_000));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const button = screen.getByRole('button', { name: /Background activity/ });
+    fireEvent.click(button);
+    await React.act(async () => vi.advanceTimersByTimeAsync(100));
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await React.act(async () => vi.advanceTimersByTimeAsync(5_000));
+    expect(fetch).toHaveBeenCalledTimes(3);
+    fireEvent.click(button);
+    await React.act(async () => vi.advanceTimersByTimeAsync(20_000));
+    expect(fetch).toHaveBeenCalledTimes(3);
+    await React.act(async () => vi.advanceTimersByTimeAsync(10_000));
+    expect(fetch).toHaveBeenCalledTimes(4);
+  } finally {
+    vi.useRealTimers();
+  }
+});

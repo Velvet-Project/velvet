@@ -8,6 +8,7 @@ import { queryKeys } from '../../platform/query/keys';
 import { librariesQueryOptions, resolveLibraryId } from '../../platform/velvet/librarySelection';
 import { fetchSearchSuggestions, type SearchSuggestionsResponse } from './searchClient';
 import { useSearchScope } from './searchScope';
+import { SEARCH_TYPING_MIN_LENGTH } from './searchTyping';
 
 export const SEARCH_SUGGESTION_DEBOUNCE_MS = 250;
 const SUGGESTION_STALE_MS = 60_000;
@@ -31,7 +32,10 @@ export interface SearchSuggestionsState {
  */
 export function useSearchSuggestions(
   query: string,
-  { minLength = 2, debounceMs = SEARCH_SUGGESTION_DEBOUNCE_MS }: UseSearchSuggestionsOptions = {}
+  {
+    minLength = SEARCH_TYPING_MIN_LENGTH,
+    debounceMs = SEARCH_SUGGESTION_DEBOUNCE_MS,
+  }: UseSearchSuggestionsOptions = {}
 ): SearchSuggestionsState {
   const scope = useSearchScope();
   // Suggestions come from the default library, so a change of library is a new query. They wait

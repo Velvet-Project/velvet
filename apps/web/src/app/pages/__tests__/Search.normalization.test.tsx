@@ -290,13 +290,19 @@ describe('canonical catalog search', () => {
 
   it('keeps admin tools separate from result types and loads statistics only on request', async () => {
     viewer.roles = ['admin'];
-    getVelvetCatalogStatistics.mockResolvedValue({
+    let finish!: (value: unknown) => void;
+    getVelvetCatalogStatistics.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    const totals = {
       scenes: 17,
       editions: 18,
       renditions: 19,
       blobs: 20,
       availableLocations: 21,
-    });
+    };
     renderSearch('/search?q=noir');
     const types = await screen.findByRole('navigation', { name: 'Result type' });
     expect(types).toContainElement(screen.getByRole('button', { name: 'Folders' }));
@@ -307,10 +313,15 @@ describe('canonical catalog search', () => {
     expect(stats).toHaveAttribute('aria-expanded', 'false');
     expect(getVelvetCatalogStatistics).not.toHaveBeenCalled();
     fireEvent.click(stats);
+    await waitFor(() => expect(getVelvetCatalogStatistics).toHaveBeenCalledTimes(1));
+    expect(screen.getByText('Loading…')).toHaveAttribute('role', 'status');
+    await act(async () => finish(totals));
     expect(await screen.findByText(/17 scenes/)).toBeInTheDocument();
     expect(stats).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(stats);
     expect(screen.queryByText(/17 scenes/)).toBeNull();
+    fireEvent.click(stats);
+    expect(await screen.findByText(/17 scenes/)).toBeInTheDocument();
     expect(getVelvetCatalogStatistics).toHaveBeenCalledTimes(1);
   });
 
@@ -476,6 +487,122 @@ describe('canonical catalog search', () => {
         .slice(requests)
         .some(([, request]) => request.query === 'noirx')
     ).toBe(false);
+  });
+
+  describe('with a single letter in the box', () => {
+    const type = (value: string) =>
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search catalog' }), {
+        target: { value },
+      });
+    const enter = () =>
+      fireEvent.submit(screen.getByRole('searchbox', { name: 'Search catalog' }).closest('form')!);
+    const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    // What was asked for: the text ('' lists a whole type), and whether only its counts.
+    const requests = () =>
+      searchVelvetCatalog.mock.calls.map(
+        ([, request]) => `${request.query ?? ''}${request.resultMode === 'counts' ? '#' : ''}`
+      );
+    const results = () => screen.queryByRole('region', { name: 'Search results' });
+
+    it('waits for a second letter', async () => {
+      renderSearch();
+      await screen.findByRole('searchbox', { name: 'Search catalog' });
+      type('n');
+      await settle();
+      expect(requests()).toEqual([]);
+      expect(locationSearch()).not.toHaveProperty('q');
+      expect(screen.getByText(/^Enter a search or choose/)).toBeInTheDocument();
+
+      type('no');
+      expect(await screen.findByRole('link', { name: /Scene One/ })).toBeInTheDocument();
+      expect(requests()).toEqual(['no']);
+    });
+
+    it('sends it on Enter, before and after the pause', async () => {
+      renderSearch();
+      await screen.findByRole('searchbox', { name: 'Search catalog' });
+      type('n');
+      enter();
+      await waitFor(() => expect(locationSearch()).toMatchObject({ q: 'n' }));
+      await settle();
+      expect(locationSearch()).toMatchObject({ q: 'n' });
+      expect(await screen.findByRole('link', { name: /Scene One/ })).toBeInTheDocument();
+
+      type('x');
+      await settle();
+      expect(results()).toBeNull();
+      enter();
+      expect(await screen.findByRole('link', { name: /Scene One/ })).toBeInTheDocument();
+      expect(requests()).toEqual(['n', 'x']);
+    });
+
+    it('sends a character that is a word', async () => {
+      renderSearch();
+      await screen.findByRole('searchbox', { name: 'Search catalog' });
+      type('海');
+      await waitFor(() => expect(requests()).toEqual(['海']));
+    });
+
+    it('opens an address with one letter, and goes back to it', async () => {
+      renderSearch('/search?q=n');
+      expect(await screen.findByRole('link', { name: /Scene One/ })).toBeInTheDocument();
+      type('noir');
+      enter();
+      await waitFor(() => expect(locationSearch()).toMatchObject({ q: 'noir' }));
+      act(() => router!.history.back());
+      await waitFor(() =>
+        expect(screen.getByRole('searchbox', { name: 'Search catalog' })).toHaveValue('n')
+      );
+      await settle();
+      expect(locationSearch()).toMatchObject({ q: 'n' });
+      expect(results()).toBeInTheDocument();
+    });
+
+    it('is an empty box after deleting back to it', async () => {
+      renderSearch('/search?q=noir');
+      expect(await screen.findByRole('link', { name: /Scene One/ })).toBeInTheDocument();
+      type('n');
+      await settle();
+      expect(results()).toBeNull();
+      expect(locationSearch()).not.toHaveProperty('q');
+      expect(screen.getByRole('searchbox', { name: 'Search catalog' })).toHaveValue('n');
+      expect(requests()).toEqual(['noir']);
+    });
+
+    it('lists the chosen type, once, until the next letter or an empty box', async () => {
+      renderSearch('/search?q=noir&tab=performer');
+      expect(await screen.findByRole('link', { name: /Scene One/ })).toBeInTheDocument();
+      type('n');
+      await settle();
+      expect(locationSearch()).toEqual({ library: 'library-1', tab: 'performer' });
+      expect(requests()).toEqual(['noir', '', '#']);
+
+      type('');
+      await settle();
+      expect(results()).toBeInTheDocument();
+      expect(requests()).toEqual(['noir', '', '#']);
+
+      type('n');
+      await settle();
+      type('no');
+      await waitFor(() => expect(locationSearch()).toMatchObject({ q: 'no', tab: 'performer' }));
+      await settle();
+      expect(requests()).toEqual(['noir', '', '#', 'no']);
+    });
+
+    it('keeps the letter when the person chooses a type, and lists that type', async () => {
+      renderSearch();
+      await screen.findByRole('searchbox', { name: 'Search catalog' });
+      type('n');
+      await settle();
+      fireEvent.click(screen.getByRole('button', { name: /^Studios/ }));
+      await waitFor(() => expect(locationSearch()).toMatchObject({ tab: 'studio' }));
+      await settle();
+      expect(locationSearch()).not.toHaveProperty('q');
+      expect(screen.getByRole('searchbox', { name: 'Search catalog' })).toHaveValue('n');
+      expect(requests()).toEqual(['', '#']);
+      expect(lastRequest()).toMatchObject({ kinds: ['studio'] });
+    });
   });
 
   it('keeps the last results up while a new query loads', async () => {

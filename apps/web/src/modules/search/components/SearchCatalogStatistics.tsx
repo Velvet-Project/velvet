@@ -11,6 +11,7 @@ const SearchCatalogStatistics: React.FC<{ libraryId: string }> = ({ libraryId })
     queryKey: queryKeys.catalogStatistics(libraryId),
     queryFn: ({ signal }) => getVelvetCatalogStatistics(libraryId, signal),
     enabled: Boolean(libraryId),
+    staleTime: 60_000,
   });
   if (statistics.isError) {
     return (
@@ -19,7 +20,11 @@ const SearchCatalogStatistics: React.FC<{ libraryId: string }> = ({ libraryId })
       </p>
     );
   }
-  if (!statistics.data) return null;
+  if (!statistics.data) {
+    return libraryId ? (
+      <p role="status" className="mt-5 text-sm text-pearl-400">{t`Loading…`}</p>
+    ) : null;
+  }
   return (
     <aside className="mt-5 border-y border-noir-700 py-3 text-xs text-pearl-500">
       {t`${statistics.data.scenes} scenes · ${statistics.data.editions} editions · ${statistics.data.renditions} renditions · ${statistics.data.blobs} unique blobs · ${statistics.data.availableLocations} available locations`}
