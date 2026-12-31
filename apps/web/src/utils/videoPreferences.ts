@@ -3,6 +3,8 @@
  * Persists user preferences like mute state across sessions
  */
 
+import type { MediaStorage } from '@vidstack/react';
+
 const VIDEO_PREFERENCES_STORAGE_KEY = 'stash_video_preferences';
 
 interface VideoPreferences {
@@ -78,7 +80,31 @@ export function savePreferredVideoVolume(volume: number): void {
 
 export function applyPreferredVideoVolume(video: HTMLVideoElement): void {
   video.volume = getPreferredVideoVolume();
+  // Before autoplay can be heard; Vidstack asks only at canplay.
+  if (viewerChoice.muted) video.muted = true;
 }
+
+/** The viewer's mute stays for every source and scene until they change it or the page reloads. */
+export const viewerChoice = { muted: false };
+
+const nothing = async () => null;
+/**
+ * Vidstack asks this for each new source; without it, it turns the sound on and the speed to 1.
+ * The speed lasts for one play.
+ */
+export const playerStorage = (speed: { current: number }): MediaStorage => ({
+  getVolume: async () => getPreferredVideoVolume(),
+  getMuted: async () => viewerChoice.muted,
+  getPlaybackRate: async () => speed.current,
+  // Not called while a source loads, when the browser itself sets the speed to 1.
+  setPlaybackRate: async (rate) => void (speed.current = rate),
+  getTime: nothing,
+  // No setLang: with one, Vidstack shows subtitles the viewer turned off again.
+  getLang: nothing,
+  getCaptions: nothing,
+  getVideoQuality: nothing,
+  getAudioGain: nothing,
+});
 
 /**
  * Mark that the user has manually unmuted a video

@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import VidstackVideoPlayer from '../VidstackVideoPlayer';
+import { savePreferredVideoVolume, viewerChoice } from '../../utils/videoPreferences';
 
 // The real Vidstack, as viewers get it, with the real hls.js. What the player does about a fatal
 // media error rests on how these two work together, so an update that changes it must fail here.
@@ -128,6 +129,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  viewerChoice.muted = false;
+  localStorage.clear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -282,4 +285,124 @@ it('ends in the error with Retry, not in another conversion, when a converted st
   expect(attached).not.toHaveBeenCalled();
   expect(onDirectPlayFailure).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+});
+
+const film = (name: string, speed?: { current: number }) => (
+  <VidstackVideoPlayer
+    src={`https://velvet.test/${name}/master.m3u8`}
+    load="eager"
+    duration={60}
+    speed={speed}
+  />
+);
+const listed = async (playlists: number) => {
+  for (let turn = 0; turn < 40 && seen.playlists < playlists; turn += 1) await wait(50);
+  await wait(100);
+  return document.querySelector('video')!;
+};
+const tell = async (video: HTMLVideoElement, ...types: string[]) => {
+  for (const type of types) await act(async () => void video.dispatchEvent(new Event(type)));
+  await wait(100);
+};
+/** Until the browser can play and Vidstack has set the element up. */
+const ready = async (playlists: number) => {
+  const video = await listed(playlists);
+  await tell(video, 'loadstart', 'loadedmetadata', 'canplay');
+  return video;
+};
+const press = async (key: string) => {
+  await act(async () => {
+    for (const type of ['keydown', 'keyup'])
+      document.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true }));
+  });
+  await wait(100);
+};
+const setSpeed = async (video: HTMLVideoElement, speed: number) => {
+  await act(async () => void (video.playbackRate = speed));
+  await wait(100);
+};
+
+it("keeps the viewer's mute, speed and volume for the next source of a play", async () => {
+  savePreferredVideoVolume(0.4);
+  const { rerender } = render(film('copy'));
+  const video = await ready(1);
+  expect([video.muted, video.playbackRate, video.volume]).toEqual([false, 1, 0.4]);
+  await press('m');
+  await setSpeed(video, 1.25);
+  expect(video.muted).toBe(true);
+
+  // A browser sets the speed to 1 for each source it loads.
+  seen.players[0].on('hlsManifestLoading' as never, () => void (video.playbackRate = 1));
+  let heard = false;
+  video.addEventListener('volumechange', () => (heard ||= !video.muted));
+  rerender(film('converted'));
+  expect(await ready(seen.playlists + 1)).toBe(video);
+  expect([video.muted, video.playbackRate, video.volume]).toEqual([true, 1.25, 0.4]);
+  expect(heard).toBe(false);
+});
+
+it('keeps mute for the next scene, and the speed only for a new player of the same play', async () => {
+  const speed = { current: 1 };
+  const first = render(film('copy', speed));
+  const video = await ready(1);
+  await press('m');
+  await setSpeed(video, 1.25);
+  first.unmount();
+
+  const again = render(film('again', speed));
+  const retried = await listed(seen.playlists + 1);
+  expect(retried).not.toBe(video);
+  // Before it can play, so before autoplay can be heard.
+  expect(retried.muted).toBe(true);
+  await ready(seen.playlists);
+  expect([retried.muted, retried.playbackRate]).toEqual([true, 1.25]);
+  again.unmount();
+
+  render(film('next', { current: 1 }));
+  const next = await ready(seen.playlists + 1);
+  expect([next.muted, next.playbackRate]).toEqual([true, 1]);
+});
+
+it('keeps a mute pressed while the film loads', async () => {
+  render(film('copy'));
+  await listed(1);
+  await press('m');
+  expect((await ready(1)).muted).toBe(true);
+});
+
+it('gives the next source its sound once the viewer turned it on again', async () => {
+  const { rerender } = render(film('copy'));
+  const video = await ready(1);
+  await press('m');
+  await press('m');
+  rerender(film('converted'));
+  await ready(seen.playlists + 1);
+  expect(video.muted).toBe(false);
+});
+
+it("takes no mute or sound that comes before the first frame for the viewer's", async () => {
+  const first = render(film('copy'));
+  const video = await listed(1);
+  await act(async () => void (video.muted = true));
+  await wait(100);
+  expect(viewerChoice.muted).toBe(false);
+  first.unmount();
+
+  viewerChoice.muted = true;
+  render(film('next'));
+  const next = await listed(seen.playlists + 1);
+  await act(async () => void (next.muted = false));
+  await wait(100);
+  expect(viewerChoice.muted).toBe(true);
+  await ready(seen.playlists);
+  expect(next.muted).toBe(true);
+});
+
+it("takes the browser's own mute button for the viewer's while the film plays", async () => {
+  render(film('copy'));
+  const video = await ready(1);
+  await tell(video, 'play', 'playing');
+  await act(async () => void (video.muted = true));
+  await wait(100);
+  expect(viewerChoice.muted).toBe(true);
 });

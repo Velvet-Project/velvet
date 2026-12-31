@@ -46,6 +46,8 @@ interface PlayerProps {
   initialPosition?: number;
   streamStart?: number;
   onSourceFailure?: () => Promise<boolean>;
+  onRetrySource?: () => void;
+  speed?: { current: number };
   onDirectPlayFailure?: (reason: string, decoderFailed?: boolean) => void;
   onCurrentTimeChange?: (position: number) => void;
 }
@@ -128,6 +130,28 @@ it('restarts a stalled stream at 30:00, not at 0', async () => {
   expect(requestedStart(1)).toBe(1_800_000);
   expect(latest.props?.initialPosition).toBe(1800);
   expect(latest.props?.streamStart).toBe(1800);
+});
+
+it('hands the chosen speed to the player that "Try Again" makes', async () => {
+  vi.mocked(resolveCanonicalPlayback)
+    .mockResolvedValueOnce(transcodePlan('first', 0) as never)
+    .mockResolvedValueOnce(transcodePlan('again', 0) as never);
+  render(
+    <CanonicalPlaybackPlayer
+      sceneId={scene}
+      editionId="edition"
+      presentationId="presentation"
+      renditionId="rendition"
+      title="Scene"
+      prominent
+    />
+  );
+  await waitFor(() => expect(latest.props?.src).toContain('/first/'));
+  expect(latest.props?.speed).toEqual({ current: 1 });
+  latest.props!.speed!.current = 1.25;
+  act(() => latest.props?.onRetrySource?.());
+  await waitFor(() => expect(latest.props?.src).toContain('/again/'));
+  expect(latest.props?.speed).toEqual({ current: 1.25 });
 });
 
 it('says in the request for a conversion that the decoder failed', async () => {

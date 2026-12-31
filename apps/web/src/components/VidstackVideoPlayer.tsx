@@ -65,7 +65,12 @@ import {
   normalizeResumeTime,
   type PlaybackTrustEvent,
 } from '../utils/playbackTrust';
-import { applyPreferredVideoVolume, savePreferredVideoVolume } from '../utils/videoPreferences';
+import {
+  applyPreferredVideoVolume,
+  playerStorage,
+  savePreferredVideoVolume,
+  viewerChoice,
+} from '../utils/videoPreferences';
 import { requestImmediatePlayback } from '../utils/immediatePlayback';
 import { useTimedActionPlugin } from '../modules/interactive/useTimedActionPlugin';
 import TimedActionStopControl from '../modules/interactive/TimedActionStopControl';
@@ -186,6 +191,8 @@ interface VidstackVideoPlayerProps {
   className?: string;
   onReady?: (video: HTMLVideoElement) => void;
   onRetrySource?: () => void;
+  /** The chosen speed, held by the owner of a play that "Try Again" gives a new player. */
+  speed?: { current: number };
   /**
    * Called when the stream fails. Resolves true when the session ended with
    * `playback_restart_required` and a replacement session is being prepared, so the dead one
@@ -340,6 +347,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   className,
   onReady,
   onRetrySource,
+  speed,
   onSourceFailure,
   streamStart,
   seekableVod,
@@ -432,6 +440,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   const finishPlaybackRef = useRef<(() => void) | undefined>(undefined);
   // After the first frame the poster stays away, so a replacement session never flashes it.
   const [started, setStarted] = useState(false);
+  const [storage] = useState(() => playerStorage(speed ?? { current: 1 }));
   useLayoutEffect(() => () => finishPlaybackRef.current?.(), []);
   const onReadyRef = useRef(onReady);
   const onProgressUpdateRef = useRef(onProgressUpdate);
@@ -1762,6 +1771,11 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
         viewType="video"
         streamType="on-demand"
         preferNativeHLS={preferNativeHLS}
+        storage={storage}
+        // Before the first frame only a press counts: a mute for autoplay is not the viewer's.
+        onMediaMuteRequest={() => void (viewerChoice.muted = true)}
+        onMediaUnmuteRequest={() => void (viewerChoice.muted = false)}
+        onVolumeChange={({ muted }) => void (started && (viewerChoice.muted = muted))}
         onError={handlePlayerError}
         onProviderChange={applyBundledHls}
         onHlsInstance={rememberHlsInstance}

@@ -158,6 +158,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
   // The live playhead. A replacement session (another version, a network shift, a converted plan)
   // starts and resumes from it, on the same player.
   const playhead = useRef(initialPosition);
+  const speed = useRef(1);
   const resumeProtection = useCoreResumeProtection(
     sceneId,
     libraryId,
@@ -483,6 +484,7 @@ const CanonicalPlaybackPlayer: React.FC<CanonicalPlaybackPlayerProps> = ({
           preserveInitialPosition={placeAt !== initialPosition}
           switchingStage={canonicalPlayback.switching}
           onRetrySource={retrySource}
+          speed={speed}
           onSourceFailure={sourceFailure}
           seekableVod={isSeekableVodPlan(plan)}
           streamStart={readyPlan ? streamStart : (plan.startPositionMs ?? 0) / 1000}

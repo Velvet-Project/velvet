@@ -200,6 +200,28 @@ describe('the text tracks through changes of the source', () => {
     }
   });
 
+  it('leaves subtitles the viewer turned off alone when a track is added', async () => {
+    const player = (textTracks: React.ComponentProps<typeof VidstackVideoPlayer>['textTracks']) => (
+      <VidstackVideoPlayer
+        src={source('s1')}
+        duration={180}
+        autoPlay={false}
+        load="eager"
+        textTracks={textTracks}
+      />
+    );
+    const view = render(player(beside));
+    await waitFor(() => expect(tracks()).toHaveLength(1));
+    // Vidstack looks for a track to show 300 ms after one was added.
+    await settle(350);
+    act(() => void (tracks()[0].mode = 'showing'));
+    act(() => void (tracks()[0].mode = 'disabled'));
+    const chapters = { src: 'https://velvet.test/c.vtt', label: 'Chapters', language: 'und' };
+    view.rerender(player([...beside, { ...chapters, kind: 'chapters', default: true }]));
+    await settle(350);
+    expect(names()).toEqual(['Deutsch disabled', 'Chapters showing']);
+  });
+
   it('keeps the subtitles beside the stream, and the choice of them', async () => {
     const { load } = await open(SAFARI, beside);
     await load('s1', 'disabled');
