@@ -3,8 +3,10 @@ package generatedassets
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
@@ -338,5 +340,70 @@ func TestStalledSpeedMeasurementRunsTheClassOnTheCPU(t *testing.T) {
 	}
 	if _, known, failed := prober.cachedSpeed("paused"); known || failed {
 		t.Fatalf("paused device left known=%t failed=%t", known, failed)
+	}
+}
+
+func TestPreviewSpeedWorkloadBoundsLargeSourceReads(t *testing.T) {
+	params := GenerateThumbnailParams{SegmentStarts: []int64{30_000, 570_000}, SegmentMS: 3_000}
+	source := stashSourceOf("hevc", "yuv420p", "Main", 5760, 2880)
+	work := speedWorkload("input", *source, params)
+	if !slices.Equal(work.segments, []int64{0, 2_000}) || work.segmentMS != 750 {
+		t.Fatalf("large preview comparison: cuts %v duration %d", work.segments, work.segmentMS)
+	}
+	if params.SegmentMS != 3_000 || !slices.Equal(params.SegmentStarts, []int64{30_000, 570_000}) {
+		t.Fatal("measurement changed the real preview")
+	}
+	source.duration = 1
+	work = speedWorkload("input", *source, GenerateThumbnailParams{})
+	if !slices.Equal(work.segments, []int64{0, 500}) || work.segmentMS != 500 {
+		t.Fatal("short samples extend past the clip")
+	}
+	regular := speedWorkload("input", *stashSourceOf("hevc", "yuv420p", "Main", 4096, 2304), params)
+	if !slices.Equal(regular.segments, []int64{150_000, 450_000}) || regular.segmentMS != params.SegmentMS {
+		t.Fatal("ordinary preview changed")
+	}
+}
+
+func TestSpeedMeasurementBudgetRetry(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		failAt int
+		retry  time.Duration
+	}{
+		{"hardware budget", 1, graphSpeedBudgetRetry},
+		{"software budget", 2, graphSpeedBudgetRetry},
+		{"later hardware budget", 3, graphSpeedBudgetRetry},
+		{"software error", 2, graphProbeRetryAfter},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				p := newGraphProber("ffmpeg", "ffprobe", t.TempDir())
+				defer p.close()
+				runs := 0
+				p.timeRun = func(ctx context.Context, _ ffmpegGenerator, _ hwgraph.Operation, _ graphWorkload) (time.Duration, error) {
+					runs++
+					if runs == tc.failAt {
+						if tc.retry == graphProbeRetryAfter {
+							return 0, errors.New("invalid input")
+						}
+						<-ctx.Done()
+						return 0, ctx.Err()
+					}
+					return time.Second, nil
+				}
+				_, ok := p.measure(t.Context(), "key", "hevc-8bit-beyond_uhd", ffmpegGenerator{hwaccel: "vaapi"}, hwgraph.PreviewSegments, graphWorkload{})
+				if ok || runs != tc.failAt {
+					t.Fatalf("recorded=%v runs=%d", ok, runs)
+				}
+				time.Sleep(tc.retry - time.Millisecond)
+				if _, known, failed := p.cachedSpeed("key"); known || !failed {
+					t.Fatal("missing cooldown")
+				}
+				time.Sleep(time.Millisecond)
+				if _, known, failed := p.cachedSpeed("key"); known || failed {
+					t.Fatal("did not allow retry")
+				}
+			})
+		})
 	}
 }

@@ -548,8 +548,12 @@ times the operation's own graph on its source, on the GPU and in software (three
 fastest of each), and the GPU is used only when it takes under 90% of software's time; a tie runs
 on the CPU. The measurement is kept in memory per FFmpeg build, device, operation and source class,
 taken again after 24 hours, a new build or a new device, and shown on the device page. Without a
-qualifying measurement (none yet, a failed measurement, a failed or stalled GPU run) the work runs
-on the CPU; a stalled class is retried after an hour. A measurement ends with the job that needs it.
+qualifying measurement, the job uses the CPU. A failed or stalled GPU waits an hour for another
+attempt. When the 90-second comparison budget expires without a GPU failure, a later job can
+retry after five minutes. Canceling a job cancels its measurement without a retry delay.
+
+For sources above 4096 × 2304 pixels in total, the preview benchmark samples two short cuts
+near the start to limit cold reads. The actual preview keeps its full set of cuts and durations.
 `VELVET_BACKGROUND_HARDWARE_DEVICE` restricts background work to one device, which must still pass
 the rule, or to `software`, which plans no GPU; thumbnails and packaged renditions obey it and
 `VELVET_HARDWARE_DEVICES` too. Fingerprints never decode on a GPU: every pHash frame

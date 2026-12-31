@@ -182,10 +182,10 @@ type graphProber struct {
 
 	// speeds are the background speed measurements, next to the probes and
 	// keyed the same way plus the source class (see graph_speed.go);
-	// speedFailures the failed ones, retried after graphProbeRetryAfter.
-	speeds        map[string]GraphSpeed
-	speedFailures map[string]time.Time
-	measuring     map[string]chan struct{}
+	// speedRetryAt the next time each failed measurement can run.
+	speeds       map[string]GraphSpeed
+	speedRetryAt map[string]time.Time
+	measuring    map[string]chan struct{}
 	// timeRun, when set, stands for one timed run of a graph (tests).
 	timeRun func(context.Context, ffmpegGenerator, hwgraph.Operation, graphWorkload) (time.Duration, error)
 
@@ -210,7 +210,7 @@ func newGraphProber(ffmpegPath, ffprobePath, scratchRoot string) *graphProber {
 		run: runGraphCommands, validate: validateGraphOutput, base: base, cancel: cancel,
 		results:  make(map[string]GraphProbe),
 		inflight: make(map[string]*graphProbeRun), speeds: make(map[string]GraphSpeed),
-		speedFailures: make(map[string]time.Time), measuring: make(map[string]chan struct{}),
+		speedRetryAt: make(map[string]time.Time), measuring: make(map[string]chan struct{}),
 		sourceSlot: make(chan struct{}, 1), hevcSourceSlot: make(chan struct{}, 1)}
 }
 

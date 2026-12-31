@@ -28,15 +28,13 @@ import (
 //     FFmpeg build digest, device, operation and source class (codec, bit
 //     depth, size), so a new build or a new device measures again, and so
 //     does a source class not yet seen. A measurement older than
-//     graphSpeedMaxAge is taken again; a failed one, and one whose GPU run
-//     stalled, are retried after graphProbeRetryAfter (longer than the stall
-//     breaker's cooldown, so a wedged GPU does not cost a stall every
-//     cooldown).
+//     graphSpeedMaxAge is taken again. Failures and GPU stalls wait for
+//     graphProbeRetryAfter, longer than the stall breaker's cooldown.
+//     An expired timing budget alone uses the shorter graphSpeedBudgetRetry.
 //   - No qualifying measurement (none yet, a failed measurement, a stalled
 //     or failed GPU run) is the CPU.
-//   - A measurement belongs to the job that needs it: it ends when that job
-//     is canceled (and at graphSpeedBudget, and at shutdown), and a
-//     measurement cut short records nothing.
+//   - A measurement ends at graphSpeedBudget, job cancellation or shutdown.
+//     Cancellation and shutdown leave no measurement or retry delay.
 //   - A pinned background device (VELVET_BACKGROUND_HARDWARE_DEVICE)
 //     restricts which device may be used; that device must still pass the
 //     rule. A software pin plans no GPU at all.
@@ -54,6 +52,9 @@ import (
 const (
 	// graphSpeedBudget bounds one measurement, all its runs together.
 	graphSpeedBudget = 90 * time.Second
+	// A busy host can exhaust the comparison budget on a healthy device.
+	// Allow another job to retry, without remeasuring on every queued job.
+	graphSpeedBudgetRetry = 5 * time.Minute
 	// graphSpeedRounds alternates GPU and software runs this many times and
 	// keeps each side's fastest, so neither side alone gets a warm cache and
 	// a passing spike of CPU contention does not decide.
@@ -139,6 +140,8 @@ func (choice BackgroundChoice) describe() string {
 		choice.Speed.Hardware.Round(time.Millisecond), choice.Speed.Software.Round(time.Millisecond))
 }
 
+const maxUHDPixels = 4096 * 2304
+
 // sourceClass is the class a measurement holds for: codec, bit depth and
 // size (hd up to 1920x1088, uhd up to 4096x2304, beyond above), the three
 // things that decide how much a GPU decode saves.
@@ -161,7 +164,7 @@ func sourceClass(layout videoLayout) string {
 		switch {
 		case pixels <= 1920*1088:
 			size = "hd"
-		case pixels <= 4096*2304:
+		case pixels <= maxUHDPixels:
 			size = "uhd"
 		default:
 			size = "beyond_uhd"
@@ -189,8 +192,8 @@ func (prober *graphProber) cachedSpeed(key string) (speed GraphSpeed, known, fai
 			return speed, true, false
 		}
 	}
-	failedAt, failed := prober.speedFailures[key]
-	return GraphSpeed{}, false, failed && prober.clock().Sub(failedAt) < graphProbeRetryAfter
+	retryAt, failed := prober.speedRetryAt[key]
+	return GraphSpeed{}, false, failed && prober.clock().Before(retryAt)
 }
 
 // demote marks every measurement whose key starts with prefix as a stalled
@@ -281,19 +284,28 @@ func (prober *graphProber) measure(ctx context.Context, key, class string, hardw
 	software := ffmpegGenerator{path: hardware.path, probePath: hardware.probePath}
 	speed := GraphSpeed{SourceClass: class}
 	var softwareErr error
-	for round := 0; round < graphSpeedRounds && softwareErr == nil; round++ {
+	var round int
+	var phase string
+	var waitingForSlot bool
+	for round < graphSpeedRounds && softwareErr == nil && measureCtx.Err() == nil {
+		round++
 		if !speed.HardwareFailed {
+			phase = "hardware"
 			elapsed, err := prober.timed(measureCtx, hardware, operation, work)
+			if measureCtx.Err() != nil {
+				waitingForSlot = errors.Is(err, errProbeAdmission)
+				break
+			}
 			switch {
 			case errors.Is(err, errDecodePaused):
 				return GraphSpeed{}, false // paused before it started: not a speed
-			case errors.Is(err, errHardwareDecodeStalled) && measureCtx.Err() == nil:
+			case errors.Is(err, errHardwareDecodeStalled):
 				// Stalled (and tripped the breaker): the class is the CPU's
 				// until the retry, with no further GPU round.
 				speed.HardwareFailed, speed.HardwareStalled, speed.Hardware = true, true, 0
-			case err != nil && measureCtx.Err() == nil:
+			case err != nil:
 				speed.HardwareFailed, speed.Hardware = true, 0
-			case err == nil && (speed.Hardware == 0 || elapsed < speed.Hardware):
+			case speed.Hardware == 0 || elapsed < speed.Hardware:
 				speed.Hardware = elapsed
 			}
 		}
@@ -302,9 +314,11 @@ func (prober *graphProber) measure(ctx context.Context, key, class string, hardw
 			// the first heavy CPU sample in the speed comparison.
 			return GraphSpeed{}, false
 		}
+		phase = "software"
 		elapsed, err := prober.timed(measureCtx, software, operation, work)
 		if err != nil {
 			softwareErr = err
+			waitingForSlot = errors.Is(err, errProbeAdmission)
 		} else if speed.Software == 0 || elapsed < speed.Software {
 			speed.Software = elapsed
 		}
@@ -316,14 +330,22 @@ func (prober *graphProber) measure(ctx context.Context, key, class string, hardw
 	speed.At = prober.clock()
 	backend := hwgraph.ForHWAccel(hardware.hwaccel)
 	if softwareErr != nil || measureCtx.Err() != nil || (!speed.HardwareFailed && speed.Hardware == 0) {
-		detail := "budget exhausted"
-		if softwareErr != nil {
+		retry := graphProbeRetryAfter
+		detail := "no hardware timing"
+		switch {
+		case errors.Is(measureCtx.Err(), context.DeadlineExceeded):
+			detail = "budget exhausted"
+			if !speed.HardwareFailed {
+				retry = graphSpeedBudgetRetry
+			}
+		case softwareErr != nil:
 			detail = truncateDetail(softwareErr.Error(), 300)
 		}
 		slog.Warn("background speed measurement failed; this source class runs on the CPU until it is retried",
-			"backend", backend, "device", hardware.device, "operation", operation, "source_class", class, "detail", detail)
+			"backend", backend, "device", hardware.device, "operation", operation, "source_class", class,
+			"phase", phase, "round", round, "waiting_for_slot", waitingForSlot, "retry_after", retry.String(), "detail", detail)
 		prober.mu.Lock()
-		prober.speedFailures[key] = speed.At
+		prober.speedRetryAt[key] = speed.At.Add(retry)
 		prober.mu.Unlock()
 		return GraphSpeed{}, false
 	}
@@ -334,7 +356,7 @@ func (prober *graphProber) measure(ctx context.Context, key, class string, hardw
 		"chosen", map[bool]string{true: "gpu", false: "cpu"}[choice.GPU], "reason", choice.Reason)
 	prober.mu.Lock()
 	prober.speeds[key] = speed
-	delete(prober.speedFailures, key)
+	delete(prober.speedRetryAt, key)
 	prober.mu.Unlock()
 	return speed, true
 }
@@ -348,7 +370,7 @@ func (prober *graphProber) timed(ctx context.Context, generator ffmpegGenerator,
 	}
 	ctx, release, err := backgroundExecutor(ctx, PlannedExecutor{Generator: generator}, operation == hwgraph.PHashFrame)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("%w: %w", errProbeAdmission, err)
 	}
 	defer release()
 	directory, err := os.MkdirTemp(prober.scratch(), "velvet-graph-speed-")
@@ -371,9 +393,17 @@ func speedWorkload(input string, source stashPHashSource, params GenerateThumbna
 	if segmentMS <= 0 {
 		segmentMS = 750
 	}
+	// Keep the two decoder opens and the concat graph. For very large
+	// frames, sample the opening GOPs instead of seeking across a cold
+	// source six times per decoder path. Only the benchmark uses these cuts.
+	segments := []int64{durationMS / 4, durationMS * 3 / 4}
+	if source.layout.width*source.layout.height > maxUHDPixels {
+		segments = []int64{0, min(durationMS/2, 2_000)}
+		segmentMS = min(segmentMS, 750, durationMS/2)
+	}
 	at := func(fraction float64) float64 { return float64(durationMS) * fraction / 1000 }
 	return graphWorkload{input: input, layout: source.layout, durationMS: min(durationMS, 20_000),
-		segments:  []int64{durationMS / 4, durationMS * 3 / 4},
+		segments:  segments,
 		segmentMS: segmentMS, tiles: []float64{at(0.2), at(0.5), at(0.8)}, stereo: params.Stereo,
 		phashSamples: []float64{at(0.2), at(0.5), at(0.8)}}
 }
