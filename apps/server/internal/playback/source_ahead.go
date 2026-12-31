@@ -239,7 +239,7 @@ func (service *DeliveryService) followSource(ctx context.Context, watch ffmpegWa
 					return
 				}
 				last = next
-				r := index.aheadRange(vod.starts[next], through)
+				r := index.streamRange(vod.starts[next], through, next > watch.base && watch.highBitrateTranscode())
 				if r.length == 0 {
 					continue
 				}
@@ -302,6 +302,10 @@ func (e *resumeIndex) preroll(ms int64, next int) (age, span int64) {
 // Validated keyframes bound advice by both media time and bytes. Avoid
 // small repeated syscalls and never pass length zero (through EOF).
 func (e *resumeIndex) aheadRange(ms, through int64) sourceRange {
+	return e.streamRange(ms, through, false)
+}
+
+func (e *resumeIndex) streamRange(ms, through int64, highBitrate bool) sourceRange {
 	i := sort.Search(len(e.times), func(i int) bool { return e.times[i] > ms })
 	left := e.offsets[max(0, i-1)]
 	j := sort.Search(len(e.times), func(i int) bool { return e.times[i] >= ms && e.times[i]-ms >= 8000 })
@@ -312,6 +316,11 @@ func (e *resumeIndex) aheadRange(ms, through int64) sourceRange {
 	window := int64(sourceWindowBytes)
 	if age, span := e.preroll(ms, i); age >= segmentMS && span > sourceWindowBytes/2 {
 		window += min(span, maxSeekWindowBytes-sourceWindowBytes)
+	}
+	// After the opening, keep up with faster-than-realtime transcodes.
+	// Expand only to an indexed boundary, never to an unknown tail.
+	if highBitrate && j < len(e.offsets) {
+		window = maxSeekWindowBytes
 	}
 	end := left + min(right-left, window)
 	from := max(left, through)

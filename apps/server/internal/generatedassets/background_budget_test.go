@@ -585,3 +585,49 @@ func TestBackgroundReadGateCancelsWhileWaiting(t *testing.T) {
 		}
 	})
 }
+
+func TestHighBitratePlaybackSerializesCephFrameGrabs(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		b := NewBackgroundBudget(nil)
+		active := true
+		b.HighBitratePlayback = func() bool { return active }
+		ctx := context.WithValue(t.Context(), backgroundBudgetKey{}, b)
+		delay := func() time.Duration { return 0 }
+		release, err := acquireFrameRead(ctx, delay)
+		if err != nil {
+			t.Fatal(err)
+		}
+		waiter, cancel := context.WithCancel(ctx)
+		result := make(chan error, 1)
+		go func() {
+			done, err := acquireFrameRead(waiter, delay)
+			if done != nil {
+				done()
+			}
+			result <- err
+		}()
+		synctest.Wait()
+		if len(result) != 0 {
+			t.Fatal("concurrent random seek admitted")
+		}
+		local, err := acquireFrameRead(ctx, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		local()
+		cancel()
+		if !errors.Is(<-result, context.Canceled) {
+			t.Fatal("queued grab ignored cancellation")
+		}
+		active = false
+		done, err := acquireFrameRead(ctx, delay)
+		if err != nil {
+			t.Fatal(err)
+		}
+		done()
+		release()
+		if len(b.frameSlot) != 0 {
+			t.Fatal("leaked frame slot")
+		}
+	})
+}

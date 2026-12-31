@@ -164,3 +164,79 @@ func TestAdaptiveBackgroundIgnoresNonViewerRuns(t *testing.T) {
 		t.Fatal("unexpected playback pressure")
 	}
 }
+
+func TestHighBitratePlaybackProtectsRunningEncodersOnly(t *testing.T) {
+	m := NewStreamingMonitor(time.Minute)
+	now := time.Now()
+	m.now = func() time.Time { return now }
+	m.prioritizeStartup()
+	done, other := m.beginHighBitratePlayback(), m.beginHighBitratePlayback()
+	now = now.Add(backgroundReadPause + time.Second)
+	if m.StartupRemaining() != 0 || m.BackgroundMediaLimit() != 1 {
+		t.Fatal("background work must progress at reduced concurrency")
+	}
+	done()
+	done()
+	if !m.HighBitratePlayback() {
+		t.Fatal("lost overlapping playback")
+	}
+	m.slowPlayback()
+	other()
+	if m.HighBitratePlayback() || m.BackgroundMediaLimit() != 1 {
+		t.Fatal("lost slow-read protection")
+	}
+	now = now.Add(2 * backgroundRecovery)
+	if m.BackgroundMediaLimit() != -1 {
+		t.Fatal("capacity not restored")
+	}
+	var absent *StreamingMonitor
+	absent.beginHighBitratePlayback()()
+	if absent.HighBitratePlayback() {
+		t.Fatal("nil monitor active")
+	}
+}
+
+func TestHighBitrateTranscodeScope(t *testing.T) {
+	w := ffmpegWatch{session: storage.PlaybackSession{Bitrate: 49_000_000}, vod: &vodRunner{}, publisher: &packagePublisher{}}
+	if !w.highBitrateTranscode() {
+		t.Fatal("large source missed")
+	}
+	for _, change := range []func(*ffmpegWatch){
+		func(w *ffmpegWatch) { w.remote = &remoteRun{} },
+		func(w *ffmpegWatch) { w.publisher = nil },
+		func(w *ffmpegWatch) { w.vod = nil },
+		func(w *ffmpegWatch) { w.vod = &vodRunner{parts: []int{0}} },
+		func(w *ffmpegWatch) { w.session.Purpose = storage.PlaybackPurposeDownload },
+		func(w *ffmpegWatch) { w.session.Bitrate = 10_000_000 },
+	} {
+		copy := w
+		change(&copy)
+		if copy.highBitrateTranscode() {
+			t.Fatal("unexpected background pressure")
+		}
+	}
+	w.session.Bitrate = 0
+	w.session.RenditionWidth = 7680
+	if !w.highBitrateTranscode() {
+		t.Fatal("missing 8K fallback")
+	}
+}
+
+func TestSegmentProgressNeverWaitsForProducer(t *testing.T) {
+	v := &vodRunner{want: -1, produced: []bool{true, false}, run: vodRun{dir: "running", next: 1}}
+	check := func(i int, want string) {
+		t.Helper()
+		if got, _ := v.segmentProgress(i); got != want {
+			t.Fatalf("phase %s, want %s", got, want)
+		}
+	}
+	check(0, "produced")
+	check(1, "encoding")
+	v.run.dir = ""
+	check(1, "between_runs")
+	v.want = 1
+	check(1, "seeking")
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	check(1, "busy")
+}

@@ -1091,6 +1091,25 @@ func (vod *vodRunner) request(sessionID string, index int, now time.Time) (bool,
 	return false, vod.changed, nil
 }
 
+// Sample slow requests without adding lock contention to an expired wait.
+func (vod *vodRunner) segmentProgress(index int) (string, int) {
+	if !vod.mu.TryLock() {
+		return "busy", -1
+	}
+	defer vod.mu.Unlock()
+	next := vod.run.next
+	switch {
+	case index >= 0 && index < len(vod.produced) && vod.produced[index]:
+		return "produced", next
+	case vod.want >= 0:
+		return "seeking", next
+	case vod.run.dir == "":
+		return "between_runs", next
+	default:
+		return "encoding", next
+	}
+}
+
 // AwaitSegment waits until the on-demand segment resourceID of sessionID is
 // published, restarting the encoder at it when it is far. It returns nil
 // once the segment can be read, ErrSegmentPending after vodSegmentWait,
@@ -1111,7 +1130,7 @@ func (service *DeliveryService) AwaitSegment(ctx context.Context, sessionID, res
 	}
 	// A viewer waiting here waits at the encoder's edge (stall watch).
 	service.config.Demand.SegmentRequested(sessionID, index+1)
-	var waiting bool
+	var waiting, timedOut bool
 	timer := time.NewTimer(vodSegmentWait)
 	defer timer.Stop()
 	for {
@@ -1131,13 +1150,16 @@ func (service *DeliveryService) AwaitSegment(ctx context.Context, sessionID, res
 			defer func() {
 				vod.reading.Add(-1)
 				if elapsed := time.Since(began); elapsed >= time.Second {
-					slog.Info("playback segment waited for publication", "session_id", sessionID, "segment", index, "wait_ms", elapsed.Milliseconds(), "cancelled", ctx.Err() != nil)
+					phase, next := vod.segmentProgress(index)
+					slog.Info("playback segment waited for publication", "session_id", sessionID, "segment", index, "wait_ms", elapsed.Milliseconds(),
+						"cancelled", ctx.Err() != nil, "timed_out", timedOut, "phase", phase, "next_segment", next)
 				}
 			}()
 		}
 		select {
 		case <-changed:
 		case <-timer.C:
+			timedOut = true
 			return ErrSegmentPending
 		case <-ctx.Done():
 			return ctx.Err()

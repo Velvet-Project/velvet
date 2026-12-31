@@ -301,3 +301,34 @@ func TestCephUnindexedProbeSharesCoverageWithNextStart(t *testing.T) {
 		t.Fatalf("wanted only the additional prefix, got %v", got)
 	}
 }
+
+func TestCephHighBitrateStreamWindow(t *testing.T) {
+	const mb = 1 << 20
+	e := aheadIndex(t)
+	e.times, e.offsets = e.times[:16], e.offsets[:16]
+	for i := range e.offsets {
+		e.offsets[i] = (1 + 6*int64(i)) * mb
+	}
+	if r := e.aheadRange(0, 0); r.length != 32*mb {
+		t.Fatalf("opening changed: %v", r)
+	}
+	if r := e.streamRange(1000, 33*mb, true); r != (sourceRange{33 * mb, 22 * mb}) {
+		t.Fatalf("want newly covered bytes up to 9s: %v", r)
+	}
+	if r := e.streamRange(1000, 55*mb, true); r.length != 0 {
+		t.Fatalf("duplicate: %v", r)
+	}
+	if r := e.streamRange(14000, 0, true); r.start+r.length != e.info.Size() {
+		t.Fatalf("tail: %v", r)
+	}
+	e.times, e.offsets = e.times[:10], e.offsets[:10]
+	for i := range e.offsets {
+		e.offsets[i] = (1 + 10*int64(i)) * mb
+	}
+	if r := e.streamRange(1000, 0, true); r.length != 64*mb {
+		t.Fatalf("hard cap: %v", r)
+	}
+	if r := e.streamRange(2000, 0, true); r.length != 32*mb {
+		t.Fatalf("unknown tail: %v", r)
+	}
+}

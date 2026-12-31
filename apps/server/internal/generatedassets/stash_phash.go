@@ -673,10 +673,12 @@ func (generator ffmpegGenerator) grabStashPHashFrames(ctx context.Context, input
 		go func() {
 			defer group.Done()
 			defer func() { <-slots }()
-			if err := waitForPlayback(grabCtx, delay); err != nil {
+			release, err := acquireFrameRead(grabCtx, delay)
+			if err != nil {
 				errs[index] = err
 				return
 			}
+			defer release()
 			frames[index], errs[index] = generator.grabStashPHashFrame(grabCtx, input, seconds, slowSeek, threads)
 			if errs[index] != nil && ctx.Err() == nil && !errors.Is(errs[index], context.Canceled) {
 				stopAfter(index)

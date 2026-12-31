@@ -52,6 +52,10 @@ func WithHeavyBackgroundPermit(ctx context.Context) context.Context {
 type BackgroundBudget struct {
 	// StartupRemaining lets background Ceph seeks yield to interactive playback.
 	StartupRemaining func() time.Duration
+	// HighBitratePlayback limits new random reads even after the startup
+	// pause, including work admitted before a viewer started playback.
+	HighBitratePlayback func() bool
+	frameSlot           chan struct{}
 
 	percent       func(context.Context) (int, bool)
 	cores         float64
@@ -71,7 +75,43 @@ func NewBackgroundBudget(percent func(context.Context) (int, bool)) *BackgroundB
 	if quota, set := cgroupCPUCapacity(os.ReadFile); set {
 		cores = min(cores, quota)
 	}
-	return &BackgroundBudget{percent: percent, cores: cores, devices: make(map[string]int), wake: make(chan struct{})}
+	return &BackgroundBudget{frameSlot: make(chan struct{}, 1), percent: percent, cores: cores, devices: make(map[string]int), wake: make(chan struct{})}
+}
+
+// A nil delay identifies work outside the background Ceph path.
+func competingPlayback(ctx context.Context, delay func() time.Duration) *BackgroundBudget {
+	if delay == nil {
+		return nil
+	}
+	b, _ := ctx.Value(backgroundBudgetKey{}).(*BackgroundBudget)
+	if b != nil && b.HighBitratePlayback != nil && b.HighBitratePlayback() {
+		return b
+	}
+	return nil
+}
+
+// Already admitted fingerprint jobs can have several decoders each waiting
+// on the same startup timer. Allow one grab across those jobs at a time.
+// Wait before starting the decode watchdog, and yield to cancellation.
+func acquireFrameRead(ctx context.Context, delay func() time.Duration) (func(), error) {
+	if err := waitForPlayback(ctx, delay); err != nil {
+		return nil, err
+	}
+	budget := competingPlayback(ctx, delay)
+	if budget == nil || budget.frameSlot == nil {
+		return func() {}, nil
+	}
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case budget.frameSlot <- struct{}{}:
+		release := func() { <-budget.frameSlot }
+		if err := ctx.Err(); err != nil {
+			release()
+			return nil, err
+		}
+		return release, nil
+	}
 }
 
 // A job already admitted can be about to open another set of decoders.

@@ -342,11 +342,23 @@ func countHLSSegments(path string) int {
 	return bytes.Count(body, []byte("#EXTINF:"))
 }
 
+// At this rate the normal 32 MiB read window covers less than eight
+// seconds of media. Fall back to dimensions only for an unknown bitrate.
+func (watch ffmpegWatch) highBitrateTranscode() bool {
+	s := watch.session
+	return watch.remote == nil && watch.publisher != nil && watch.vod != nil && watch.vod.parts == nil &&
+		s.Purpose != storage.PlaybackPurposeDownload &&
+		(s.Bitrate > sourceWindowBytes || (s.Bitrate <= 0 && s.RenditionWidth >= 7680))
+}
+
 // superviseFFmpeg runs FFmpeg with arguments in watch.outputRoot. Every
 // 250 ms it publishes the growing package, when there is a publisher, and
 // checks a hardware run for a stall. A stalled or canceled run is killed
 // and waited for at most twice hardwarestall.KillGrace.
 func (service *DeliveryService) superviseFFmpeg(ctx context.Context, arguments []string, watch ffmpegWatch) error {
+	if watch.highBitrateTranscode() {
+		defer service.config.Streaming.beginHighBitratePlayback()()
+	}
 	var openingDone func()
 	if watch.remote == nil && watch.publisher != nil && watch.session.Purpose != storage.PlaybackPurposeDownload {
 		if watch.publisher.started {

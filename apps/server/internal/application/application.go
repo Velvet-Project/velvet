@@ -423,6 +423,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	if configuration.FFmpegPath != "" && configuration.GeneratedAssetRoot != "" && configuration.GeneratedAssetTimeout > 0 {
 		backgroundBudget := generatedassets.NewBackgroundBudget(control.BackgroundCPUPercent)
 		backgroundBudget.StartupRemaining = streaming.StartupRemaining
+		backgroundBudget.HighBitratePlayback = streaming.HighBitratePlayback
 		generatedAssetService := generatedassets.New(database, generatedassets.Config{FFmpegPath: configuration.FFmpegPath,
 			ScanSnapshots:    snapshots,
 			BackgroundBudget: backgroundBudget,

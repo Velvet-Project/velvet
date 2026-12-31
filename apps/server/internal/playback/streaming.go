@@ -26,6 +26,7 @@ const DefaultStreamingWindow = 90 * time.Second
 type StreamingMonitor struct {
 	inFlight      atomic.Int64
 	resolving     atomic.Int64
+	highBitrate   atomic.Int64
 	startupUntil  atomic.Int64
 	pressureUntil atomic.Int64
 	// last is the Unix nanosecond time the latest media response began or
@@ -166,6 +167,20 @@ func (monitor *StreamingMonitor) slowPlayback() bool {
 	}
 }
 
+// HighBitratePlayback covers only the time a local encoder is consuming
+// a large source. Paused runs and idle sessions do not reserve capacity.
+func (monitor *StreamingMonitor) HighBitratePlayback() bool {
+	return monitor != nil && monitor.highBitrate.Load() > 0
+}
+
+func (monitor *StreamingMonitor) beginHighBitratePlayback() func() {
+	if monitor == nil || monitor.now == nil {
+		return func() {}
+	}
+	monitor.highBitrate.Add(1)
+	return sync.OnceFunc(func() { monitor.highBitrate.Add(-1) })
+}
+
 // BackgroundMediaLimit bounds simultaneous background generators during
 // a slow local delivery. A negative value leaves the operator's policy alone.
 // The zero-grant interval is part of the existing bounded startup window,
@@ -176,7 +191,8 @@ func (monitor *StreamingMonitor) BackgroundMediaLimit() int {
 	}
 	resolving := monitor.resolving.Load() > 0
 	until := monitor.pressureUntil.Load()
-	if until == 0 && !resolving {
+	heavy := monitor.HighBitratePlayback()
+	if until == 0 && !resolving && !heavy {
 		return -1
 	}
 	now := monitor.now().UnixNano()
@@ -185,6 +201,8 @@ func (monitor *StreamingMonitor) BackgroundMediaLimit() int {
 		if monitor.startupUntil.Load()-now > int64(backgroundReadPause-4*time.Second) {
 			return 0
 		}
+		return 1
+	case heavy:
 		return 1
 	case now < until+int64(backgroundRecovery):
 		return 2
