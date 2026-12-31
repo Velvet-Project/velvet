@@ -106,18 +106,36 @@ export function createVRRenderer(
   let textureHeight = 0;
   let viewportWidth = 0;
   let viewportHeight = 0;
+  let cssWidth = 1;
+  let cssHeight = 1;
+  let renderScale = 1;
+
+  // A stereo frame contributes only one eye to the projection. Supersampling
+  // beyond its detail costs a full ray trace per extra pixel on every frame.
+  // Keep CSS resolution as the baseline until the frame budget asks for less.
+  const resizeViewport = () => {
+    const density = Math.min(window.devicePixelRatio || 1, 2);
+    const source = Math.min(
+      (video.videoWidth * scope.repeatX) / cssWidth,
+      video.videoHeight / cssHeight
+    );
+    const base = Math.min(density, Math.max(1, source));
+    const scale = Math.min(base, Math.max(0.75, base * renderScale));
+    const w = Math.max(1, Math.round(cssWidth * scale));
+    const h = Math.max(1, Math.round(cssHeight * scale));
+    if (w === viewportWidth && h === viewportHeight) return false;
+    canvas.width = viewportWidth = w;
+    canvas.height = viewportHeight = h;
+    gl.viewport(0, 0, w, h);
+    return true;
+  };
   return {
     dispose,
-    resize(width: number, height: number, renderScale = 1) {
-      const density = Math.min(window.devicePixelRatio || 1, 2);
-      const scale = Math.min(density, Math.max(0.75, density * renderScale));
-      const w = Math.max(1, Math.round(width * scale));
-      const h = Math.max(1, Math.round(height * scale));
-      if (w === viewportWidth && h === viewportHeight) return false;
-      canvas.width = viewportWidth = w;
-      canvas.height = viewportHeight = h;
-      gl.viewport(0, 0, w, h);
-      return true;
+    resize(width: number, height: number, scale = 1) {
+      cssWidth = width;
+      cssHeight = height;
+      renderScale = scale;
+      return resizeViewport();
     },
     setView(pose: VRPose, fov: number, aspect: number) {
       const rad = Math.PI / 180;
@@ -131,6 +149,7 @@ export function createVRRenderer(
       if (textureWidth !== video.videoWidth || textureHeight !== video.videoHeight) {
         // This also handles an adaptive stream changing resolution in place.
         checkSize();
+        resizeViewport();
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
         if (gl.getError() !== gl.NO_ERROR)
           throw new VRTextureLimitError('The VR viewer could not upload the video frame.');

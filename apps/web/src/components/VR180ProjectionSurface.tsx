@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { t } from '@lingui/core/macro';
 import { useMediaRemote } from '@vidstack/react';
 import { createVRRenderer } from '../utils/vrRenderer';
-import { createVRFrameBudget } from '../utils/vrFrameBudget';
+import { createVRFrameBudget, videoFrameQuality } from '../utils/vrFrameBudget';
 
 import {
   fitVRPosition,
@@ -125,7 +125,7 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
           const parent = canvas.parentElement;
           width = Math.max(1, parent?.clientWidth || canvas.clientWidth || 1);
           height = Math.max(1, parent?.clientHeight || canvas.clientHeight || 1);
-          if (!renderer.resize(width, height, renderScale)) return;
+          if (!renderer.resize(width, height, renderScale) && aspect === width / height) return;
           aspect = width / height;
           updateCamera();
         };
@@ -134,8 +134,12 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
         // the drawable frame immediately and skip only a matching first callback.
         let openingTime: number | undefined;
         let askedAt = 0;
+        let fallbackFrame: number | undefined;
+        let countersStalled = false;
         const cancelVideoRender = () => {
           budget.reset();
+          fallbackFrame = undefined;
+          countersStalled = false;
           openingTime = undefined;
           if (videoFrameRequest !== null && 'cancelVideoFrameCallback' in video) {
             video.cancelVideoFrameCallback(videoFrameRequest);
@@ -158,7 +162,7 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
           )
             return;
 
-          if ('requestVideoFrameCallback' in video) {
+          if (typeof video.requestVideoFrameCallback === 'function') {
             askedAt = performance.now();
             const request = video.requestVideoFrameCallback((_, frame) => {
               // One that was cancelled may still come. Another is open then, or none is wanted.
@@ -177,7 +181,15 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
           fallbackAnimationFrame = window.requestAnimationFrame(() => {
             fallbackAnimationFrame = null;
             openingTime = undefined;
-            renderScene();
+            // A display tick is not necessarily a new video frame. Avoid
+            // uploading the same texture at 120 Hz for a 30/60 fps stream.
+            // Fall back to regular paints if counters are absent or stall.
+            const quality = videoFrameQuality(video);
+            const presented = quality && quality.totalVideoFrames - quality.droppedVideoFrames;
+            if (presented !== fallbackFrame) countersStalled = false;
+            else if (performance.now() - lastUpload >= 150) countersStalled = true;
+            if (once || !presented || presented !== fallbackFrame || countersStalled) renderScene();
+            fallbackFrame = presented;
             scheduleVideoRender();
           });
         };

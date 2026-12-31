@@ -89,14 +89,14 @@ it('reports a failed texture upload as a texture limit', () => {
   expect(isVRTextureLimitError(onError.mock.calls[0][0])).toBe(true);
 });
 
-function mount(paused = false) {
+function mount(paused = false, width = 4096, height = 2048) {
   const video = document.createElement('video');
   const callbacks = new Map<number, VideoFrameRequestCallback>();
   let next = 0;
   Object.defineProperties(video, {
     readyState: { value: 4 },
-    videoWidth: { value: 4096 },
-    videoHeight: { value: 2048 },
+    videoWidth: { configurable: true, value: width },
+    videoHeight: { configurable: true, value: height },
     paused: { configurable: true, value: paused },
     requestVideoFrameCallback: {
       configurable: true,
@@ -126,8 +126,8 @@ function mount(paused = false) {
       callback(1, {
         presentationTime: 1,
         expectedDisplayTime: 1,
-        width: 4096,
-        height: 2048,
+        width: video.videoWidth,
+        height: video.videoHeight,
         mediaTime,
         presentedFrames: 1,
         processingDuration: 0,
@@ -215,7 +215,7 @@ it('lightens a struggling high-DPI projection in place and restores it gradually
   vi.stubGlobal('devicePixelRatio', 2);
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(675);
-  const { video, frame, callbacks } = mount();
+  const { video, frame, callbacks } = mount(false, 8192, 4096);
   const canvas = screen.getByRole('application') as HTMLCanvasElement;
   let totalVideoFrames = 0;
   let droppedVideoFrames = 0;
@@ -232,7 +232,7 @@ it('lightens a struggling high-DPI projection in place and restores it gradually
   };
   tick(0);
   expect(canvas.width).toBe(2400);
-  tick(40);
+  tick(18);
   expect(canvas.width).toBe(1800);
   tick(40);
   tick(40);
@@ -251,8 +251,87 @@ it('lightens a struggling high-DPI projection in place and restores it gradually
   fireEvent.seeked(video);
   tick(0);
   expect(canvas.width).toBe(2400);
+  tick(40);
+  expect(canvas.width).toBe(1200);
   expect(upload).toHaveBeenCalledTimes(1);
   expect(callbacks.size).toBe(1);
+});
+
+it('sizes a stereo projection from one eye and follows in-place resolution changes', () => {
+  vi.stubGlobal('devicePixelRatio', 2);
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1164);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(654);
+  const { video, frame, callbacks } = mount(false, 1080, 540);
+  const canvas = screen.getByRole('application') as HTMLCanvasElement;
+  expect([canvas.width, canvas.height]).toEqual([1164, 654]);
+  const move = (width: number, height: number) => {
+    Object.defineProperties(video, {
+      videoWidth: { value: width },
+      videoHeight: { value: height },
+    });
+    frame();
+  };
+  move(2972, 1486);
+  expect(canvas.width).toBe(1486);
+  expect(canvas.height).toBe(Math.round((1486 * 654) / 1164));
+  move(8192, 4096);
+  expect([canvas.width, canvas.height]).toEqual([2328, 1308]);
+  move(1080, 540);
+  expect(canvas.width).toBe(1164);
+  expect(callbacks.size).toBe(1);
+  expect(upload).toHaveBeenCalledTimes(4);
+});
+
+it('sheds the extra pixels on the first severely lossy interval even at emergency resolution', () => {
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+  vi.stubGlobal('devicePixelRatio', 2);
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1164);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(654);
+  const { video, frame } = mount(false, 1080, 540);
+  const canvas = screen.getByRole('application') as HTMLCanvasElement;
+  const quality = vi
+    .fn()
+    .mockReturnValueOnce({ totalVideoFrames: 0, droppedVideoFrames: 0 })
+    .mockReturnValue({ totalVideoFrames: 60, droppedVideoFrames: 40 });
+  Object.defineProperties(video, {
+    buffered: { value: { length: 1, start: () => 0, end: () => 20 } },
+    getVideoPlaybackQuality: { value: quality },
+  });
+  frame();
+  clock.mockReturnValue(1000);
+  frame();
+  expect(canvas.width).toBe(873);
+  expect(upload).toHaveBeenCalledOnce();
+});
+
+it('uploads only new fallback frames and repaints if frame counters freeze', () => {
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+  const { video } = mount();
+  fireEvent.pause(video);
+  Reflect.deleteProperty(video, 'requestVideoFrameCallback');
+  let totalVideoFrames = 1;
+  Object.defineProperty(video, 'getVideoPlaybackQuality', {
+    value: () => ({ totalVideoFrames, droppedVideoFrames: 0 }),
+  });
+  const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
+  fireEvent.play(video);
+  const tick = () => raf.mock.calls.at(-1)![0](performance.now());
+  update.mockClear();
+  tick();
+  tick();
+  expect(update).toHaveBeenCalledOnce();
+  totalVideoFrames++;
+  tick();
+  expect(update).toHaveBeenCalledTimes(2);
+  clock.mockReturnValue(151);
+  tick();
+  tick();
+  expect(update).toHaveBeenCalledTimes(4);
+  totalVideoFrames++;
+  tick();
+  tick();
+  expect(update).toHaveBeenCalledTimes(5);
+  fireEvent.pause(video);
 });
 
 it('paints the decoded seek frame even when the video remains paused', () => {

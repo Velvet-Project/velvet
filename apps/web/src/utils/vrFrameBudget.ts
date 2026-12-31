@@ -10,6 +10,15 @@ export function hasVRBuffer(video: HTMLVideoElement): boolean {
   return false;
 }
 
+// Some implementations expose the method without providing counters.
+export function videoFrameQuality(video: HTMLVideoElement) {
+  try {
+    return video.getVideoPlaybackQuality?.();
+  } catch {
+    return undefined;
+  }
+}
+
 // Reduce only the projection's backing pixels when a well-fed player drops
 // frames. Keep the stream, headset controls, CSS size and field of view.
 export function createVRFrameBudget(video: HTMLVideoElement) {
@@ -29,11 +38,7 @@ export function createVRFrameBudget(video: HTMLVideoElement) {
       if (elapsed < 1000 || !video.getVideoPlaybackQuality) return scale;
       sampledAt = now;
       const previous = last;
-      try {
-        last = video.getVideoPlaybackQuality();
-      } catch {
-        last = undefined;
-      }
+      last = videoFrameQuality(video);
       if (!previous || !last || elapsed > 2000 || !hasVRBuffer(video)) {
         smooth = 0;
         return scale;
@@ -46,7 +51,8 @@ export function createVRFrameBudget(video: HTMLVideoElement) {
       }
       const loss = dropped / total;
       smooth = loss <= 0.02 ? smooth + elapsed : 0;
-      if (loss >= 0.15) scale = Math.max(0.5, scale - 0.25);
+      if (loss >= 0.4) scale = 0.5;
+      else if (loss >= 0.15) scale = Math.max(0.5, scale - 0.25);
       else if (smooth >= 10_000) {
         scale = Math.min(1, scale + 0.25);
         smooth = 0;
