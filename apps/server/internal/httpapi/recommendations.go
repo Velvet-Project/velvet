@@ -69,6 +69,9 @@ func (handler *Handler) listRecommendations(response http.ResponseWriter, reques
 		}
 		seeds, err := scope.RecommendationSeeds(ctx, groups)
 		if err != nil {
+			if writeRecommendationTimeout(response, request, err) {
+				return
+			}
 			writeAPIError(response, request, http.StatusInternalServerError, "internal_error", "Catalog summaries could not be retrieved.")
 			return
 		}
@@ -83,14 +86,14 @@ func (handler *Handler) listRecommendations(response http.ResponseWriter, reques
 			writeAPIError(response, request, 400, "invalid_request", "The recommendation parameters are invalid.")
 		case errors.Is(err, recommendations.ErrChanged):
 			writeAPIError(response, request, 409, "recommendations_changed", "The catalog changed. Refresh recommendations.")
-		case errors.Is(err, recommendations.ErrLate):
-			writeAPIError(response, request, http.StatusServiceUnavailable, "recommendations_unavailable", "Related scenes took too long to find. Try again.")
 		case errors.Is(err, storage.ErrLibraryNotFound), errors.Is(err, storage.ErrSceneNotFound):
 			writeAPIError(response, request, 404, "not_found", "The recommendation context was not found.")
 		case errors.Is(err, storage.ErrCatalogEntityNotFound):
 			writeAPIError(response, request, 404, "catalog_entity_not_found", "The catalog entity was not found.")
 		default:
-			writeAPIError(response, request, 500, "internal_error", "Recommendations could not be loaded.")
+			if !writeRecommendationTimeout(response, request, err) {
+				writeAPIError(response, request, 500, "internal_error", "Recommendations could not be loaded.")
+			}
 		}
 		return
 	}
@@ -116,6 +119,18 @@ func (handler *Handler) listRecommendations(response http.ResponseWriter, reques
 		body["libraryId"] = params.LibraryID
 	}
 	writeJSON(response, 200, body)
+}
+
+// Home can surface a wrapped deadline directly, while related scenes
+// report ErrLate. Both are transient and safe for clients to retry.
+func writeRecommendationTimeout(response http.ResponseWriter, request *http.Request, err error) bool {
+	if !errors.Is(err, recommendations.ErrLate) && !errors.Is(err, context.DeadlineExceeded) && !storage.OutOfTime(request.Context(), err) {
+		return false
+	}
+	response.Header().Set("Cache-Control", "private, no-store")
+	response.Header().Set("Retry-After", "2")
+	writeAPIError(response, request, http.StatusServiceUnavailable, "recommendations_unavailable", "Recommendations took too long to load. Try again.")
+	return true
 }
 
 // recommendationRequest reads the query parameters every recommendation

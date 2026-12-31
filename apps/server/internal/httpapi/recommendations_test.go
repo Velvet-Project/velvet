@@ -308,20 +308,54 @@ func (lateRecommendations) ListSceneSummaries(context.Context, []string, []strin
 	return nil, context.DeadlineExceeded
 }
 
+type failedHomeCandidates struct {
+	lateRecommendations
+	err error
+}
+
+func (s failedHomeCandidates) RecommendationCandidates(context.Context, storage.RecommendationQuery) (storage.RecommendationSnapshot, error) {
+	return storage.RecommendationSnapshot{}, fmt.Errorf("read candidates: %w", s.err)
+}
+
+func TestHomeRecommendationRetryOnlyOnTimeout(t *testing.T) {
+	db, library, _ := createHTTPCatalogFixture(t)
+	for _, tc := range []struct {
+		err  error
+		want int
+	}{
+		{context.DeadlineExceeded, http.StatusServiceUnavailable},
+		{fmt.Errorf("unexpected storage failure"), http.StatusInternalServerError},
+	} {
+		routes := httpapi.NewTestHandler(t, httpapi.Dependencies{
+			Identity: identityResolverStub{principal: alicePrincipal}, HomeRails: &userDataForwarder{},
+			Libraries: db, AccountScope: db, Recommendations: recommendations.New(failedHomeCandidates{err: tc.err}),
+		}).Routes()
+		for _, path := range []string{"recommendations", "account-recommendations"} {
+			request := httptest.NewRequest(http.MethodGet, "/api/v1/libraries/"+library.ID+"/"+path+"?view=card", nil)
+			request.Header.Set("Velvet-API-Version", "v1")
+			response := httptest.NewRecorder()
+			routes.ServeHTTP(response, request)
+			if response.Code != tc.want || (response.Header().Get("Retry-After") != "") != (tc.want == http.StatusServiceUnavailable) {
+				t.Fatalf("%s: %v: %d %v %s", path, tc.err, response.Code, response.Header(), response.Body)
+			}
+		}
+	}
+}
+
 // Clients offer "Try again" for a 503; an empty list would look like a scene without related scenes.
-func TestLateRelatedScenesAnswerServiceUnavailable(t *testing.T) {
+func TestLateRecommendationsAnswerServiceUnavailable(t *testing.T) {
 	identity := identityResolverStub{principal: httpapi.Principal{Kind: httpapi.PrincipalOIDCUser, Subject: "reader", Roles: []string{"user"}}}
 	routes := httpapi.NewTestHandler(t, httpapi.Dependencies{Identity: identity, Recommendations: recommendations.New(lateRecommendations{})}).Routes()
-	for path, want := range map[string]int{"/scenes/seed/recommendations": http.StatusServiceUnavailable, "/entities/performer/recommendations": http.StatusServiceUnavailable,
-		"/recommendations": http.StatusInternalServerError} {
+	for _, path := range []string{"/scenes/seed/recommendations", "/entities/performer/recommendations", "/recommendations"} {
 		request := httptest.NewRequest(http.MethodGet, "/api/v1/libraries/library"+path, nil)
 		request.Header.Set("Velvet-API-Version", "v1")
 		response := httptest.NewRecorder()
 		routes.ServeHTTP(response, request)
-		if response.Code != want || response.Header().Get("Cache-Control") != "private, no-store" {
+		if response.Code != http.StatusServiceUnavailable || response.Header().Get("Cache-Control") != "private, no-store" ||
+			response.Header().Get("Retry-After") != "2" {
 			t.Fatalf("%s: %d %v %s", path, response.Code, response.Header(), response.Body)
 		}
-		if want == http.StatusServiceUnavailable && !strings.Contains(response.Body.String(), `"recommendations_unavailable"`) {
+		if !strings.Contains(response.Body.String(), `"recommendations_unavailable"`) {
 			t.Fatalf("%s: %s", path, response.Body)
 		}
 	}
