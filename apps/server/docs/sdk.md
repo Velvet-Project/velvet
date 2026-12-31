@@ -333,7 +333,10 @@ ask `getSceneWatched` whether to offer the action.
   nothing, and 409 `user_data_erased`. Core's own refusals before the plugin carry none. The Web gateway
   passes it through.
 - `GET /api/v1/user-data` (`getUserDataStatus`): `200 {clearGenerations}` (`UserDataStatus`),
-  `Cache-Control: private, no-store`. Clients read it at sign-in.
+  `Cache-Control: private, no-store`. At sign-in, first resolve the account's storage choice.
+  When `consentRequired` is set and sync is offered, check `GET /api/v1/user-data/consent`.
+  Read generations only if server storage is available to this account. With sync off,
+  a status read returns 403. A 503 leaves the storage choice unknown.
 - `DELETE /api/v1/user-data` takes an optional `categories` (`ClearCategoriesQuery`, comma separated,
   unique known categories) to clear only those; `expectedAccount` is kept. Without it everything is erased
   and every category bumped. `DELETE /api/v1/history` and `DELETE /api/v1/favorites/{kind}` are unchanged

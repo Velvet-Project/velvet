@@ -112,6 +112,16 @@ func TestPrivacyMigrationAndConsent(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(subject, true)
+	if err := os.WriteFile(r.consentPath(actor.ID), []byte("invalid"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if enabled, err := r.UserDataConsent(ctx, subject, nil); enabled || !errors.Is(err, userdata.ErrUnavailable) {
+		t.Fatal("damaged consent was treated as a storage choice", err)
+	}
+	check(subject, false)
+	if _, err := r.UserDataConsent(ctx, subject, &yes); err != nil {
+		t.Fatal(err)
+	}
 	check(ActorSubject(true, "https://other.invalid", "person"), false)
 	if _, err := r.UserDataConsent(ctx, subject, &no); err != nil {
 		t.Fatal(err)

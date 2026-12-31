@@ -504,11 +504,24 @@ func (r *Registry) consentPath(actor string) string {
 	return filepath.Join(r.extensionRoot(UserDataPluginID), "consent", hex.EncodeToString(subkey(r.privacy.consent, actor)))
 }
 func (r *Registry) consented(actor string) bool {
+	enabled, _ := r.readConsent(actor)
+	return enabled
+}
+
+// Only a missing marker means sync is off. A failed read cannot establish
+// storage authority, even the decision to use local storage.
+func (r *Registry) readConsent(actor string) (bool, error) {
 	if len(r.privacy.consent) != 32 {
-		return false
+		return false, userdata.ErrUnavailable
 	}
 	raw, err := os.ReadFile(r.consentPath(actor))
-	return err == nil && hmac.Equal(raw, subkey(r.privacy.consent, "enabled/"+actor))
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil || !hmac.Equal(raw, subkey(r.privacy.consent, "enabled/"+actor)) {
+		return false, userdata.ErrUnavailable
+	}
+	return true, nil
 }
 
 func (r *Registry) UserDataConsent(ctx context.Context, subject string, change *bool) (bool, error) {
@@ -525,7 +538,7 @@ func (r *Registry) UserDataConsent(ctx context.Context, subject string, change *
 	}
 	defer lock.Unlock()
 	if change == nil {
-		return r.consented(actor.ID), nil
+		return r.readConsent(actor.ID)
 	}
 	file := r.consentPath(actor.ID)
 	if *change {

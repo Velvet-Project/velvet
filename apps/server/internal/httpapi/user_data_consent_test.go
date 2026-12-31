@@ -18,10 +18,14 @@ type choiceStore struct {
 	subject string
 	enabled bool
 	changes int
+	readErr error
 }
 
 func (s *choiceStore) UserDataConsent(_ context.Context, subject string, change *bool) (bool, error) {
 	s.subject = subject
+	if change == nil && s.readErr != nil {
+		return false, s.readErr
+	}
 	if change != nil {
 		s.changes++
 		s.enabled = *change
@@ -128,4 +132,36 @@ func TestUserDataAdminSeesReviewAndStorageReadinessSeparately(t *testing.T) {
 		t.Fatal("missing key accepted")
 	}
 	check(true, false)
+}
+
+func TestUserDataStatusChecksConsentBeforeInvokingProvider(t *testing.T) {
+	registry, err := extensions.NewRegistry(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer registry.Close()
+	store := &choiceStore{Registry: registry}
+	recorder := &userDataRecorder{}
+	routes := httpapi.NewTestHandler(t, httpapi.Dependencies{Identity: identityResolverStub{principal: alicePrincipal}, Audit: acceptingAuditStore{}, Extensions: store, HomeRails: recorder}).Routes()
+	check := func(want int, calls int) {
+		t.Helper()
+		reply := serveClearJSON(routes, http.MethodGet, "/api/v1/user-data", nil)
+		if reply.Code != want || len(recorder.requests) != calls || reply.Header().Get("Cache-Control") != "private, no-store" {
+			t.Fatalf("status %d, provider calls %d: %s", reply.Code, len(recorder.requests), reply.Body.String())
+		}
+		if want != 200 && (reply.Header().Get(userdata.ClearGenerationsHeader) != "" || strings.Contains(reply.Body.String(), "clearGenerations")) {
+			t.Fatal("exposed generations without authority")
+		}
+	}
+	check(http.StatusForbidden, 0)
+	if store.subject != extensions.ActorSubject(true, alicePrincipal.Issuer, alicePrincipal.Subject) || store.changes != 0 {
+		t.Fatal("status must only check the caller's own choice")
+	}
+	store.readErr = userdata.ErrUnavailable
+	check(http.StatusServiceUnavailable, 0)
+	store.readErr = nil
+	store.enabled = true
+	check(http.StatusOK, 1)
+	store.enabled = false
+	check(http.StatusForbidden, 1)
 }

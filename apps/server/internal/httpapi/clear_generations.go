@@ -204,6 +204,22 @@ func (handler *Handler) getUserDataStatus(response http.ResponseWriter, request 
 	if !ok {
 		return
 	}
+	response.Header().Set("Cache-Control", "private, no-store")
+	// Some clients ask for generations while discovering sync at sign-in.
+	// Avoid starting the plugin for an opted-out account. The host checks
+	// again under its workspace lock in case consent changes while queued.
+	if store, ok := handler.extensions.(consentStore); ok && isAccountSession(principal) {
+		subject, _ := handler.accountActor(principal)
+		enabled, err := store.UserDataConsent(request.Context(), subject, nil)
+		if err != nil {
+			writeHomeRailError(response, request, userdata.ErrUnavailable)
+			return
+		}
+		if !enabled {
+			writeAPIError(response, request, http.StatusForbidden, "command_forbidden", "Account sync is off.")
+			return
+		}
+	}
 	result, err := handler.invokeHomeRails(response, request, principal, userdata.Request{Operation: userdata.OpGetClearGenerations})
 	if err == nil && !result.ClearGenerations.Valid() {
 		err = userdata.ErrUnavailable
@@ -212,6 +228,5 @@ func (handler *Handler) getUserDataStatus(response http.ResponseWriter, request 
 		writeHomeRailError(response, request, err)
 		return
 	}
-	response.Header().Set("Cache-Control", "private, no-store")
 	writeJSON(response, http.StatusOK, map[string]any{"clearGenerations": orderedGenerations(result.ClearGenerations)})
 }
