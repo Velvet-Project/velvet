@@ -38,6 +38,10 @@ type NetworkCap struct {
 	CanStepUp bool
 }
 
+// Keep emergency VR resolution through immediate retries, then probe the
+// full-frame floor on new plans without changing the remembered route cap.
+const vrEmergencyRetryAfter = 5 * time.Minute
+
 // NetworkCapMemory remembers each device's cap until storage.PlaybackNetworkCapLifetime after its last downshift.
 type NetworkCapMemory interface {
 	ActivePlaybackNetworkCap(context.Context, string, time.Time) (storage.PlaybackNetworkCap, bool, error)
@@ -77,20 +81,29 @@ type networkPlan struct {
 // networkPlanFor resolves a shift of the current session or uses the device's stored cap.
 func (service *Service) networkPlanFor(ctx context.Context, graph storage.CanonicalSceneGraph, request Request,
 	blocks map[storage.DirectPlayFailureKey]blockedCopy) networkPlan {
-	stored := service.storedNetworkCap(ctx, request)
+	record := service.storedNetworkCap(ctx, request)
+	stored := record.Bitrate
 	shift := request.Network
 	if stored <= 0 && shift == nil {
 		return networkPlan{}
 	}
 	network := networkPlan{bitrate: stored}
 	network.compareUncapped(graph, request, blocks)
+	if stored > 0 && stored < NetworkFloorVR && network.preferredVRRenditionID != "" &&
+		!record.DownshiftedAt.IsZero() && time.Since(record.DownshiftedAt) >= vrEmergencyRetryAfter {
+		// An explicit up from an emergency stream still takes just one step.
+		// A stream already playing the probe can advance beyond it.
+		if shift == nil || (shift.Action == NetworkUp && shift.SessionBitrate > stored) {
+			network.bitrate = NetworkFloorVR
+		}
+	}
 	switch {
 	case shift == nil:
 	case shift.Action == NetworkDown:
 		network.bitrate = DownshiftCap(shift.SessionBitrate, shift.MeasuredBitrate, shift.Immersive)
 		network.downshift = true
 	default:
-		current := stored
+		current := network.bitrate
 		if current <= 0 {
 			current = shift.SessionBitrate
 		}
@@ -144,16 +157,16 @@ func (r Request) networkCapKey() string {
 }
 
 // storedNetworkCap reads the account device's live cap for streaming playback.
-func (service *Service) storedNetworkCap(ctx context.Context, request Request) int64 {
+func (service *Service) storedNetworkCap(ctx context.Context, request Request) storage.PlaybackNetworkCap {
 	if service.networkCaps == nil || request.DeviceKey == "" || len(request.OwnerSubjectDigest) != 64 ||
 		request.DownloadLifetime > 0 {
-		return 0
+		return storage.PlaybackNetworkCap{}
 	}
 	record, found, err := service.networkCaps.ActivePlaybackNetworkCap(ctx, request.networkCapKey(), time.Now())
 	if err != nil || !found || record.OwnerDigest != request.OwnerSubjectDigest {
-		return 0
+		return storage.PlaybackNetworkCap{}
 	}
-	return record.Bitrate
+	return record
 }
 
 // rememberNetworkCap keeps the device's cap after a successful streaming plan.

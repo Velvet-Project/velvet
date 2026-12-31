@@ -258,6 +258,56 @@ func TestVRDownshiftsReduceBitrateBeforeReducingResolution(t *testing.T) {
 	}
 }
 
+func TestEmergencyVRCapRetriesFullFrameWithoutRewritingRouteMemory(t *testing.T) {
+	source := h264Flat("vr", 3840, 1920, 30_000_000)
+	service, catalog := networkService(vrPresentation(), source)
+	request := networkRequest(deviceA, nil)
+	request.NetworkRoute = "wifi"
+	key := request.networkCapKey()
+	record := storage.PlaybackNetworkCap{DeviceKey: key, OwnerDigest: testOwner, Bitrate: networkEmergencyFloorVR,
+		DownshiftedAt: time.Now().Add(-time.Minute)}
+	catalog.caps = map[string]storage.PlaybackNetworkCap{key: record}
+	if plan := resolveNetwork(t, service, request); plan.Streams.ExpectedWidth != networkEmergencyVRWidth {
+		t.Fatalf("immediate retry lost emergency limit: %d", plan.Streams.ExpectedWidth)
+	}
+	record.DownshiftedAt = time.Now().Add(-vrEmergencyRetryAfter)
+	catalog.caps[key] = record
+	probe := resolveNetwork(t, service, request)
+	if probe.NetworkCap == nil || probe.NetworkCap.Bitrate != NetworkFloorVR || !probe.NetworkCap.CanStepUp ||
+		probe.Streams.ExpectedWidth != source.Width || probe.Streams.BitrateBudget != NetworkFloorVR {
+		t.Fatalf("probe: %+v, width %d, budget %d", probe.NetworkCap, probe.Streams.ExpectedWidth, probe.Streams.BitrateBudget)
+	}
+	if catalog.caps[key] != record || len(catalog.log) != 0 {
+		t.Fatalf("probe changed network memory: %v", catalog.log)
+	}
+
+	flat, flatCatalog := networkService(flatPresentation(), source)
+	flatCatalog.caps = catalog.caps
+	if plan := resolveNetwork(t, flat, request); plan.NetworkCap == nil || plan.NetworkCap.Bitrate != record.Bitrate {
+		t.Fatalf("flat playback inherited the VR probe: %+v", plan.NetworkCap)
+	}
+	limited := request
+	limited.Capabilities.MaxBitrate = 2_500_000
+	if plan := resolveNetwork(t, service, limited); plan.Streams.BitrateBudget > limited.Capabilities.MaxBitrate {
+		t.Fatalf("probe exceeded client budget: %d", plan.Streams.BitrateBudget)
+	}
+	request.Network = &NetworkShift{Action: NetworkUp, Immersive: true, SessionBitrate: record.Bitrate}
+	if plan := resolveNetwork(t, service, request); plan.NetworkCap == nil || plan.NetworkCap.Bitrate != NetworkFloorVR {
+		t.Fatalf("emergency stream skipped a step: %+v", plan.NetworkCap)
+	}
+	catalog.caps[key] = record
+	request.Network.SessionBitrate = deliveredBitrate(probe.Streams, probe.Rendition.Bitrate)
+	if plan := resolveNetwork(t, service, request); plan.NetworkCap == nil || plan.NetworkCap.Bitrate != NetworkFloorVR*2 {
+		t.Fatalf("probe could not step up: %+v", plan.NetworkCap)
+	}
+	catalog.caps[key] = record
+	request.Network.Action = NetworkDown
+	if plan := resolveNetwork(t, service, request); plan.NetworkCap == nil || plan.NetworkCap.Bitrate != networkEmergencyFloorVR ||
+		plan.Streams.ExpectedWidth != networkEmergencyVRWidth {
+		t.Fatalf("failed probe did not return to emergency: %+v", plan.NetworkCap)
+	}
+}
+
 func TestSessionBitrateIsTheConversionsTargetElseTheFiles(t *testing.T) {
 	converted := storage.PlaybackSession{Intent: "transcode", Bitrate: 40_000_000,
 		StreamPlanJSON: `{"video":{"action":"transcode"},"expectedBitrate":7000000,"expectedAudioBitrate":640000}`}
@@ -334,14 +384,14 @@ func TestPlaybackNetworkCapIsScopedToRoute(t *testing.T) {
 	r := Request{DeviceKey: deviceA, OwnerSubjectDigest: testOwner}
 	for i, route := range []string{"", "cellular", "wifi", "lan", "wired", "gateway"} {
 		r.NetworkRoute = route
-		if got := svc.storedNetworkCap(ctx, r); got != 0 {
+		if got := svc.storedNetworkCap(ctx, r).Bitrate; got != 0 {
 			t.Fatalf("carried %d onto %q", got, route)
 		}
 		svc.rememberNetworkCap(ctx, r, networkPlan{bitrate: int64(i+1) * 1_000_000, downshift: true})
 	}
 	for i, route := range []string{"", "cellular", "wifi", "lan", "wired", "gateway"} {
 		r.NetworkRoute = route
-		if got := svc.storedNetworkCap(ctx, r); got != int64(i+1)*1_000_000 {
+		if got := svc.storedNetworkCap(ctx, r).Bitrate; got != int64(i+1)*1_000_000 {
 			t.Fatalf("lost cap for %q: %d", route, got)
 		}
 	}
@@ -351,7 +401,7 @@ func TestPlaybackNetworkCapIsScopedToRoute(t *testing.T) {
 	}
 	r.NetworkRoute = "lan"
 	r.OwnerSubjectDigest = strings.Repeat("b", 64)
-	if svc.storedNetworkCap(ctx, r) != 0 {
+	if svc.storedNetworkCap(ctx, r).Bitrate != 0 {
 		t.Fatal("shared across owners")
 	}
 	r.DeviceKey = ""

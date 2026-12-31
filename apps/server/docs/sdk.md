@@ -109,7 +109,9 @@ studios, any of them), as `anyTagId` does for tags; `studioId` still requires ea
   the previous cap.
 - `PlaybackPlan.networkCap` (`PlaybackNetworkCap`) is `{bitrate, canStepUp}`, with bitrate in
   bits/s. The field is absent on uncapped plans. With an `installationId`, new streaming plans
-  start at the stored device cap for up to 2 hours after the last `down`.
+  start at the stored device cap for up to 2 hours after the last `down`. After 5 minutes without
+  another `down`, new immersive plans retry the 4 Mbit/s VR floor if the stored cap is lower.
+  Use the returned plan's cap for the current stream.
 - Send `up` after 10 minutes of playing time without buffering when `canStepUp` is true.
   The server doubles the cap and removes it when it reaches the uncapped plan's bitrate. A counted
   wait within 2 minutes of requesting `up` triggers an immediate `down` and locks out further

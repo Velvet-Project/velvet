@@ -55,7 +55,12 @@ same source. Plans record `network_downshift` when the cap limits bitrate or cha
 version. A switch briefly reloads the player at the same position.
 
 Velvet remembers the cap in `playback_network_caps` for streams from the same device for 2 hours
-after its last downshift, for at most 16 devices per account. After 10 minutes of smooth playback,
+after its last downshift, for at most 16 devices per account. If VR stalls at 4 Mbit/s, Auto
+can temporarily fall back to 2 Mbit/s and a frame at most 1080 pixels wide. Five minutes after
+the last downshift, new immersive plans retry the 4 Mbit/s floor within device and server limits.
+This leaves active streams and the stored cap unchanged. A fresh downshift restarts the timer.
+
+After 10 minutes of smooth playback,
 Web can request a step-up. This doubles the cap and clears it when it reaches the uncapped plan's
 bitrate. A step-up leaves the original expiry in place.
 
