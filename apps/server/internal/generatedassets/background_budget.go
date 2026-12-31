@@ -33,6 +33,7 @@ type heavyPermitKey struct{}
 type cpuAllotmentKey struct{}
 type gpuReleaseKey struct{}
 type backgroundBudgetKey struct{}
+type speedSampleKey struct{}
 
 // WithBackgroundMedia marks durable generated work. Foreground paths do not
 // take CPU permits, GPU slots or the heavy-source hold.
@@ -52,15 +53,17 @@ type BackgroundBudget struct {
 	// StartupRemaining lets background Ceph seeks yield to interactive playback.
 	StartupRemaining func() time.Duration
 
-	percent     func(context.Context) (int, bool)
-	cores       float64
-	mu          sync.Mutex
-	inUse       int
-	preclaimed  int
-	sampleUntil time.Time
-	devices     map[string]int
-	heavy       bool
-	wake        chan struct{}
+	percent       func(context.Context) (int, bool)
+	cores         float64
+	mu            sync.Mutex
+	inUse         int
+	preclaimed    int
+	sampleUntil   time.Time
+	comparisons   int
+	sampleThreads int
+	devices       map[string]int
+	heavy         bool
+	wake          chan struct{}
 }
 
 func NewBackgroundBudget(percent func(context.Context) (int, bool)) *BackgroundBudget {
@@ -108,14 +111,32 @@ func (budget *BackgroundBudget) wait(ctx context.Context, device string, want in
 
 // Fingerprints claim CPU before their job lease and can hold it across all
 // 25 seeks. Leave space for the two preview cuts while graph timings are
-// cold. Only preclaims are limited; there is still one shared CPU ceiling.
+// cold, even before the first sample is queued.
 func (budget *BackgroundBudget) allowSampling() {
 	budget.mu.Lock()
 	defer budget.mu.Unlock()
 	budget.sampleUntil = time.Now().Add(graphSpeedBudget)
 }
 
+// Protect the same pair across alternating GPU and CPU rounds. Otherwise
+// a thumbnail can take the last CPU slots during every GPU round. Concurrent
+// comparisons share this headroom and still acquire real permits per run.
+func (budget *BackgroundBudget) sampling(ctx context.Context) (context.Context, func()) {
+	budget.mu.Lock()
+	budget.comparisons++
+	budget.mu.Unlock()
+	return context.WithValue(ctx, speedSampleKey{}, budget), func() {
+		budget.mu.Lock()
+		defer budget.mu.Unlock()
+		budget.comparisons--
+		if budget.comparisons == 0 {
+			budget.notifyLocked()
+		}
+	}
+}
+
 func (budget *BackgroundBudget) admit(ctx context.Context, device string, want int, preclaim bool) (int, func(), error) {
+	sample := ctx.Value(speedSampleKey{}) == budget
 	for ctx.Err() == nil {
 		percent, valid := 0, true
 		if device == "" {
@@ -129,10 +150,12 @@ func (budget *BackgroundBudget) admit(ctx context.Context, device string, want i
 			// small worker where the percentage would round to zero.
 			limit := max(1, int(budget.cores*float64(percent)/100))
 			available = limit - budget.inUse
-			if preclaim && time.Now().Before(budget.sampleUntil) {
-				// Keep a full pair of two-thread grabs on small hosts. Count
-				// only preclaims here so a running sample isn't charged twice.
-				bulkLimit := max(mediaexec.BackgroundThreadCap, limit-2)
+			// Keep a full pair of two-thread grabs on small hosts. A
+			// running sample already occupies its share of the headroom.
+			bulkLimit := max(mediaexec.BackgroundThreadCap, limit-2)
+			if budget.comparisons > 0 && !sample {
+				available = min(available, bulkLimit-(budget.inUse-budget.sampleThreads))
+			} else if preclaim && time.Now().Before(budget.sampleUntil) {
 				available = min(available, bulkLimit-budget.preclaimed)
 			}
 			if want > mediaexec.BackgroundThreadCap {
@@ -145,6 +168,9 @@ func (budget *BackgroundBudget) admit(ctx context.Context, device string, want i
 		if valid && take >= minimum {
 			if device == "" {
 				budget.inUse += take
+				if sample {
+					budget.sampleThreads += take
+				}
 				if preclaim {
 					budget.preclaimed += take
 				}
@@ -157,6 +183,9 @@ func (budget *BackgroundBudget) admit(ctx context.Context, device string, want i
 				defer budget.mu.Unlock()
 				if device == "" {
 					budget.inUse -= take
+					if sample {
+						budget.sampleThreads -= take
+					}
 					if preclaim {
 						budget.preclaimed -= take
 					}

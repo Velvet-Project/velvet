@@ -279,8 +279,10 @@ func (prober *graphProber) measure(ctx context.Context, key, class string, hardw
 
 	measureCtx, cancel := context.WithTimeout(ctx, graphSpeedBudget)
 	defer cancel()
-	if prober.budget != nil && isBackgroundMedia(ctx) {
-		prober.budget.allowSampling()
+	if budget, _ := ctx.Value(backgroundBudgetKey{}).(*BackgroundBudget); budget != nil && ctx.Value(cpuAllotmentKey{}) == nil {
+		var doneSampling func()
+		measureCtx, doneSampling = budget.sampling(measureCtx)
+		defer doneSampling()
 	}
 	stopOnShutdown := context.AfterFunc(prober.base, cancel)
 	defer stopOnShutdown()

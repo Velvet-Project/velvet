@@ -70,6 +70,70 @@ func TestBackgroundFingerprintAdmissionLeavesRoomForColdPreview(t *testing.T) {
 	})
 }
 
+func TestBackgroundPreviewKeepsRoomBetweenRoundsWithQueuedThumbnail(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		budget := NewBackgroundBudget(func(context.Context) (int, bool) { return 50, true })
+		budget.cores = 32
+		service := New(nil, Config{BackgroundBudget: budget})
+		defer service.CloseGraphProbes()
+		ctx := context.WithValue(WithBackgroundMedia(t.Context()), backgroundBudgetKey{}, budget)
+		for range 2 {
+			_, release, err := service.ReserveBackgroundFingerprint(ctx, ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer release()
+		}
+		// Exercise the live comparison independently of the startup window.
+		time.Sleep(graphSpeedBudget)
+		thumbnail := make(chan error, 1)
+		rounds := 0
+		service.graphs.timeRun = func(sample context.Context, g ffmpegGenerator, _ hwgraph.Operation, _ graphWorkload) (time.Duration, error) {
+			if g.hwaccel != "" {
+				if rounds == 0 {
+					go func() {
+						_, release, err := backgroundExecutor(ctx, PlannedExecutor{}, false)
+						if err == nil {
+							release()
+						}
+						thumbnail <- err
+					}()
+				}
+				synctest.Wait()
+				select {
+				case err := <-thumbnail:
+					t.Fatalf("thumbnail took the preview's CPU slots between rounds: %v", err)
+				default:
+				}
+			} else {
+				rounds++
+				work, release, err := backgroundExecutor(sample, PlannedExecutor{Generator: g}, false)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer release()
+				if mediaexec.ThreadLimit(work) != 2 || budget.inUse != 16 {
+					t.Fatal("preview missed the shared CPU limit")
+				}
+			}
+			return time.Second, nil
+		}
+		_, ok := service.graphs.measure(ctx, "key", "hevc-8bit-beyond_uhd", ffmpegGenerator{hwaccel: "vaapi"}, hwgraph.PreviewSegments, graphWorkload{})
+		synctest.Wait()
+		if !ok || rounds != graphSpeedRounds || budget.comparisons != 0 || budget.sampleThreads != 0 {
+			t.Fatalf("incomplete measurement or leaked permits after %d rounds", rounds)
+		}
+		select {
+		case err := <-thumbnail:
+			if err != nil {
+				t.Fatal(err)
+			}
+		default:
+			t.Fatal("thumbnail did not wake when the comparison ended")
+		}
+	})
+}
+
 func TestBackgroundFingerprintAdmissionOnSmallAndSoftwareWorkers(t *testing.T) {
 	for _, tc := range []struct {
 		cores   int
