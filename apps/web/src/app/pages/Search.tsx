@@ -1,12 +1,7 @@
 import { CatalogVisibility } from '../../platform/velvet/catalogVisibility';
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
-import {
-  AdjustmentsHorizontalIcon,
-  ArrowPathIcon,
-  ArrowUpRightIcon,
-  MagnifyingGlassIcon,
-} from '@heroicons/react/24/outline';
+import { AdjustmentsHorizontalIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { t } from '@lingui/core/macro';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
@@ -140,6 +135,7 @@ const Search: React.FC = () => {
   const filtersOpen = filtersShown ?? filterCount > 0;
   // Best match needs search text; without it the list is by name.
   const effectiveSort: SearchSort = !query && sort === 'relevance' ? 'name' : sort;
+  const filters = { query, queryMode, description, sort: effectiveSort, direction };
   const request: CatalogDiscoveryRequest = {
     ...scope,
     query,
@@ -251,10 +247,9 @@ const Search: React.FC = () => {
             <Link
               to="/films"
               search={{ q: query, library: libraryId || undefined }}
-              className="inline-flex min-h-11 items-center gap-1 text-sm text-crimson-300 hover:text-crimson-200"
+              className="flex min-h-11 items-center text-sm text-crimson-300 hover:underline"
             >
               {t`Search films`}
-              <ArrowUpRightIcon className="h-4 w-4 rtl:-scale-x-100" />
             </Link>
           )}
           {libraries.length > 1 && (
@@ -299,12 +294,8 @@ const Search: React.FC = () => {
         {filtersOpen && (
           <React.Suspense fallback={null}>
             <SearchFilters
+              {...filters}
               adminLibraryId={isAdmin ? libraryId : undefined}
-              query={query}
-              queryMode={queryMode}
-              description={description}
-              sort={effectiveSort}
-              direction={direction}
               setSearch={setSearch}
             />
           </React.Suspense>
@@ -351,22 +342,10 @@ const Search: React.FC = () => {
       </nav>
 
       <React.Suspense fallback={null}>
-        <SearchSavedSearches
-          query={query}
-          kind={activeKind}
-          libraryId={libraryId}
-          sort={effectiveSort}
-          direction={direction}
-          queryMode={queryMode}
-          description={description}
-        />
+        <SearchSavedSearches {...filters} kind={activeKind} libraryId={libraryId} />
       </React.Suspense>
 
-      <p
-        role="status"
-        className={status ? 'mt-4 flex items-center gap-2 text-sm text-pearl-400' : 'sr-only'}
-      >
-        {waiting && <ArrowPathIcon className="h-4 w-4 animate-spin text-crimson-300" />}
+      <p role="status" className={status ? 'mt-4 text-sm text-pearl-400' : 'sr-only'}>
         {status}
       </p>
 
