@@ -91,6 +91,10 @@ Velvet's short indexed queries. A connection pooler in front of PostgreSQL must 
 startup parameter and pass it to the server. If it drops the parameter instead, Velvet's sessions
 fall back to the server's default.
 
+If your PostgreSQL runs in a container, give it 1 GB of shared memory: `shm_size: "1gb"` in Compose, or
+`--shm-size=1g` with `docker run`. With Docker's default, some searches can fail. The bundled PostgreSQL
+already has this setting.
+
 If you log slow statements (`log_min_duration_statement` or `auto_explain`), PostgreSQL also writes
 their values by default. These can name what a person searched for, blocked or watched. Set
 `log_parameter_max_length = 0`, and `auto_explain.log_parameter_max_length = 0` where you use that

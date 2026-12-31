@@ -28,12 +28,19 @@ func TestShippedComposePostgresSettings(t *testing.T) {
 		var compose struct {
 			Services map[string]struct {
 				Command []string `yaml:"command"`
+				Image   string   `yaml:"image"`
+				ShmSize string   `yaml:"shm_size"`
 			} `yaml:"services"`
 		}
 		if err := yaml.Unmarshal(payload, &compose); err != nil {
 			t.Fatalf("parse %s: %v", path, err)
 		}
-		command := compose.Services[service].Command
+		// The offline and rootless overlays inherit the base service's shared memory.
+		pg := compose.Services[service]
+		if (pg.Image != "" || pg.ShmSize != "") && pg.ShmSize != "1gb" {
+			t.Errorf("%s: %s needs 1gb of shared memory, got %q", path, service, pg.ShmSize)
+		}
+		command := pg.Command
 		if len(command) == 0 || command[0] != "postgres" {
 			t.Errorf("%s: %s must run the postgres server explicitly, got %q", path, service, command)
 			continue

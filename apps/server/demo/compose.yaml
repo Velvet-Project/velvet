@@ -49,6 +49,7 @@ services:
   # instance/postgres, and its data lives in a volume of this project only.
   postgres-demo:
     image: "${VELVET_DEMO_POSTGRES_IMAGE:-postgres:17-trixie@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57}"
+    shm_size: "1gb"
     restart: unless-stopped
     network_mode: none
     # JIT off for every client of this PostgreSQL, not only Velvet's sessions (which already send

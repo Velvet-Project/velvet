@@ -38,6 +38,8 @@ The default stack includes PostgreSQL. To use a database you manage, create a de
 and login role first. The role should own the database and Velvet's schema objects so Server
 can apply migrations. Use a hostname reachable from the Server container and allow connections
 from the Docker host. A pooler must forward the [`jit` startup parameter](../../apps/server/docs/deployment.md#using-an-external-postgresql).
+If your PostgreSQL runs in a container, give it 1 GB of shared memory (`shm_size: "1gb"` in Compose,
+`--shm-size=1g` with `docker run`). With Docker's default, some searches can fail.
 
 Edit the existing values in `.env`. Keep the proxy, GPU and other overlays you already use.
 Append `compose.external-postgres.yaml` last. For example, with the loopback proxy,
