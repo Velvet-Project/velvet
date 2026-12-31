@@ -353,6 +353,13 @@ func Resolve(source Source, client Client) (Plan, bool) {
 	}
 	videoCompatible := len(videoReasons) == 0
 	audioCompatible := plan.Audio.SourceCodec == "" || contains(client.AudioCodecs, plan.Audio.SourceCodec)
+	// A transport or program stream's AAC has a header on every packet, which MP4 segments cannot hold. Without it
+	// HE-AAC loses its high tones on Apple devices, so the sound is converted. That holds for a generated MP4 file too,
+	// where the copy worked.
+	if container := normalize(source.Container); videoCompatible && plan.Audio.SourceCodec == "aac" &&
+		(container == "mpegts" || container == "mpeg") {
+		audioCompatible = false
+	}
 	// An audio-only conversion stays within the budget: the AAC gets what the
 	// copied video leaves. Copied video that leaves less than the smallest
 	// useful AAC bitrate is converted too, for the budget.

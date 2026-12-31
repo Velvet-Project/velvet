@@ -602,3 +602,37 @@ func TestBitmapSubtitlesNeverRequireWebVTT(t *testing.T) {
 		t.Errorf("native bitmap in WebVTT package: %#v", p)
 	}
 }
+
+// AAC out of a transport or program stream is converted where it would be copied; other sources keep their plans.
+func TestResolveConvertsCopiedAACOfTransportStreams(t *testing.T) {
+	const container, audio = "container_unsupported,container_requires_remux", "audio_conversion_required"
+	for _, test := range []struct {
+		name, container, video, audio string
+		clientAudio                   []string
+		intent                        Intent
+		action                        Action
+		reasons                       string
+		audioBitrate                  int64
+	}{
+		{"transport stream", "mpegts", "h264", "aac", []string{"aac"}, IntentTranscode, ActionTranscode, audio, 640_000},
+		{"program stream", "mpeg", "h264", "aac", []string{"aac"}, IntentTranscode, ActionTranscode, audio, 640_000},
+
+		{"MP4", "mov,mp4,m4a,3gp,3g2,mj2", "h264", "aac", []string{"aac"}, IntentDirect, ActionCopy, "all_streams_compatible", 0},
+		{"Matroska", "matroska,webm", "h264", "aac", []string{"aac"}, IntentRemux, ActionCopy, container, 0},
+		{"AC-3 the client plays", "mpegts", "h264", "ac3", []string{"aac", "ac3"}, IntentRemux, ActionCopy, container, 0},
+		{"AC-3 it does not play", "mpegts", "h264", "ac3", []string{"aac"}, IntentTranscode, ActionTranscode, audio, 640_000},
+		{"AAC in LATM", "mpegts", "h264", "aac_latm", []string{"aac"}, IntentTranscode, ActionTranscode, audio, 640_000},
+		{"converted picture", "mpegts", "hevc", "aac", []string{"aac"}, IntentTranscode, ActionCopy, "video_codec_unsupported", 192_000},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			plan, ok := Resolve(Source{Container: test.container, VideoCodec: test.video, AudioCodec: test.audio, Width: 1920,
+				Height: 1080, Bitrate: 8_000_000, AudioBitrate: 192_000}, Client{Containers: []string{"mp4"},
+				VideoCodecs: []string{"h264"}, AudioCodecs: test.clientAudio, MaxWidth: 1920, MaxHeight: 1080,
+				MaxBitrate: 20_000_000, AllowRemux: true, AllowTranscode: true})
+			if !ok || plan.Intent != test.intent || plan.Audio.Action != test.action ||
+				strings.Join(plan.ReasonCodes, ",") != test.reasons || plan.ExpectedAudioBitrate != test.audioBitrate {
+				t.Fatalf("unexpected plan: %#v ok=%t", plan, ok)
+			}
+		})
+	}
+}

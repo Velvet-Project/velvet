@@ -1,6 +1,7 @@
 package playback
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -49,7 +50,7 @@ func (d *keyframeDelivery) ReserveCompletePackage(params storage.CreatePlaybackS
 
 func TestCachedCopyResumeSkipsSource(t *testing.T) {
 	d := &keyframeDelivery{cached: true}
-	plan, session, catalog := resolveCopyStart(t, "mp4", 60000, 14000, d, false)
+	plan, session, catalog := resolveCopyStart(t, "mp4", "aac", 60000, 14000, d, false)
 	if len(d.asked) != 0 || len(catalog.located) != 0 || plan.StartPositionMS != 0 || session.StartPositionMS != 0 ||
 		!slices.Contains(plan.ReasonCodes, ReasonCompletePackageCached) {
 		t.Fatalf("cached resume opened source or lost complete package: %v %v %v", d.asked, catalog.located, plan.ReasonCodes)
@@ -62,18 +63,19 @@ func (d *keyframeDelivery) KeyframeAtOrBefore(_ context.Context, _ []storage.Pla
 	return d.keyframeMS, d.err
 }
 
-func resolveCopyStart(t *testing.T, container string, durationMS, startMS int64, delivery *keyframeDelivery,
+func resolveCopyStart(t *testing.T, container, audio string, durationMS, startMS int64, delivery *keyframeDelivery,
 	download bool) (Plan, storage.CreatePlaybackSessionParams, *locatingCatalog) {
 	t.Helper()
 	graph := startOffsetGraph("h264", durationMS)
-	graph.Editions[0].Presentations[0].Renditions[0].Rendition.Container = container
+	rendition := &graph.Editions[0].Presentations[0].Renditions[0].Rendition
+	rendition.Container, rendition.AudioCodec = container, audio
 	catalog := &locatingCatalog{audioCatalog: audioCatalog{countingCatalog: &countingCatalog{graph: graph},
-		audio: []storage.AudioStream{{Codec: "aac", Channels: 2, ChannelLayout: "stereo"}}, known: true}}
+		audio: []storage.AudioStream{{Codec: audio, Channels: 2, ChannelLayout: "stereo"}}, known: true}}
 	service := New(catalog, playbackCapabilitySourceStub{})
 	service.SetDelivery(delivery)
 	request := Request{StartPositionMS: startMS,
 		Capabilities: ClientCapabilities{Containers: []string{"mp4", "mpegts"}, VideoCodecs: []string{"h264"},
-			AudioCodecs: []string{"aac"}, Projections: []string{"rectilinear"}, StereoLayouts: []string{"mono"},
+			AudioCodecs: []string{"aac", "ac3"}, Projections: []string{"rectilinear"}, StereoLayouts: []string{"mono"},
 			MaxWidth: 1920, MaxHeight: 1080, MaxBitrate: 20_000_000, AllowRemux: true, AllowTranscode: true}}
 	if download {
 		request.DownloadLifetime = time.Hour
@@ -88,7 +90,8 @@ func resolveCopyStart(t *testing.T, container string, durationMS, startMS int64,
 // TestCopiedPlanStartsAtTheKeyframeBeforeTheRequestedPosition: a direct
 // session starts at the source keyframe at or before the requested position
 // and says so in the plan and the session; containers without a seek index,
-// unreadable keyframes and downloads start at 0.
+// unreadable keyframes and downloads start at 0. MPEG-TS with AAC copies its
+// picture only, and starts by the same rule.
 func TestCopiedPlanStartsAtTheKeyframeBeforeTheRequestedPosition(t *testing.T) {
 	for _, test := range []struct {
 		name, container     string
@@ -99,6 +102,8 @@ func TestCopiedPlanStartsAtTheKeyframeBeforeTheRequestedPosition(t *testing.T) {
 		wantStart, wantAsk  int64
 		wantReason          string
 		wantSupported       bool
+		audio               string // aac unless set
+		convertsAudio       bool   // a transcode that copies the picture
 	}{
 		{name: "resume at 30:01.5", container: "mov,mp4,m4a,3gp,3g2,mj2", durationMS: 3_600_000,
 			startMS: 1_801_500, keyframeMS: 1_795_250, wantStart: 1_795_250, wantAsk: 1_801_500, wantSupported: true},
@@ -108,13 +113,17 @@ func TestCopiedPlanStartsAtTheKeyframeBeforeTheRequestedPosition(t *testing.T) {
 		{name: "first boundary still seeks", container: "mp4", durationMS: 3_600_000,
 			startMS: 2_000, keyframeMS: 2_000, wantAsk: 2_000, wantStart: 2_000, wantSupported: true},
 		{name: "short resume retains container restriction", container: "mpegts", durationMS: 3_600_000,
-			startMS: 1_000, wantReason: ReasonOffsetCopyUnseekable},
+			startMS: 1_000, wantReason: ReasonOffsetCopyUnseekable, convertsAudio: true},
 		{name: "in the first GOP", container: "mp4", durationMS: 3_600_000, startMS: 3_000, wantAsk: 3_000,
 			wantSupported: true},
 		{name: "at the very end keeps the last two segments", container: "mp4", durationMS: 3_600_000,
 			startMS: 3_599_900, keyframeMS: 3_590_000, wantStart: 3_590_000, wantAsk: 3_596_000, wantSupported: true},
 		{name: "MPEG-TS", container: "mpegts", durationMS: 3_600_000, startMS: 1_801_500,
+			wantReason: ReasonOffsetCopyUnseekable, convertsAudio: true},
+		{name: "MPEG-TS copied whole", container: "mpegts", audio: "ac3", durationMS: 3_600_000, startMS: 1_801_500,
 			wantReason: ReasonOffsetCopyUnseekable},
+		{name: "short resume of MPEG-TS copied whole", container: "mpegts", audio: "ac3", durationMS: 3_600_000,
+			startMS: 1_000, wantReason: ReasonOffsetCopyUnseekable},
 		{name: "MPEG-TS by extension", container: "mp4", durationMS: 3_600_000, startMS: 1_801_500,
 			keyframeErr: errUnseekableSource, wantAsk: 1_801_500, wantReason: ReasonOffsetCopyUnseekable},
 		{name: "unreadable keyframe", container: "mp4", durationMS: 3_600_000, startMS: 1_801_500,
@@ -124,10 +133,15 @@ func TestCopiedPlanStartsAtTheKeyframeBeforeTheRequestedPosition(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			delivery := &keyframeDelivery{keyframeMS: test.keyframeMS, err: test.keyframeErr}
-			plan, created, catalog := resolveCopyStart(t, test.container, test.durationMS, test.startMS, delivery,
-				test.download)
-			if plan.Intent != IntentDirect {
-				t.Fatalf("intent %s; the fixture must play directly", plan.Intent)
+			sourceAudio := cmp.Or(test.audio, "aac")
+			plan, created, catalog := resolveCopyStart(t, test.container, sourceAudio, test.durationMS, test.startMS,
+				delivery, test.download)
+			wantIntent, wantAudio := IntentDirect, transcode.ActionCopy
+			if test.convertsAudio {
+				wantIntent, wantAudio = IntentTranscode, transcode.ActionTranscode
+			}
+			if plan.Intent != wantIntent {
+				t.Fatalf("intent %s; want %s", plan.Intent, wantIntent)
 			}
 			if plan.StartPositionMS != test.wantStart || created.StartPositionMS != test.wantStart {
 				t.Fatalf("start = plan %d, session %d; want %d", plan.StartPositionMS, created.StartPositionMS,
@@ -155,7 +169,8 @@ func TestCopiedPlanStartsAtTheKeyframeBeforeTheRequestedPosition(t *testing.T) {
 			}
 			var streams transcode.Plan
 			if err := json.Unmarshal([]byte(created.StreamPlanJSON), &streams); err != nil ||
-				streams.Video.Action != transcode.ActionCopy || streams.Audio.Action != transcode.ActionCopy {
+				streams.Video.Action != transcode.ActionCopy || streams.Audio.Action != wantAudio ||
+				streams.Audio.SourceCodec != sourceAudio {
 				t.Fatalf("an offset copy changed its stream plan: %s", created.StreamPlanJSON)
 			}
 		})
