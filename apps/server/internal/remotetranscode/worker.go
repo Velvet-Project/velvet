@@ -152,8 +152,28 @@ func (worker *Worker) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", worker.handleHealthz)
 	mux.HandleFunc("/v1/capabilities", worker.handleCapabilities)
-	mux.HandleFunc("/v1/jobs", worker.handleJobs)
-	return mux
+	const jobsPath = "/v1/jobs"
+	mux.HandleFunc(jobsPath, worker.handleJobs)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Only job uploads consume a body. Otherwise HTTP/1 may drain it before
+		// flushing the response, including on a method error or an unknown path.
+		jobUpload := r.Method == http.MethodPost && r.URL.Path == jobsPath
+		if !jobUpload && r.ProtoMajor == 1 && r.ContentLength != 0 {
+			stopBodyRead(w, http.NewResponseController(w))
+		}
+		mux.ServeHTTP(w, r)
+	})
+}
+
+func (worker *Worker) httpServer() *http.Server {
+	return &http.Server{
+		Handler:           worker.Handler(),
+		ReadHeaderTimeout: 10 * time.Second,
+		// Bound reads even for responses generated outside the worker handler.
+		// Authenticated uploads set their own deadline and clear it before streaming.
+		ReadTimeout: jobRequestReadTimeout,
+		IdleTimeout: 2 * time.Minute,
+	}
 }
 
 // Close cancels every active job, waits for job directories to be removed,
@@ -224,11 +244,7 @@ func RunWorker() error {
 		})
 	}
 
-	httpServer := &http.Server{
-		Handler:           worker.Handler(),
-		ReadHeaderTimeout: 10 * time.Second,
-		IdleTimeout:       2 * time.Minute,
-	}
+	httpServer := worker.httpServer()
 
 	serveErrors := make(chan error, 1)
 	go func() {
@@ -366,8 +382,8 @@ func writeJSONError(writer http.ResponseWriter, status int, message string) {
 	_ = json.NewEncoder(writer).Encode(map[string]string{"error": message})
 }
 
-// stopJobBodyRead keeps net/http from waiting on an unread request body when rejecting a job.
-func stopJobBodyRead(writer http.ResponseWriter, controller *http.ResponseController) {
+// stopBodyRead prevents net/http from waiting for the rest of an unread body.
+func stopBodyRead(writer http.ResponseWriter, controller *http.ResponseController) {
 	writer.Header().Set("Connection", "close")
 	_ = controller.SetReadDeadline(time.Now())
 }
@@ -376,7 +392,7 @@ func (worker *Worker) readAuthenticatedJob(writer http.ResponseWriter, request *
 	controller *http.ResponseController) ([]byte, string, bool) {
 	signed, ok := worker.auth.authenticateHeader(request, DirServerToWorker)
 	if !ok {
-		stopJobBodyRead(writer, controller)
+		stopBodyRead(writer, controller)
 		writer.WriteHeader(http.StatusUnauthorized)
 		return nil, "", false
 	}
@@ -384,7 +400,7 @@ func (worker *Worker) readAuthenticatedJob(writer http.ResponseWriter, request *
 	worker.mu.Lock()
 	if worker.pendingReads >= maxPendingJobReads {
 		worker.mu.Unlock()
-		stopJobBodyRead(writer, controller)
+		stopBodyRead(writer, controller)
 		writer.Header().Set("Retry-After", "1")
 		writeJSONError(writer, http.StatusServiceUnavailable, "too many pending job requests")
 		return nil, "", false
@@ -400,12 +416,12 @@ func (worker *Worker) readAuthenticatedJob(writer http.ResponseWriter, request *
 	_ = controller.SetReadDeadline(time.Now().Add(jobRequestReadTimeout))
 	body, err := io.ReadAll(io.LimitReader(request.Body, MaxJobRequestBytes+1))
 	if err != nil {
-		stopJobBodyRead(writer, controller)
+		stopBodyRead(writer, controller)
 		writeJSONError(writer, http.StatusBadRequest, "could not read request body")
 		return nil, "", false
 	}
 	if len(body) > MaxJobRequestBytes {
-		stopJobBodyRead(writer, controller)
+		stopBodyRead(writer, controller)
 		writeJSONError(writer, http.StatusBadRequest, "request body exceeds 1 MiB limit")
 		return nil, "", false
 	}

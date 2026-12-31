@@ -18,6 +18,88 @@ type jobBodyReader func([]byte) (int, error)
 
 func (read jobBodyReader) Read(buffer []byte) (int, error) { return read(buffer) }
 
+type workerDeadlineRecorder struct {
+	*httptest.ResponseRecorder
+	reads []time.Time
+}
+
+func (r *workerDeadlineRecorder) SetReadDeadline(deadline time.Time) error {
+	r.reads = append(r.reads, deadline)
+	return nil
+}
+
+func TestWorkerStopsUnusedRequestBodies(t *testing.T) {
+	worker := &Worker{auth: NewAuthenticator(map[string][]byte{"gpu1": []byte(testWorkerKeyA)})}
+	handler := worker.Handler()
+	for _, tc := range []struct {
+		method, path string
+		status       int
+	}{
+		{http.MethodGet, "/healthz", http.StatusOK},
+		{http.MethodHead, "/healthz", http.StatusOK},
+		{http.MethodGet, "/v1/capabilities", http.StatusUnauthorized},
+		{http.MethodPost, "/v1/capabilities", http.StatusMethodNotAllowed},
+		{http.MethodGet, "/v1/jobs", http.StatusMethodNotAllowed},
+		{http.MethodPost, "/absent", http.StatusNotFound},
+	} {
+		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
+			for _, length := range []int64{0, 1, -1} {
+				req := httptest.NewRequest(tc.method, tc.path, nil)
+				if length != 0 {
+					req.ContentLength = length
+					req.Body = io.NopCloser(jobBodyReader(func([]byte) (int, error) {
+						t.Fatal("handler read an unexpected body")
+						return 0, io.EOF
+					}))
+					if length < 0 {
+						req.TransferEncoding = []string{"chunked"}
+					}
+				}
+				rec := &workerDeadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
+				handler.ServeHTTP(rec, req)
+				resp := rec.Result()
+				if resp.StatusCode != tc.status {
+					t.Fatalf("length %d: got %d, want %d", length, resp.StatusCode, tc.status)
+				}
+				if length == 0 {
+					if len(rec.reads) != 0 || resp.Header.Get("Connection") != "" {
+						t.Error("bodyless request lost keep-alive")
+					}
+					continue
+				}
+				if resp.Header.Get("Connection") != "close" || len(rec.reads) != 1 ||
+					rec.reads[0].IsZero() || rec.reads[0].After(time.Now()) {
+					t.Errorf("length %d: expected immediate read cutoff and connection close", length)
+				}
+			}
+		})
+	}
+}
+
+func TestWorkerClearsReadLimitBeforeStreaming(t *testing.T) {
+	key := []byte(testWorkerKeyA)
+	worker := &Worker{auth: NewAuthenticator(map[string][]byte{"gpu1": key})}
+	server := worker.httpServer()
+	if server.ReadTimeout <= 0 || server.ReadTimeout > jobRequestReadTimeout || server.WriteTimeout != 0 {
+		t.Fatalf("unexpected worker timeouts: read %v, write %v", server.ReadTimeout, server.WriteTimeout)
+	}
+
+	// Incomplete job JSON exercises a full authenticated upload without running FFmpeg.
+	req := httptest.NewRequest(http.MethodPost, "/v1/jobs", strings.NewReader("{}"))
+	if _, err := SignRequest(req, "gpu1", key, DirServerToWorker, []byte("{}"), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	rec := &workerDeadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
+	start := time.Now()
+	server.Handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest || rec.Header().Get(ProofHeader) == "" || rec.Header().Get("Connection") != "" {
+		t.Fatalf("expected authenticated validation response with keep-alive, got %d", rec.Code)
+	}
+	if len(rec.reads) != 2 || !rec.reads[0].After(start) || !rec.reads[1].IsZero() {
+		t.Errorf("expected upload deadline followed by a reset, got %v", rec.reads)
+	}
+}
+
 func TestWorkerRejectsInvalidAuthorizationBeforeReadingJobBody(t *testing.T) {
 	key := []byte(testWorkerKeyA)
 	worker := &Worker{auth: NewAuthenticator(map[string][]byte{"gpu1": key})}
