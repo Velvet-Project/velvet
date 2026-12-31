@@ -549,8 +549,7 @@ func TestSceneListsWithBlocksKeepTheFullJoin(t *testing.T) {
 	}
 }
 
-// Without blocks every read sends the statements it sent before there were any, as many of them, in that order and with
-// the same arguments.
+// Empty blocks leave the statements, their order and their arguments unchanged.
 func TestReadsWithoutBlocksSendTheSameStatements(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -643,22 +642,22 @@ func TestReadsWithoutBlocksSendTheSameStatements(t *testing.T) {
 	}
 }
 
-// statementsWithoutBlocks is how many statements each read sent, and the start of the SHA-256 of them and their arguments, before blocks reached
-// images and galleries.
+// The first 18 characters include the count and part of the digest of the SQL and arguments.
+// Text searches include BEGIN READ ONLY, SET LOCAL enable_parallel_hash and COMMIT.
 var statementsWithoutBlocks = map[string]string{
 	"galleries":               "2 ec729987a5ede38d",
 	"gallery":                 "8 ab7010563bb929b9",
 	"images":                  "9 63cd106898fed299",
-	"scenes":                  "10 adf9a762d2d0536",
+	"scenes":                  "13 1c6ef685ab09c3b",
 	"search, browse":          "5 0a7677f9bda1234c",
 	"search, browse, counts":  "5 75606ac7178a6f01",
 	"search, browse, folders": "2 70edabc33d992da7",
 	"search, browse, items":   "5 f081e907ae7d4af3",
 	"search, browse, later":   "5 94ec25faeefb500f",
-	"search, by name":         "3 9b851bc5d9f277c4",
-	"search, described":       "3 9780fa700a4abfc4",
-	"search, folders":         "3 a33d62dd0bc3eb8e",
-	"search, search":          "3 55fc3168f4d72a9b",
+	"search, by name":         "6 6e5a863bb086b62a",
+	"search, described":       "6 d820e81c7f1f0a34",
+	"search, folders":         "6 8b11c5d93ea9123f",
+	"search, search":          "6 07a76713a3fb67b1",
 	"search, target":          "2 e395e6b93f3f8eb8",
 }
 

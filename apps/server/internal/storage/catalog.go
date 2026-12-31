@@ -924,7 +924,10 @@ const presentationIsVRSQL = `(LOWER(video_presentation.projection) NOT IN ('','f
 // whether the library still has content category work queued, as the page can then
 // lack scenes not yet sorted into the choice; a read under no choice does no extra work.
 func (database *Database) ListScenesPage(ctx context.Context, params ListScenesPageParams) (ScenePage, error) {
-	page, err := database.listScenesPage(ctx, params)
+	text := len(params.SceneIDs) == 0 && strings.TrimSpace(params.Query) != ""
+	page, err := readSearchPage(ctx, text, func(serial bool) (ScenePage, error) {
+		return database.listScenesPage(ctx, params, serial)
+	})
 	if err != nil || len(params.SceneIDs) > 0 ||
 		(params.Category == contentcategory.All && strings.TrimSpace(params.Video) == "") {
 		return page, err
@@ -933,7 +936,7 @@ func (database *Database) ListScenesPage(ctx context.Context, params ListScenesP
 	return page, err
 }
 
-func (database *Database) listScenesPage(ctx context.Context, params ListScenesPageParams) (ScenePage, error) {
+func (database *Database) listScenesPage(ctx context.Context, params ListScenesPageParams, serial bool) (ScenePage, error) {
 	if params.Portrait {
 		if len(params.SceneIDs) > 0 || params.Video == "vr" || params.ContentType != "" && params.ContentType != "scene" {
 			return ScenePage{}, ErrInvalidCanonicalGraph
@@ -1217,9 +1220,15 @@ func (database *Database) listScenesPage(ctx context.Context, params ListScenesP
 		blocks = ContentBlocks{}
 	}
 	pageTx := browseTx
-	if len(planMode) > 0 && params.ContentType == "" {
-		var err error
-		if pageTx, err = database.sceneFilterTx(ctx, browseTx); err != nil {
+	// Live classification already reads serially in readScenePageKeys.
+	// Keep the stronger filter setting for searches narrowed by an entity.
+	if params.ContentType == "" && (params.Query != "" || len(planMode) > 0) {
+		if len(planMode) > 0 && !serial {
+			pageTx, err = database.sceneFilterTx(ctx, browseTx)
+		} else {
+			pageTx, err = database.searchPageTx(ctx, browseTx, serial)
+		}
+		if err != nil {
 			return ScenePage{}, err
 		}
 		defer pageTx.Rollback()

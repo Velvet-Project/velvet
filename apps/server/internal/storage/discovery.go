@@ -231,13 +231,38 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 			query, pageArgs = discoverySortedPage(params, base, where, args)
 		}
 	}
-	page, err := database.readDiscoveryPage(ctx, reader, params, match, query, pageArgs)
-	if err == nil && tx != nil {
-		if err = tx.Commit(); err != nil {
-			return DiscoveryPage{}, fmt.Errorf("commit discovery image membership: %w", err)
+	text := params.Query != ""
+	page, err := readSearchPage(ctx, text, func(serial bool) (DiscoveryPage, error) {
+		pageTx, pageReader := tx, reader
+		if text {
+			var err error
+			pageTx, err = database.searchPageTx(ctx, nil, serial)
+			if err != nil {
+				return DiscoveryPage{}, err
+			}
+			defer pageTx.Rollback()
+			pageReader = pageTx
 		}
+		page, err := database.readDiscoveryPage(ctx, pageReader, params, match, query, pageArgs)
+		if err != nil {
+			return DiscoveryPage{}, err
+		}
+		if pageTx != nil {
+			if err := pageTx.Commit(); err != nil {
+				return DiscoveryPage{}, fmt.Errorf("commit catalog search: %w", err)
+			}
+		}
+		return page, nil
+	})
+	if err != nil {
+		return DiscoveryPage{}, err
 	}
-	return page, err
+	// Alias lookup borrows a connection. Release the page's connection first,
+	// including when the pool has only one connection.
+	if err := database.fillDiscoveryMatchedAliases(ctx, page.Items, params, match); err != nil {
+		return DiscoveryPage{}, err
+	}
+	return page, nil
 }
 
 func discoverySortedPage(params SearchCatalogParams, base, where string, args []any) (string, []any) {
@@ -359,9 +384,6 @@ func (database *Database) readDiscoveryPage(ctx context.Context, reader queryer,
 	}
 	if params.PerKindLimit > 0 {
 		hasMore = false
-	}
-	if err := database.fillDiscoveryMatchedAliases(ctx, items, params, match); err != nil {
-		return DiscoveryPage{}, err
 	}
 	return DiscoveryPage{Items: items, Counts: counts, HasMore: hasMore, Corrections: match.corrections()}, nil
 }

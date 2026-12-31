@@ -11,7 +11,291 @@ import (
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/contentcategory"
+	"github.com/jackc/pgx/v5/pgconn"
 )
+
+func TestCatalogTextSearchLimitsSharedMemoryOnlyDuringThePageRead(t *testing.T) {
+	t.Parallel()
+	f := newSearchInternalFixture(t)
+	f.scene("scene-a", "Harbor dawn")
+	f.entity("studio-a", "studio", "Riverside")
+	f.run(`INSERT INTO metadata_overrides (id,entity_id,field_name,value_json,actor,active_key,created_at,cleared_by)
+		VALUES ('override-a','studio-a','aliases','"Harbor"','admin','active',?,'')`, formatTime(time.Now().UTC()))
+	f.documents()
+
+	// Restrict the pool to catch alias reads that try to borrow a second connection.
+	f.database.sql.SetMaxOpenConns(1)
+	f.run("SET enable_parallel_hash = on")
+	// Observe the setting inside the actual page query without depending on a particular
+	// PostgreSQL plan or forcing a shared-memory failure on the test server.
+	f.run(`CREATE TEMP VIEW scenes AS SELECT * FROM public.scenes
+		WHERE current_setting('enable_parallel_hash') = 'off'`)
+	f.run(`CREATE TEMP VIEW entity_search_names AS SELECT * FROM public.entity_search_names
+		WHERE current_setting('enable_parallel_hash') = 'off'`)
+	ctx, cancel := context.WithTimeout(f.ctx, 10*time.Second)
+	defer cancel()
+	checkRestored := func() {
+		t.Helper()
+		var setting string
+		if err := f.database.sql.QueryRowContext(ctx, "SHOW enable_parallel_hash").Scan(&setting); err != nil || setting != "on" {
+			t.Fatalf("after search: enable_parallel_hash=%q, err=%v", setting, err)
+		}
+	}
+	for _, tc := range []struct {
+		kinds   []DiscoveryKind
+		perKind int
+	}{
+		{[]DiscoveryKind{DiscoveryScene}, 0},
+		{[]DiscoveryKind{DiscoveryStudio}, 0},
+		{[]DiscoveryKind{DiscoveryPerformer, DiscoveryStudio}, 6},
+		{[]DiscoveryKind{DiscoveryScene, DiscoveryStudio}, 0},
+		{[]DiscoveryKind{DiscoveryScene, DiscoveryStudio}, 6},
+		{nil, 0},
+	} {
+		page, err := f.database.SearchCatalog(ctx, SearchCatalogParams{
+			LibraryID: defaultLibraryID, Kinds: tc.kinds, Query: "harbor", Limit: 10,
+			PerKindLimit: tc.perKind, Category: contentcategory.All,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		foundScene, foundAlias := false, false
+		for _, item := range page.Items {
+			foundScene = foundScene || item.ID == "scene-a"
+			foundAlias = foundAlias || (item.ID == "studio-a" && item.MatchedAlias == "Harbor")
+		}
+		wantScene := tc.kinds == nil || slices.Contains(tc.kinds, DiscoveryScene)
+		wantAlias := tc.kinds == nil || slices.Contains(tc.kinds, DiscoveryStudio)
+		if foundScene != wantScene || foundAlias != wantAlias {
+			t.Fatalf("search %+v: unexpected scene or matched alias: %+v", tc, page.Items)
+		}
+		checkRestored()
+	}
+
+	// Simulate a server-side cancellation without a timing-sensitive timeout.
+	f.run(`CREATE FUNCTION pg_temp.cancel_search() RETURNS boolean LANGUAGE plpgsql AS $$
+		BEGIN RAISE query_canceled USING MESSAGE = 'test search canceled'; END $$`)
+	f.run(`CREATE OR REPLACE TEMP VIEW scenes AS SELECT * FROM public.scenes WHERE pg_temp.cancel_search()`)
+	f.run(`CREATE OR REPLACE TEMP VIEW entity_search_names AS SELECT * FROM public.entity_search_names WHERE pg_temp.cancel_search()`)
+	for _, kind := range []DiscoveryKind{DiscoveryScene, DiscoveryStudio} {
+		_, err := f.database.SearchCatalog(ctx, SearchCatalogParams{
+			LibraryID: defaultLibraryID, Kinds: []DiscoveryKind{kind}, Query: "harbor",
+			Limit: 10, Category: contentcategory.All,
+		})
+		if err == nil || !strings.Contains(err.Error(), "test search canceled") {
+			t.Fatalf("%s: expected canceled search, got %v", kind, err)
+		}
+		checkRestored()
+	}
+}
+
+func TestSortedPrefixSearchKeepsTheGuardAcrossPages(t *testing.T) {
+	t.Parallel()
+	f := newSearchInternalFixture(t)
+	f.scene("a", "Harbor dawn")
+	f.scene("b", "Harbor dusk")
+	f.documents()
+	f.database.sql.SetMaxOpenConns(1)
+	f.run("SET enable_parallel_hash = on")
+	f.run(`CREATE TEMP VIEW scenes AS SELECT * FROM public.scenes
+		WHERE current_setting('enable_parallel_hash') = 'off'`)
+	ctx, cancel := context.WithTimeout(f.ctx, 10*time.Second)
+	defer cancel()
+	params := SearchCatalogParams{
+		LibraryID: defaultLibraryID, Kinds: []DiscoveryKind{DiscoveryScene}, Query: "harbor",
+		QueryMode: "prefix", Sort: "name", Limit: 1, Category: contentcategory.All,
+	}
+	for _, id := range []string{"a", "b"} {
+		page, err := f.database.SearchCatalog(ctx, params)
+		if err != nil || len(page.Items) != 1 || page.Items[0].ID != id {
+			t.Fatalf("page for %q: %+v, err=%v", id, page.Items, err)
+		}
+		item := page.Items[0]
+		params.HasCursor, params.AfterKind, params.AfterValue, params.AfterID = true, item.Kind, item.SortValue, item.ID
+	}
+}
+
+func TestSceneListTextSearchRetriesTheCountAndPageTogether(t *testing.T) {
+	t.Parallel()
+	t.Run("all", func(t *testing.T) { checkSceneListSearchRetry(t, "") })
+	t.Run("stored scenes", func(t *testing.T) { checkSceneListSearchRetry(t, "scene") })
+}
+
+func checkSceneListSearchRetry(t *testing.T, contentType string) {
+	t.Helper()
+	f := newSearchInternalFixture(t)
+	f.scene("scene-a", "Harbor dawn")
+	if contentType != "" {
+		// The same search matches a film. Only the stored scene should survive.
+		f.scene("film-b", "Harbor dusk")
+		f.run(`UPDATE scenes SET content_type_override = 'scene' WHERE id = 'scene-a'`)
+		f.run(`UPDATE scenes SET content_type_override = 'film' WHERE id = 'film-b'`)
+		if err := f.database.MaintainBrowsePages(f.ctx); err != nil {
+			t.Fatal(err)
+		}
+		var stored bool
+		if err := f.database.sql.QueryRowContext(f.ctx, `SELECT EXISTS (
+			SELECT 1 FROM browse_page_members WHERE kind='scene' AND id='scene-a')`).Scan(&stored); err != nil || !stored {
+			t.Fatalf("scene membership missing before search: %v", err)
+		}
+	}
+	f.documents()
+	f.database.sql.SetMaxOpenConns(1)
+	f.run("SET enable_parallel_hash = on")
+	f.run("SET max_parallel_workers_per_gather = 2")
+	f.run("SET plan_cache_mode = force_generic_plan")
+	f.run("CREATE TEMP SEQUENCE attempts")
+	f.run(`CREATE FUNCTION pg_temp.check_search() RETURNS boolean LANGUAGE plpgsql AS $$
+		BEGIN
+			IF nextval('pg_temp.attempts') = 1 THEN
+				IF current_setting('enable_parallel_hash') <> 'off' THEN
+					RAISE EXCEPTION 'unguarded count';
+				END IF;
+				RAISE EXCEPTION USING ERRCODE = '53100', MESSAGE = 'could not resize shared memory segment';
+			END IF;
+			RETURN current_setting('max_parallel_workers_per_gather') = '0'
+				AND current_setting('plan_cache_mode') = 'force_custom_plan';
+		END $$`)
+	f.run(`CREATE TEMP VIEW scene_search_documents AS SELECT * FROM public.scene_search_documents WHERE pg_temp.check_search()`)
+	ctx, cancel := context.WithTimeout(f.ctx, 10*time.Second)
+	defer cancel()
+	page, err := f.database.ListScenesPage(ctx, ListScenesPageParams{
+		LibraryID: defaultLibraryID, Query: "harbor", ContentType: contentType, Limit: 10, Category: contentcategory.All,
+	})
+	if err != nil || page.Total != 1 || len(page.Items) != 1 || page.Items[0].ID != "scene-a" {
+		t.Fatalf("scene list: %+v, err=%v", page, err)
+	}
+	var workers, mode, hash string
+	if err := f.database.sql.QueryRowContext(ctx, `SELECT current_setting('max_parallel_workers_per_gather'),
+		current_setting('plan_cache_mode'), current_setting('enable_parallel_hash')`).Scan(&workers, &mode, &hash); err != nil {
+		t.Fatal(err)
+	}
+	if workers != "2" || mode != "force_generic_plan" || hash != "on" {
+		t.Fatalf("settings after scene list: workers=%s, mode=%s, hash=%s", workers, mode, hash)
+	}
+}
+
+func TestSceneListTextWithPerformerKeepsSerialFilter(t *testing.T) {
+	t.Parallel()
+	f := newSearchInternalFixture(t)
+	f.scene("scene-a", "Harbor dawn")
+	f.entity("performer-a", "performer", "Avery")
+	f.link("scene-a", "performer-a")
+	f.documents()
+	f.database.sql.SetMaxOpenConns(1)
+	f.run("SET max_parallel_workers_per_gather = 2")
+	f.run(`CREATE TEMP VIEW scene_search_documents AS SELECT * FROM public.scene_search_documents
+		WHERE current_setting('max_parallel_workers_per_gather') = '0'`)
+	ctx, cancel := context.WithTimeout(f.ctx, 10*time.Second)
+	defer cancel()
+	page, err := f.database.ListScenesPage(ctx, ListScenesPageParams{
+		LibraryID: defaultLibraryID, Query: "harbor", PerformerIDs: []string{"performer-a"},
+		Limit: 10, Category: contentcategory.All,
+	})
+	if err != nil || page.Total != 1 || len(page.Items) != 1 || page.Items[0].ID != "scene-a" {
+		t.Fatalf("filtered search: %+v, err=%v", page, err)
+	}
+}
+
+func TestCatalogTextSearchGuardsIndividualMediaKinds(t *testing.T) {
+	t.Parallel()
+	f := newSearchInternalFixture(t)
+	db, trace := tracedDatabase(t, f.database)
+	for _, kind := range []DiscoveryKind{DiscoveryMarker, DiscoveryFile, DiscoveryFolder, DiscoveryImage, DiscoveryGallery} {
+		trace.statements = nil
+		_, err := db.SearchCatalog(f.ctx, SearchCatalogParams{
+			LibraryID: defaultLibraryID, Query: "harbor", Kinds: []DiscoveryKind{kind}, Limit: 10,
+		})
+		if err != nil {
+			t.Fatalf("%s: %v", kind, err)
+		}
+		guarded := false
+		for _, statement := range trace.statements {
+			if statement.SQL == "SET LOCAL enable_parallel_hash = off" {
+				guarded = true
+			}
+		}
+		if !guarded {
+			t.Errorf("%s search did not disable parallel hash", kind)
+		}
+	}
+}
+
+func TestCatalogSearchReplansWithoutWorkersAfterSharedMemoryExhaustion(t *testing.T) {
+	t.Parallel()
+	for _, kind := range []DiscoveryKind{DiscoveryScene, DiscoveryStudio} {
+		t.Run(string(kind), func(t *testing.T) {
+			checkCatalogSearchRetry(t, kind)
+		})
+	}
+}
+
+func checkCatalogSearchRetry(t *testing.T, kind DiscoveryKind) {
+	t.Helper()
+	f := newSearchInternalFixture(t)
+	f.scene("scene-a", "Harbor dawn")
+	f.entity("studio-a", "studio", "Harbor Studios")
+	f.documents()
+	f.database.sql.SetMaxOpenConns(1)
+	f.run("SET max_parallel_workers_per_gather = 2")
+	f.run("SET plan_cache_mode = force_generic_plan")
+	// Require a new plan on the retry, and fail the first attempt on every
+	// search. A sequence records attempts even if the transaction aborts.
+	f.run("CREATE TEMP SEQUENCE attempts")
+	f.run(`CREATE FUNCTION pg_temp.check_workers() RETURNS boolean LANGUAGE plpgsql AS $$
+		BEGIN
+			PERFORM nextval('pg_temp.attempts');
+			IF current_setting('max_parallel_workers_per_gather') <> '0' THEN
+				RAISE EXCEPTION USING ERRCODE = '53100', MESSAGE = 'could not resize shared memory segment';
+			END IF;
+			RETURN current_setting('plan_cache_mode') = 'force_custom_plan';
+		END $$`)
+	f.run(`CREATE TEMP VIEW scenes AS SELECT * FROM public.scenes WHERE pg_temp.check_workers()`)
+	f.run(`CREATE TEMP VIEW entity_search_names AS SELECT * FROM public.entity_search_names WHERE pg_temp.check_workers()`)
+	ctx, cancel := context.WithTimeout(f.ctx, 10*time.Second)
+	defer cancel()
+	params := SearchCatalogParams{
+		LibraryID: defaultLibraryID, Kinds: []DiscoveryKind{kind}, Query: "harbor",
+		Limit: 10, Category: contentcategory.All,
+	}
+	for range 2 {
+		page, err := f.database.SearchCatalog(ctx, params)
+		if err != nil || len(page.Items) != 1 || page.Items[0].ID != string(kind)+"-a" {
+			t.Fatalf("serial retry: %+v, err=%v", page.Items, err)
+		}
+	}
+	// A second failure must reach the caller, even if it has the same SQLSTATE.
+	f.run(`CREATE OR REPLACE FUNCTION pg_temp.check_workers() RETURNS boolean LANGUAGE plpgsql AS $$
+		BEGIN
+			PERFORM nextval('pg_temp.attempts');
+			RAISE EXCEPTION USING ERRCODE = '53100', MESSAGE = 'shared memory segment still unavailable';
+		END $$`)
+	if _, err := f.database.SearchCatalog(ctx, params); err == nil || !strings.Contains(err.Error(), "still unavailable") {
+		t.Fatalf("expected the second failure to be returned, got %v", err)
+	}
+	var attempts int
+	var mode, workers string
+	if err := f.database.sql.QueryRowContext(ctx, `SELECT last_value, current_setting('plan_cache_mode'),
+		current_setting('max_parallel_workers_per_gather') FROM pg_temp.attempts`).Scan(&attempts, &mode, &workers); err != nil {
+		t.Fatal(err)
+	}
+	if attempts != 6 || mode != "force_generic_plan" || workers != "2" {
+		t.Fatalf("attempts=%d, plan=%s, workers=%s", attempts, mode, workers)
+	}
+}
+
+func TestSearchSharedMemoryExhausted(t *testing.T) {
+	for _, code := range []string{"53100", "53200"} {
+		if !searchSharedMemoryExhausted(fmt.Errorf("query: %w", &pgconn.PgError{Code: code, File: "dsm_impl.c"})) {
+			t.Fatalf("missed a localized shared memory error %s", code)
+		}
+	}
+	if searchSharedMemoryExhausted(&pgconn.PgError{Code: "53100", Message: "could not extend file"}) ||
+		searchSharedMemoryExhausted(&pgconn.PgError{Code: "53200", File: "mcxt.c"}) ||
+		searchSharedMemoryExhausted(&pgconn.PgError{Code: "57014", Message: "shared memory segment"}) {
+		t.Fatal("unexpected retry for full disk or canceled query")
+	}
+}
 
 // searchInternalFixture writes rows directly, with the triggers on.
 type searchInternalFixture struct {
