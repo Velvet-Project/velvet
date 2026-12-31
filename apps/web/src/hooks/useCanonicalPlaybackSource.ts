@@ -115,7 +115,7 @@ interface PendingNetworkShift {
 const freshNetworkState = () => ({
   lastUpAt: undefined as number | undefined,
   upLocked: false,
-  atFloor: false,
+  floorBitrate: undefined as number | undefined,
 });
 
 // Only the probed fields: a refetched scene (new seek-asset status, say) must
@@ -404,13 +404,12 @@ export function useCanonicalPlaybackSource({
       if (action === 'up') {
         if (state.upLocked || !current.networkCap?.canStepUp) return false;
         state.lastUpAt = now;
-        state.atFloor = false;
       } else {
         if (state.lastUpAt !== undefined && now - state.lastUpAt < STEP_UP_LOCKOUT_MS) {
           state.upLocked = true;
           setUpLocked(true);
         }
-        if (state.atFloor) return false;
+        if (state.floorBitrate !== undefined) return false;
       }
       networkShiftRef.current = {
         request: {
@@ -564,16 +563,20 @@ export function useCanonicalPlaybackSource({
         });
         const nextPlan = await lease.ready;
         if (!mounted) return;
+        // A seek or retry can receive a higher cap without an explicit step-up.
+        // Keep the floor only while the accepted plan still uses that bitrate.
+        const cap = nextPlan.networkCap?.bitrate;
+        if (cap !== networkState.current.floorBitrate)
+          networkState.current.floorBitrate = undefined;
         if (shift) {
           retireRef.current = shift.request.fromSessionId;
-          const cap = nextPlan.networkCap?.bitrate;
           if (
             shift.request.action === 'down' &&
             shift.fromCap !== undefined &&
             cap !== undefined &&
             cap >= shift.fromCap
           ) {
-            networkState.current.atFloor = true;
+            networkState.current.floorBitrate = cap;
           }
           setShifting(null);
         }

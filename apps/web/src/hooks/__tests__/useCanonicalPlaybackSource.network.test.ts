@@ -218,6 +218,39 @@ describe('useCanonicalPlaybackSource network shifts', () => {
     expect(mocks.acquirePlaybackSession).toHaveBeenCalledTimes(3);
   });
 
+  it.each(['restartAt', 'retry'] as const)(
+    'allows another downshift when %s replaces the emergency plan at a higher cap',
+    async (restart) => {
+      const emergency = { bitrate: 2_000_000, canStepUp: true };
+      serve(
+        plan('first', emergency),
+        plan('still', emergency),
+        plan('immediate', emergency),
+        plan('probe', { bitrate: 4_000_000, canStepUp: true }),
+        plan('lowered', emergency)
+      );
+      const { result } = mount();
+      await waitFor(() => expect(result.current.plan?.sessionId).toBe('first'));
+      await act(async () => expect(result.current.shiftNetwork('down', 10)).toBe(true));
+      expect(result.current.plan?.sessionId).toBe('still');
+
+      await act(async () => result.current[restart](20));
+      expect(result.current.plan?.sessionId).toBe('immediate');
+      expect(result.current.shiftNetwork('down', 30)).toBe(false);
+
+      // The server retries full-frame VR on a later session without an explicit step-up.
+      await act(async () => result.current[restart](400));
+      expect(result.current.plan?.sessionId).toBe('probe');
+      await act(async () => expect(result.current.shiftNetwork('down', 420)).toBe(true));
+      expect(result.current.plan?.sessionId).toBe('lowered');
+      expect(mocks.acquirePlaybackSession).toHaveBeenLastCalledWith(
+        'scene',
+        expect.objectContaining({ network: { action: 'down', fromSessionId: 'probe' } }),
+        expect.anything()
+      );
+    }
+  );
+
   it('allows a downshift after stepping up from the floor and locks out further step-ups', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(0);

@@ -106,7 +106,7 @@ studios, any of them), as `anyTagId` does for tags; `studioId` still requires ea
   when available.
 - Send `down` after 3 mid-play waits within 2 minutes or 8 seconds of waiting within 1 minute.
   Exclude startup, seeks, and pauses. Stop requesting `down` once it returns a cap at or above
-  the previous cap.
+  the previous cap. Keep this suppression only while replacement plans use that same cap.
 - `PlaybackPlan.networkCap` (`PlaybackNetworkCap`) is `{bitrate, canStepUp}`, with bitrate in
   bits/s. The field is absent on uncapped plans. With an `installationId`, new streaming plans
   start at the stored device cap for up to 2 hours after the last `down`. After 5 minutes without
