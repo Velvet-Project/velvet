@@ -10,6 +10,7 @@ import {
   VR_BUFFERING_WINDOW_MS,
 } from '../modules/playback/networkShift';
 import { HAVE_ENOUGH_DATA, playsNativeHls, watchStandstill } from '../modules/playback/standstill';
+import { hasVRBuffer } from '../utils/vrFrameBudget';
 
 const TICK_MS = 250;
 /** How much longer a wait may last in which the server, not the line, was late with a piece. */
@@ -76,6 +77,7 @@ export function useBufferingDetector(
     let flowing = isPlaybackReady();
     let waits: Wait[] = [];
     let current: Wait | undefined;
+    let bufferedWaitAt: number | undefined;
     // In WebKit's own player only a moving position ends a wait, not `playing`. This is when it
     // last said `playing` during one.
     let held = false;
@@ -119,9 +121,26 @@ export function useBufferingDetector(
     };
     const onWaiting = () => {
       if (!flowing || video.paused || video.seeking) return;
-      beginWait(Date.now());
+      // On converted VR a busy compositor can emit brief waits despite
+      // healthy MSE ranges. Avoid replacing the stream (and its decoder)
+      // twice for a local rendering hitch. A sustained wait still counts.
+      if (immersive && standstill && !holdsWaits() && hasVRBuffer(video)) {
+        bufferedWaitAt ??= Date.now();
+        return;
+      }
+      const start = bufferedWaitAt ?? Date.now();
+      bufferedWaitAt = undefined;
+      beginWait(start);
+    };
+    const checkBufferedWait = () => {
+      if (bufferedWaitAt === undefined) return;
+      if (Date.now() - bufferedWaitAt < totalMs && hasVRBuffer(video)) return;
+      const start = bufferedWaitAt;
+      bufferedWaitAt = undefined;
+      beginWait(start);
     };
     const endWait = (isFlowing: boolean, end = Date.now()) => {
+      bufferedWaitAt = undefined;
       flowing = isFlowing;
       held = false;
       if (!current) return;
@@ -131,6 +150,7 @@ export function useBufferingDetector(
       check();
     };
     const resume = () => {
+      checkBufferedWait();
       if (held) saidPlaying = Date.now();
       else endWait(isPlaybackReady());
     };
@@ -175,6 +195,7 @@ export function useBufferingDetector(
         })
       : undefined;
     const timer = setInterval(() => {
+      checkBufferedWait();
       // It says it plays, with enough data: if it stands now, the decoder is slow, not the line.
       if (held && saidPlaying !== undefined && video.readyState === HAVE_ENOUGH_DATA)
         endWait(isPlaybackReady());

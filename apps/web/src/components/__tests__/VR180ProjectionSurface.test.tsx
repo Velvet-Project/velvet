@@ -49,6 +49,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.clearAllMocks();
   glState.maxTexture = 16384;
@@ -206,6 +207,51 @@ it('retains one render loop across repeated play notifications', () => {
   for (let i = 0; i < 8; i++) fireEvent.play(video);
   expect(callbacks.size).toBe(1);
   frame();
+  expect(callbacks.size).toBe(1);
+});
+
+it('lightens a struggling high-DPI projection in place and restores it gradually', () => {
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+  vi.stubGlobal('devicePixelRatio', 2);
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(675);
+  const { video, frame, callbacks } = mount();
+  const canvas = screen.getByRole('application') as HTMLCanvasElement;
+  let totalVideoFrames = 0;
+  let droppedVideoFrames = 0;
+  let bufferedEnd = 25;
+  Object.defineProperties(video, {
+    buffered: { get: () => ({ length: 1, start: () => 0, end: () => bufferedEnd }) },
+    getVideoPlaybackQuality: { value: () => ({ totalVideoFrames, droppedVideoFrames }) },
+  });
+  const tick = (lost: number) => {
+    clock.mockReturnValue(performance.now() + 1000);
+    totalVideoFrames += 60;
+    droppedVideoFrames += lost;
+    frame();
+  };
+  tick(0);
+  expect(canvas.width).toBe(2400);
+  tick(40);
+  expect(canvas.width).toBe(1800);
+  tick(40);
+  tick(40);
+  expect([canvas.width, canvas.height]).toEqual([1200, 675]);
+  for (let i = 0; i < 10; i++) tick(0);
+  expect(canvas.width).toBe(1800);
+  for (let i = 0; i < 10; i++) tick(0);
+  expect(canvas.width).toBe(2400);
+  bufferedEnd = 0.5;
+  tick(40);
+  expect(canvas.width).toBe(2400);
+  bufferedEnd = 25;
+  // Lost frames during the seek must not count against the new picture.
+  totalVideoFrames += 60;
+  droppedVideoFrames += 40;
+  fireEvent.seeked(video);
+  tick(0);
+  expect(canvas.width).toBe(2400);
+  expect(upload).toHaveBeenCalledTimes(1);
   expect(callbacks.size).toBe(1);
 });
 

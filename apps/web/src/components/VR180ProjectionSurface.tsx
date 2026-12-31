@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { t } from '@lingui/core/macro';
 import { useMediaRemote } from '@vidstack/react';
 import { createVRRenderer } from '../utils/vrRenderer';
+import { createVRFrameBudget } from '../utils/vrFrameBudget';
 
 import {
   fitVRPosition,
@@ -70,10 +71,21 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
 
       try {
         renderer = createVRRenderer(canvas, video, scope);
+        const budget = createVRFrameBudget(video);
+        let renderScale = 1;
+        let width = 1;
+        let height = 1;
         let lastUpload = -Infinity;
         const renderScene = (newFrame = true) => {
           if (disposed || hasReportedError || !renderer || document.hidden) return;
           try {
+            if (newFrame && !video.paused && !video.seeking && !video.ended) {
+              const scale = budget.sample(performance.now());
+              if (renderScale !== scale) {
+                renderScale = scale;
+                renderer.resize(width, height, scale);
+              }
+            }
             renderer.draw(newFrame);
             if (newFrame) lastUpload = performance.now();
           } catch (error) {
@@ -111,9 +123,9 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
         const resize = () => {
           if (!renderer) return;
           const parent = canvas.parentElement;
-          const width = Math.max(1, parent?.clientWidth || canvas.clientWidth || 1);
-          const height = Math.max(1, parent?.clientHeight || canvas.clientHeight || 1);
-          if (!renderer.resize(width, height)) return;
+          width = Math.max(1, parent?.clientWidth || canvas.clientWidth || 1);
+          height = Math.max(1, parent?.clientHeight || canvas.clientHeight || 1);
+          if (!renderer.resize(width, height, renderScale)) return;
           aspect = width / height;
           updateCamera();
         };
@@ -123,6 +135,7 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
         let openingTime: number | undefined;
         let askedAt = 0;
         const cancelVideoRender = () => {
+          budget.reset();
           openingTime = undefined;
           if (videoFrameRequest !== null && 'cancelVideoFrameCallback' in video) {
             video.cancelVideoFrameCallback(videoFrameRequest);
@@ -399,6 +412,7 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
         video.addEventListener('play', handleVideoPlay);
         video.addEventListener('pause', handleVideoPause);
         video.addEventListener('seeked', handleVideoSeeked);
+        video.addEventListener('emptied', budget.reset);
         document.addEventListener('visibilitychange', handleVisibilityChange);
 
         resize();
@@ -426,6 +440,7 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
           video.removeEventListener('play', handleVideoPlay);
           video.removeEventListener('pause', handleVideoPause);
           video.removeEventListener('seeked', handleVideoSeeked);
+          video.removeEventListener('emptied', budget.reset);
           document.removeEventListener('visibilitychange', handleVisibilityChange);
           cancelVideoRender();
           window.removeEventListener('resize', resize);

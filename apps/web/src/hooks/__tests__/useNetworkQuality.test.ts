@@ -124,6 +124,39 @@ describe('useNetworkQuality', () => {
     expect(onDown).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps a buffered VR stream on brief MSE waits, even just after stepping up', () => {
+    const media = fakeMediaElement();
+    media.state.currentSrc = 'blob:vr';
+    media.state.bufferedEnd = 10;
+    media.start();
+    const stepUp = { current: { at: Date.now(), locked: false } };
+    const { onDown } = run(media.video, { immersive: true, converted: true, stepUp });
+    media.wait(300);
+    media.wait(400);
+    expect(onDown).not.toHaveBeenCalled();
+    expect(stepUp.current.locked).toBe(false);
+    media.wait(2500);
+    expect(onDown).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts a buffer eviction during a VR wait and ignores buffered data beyond a gap', () => {
+    const media = fakeMediaElement();
+    media.state.currentSrc = 'blob:vr';
+    media.state.bufferedEnd = 10;
+    media.start();
+    const { onDown } = run(media.video, { immersive: true, converted: true });
+    media.state.readyState = 2;
+    media.fire('waiting');
+    vi.advanceTimersByTime(250);
+    media.state.bufferedStart = 1;
+    vi.advanceTimersByTime(250);
+    media.state.readyState = 4;
+    media.fire('playing');
+    expect(onDown).not.toHaveBeenCalled();
+    media.wait(100);
+    expect(onDown).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     { stream: 'HLS', hlsBandwidth: () => 6_000_000, expectedKbps: 6000 },
     { stream: 'progressive direct play', hlsBandwidth: undefined, expectedKbps: 4000 },

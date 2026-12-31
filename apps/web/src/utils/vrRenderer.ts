@@ -108,10 +108,11 @@ export function createVRRenderer(
   let viewportHeight = 0;
   return {
     dispose,
-    resize(width: number, height: number) {
-      const scale = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.round(width * scale);
-      const h = Math.round(height * scale);
+    resize(width: number, height: number, renderScale = 1) {
+      const density = Math.min(window.devicePixelRatio || 1, 2);
+      const scale = Math.min(density, Math.max(0.75, density * renderScale));
+      const w = Math.max(1, Math.round(width * scale));
+      const h = Math.max(1, Math.round(height * scale));
       if (w === viewportWidth && h === viewportHeight) return false;
       canvas.width = viewportWidth = w;
       canvas.height = viewportHeight = h;
