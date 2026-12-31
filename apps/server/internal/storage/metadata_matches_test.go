@@ -309,3 +309,54 @@ func TestDirectProviderIDEditCombinesExistingScenes(t *testing.T) {
 		t.Fatalf("same provider ID across libraries should not merge: %v", err)
 	}
 }
+
+func TestConflictingSceneIdentitiesBlockProviderBridge(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	db, library, scenes := createEntityTestCatalog(t, 3)
+	providers := map[string]string{}
+	for _, key := range []string{"stashdb", "theporndb"} {
+		p, err := db.CreateMetadataProvider(ctx, storage.CreateMetadataProviderParams{
+			LibraryID: library.ID, Key: key, Name: key, Version: "1", Adapter: storage.MetadataProviderAdapterStashBox,
+			ContentProfile: storage.MetadataContentProfileAdult, Endpoint: "https://example.test/graphql", AllowedFields: []string{"external_alias"}, RequestBudget: 2})
+		if err != nil {
+			t.Fatal(err)
+		}
+		providers[key] = p.ID
+	}
+	claim := func(index int, key, id string) error {
+		value, err := json.Marshal(map[string]string{"namespace": key, "externalId": id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return db.AccumulateSceneMetadataClaims(ctx, providers[key], scenes[index].ID, []storage.ProviderMetadataClaim{{
+			Field: "external_alias", ValueJSON: value, EvidenceJSON: json.RawMessage(`{}`), Authority: 50, Confidence: 1, ObservedAt: time.Now().UTC()}})
+	}
+	for i, id := range []string{"first", "second", "second"} {
+		if err := claim(i, "stashdb", id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const shared = "e0000000-0000-4000-8000-0000000000b3"
+	if err := claim(0, "theporndb", shared); err != nil {
+		t.Fatal(err)
+	}
+	if err := claim(1, "theporndb", shared); !errors.Is(err, storage.ErrMetadataMatchOwned) {
+		t.Fatalf("automatic bridge: %v", err)
+	}
+	provider := providers["theporndb"]
+	candidates, err := db.UpsertMetadataMatchCandidates(ctx, provider, scenes[1].ID, "scene", []storage.MetadataMatchCandidateInput{{
+		ExternalID: shared, DisplayName: "Second", EvidenceJSON: json.RawMessage(`{}`)}}, time.Now().UTC())
+	if err != nil || len(candidates) != 1 {
+		t.Fatalf("candidates: %v %v", candidates, err)
+	}
+	if _, err := db.ReviewMetadataMatchCandidate(ctx, provider, candidates[0].ID, storage.MetadataMatchMatched, "operator"); !errors.Is(err, storage.ErrMetadataMatchOwned) {
+		t.Fatalf("reviewed bridge: %v", err)
+	}
+	for i, want := range []struct{ editions, aliases int }{{2, 2}, {4, 1}, {4, 1}} {
+		graph, err := db.GetCanonicalSceneGraph(ctx, scenes[i].ID)
+		if err != nil || len(graph.Editions) != want.editions || len(graph.Aliases) != want.aliases {
+			t.Fatalf("scene %d changed after rejected match: %v", i, err)
+		}
+	}
+}

@@ -253,6 +253,22 @@ func (database *Database) mergeSceneIdentityTx(ctx context.Context, tx *sql.Tx,
 	if sourceLibrary != canonicalLibrary || source == canonical {
 		return ErrMetadataMatchOwned
 	}
+	// One shared result cannot overrule two different scene IDs from
+	// the same provider. Check the canonical records under the library
+	// lock for every entry point, including a reviewed match that would
+	// also move editions and flatten earlier redirects.
+	var conflict bool
+	if err := tx.QueryRowContext(ctx, database.bind(`SELECT EXISTS (
+		SELECT 1 FROM scene_external_aliases a
+		JOIN scene_external_aliases b ON b.library_id=a.library_id AND b.namespace=a.namespace
+		WHERE a.library_id=? AND a.scene_id=? AND b.scene_id=?
+		AND a.namespace IN ('stashdb','theporndb') AND a.external_id<>b.external_id
+	)`), sourceLibrary, source, canonical).Scan(&conflict); err != nil {
+		return fmt.Errorf("compare scene identities: %w", err)
+	}
+	if conflict {
+		return ErrMetadataMatchOwned
+	}
 	if err := database.markSceneIdentityEditedTx(ctx, tx, canonical); err != nil {
 		return err
 	}
