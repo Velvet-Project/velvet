@@ -13,7 +13,8 @@ import {
   loadTimedActionTracks,
   selectTimedActionResources,
 } from '../interactive/timedActionScripts';
-import { AccountChangedError, type AccountToken } from '../user-data/accountState';
+import { loadWithoutReload } from '../../app/preloadErrorRecovery';
+import { AccountChangedError, captureAccount, type AccountToken } from '../user-data/accountState';
 import { loadLocalPlaybackProgress } from '../user-data/localPlaybackProgress';
 import { isUserDataUnavailableForPrincipal } from '../user-data/userDataAvailability';
 
@@ -166,6 +167,24 @@ const browserResume = async (
   return item ? savedAt(item.positionSeconds, 'browser') : noPosition('browser');
 };
 
+/** Playback starts at the server's position when the kept one is not compared by then. */
+const UNSENT_RESUME_WAIT_MS = 1_500;
+/**
+ * Whether a position of the scene is kept (see unsentResume.ts): also after a page that was closed
+ * while it played, so another scene must not wait for it.
+ */
+const keepsUnsentResume = (sceneId: string): boolean => {
+  try {
+    return Object.keys(localStorage).some(
+      (key) =>
+        key.startsWith('unsentResume') &&
+        localStorage.getItem(key)!.includes(JSON.stringify(sceneId))
+    );
+  } catch {
+    return false;
+  }
+};
+
 const isUpgradeRequired = (error: unknown): boolean =>
   error instanceof VelvetSdkError && error.code === 'user_data_upgrade_required';
 
@@ -255,6 +274,8 @@ export async function readSceneResume(input: {
   try {
     if (!libraryId || (!coreOnly && !(await isSessionAuthenticated())))
       return coreOnly ? UNKNOWN_POSITION : await browserResume(sceneId, account);
+    // Without it, playback starts and saves as if nothing had been kept.
+    const loading = loadWithoutReload(() => import('./unsentResume')).catch(() => undefined);
     try {
       const resume = await withReadRetries(
         () =>
@@ -263,6 +284,27 @@ export async function readSceneResume(input: {
             : getSceneResume(libraryId, sceneId, signal),
         signal
       );
+      let late = coreOnly || !keepsUnsentResume(sceneId);
+      const compared = loading.then((module) =>
+        // A first read can start before this tab knows its account.
+        module?.newerUnsentResume(
+          account ?? captureAccount(),
+          libraryId,
+          sceneId,
+          resume,
+          () => late
+        )
+      );
+      // Playback, and saves that wait for this read, never wait for a download without need, nor
+      // for long.
+      const unsent = late
+        ? undefined
+        : await Promise.race([
+            compared,
+            new Promise<undefined>((resolve) => setTimeout(resolve, UNSENT_RESUME_WAIT_MS)),
+          ]);
+      late = true;
+      if (unsent !== undefined) return savedAt(unsent, 'core');
       return resume ? savedAt(resume.positionMs / 1000, 'core') : noPosition('core');
     } catch (error) {
       if (isUpgradeRequired(error)) return await continueResume(sceneId, signal, account);

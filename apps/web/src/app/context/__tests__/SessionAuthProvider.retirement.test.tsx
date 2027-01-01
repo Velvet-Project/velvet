@@ -273,6 +273,22 @@ describe('SessionAuthProvider retirement', () => {
     queryClient.clear();
   });
 
+  it('signing out removes the positions the server may not have, of every account', async () => {
+    const { queryClient } = await mount();
+    const keys = ['unsentResume.account.one', 'unsentResume.account.two'];
+    for (const key of [...keys, 'other']) localStorage.setItem(key, '{}');
+    act(() => {
+      window.dispatchEvent(new Event('velvet-account-denied'));
+    });
+    await waitFor(() => expect(screen.getByText('Private')).toBeInTheDocument());
+    expect(keys.map((key) => localStorage.getItem(key))).toEqual(['{}', '{}']);
+    fireEvent.click(screen.getByRole('button', { name: 'sign out' }));
+    expect(keys.map((key) => localStorage.getItem(key))).toEqual([null, null]);
+    expect(localStorage.getItem('other')).toBe('{}');
+    localStorage.removeItem('other');
+    queryClient.clear();
+  });
+
   it('a retirement during the first session lookup is settled by a lookup made after it', async () => {
     const release = holdNextLookup();
     const { sync, queryClient } = await mount({ answered: false });

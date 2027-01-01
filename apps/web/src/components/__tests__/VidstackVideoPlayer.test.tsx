@@ -1832,6 +1832,69 @@ describe('Vidstack resume persistence', () => {
     expect(new Set(resumeWrites().map(({ body }) => body.positionMs))).toEqual(new Set([100_000]));
   });
 
+  it.each([
+    { name: 'before the new source has loaded', loads: false },
+    { name: 'after it has loaded', loads: true },
+  ])('keeps the place of a viewer whose saves fail, left $name', async ({ loads }) => {
+    const { unmount } = setup();
+    unmount();
+    await readUserDataCapability();
+    await readClearGenerations();
+    const account = captureAccount();
+    const read = () =>
+      readSceneResume({
+        libraryId: 'library-1',
+        sceneId: 'scene-1',
+        signal: account.signal,
+        account,
+      });
+    // As once it has loaded with the first read of a scene.
+    await import('../../modules/playback/unsentResume');
+    expect(await read()).toMatchObject({ seconds: 1800 });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const answer = fetch;
+    vi.stubGlobal('fetch', async (request: Request | string) =>
+      typeof request !== 'string' &&
+      (request.method === 'PUT' || request.url.includes('/account-sync/'))
+        ? new Response(null, { status: 502 })
+        : answer(request)
+    );
+    const player = (src: string, start: number) => (
+      <VidstackVideoPlayer
+        src={src}
+        reportingSceneId="scene-1"
+        libraryId="library-1"
+        duration={3600}
+        initialPosition={start}
+        resumeAccountEpoch={account.epoch}
+      />
+    );
+    const page = render(player('/first.mp4', 1800));
+    const video = screen.getByTestId('mock-media-provider') as HTMLVideoElement;
+    loadMedia(video);
+    fireEvent.play(video);
+    video.currentTime = 1860;
+    fireEvent.timeUpdate(video);
+    fireEvent.pause(video);
+
+    // A quality step: the new source starts where the viewer is.
+    page.rerender(player('/lower-quality.mp4', 1860));
+    Object.defineProperty(video, 'readyState', { value: 0, configurable: true });
+    video.currentTime = 0;
+    fireEvent(video, new Event('emptied'));
+    fireEvent.timeUpdate(video);
+    if (loads) {
+      loadMedia(video);
+      fireEvent.timeUpdate(video);
+    }
+    page.unmount();
+    await waitFor(() => expect(Object.keys(localStorage).join()).toContain('unsentResume'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    vi.stubGlobal('fetch', answer);
+    expect(await read()).toEqual({ kind: 'saved', seconds: 1860, store: 'core' });
+  });
+
   const coldResumeContext = (account: ReturnType<typeof captureAccount>) => ({
     libraryId: 'library-1',
     resumeAccountEpoch: account.epoch,

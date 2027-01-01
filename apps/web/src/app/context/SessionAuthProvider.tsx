@@ -18,6 +18,7 @@ import { ACCOUNT_DATA_QUERY_ROOTS, queryKeys } from '../../platform/query/keys';
 import { retireAccountQueries, retireUnwatchedScenes } from '../../platform/query/accountQueries';
 import {
   forgetAccountDigest,
+  forgetUnsentResume,
   knownSubjectDigest,
   lastAccountDigest,
   publishAccountChange,
@@ -244,6 +245,7 @@ export const SessionAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
     if (!beginOfflineLogout(accountSubject(user))) return;
     clearPlaybackSessions();
     publishAccountChange();
+    forgetUnsentResume();
     void finishOfflineAccountRetirement()
       .catch(() => console.warn('Private account cleanup will need to be retried.'))
       .finally(submitLogout);

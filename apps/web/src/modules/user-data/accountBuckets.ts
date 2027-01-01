@@ -66,6 +66,20 @@ export const publishAccountChange = (): void => {
   channel.close();
 };
 
+/**
+ * Removes the positions the server may not have (modules/playback/unsentResume.ts), of every
+ * account, when a person signs out. An expired session keeps them: a restart of the server can end
+ * it, and that is when a save fails.
+ */
+export const forgetUnsentResume = (): void => {
+  try {
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith('unsentResume')) localStorage.removeItem(key);
+  } catch {
+    // Blocked storage holds none.
+  }
+};
+
 export const subscribeAccountChanges = (onChange: () => void): (() => void) => {
   if (typeof BroadcastChannel === 'undefined') return () => {};
   const channel = new BroadcastChannel(ACCOUNT_CHANNEL);

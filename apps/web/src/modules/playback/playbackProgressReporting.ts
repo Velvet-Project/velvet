@@ -35,6 +35,14 @@ import { recordSessionPlaybackEvent } from './playbackLifecycle';
 
 export type { PlaybackProgress } from '../../hooks/playbackProgressStore';
 
+// Keeps the last position in this browser until the server has it (unsentResume.ts). It loads with
+// the read that opens a scene, and changes nothing about what is sent.
+type NoteResumeSave = (typeof import('./unsentResume'))['noteResumeSave'];
+let noteResumeSave: NoteResumeSave | undefined;
+export const registerUnsentResume = (note: NoteResumeSave): void => {
+  noteResumeSave = note;
+};
+
 export const playbackProgressStore = createPlaybackProgressStore(
   typeof window !== 'undefined' ? window : undefined
 );
@@ -171,6 +179,7 @@ const upsertCoreSceneResume = async (
   const lost = older.filter(({ ended }) => ended);
   openSaves.set(sceneId, [...older, body]);
   lastSaves.set(sceneId, body);
+  const ended = noteResumeSave?.(account, libraryId, sceneId, body);
   const answered = (saves: OpenSave[]) =>
     openSaves.set(sceneId, openSaves.get(sceneId)?.filter((save) => !saves.includes(save)) ?? []);
   try {
@@ -178,6 +187,7 @@ const upsertCoreSceneResume = async (
     const outcome = await (onDispatch
       ? putSceneResume(libraryId, sceneId, body, bound, onDispatch)
       : putSceneResume(libraryId, sceneId, body, bound));
+    ended?.(outcome);
     if (accountCurrent(account)) {
       answered(outcome === 'saved' ? [...lost, body] : [body]);
       // Refused for a clear, a repeated position brings nothing back either.
@@ -191,6 +201,7 @@ const upsertCoreSceneResume = async (
     return outcome === 'saved' || outcome === 'dropped';
   } catch (error) {
     body.ended = true;
+    ended?.('failed', error);
     if (!accountCurrent(account) || error instanceof AccountChangedError) {
       console.debug('Scene resume write dropped because the account changed.');
       return true;

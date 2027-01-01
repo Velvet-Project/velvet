@@ -1,5 +1,6 @@
 import type { PlaybackProgress } from '../../hooks/playbackProgressStore';
 import {
+  accountStorageKey,
   ensureBucketCurrent,
   knownSubjectDigest,
   resolveAccountBucket,
@@ -85,6 +86,12 @@ export const loadLocalPlaybackProgress = async (
  */
 export const clearBrowserPlaybackProgressOf = async (bucket: AccountBucket): Promise<void> => {
   ensureBucketCurrent(bucket);
+  try {
+    // The positions the server may not have (playback/unsentResume.ts).
+    localStorage.removeItem(accountStorageKey('unsentResume', bucket.digest));
+  } catch {
+    // Blocked storage holds none.
+  }
   const collection = progressBuckets.forAccount(bucket.digest);
   // Persisted rows load lazily; deleting before they load would miss everything saved.
   await collection.preload();
