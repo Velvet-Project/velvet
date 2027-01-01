@@ -7465,6 +7465,10 @@ msgstr "{0}の他の作品"
 msgid "More with {name}"
 msgstr "{name} が出演する他の作品"
 
+#: src/app/pages/Galleries.tsx:48
+msgid "Mosaic"
+msgstr "モザイク"
+
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:158
 msgid "Most tiles"
 msgstr "最大タイル数"

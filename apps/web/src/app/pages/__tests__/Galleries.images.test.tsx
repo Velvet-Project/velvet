@@ -270,6 +270,22 @@ describe('Galleries page', () => {
     expect(await screen.findByRole('heading', { name: 'Chapter One' })).toBeVisible();
   });
 
+  it('defaults the covers to Mosaic and keeps the chosen cover layout on return', async () => {
+    renderGalleries();
+    const cover = await screen.findByRole('button', { name: 'Open Gallery One' });
+    const albums = screen.getByRole('list', { name: 'Galleries' });
+    expect(screen.getByRole('button', { name: 'Mosaic', pressed: true })).toBeVisible();
+    expect(albums).toHaveClass('gallery-mosaic');
+    fireEvent.click(screen.getByRole('button', { name: 'Grid' }));
+    expect(albums).not.toHaveClass('gallery-mosaic');
+    fireEvent.click(cover);
+    const photo = await screen.findByRole('button', { name: 'Open Gallery shot' });
+    expect(photo.closest('ul')).toHaveClass('gallery-mosaic');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to galleries' }));
+    expect(await screen.findByRole('button', { name: 'Grid', pressed: true })).toBeVisible();
+    expect(albums).not.toHaveClass('gallery-mosaic');
+  });
+
   it('starts a slideshow across chapters in gallery order and returns to its trigger', async () => {
     vi.mocked(getCatalogGallery).mockResolvedValue({
       ...gallery,
@@ -314,12 +330,18 @@ describe('Galleries page', () => {
     expect(screen.getByRole('heading', { name: 'Gallery One' })).toHaveFocus();
     expect(screen.queryByRole('textbox', { name: 'Gallery name' })).toBeNull();
     const opener = screen.getByRole('button', { name: 'Open Gallery shot' });
+    expect(screen.getByRole('button', { name: 'Mosaic', pressed: true })).toBeVisible();
+    expect(opener.closest('ul')).toHaveClass('gallery-mosaic');
     expect(opener.querySelector('img')).toHaveAttribute('src', '/api/thumb-1');
     expect(opener.querySelector('img')).toHaveClass('object-cover');
     fireEvent.click(screen.getByRole('button', { name: 'Original sizes' }));
+    expect(opener.closest('ul')).toHaveClass('catalog-photo-rows');
     expect(opener.querySelector('img')).toHaveClass('object-contain');
     fireEvent.click(screen.getByRole('button', { name: 'Grid' }));
+    expect(opener.closest('ul')).not.toHaveClass('gallery-mosaic');
     expect(opener.querySelector('img')).toHaveClass('object-cover');
+    fireEvent.click(screen.getByRole('button', { name: 'Mosaic' }));
+    expect(opener.closest('ul')).toHaveClass('gallery-mosaic');
     fireEvent.click(opener);
     expect(
       within(screen.getByRole('dialog')).getByRole('heading', { name: 'Gallery shot' })

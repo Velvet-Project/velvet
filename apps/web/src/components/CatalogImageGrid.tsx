@@ -17,7 +17,7 @@ import { catalogImageArtwork, type CatalogArtworkState } from '../modules/artwor
 
 const AlbumPhoto = React.lazy(() => import('./AlbumPhoto'));
 
-export type CatalogImageLayout = 'uniform' | 'original' | 'square';
+export type CatalogImageLayout = 'uniform' | 'original' | 'square' | 'mosaic';
 
 interface CatalogImageGridProps {
   images?: CatalogImage[];
@@ -187,11 +187,13 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
   const grid = (start: number, end: number) => (
     <ul
       className={
-        layout === 'square'
-          ? 'grid grid-cols-3 gap-1 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
-          : layout === 'original'
-            ? `catalog-photo-rows ${showCaptions ? '' : 'catalog-album-photos'}`
-            : 'grid grid-cols-2 items-start gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6'
+        layout === 'mosaic'
+          ? 'gallery-mosaic'
+          : layout === 'square'
+            ? 'grid grid-cols-3 gap-1 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
+            : layout === 'original'
+              ? `catalog-photo-rows ${showCaptions ? '' : 'catalog-album-photos'}`
+              : 'grid grid-cols-2 items-start gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6'
       }
     >
       {images.slice(start, end).map((image, index) => {
@@ -221,11 +223,11 @@ const CatalogImageGrid: React.FC<CatalogImageGridProps> = ({
                 triggerRef.current = event.currentTarget;
                 setSelectedIndex(start + index);
               }}
-              className={`group block w-full overflow-hidden text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 ${showCaptions ? 'rounded-lg border border-noir-700 bg-noir-850 transition-colors hover:border-noir-500' : 'rounded-md'}`}
+              className={`group w-full overflow-hidden text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 ${layout === 'mosaic' ? 'flex h-full flex-col' : 'block'} ${showCaptions ? 'rounded-lg border border-noir-700 bg-noir-850 transition-colors hover:border-noir-500' : 'rounded-md'}`}
               aria-label={t`Open ${image.title || t`untitled image`}`}
             >
               <div
-                className={`relative bg-noir-900 ${layout === 'uniform' ? 'aspect-[3/4]' : layout === 'square' ? 'aspect-square' : ''}`}
+                className={`relative w-full bg-noir-900 ${layout === 'uniform' ? 'aspect-[3/4]' : layout === 'square' ? 'aspect-square' : layout === 'mosaic' ? 'min-h-0 flex-1' : ''}`}
                 style={layout === 'original' ? { aspectRatio: 'var(--photo-ratio)' } : undefined}
               >
                 {artwork.url ? (

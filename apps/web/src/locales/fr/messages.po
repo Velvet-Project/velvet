@@ -7465,6 +7465,10 @@ msgstr "Autres titres avec {0}"
 msgid "More with {name}"
 msgstr "Autres titres avec {name}"
 
+#: src/app/pages/Galleries.tsx:48
+msgid "Mosaic"
+msgstr "Mosaïque"
+
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:158
 msgid "Most tiles"
 msgstr "Nombre maximal de tuiles"

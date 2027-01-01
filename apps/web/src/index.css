@@ -481,6 +481,51 @@ html[data-velvet-images-allowed='false'] img:not([data-policy-exempt='true']) {
   visibility: hidden !important;
 }
 
+/* Each pair of rows has one large tile, alternating sides. Keep row-major
+   placement so the visual order matches keyboard and slideshow navigation. */
+.gallery-tiles {
+  container: gallery / inline-size;
+}
+.gallery-mosaic {
+  --columns: 3;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-auto-rows: calc(116cqw / var(--columns) + var(--caption, 0rem));
+  gap: 0.25rem;
+}
+.gallery-mosaic-covers {
+  --caption: 3.5rem;
+  gap: 1rem 0.75rem;
+}
+@container gallery (width < 36rem) {
+  .gallery-mosaic-covers {
+    --columns: 2;
+  }
+  .gallery-mosaic-covers > li:nth-child(5n + 1):nth-last-child(n + 3) {
+    grid-column: span 2;
+  }
+  .gallery-mosaic:not(.gallery-mosaic-covers)
+    > li:is(:nth-child(6n + 1), :nth-child(6n + 5)):nth-last-child(n + 2) {
+    grid-area: span 2 / span 2;
+  }
+}
+@container gallery (36rem <= width < 64rem) {
+  .gallery-mosaic {
+    --columns: 4;
+  }
+  .gallery-mosaic > li:is(:nth-child(10n + 1), :nth-child(10n + 8)):nth-last-child(n + 3) {
+    grid-area: span 2 / span 2;
+  }
+}
+@container gallery (width >= 64rem) {
+  .gallery-mosaic {
+    --columns: 6;
+  }
+  .gallery-mosaic > li:is(:nth-child(18n + 1), :nth-child(18n + 14)):nth-last-child(n + 5) {
+    grid-area: span 2 / span 2;
+  }
+}
+
 /* Natural photo rows retain album/keyboard order and leave the final row unstretched. */
 .catalog-photo-rows {
   --photo-row-height: 7rem;

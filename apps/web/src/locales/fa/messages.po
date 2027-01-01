@@ -7465,6 +7465,10 @@ msgstr "بیشتر با {0}"
 msgid "More with {name}"
 msgstr "موارد بیشتر با {name}"
 
+#: src/app/pages/Galleries.tsx:48
+msgid "Mosaic"
+msgstr "موزاییک"
+
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:158
 msgid "Most tiles"
 msgstr "حداکثر تعداد کاشی‌ها"

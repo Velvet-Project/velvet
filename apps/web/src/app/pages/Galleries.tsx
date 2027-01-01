@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { HeartIcon, ArrowLeftIcon, ChevronDownIcon, PhotoIcon } from '@heroicons/react/24/outline';
 
 import { useAlbumFavorites } from './galleries/useAlbumFavorites';
+import type { CatalogImageLayout } from '../../components/CatalogImageGrid';
 import GalleryCardActions from '../../components/GalleryCardActions';
 import GalleryCover from '../../components/GalleryCover';
 import HomeRedirect from '../../components/HomeRedirect';
@@ -32,6 +33,41 @@ const GalleryEditor = lazy(() => import('./galleries/GalleryEditor'));
 const GalleryAdministration = lazy(() => import('./galleries/GalleryAdministration'));
 const GalleryBulkEdit = lazy(() => import('./galleries/GalleryBulkEdit'));
 
+type GalleryLayout = Exclude<CatalogImageLayout, 'uniform'>;
+
+function GalleryLayoutPicker({
+  layout,
+  onChange,
+  photos = false,
+}: {
+  layout: GalleryLayout;
+  onChange: (layout: GalleryLayout) => void;
+  photos?: boolean;
+}) {
+  const options = [
+    ['mosaic', t`Mosaic`],
+    ['square', t`Grid`],
+    ['original', t`Original sizes`],
+  ] as const;
+  return (
+    <div className="flex flex-wrap gap-1 text-sm">
+      {options.map(([value, label]) =>
+        value === 'original' && !photos ? null : (
+          <button
+            type="button"
+            key={value}
+            aria-pressed={layout === value}
+            onClick={() => onChange(value)}
+            className="min-h-11 rounded-md px-3 text-pearl-400 hover:bg-noir-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 aria-pressed:bg-noir-800 aria-pressed:text-pearl-50"
+          >
+            {label}
+          </button>
+        )
+      )}
+    </div>
+  );
+}
+
 const Galleries: React.FC = () => {
   const route = useCatalogBrowseRoute(parseGalleriesRouteSearch);
   const { libraryId } = route;
@@ -39,7 +75,9 @@ const Galleries: React.FC = () => {
   const selectedGalleryId = route.search.gallery || null;
   const lastOpenedGalleryRef = useRef<string | null>(null);
   const [isSelecting, setIsSelecting] = useState(false);
-  const [square, setSquare] = useState(true);
+  const [coverLayout, setCoverLayout] = useState<GalleryLayout>('mosaic');
+  const [photoLayout, setPhotoLayout] = useState<GalleryLayout>('mosaic');
+  const mosaicCovers = coverLayout === 'mosaic';
   const [showManage, setShowManage] = useState(false);
   // Opened once, the tools stay mounted (hidden when closed) so a draft survives closing them.
   const [manageOpened, setManageOpened] = useState(false);
@@ -211,6 +249,9 @@ const Galleries: React.FC = () => {
           )}
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-2 sm:gap-3">
+          {!selectedGalleryId && galleries.length > 0 && (
+            <GalleryLayoutPicker layout={coverLayout} onChange={setCoverLayout} />
+          )}
           {favorites.failed && <span role="alert">{t`Could not save favorites in this tab.`}</span>}
           {favorites.available &&
             !isSelecting &&
@@ -255,7 +296,7 @@ const Galleries: React.FC = () => {
         </div>
       </header>
 
-      <div hidden={Boolean(selectedGalleryId)}>
+      <div hidden={Boolean(selectedGalleryId)} className="gallery-tiles">
         {isAdmin && manageOpened && (
           <div hidden={!showManage}>
             <Suspense fallback={null}>
@@ -295,7 +336,11 @@ const Galleries: React.FC = () => {
         )}
         <ul
           aria-label={t`Galleries`}
-          className="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
+          className={
+            mosaicCovers
+              ? 'mt-5 gallery-mosaic gallery-mosaic-covers'
+              : 'mt-5 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6'
+          }
         >
           {sortedAlbums.map((gallery) => {
             return (
@@ -323,13 +368,15 @@ const Galleries: React.FC = () => {
                       ? selection.toggle(gallery.id, !selection.has(gallery.id))
                       : openGallery(gallery.id)
                   }
-                  className="group block w-full min-w-0 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400"
+                  className={`group w-full min-w-0 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson-400 ${mosaicCovers ? 'flex h-full flex-col' : 'block'}`}
                   aria-pressed={isSelecting ? selection.has(gallery.id) : undefined}
                   aria-label={
                     isSelecting ? t`Toggle selection for ${gallery.name}` : t`Open ${gallery.name}`
                   }
                 >
-                  <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-noir-700 bg-noir-850 transition-colors group-hover:border-noir-500">
+                  <div
+                    className={`flex w-full items-center justify-center overflow-hidden rounded-lg border border-noir-700 bg-noir-850 transition-colors group-hover:border-noir-500 ${mosaicCovers ? 'min-h-0 flex-1' : 'aspect-square'}`}
+                  >
                     <GalleryCover gallery={gallery} imagesAllowed={clientPolicy.imagesAllowed} />
                   </div>
                   <div className={isAdmin && !isSelecting ? 'pt-3 pe-11' : 'pt-3'}>
@@ -493,28 +540,16 @@ const Galleries: React.FC = () => {
           )}
           {galleryQuery.data && (
             <Suspense fallback={<div role="status">{t`Loading gallery…`}</div>}>
-              <div className="mt-2 space-y-3">
+              <div className="gallery-tiles mt-2 space-y-3">
                 <CatalogImageGrid
                   key={galleryQuery.data.id}
                   showCaptions={false}
-                  layout={square ? 'square' : 'original'}
+                  layout={photoLayout}
                   gallery={galleryQuery.data}
                   libraryId={libraryId}
                   imagesAllowed={clientPolicy.imagesAllowed}
                 >
-                  <div className="flex gap-1 text-sm">
-                    {[true, false].map((grid) => (
-                      <button
-                        type="button"
-                        key={String(grid)}
-                        aria-pressed={square === grid}
-                        onClick={() => setSquare(grid)}
-                        className="min-h-11 rounded-md px-3 text-pearl-400 hover:bg-noir-800 aria-pressed:bg-noir-800 aria-pressed:text-pearl-50"
-                      >
-                        {grid ? t`Grid` : t`Original sizes`}
-                      </button>
-                    ))}
-                  </div>
+                  <GalleryLayoutPicker layout={photoLayout} onChange={setPhotoLayout} photos />
                 </CatalogImageGrid>
               </div>
             </Suspense>

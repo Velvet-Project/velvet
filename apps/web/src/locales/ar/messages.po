@@ -7465,6 +7465,10 @@ msgstr "المزيد مع {0}"
 msgid "More with {name}"
 msgstr "المزيد مع {name}"
 
+#: src/app/pages/Galleries.tsx:48
+msgid "Mosaic"
+msgstr "فسيفساء"
+
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:158
 msgid "Most tiles"
 msgstr "الحد الأقصى للمربعات"

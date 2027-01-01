@@ -7465,6 +7465,10 @@ msgstr "עוד עם {0}"
 msgid "More with {name}"
 msgstr "עוד עם {name}"
 
+#: src/app/pages/Galleries.tsx:48
+msgid "Mosaic"
+msgstr "פסיפס"
+
 #: src/app/pages/admin/FeaturedCategoriesAdmin.tsx:158
 msgid "Most tiles"
 msgstr "מספר אריחים מרבי"
