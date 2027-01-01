@@ -3,6 +3,7 @@ import { t } from '@lingui/core/macro';
 import { CheckBadgeIcon, ShieldCheckIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 import { useQuery } from '@tanstack/react-query';
 import { PluginReviewBadge, PrivatePluginBadge } from './PluginReviewBadge';
+import { pluginDisplayName } from '../../../platform/admin/pluginDisplayName';
 import { useAdminMutation } from '../../../platform/admin/adminMutation';
 import {
   availablePluginsQuery,
@@ -202,7 +203,9 @@ const PluginsAdmin: React.FC = () => {
           setServerStorage(reviewedServerStorage(installation));
           setReview(installation);
         } else {
-          setNotice(t`Updated ${installation.manifest.name} to ${installation.manifest.version}.`);
+          setNotice(
+            t`Updated ${pluginDisplayName(installation.manifest.id, installation.manifest.name)} to ${installation.manifest.version}.`
+          );
         }
       },
     });
@@ -336,7 +339,7 @@ const PluginsAdmin: React.FC = () => {
             ];
             const plugin =
               choices.find((item) => item.sourceId === selectedSources[id]) ?? choices[0];
-            const pluginName = installation?.manifest.name ?? plugin.name;
+            const pluginName = pluginDisplayName(id, installation?.manifest.name ?? plugin.name);
             const key = plugin ? `${plugin.sourceId}:${id}` : id;
             // Revoked releases are never offered.
             const versions = (plugin?.versions ?? [])
@@ -1001,7 +1004,12 @@ const PluginsAdmin: React.FC = () => {
       >
         {review && (
           <div className={dialogBodyClass}>
-            <p>{stagedLabel(review.manifest.name, review.manifest.version)}</p>
+            <p>
+              {stagedLabel(
+                pluginDisplayName(review.manifest.id, review.manifest.name),
+                review.manifest.version
+              )}
+            </p>
             {!reviewIsClient && (reviewRunning || reviewChanges.length > 0) && (
               <section
                 aria-label={reviewRunning ? t`What this update adds` : t`What this plugin asks for`}

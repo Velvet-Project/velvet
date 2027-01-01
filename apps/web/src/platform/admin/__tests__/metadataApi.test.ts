@@ -67,6 +67,27 @@ const resolution = {
 describe('metadataApi', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it('shortens only the default TMDB plugin labels and keeps connection numbers', async () => {
+    const tmdb = {
+      ...provider,
+      pluginId: 'app.velvetproject.metadata.tmdb',
+      name: 'TMDB Metadata',
+    };
+    const items = [
+      { ...tmdb, key: 'plugin-tmdb' },
+      { ...tmdb, key: 'plugin-tmdb-2', name: 'TMDB Metadata 2' },
+      { ...tmdb, key: 'plugin-tmdb-3', name: 'TMDB Metadata Archive' },
+      { ...provider, name: 'TMDB Metadata' },
+    ];
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ items }))));
+    expect(await listMetadataProviders('library-1')).toEqual([
+      { ...items[0], name: 'TMDB' },
+      { ...items[1], name: 'TMDB 2' },
+      items[2],
+      items[3],
+    ]);
+  });
+
   it('uses bounded versioned provider, resolution, run, and override routes', async () => {
     const fetchMock = vi
       .fn()

@@ -53,6 +53,7 @@ import {
   VelvetSdkError,
 } from '../velvet/sdkTransport';
 import type { OperationalJob } from './jobsApi';
+import { pluginDisplayName } from './pluginDisplayName';
 
 export type {
   CreateMetadataProviderRequest as CreateMetadataProviderInput,
@@ -131,7 +132,10 @@ export const listMetadataProviders = async (
         throwOnError: true,
       })
     )
-  ).items;
+  ).items.map((provider) => ({
+    ...provider,
+    name: pluginDisplayName(provider.pluginId, provider.name),
+  }));
 
 export const createMetadataProvider = async (
   libraryId: string,

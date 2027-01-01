@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { plural, t } from '@lingui/core/macro';
 
 import { PluginReviewBadge, PrivatePluginBadge } from './PluginReviewBadge';
+import { pluginDisplayName } from '../../../platform/admin/pluginDisplayName';
 import { useAdminMutation } from '../../../platform/admin/adminMutation';
 import {
   availablePluginsQuery,
@@ -94,7 +95,9 @@ const FirstRunPluginSetup: React.FC = () => {
 
   if (dismissed || (!offered && results === null)) return null;
 
-  const plugins = (catalog.data?.items ?? []).filter((plugin) => !plugin.installedVersion);
+  const plugins = (catalog.data?.items ?? [])
+    .filter((plugin) => !plugin.installedVersion)
+    .map((plugin) => ({ ...plugin, name: pluginDisplayName(plugin.id, plugin.name) }));
   const preTicked = recommendedKeys(plugins);
   const isTicked = (plugin: AvailablePlugin) =>
     ticks[pluginKey(plugin)] ?? preTicked.has(pluginKey(plugin));

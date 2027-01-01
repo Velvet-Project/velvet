@@ -151,12 +151,12 @@ describe('Plugins administration', () => {
       })
     );
     mount();
-    const plugin = await screen.findByRole('article', { name: 'TMDB Metadata' });
+    const plugin = await screen.findByRole('article', { name: 'TMDB' });
     expect(
-      within(plugin).getByText(/^Update needs review: TMDB Metadata 0\.2\.0 asks for more/)
+      within(plugin).getByText(/^Update needs review: TMDB 0\.2\.0 asks for more/)
     ).toBeVisible();
     // The running version stays enabled.
-    expect(within(plugin).getByRole('switch', { name: 'Enable TMDB Metadata' })).toHaveAttribute(
+    expect(within(plugin).getByRole('switch', { name: 'Enable TMDB' })).toHaveAttribute(
       'aria-checked',
       'true'
     );
@@ -213,10 +213,10 @@ describe('Plugins administration', () => {
       })
     );
     mount();
-    const plugin = await screen.findByRole('article', { name: 'TMDB Metadata' });
+    const plugin = await screen.findByRole('article', { name: 'TMDB' });
     expect(
       within(plugin).getByText(
-        'Update waiting for approval: TMDB Metadata 0.1.0 adds API Key support. 0.0.0 keeps running until you approve it.'
+        'Update waiting for approval: TMDB 0.1.0 adds API Key support. 0.0.0 keeps running until you approve it.'
       )
     ).toBeVisible();
     expect(within(plugin).getByRole('button', { name: 'Review update to 0.1.0' })).toBeEnabled();
@@ -312,7 +312,7 @@ describe('Plugins administration', () => {
       })
     );
     mount();
-    const plugin = await screen.findByRole('article', { name: 'TMDB Metadata' });
+    const plugin = await screen.findByRole('article', { name: 'TMDB' });
     fireEvent.click(within(plugin).getByRole('button', { name: 'Review update to 0.2.0' }));
     const dialog = screen.getByRole('dialog', { name: 'Review plugin permissions' });
     const adds = within(dialog).getByRole('region', { name: 'What this update adds' });
@@ -376,7 +376,7 @@ describe('Plugins administration', () => {
       )
     );
     mount();
-    const plugin = await screen.findByRole('article', { name: 'TMDB Metadata' });
+    const plugin = await screen.findByRole('article', { name: 'TMDB' });
     expect(within(plugin).getByRole('link', { name: 'Metadata providers' })).toHaveAttribute(
       'href',
       '#metadata-providers'

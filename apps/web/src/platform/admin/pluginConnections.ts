@@ -1,4 +1,5 @@
 import type { ExtensionConnectionOption, ExtensionInstallation } from '../velvet/generated';
+import { pluginDisplayName } from './pluginDisplayName';
 
 /** What an installed plugin's manifest asks the connection form for. */
 export interface ConnectablePlugin {
@@ -32,7 +33,7 @@ export const connectablePlugins = (items: ExtensionInstallation[]): ConnectableP
     })
     .map((item) => ({
       id: item.manifest.id,
-      name: item.manifest.name,
+      name: pluginDisplayName(item.manifest.id, item.manifest.name),
       needsAPIKey: (item.manifest.httpBroker?.credentialHandles.length ?? 0) > 0,
       needsBaseURL: item.manifest.httpBroker?.administratorBaseUrl === true,
       defaultEndpoint:

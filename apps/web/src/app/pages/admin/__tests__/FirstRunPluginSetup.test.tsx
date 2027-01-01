@@ -115,6 +115,15 @@ const mount = () =>
 describe('First-run plugin setup', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it('shows the short TMDB name even when the catalog still uses the old label', async () => {
+    stubServer({
+      plugins: [{ ...deovr, id: 'app.velvetproject.metadata.tmdb', name: 'TMDB Metadata' }],
+    });
+    mount();
+    expect(await screen.findByRole('checkbox', { name: 'Install TMDB' })).toBeVisible();
+    expect(screen.getByText('TMDB')).toBeVisible();
+  });
+
   it('keeps private offers opt-in even if the publisher recommends them', async () => {
     stubServer({ plugins: [{ ...deovr, private: true, classification: 'recommended' }] });
     mount();

@@ -798,8 +798,8 @@ describe('MetadataProvidersAdmin', () => {
       const binding = { ...tmdbProvider, key: 'plugin-tmdb', name: 'TMDB Metadata' };
       const writes = stub({ connected: [binding] });
       renderPage();
-      fireEvent.click(await screen.findByRole('button', { name: 'Edit TMDB Metadata' }));
-      const editor = within(await screen.findByRole('dialog', { name: 'Edit TMDB Metadata' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit TMDB' }));
+      const editor = within(await screen.findByRole('dialog', { name: 'Edit TMDB' }));
       const token = await editor.findByLabelText(label);
       await waitFor(() => expect(token).toHaveValue(readToken));
       fireEvent.change(token, { target: { value: tmdbAPIKey } });

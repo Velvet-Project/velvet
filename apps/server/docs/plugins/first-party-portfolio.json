@@ -182,7 +182,7 @@
     },
     {
       "id": "app.velvetproject.metadata.tmdb",
-      "name": "TMDB Metadata",
+      "name": "TMDB",
       "problem": "Provides normal-film metadata from TMDB over metadata-provider.v1 under explicit provider consent, replacing Core's retired tmdb adapter; bundled with the server and pre-ticked in first-run setup.",
       "classification": "optional",
       "distribution": "server-extension",
