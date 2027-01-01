@@ -31,6 +31,8 @@ type runTarget struct {
 	// aliases are a catalog entity's aliases; a scene has none here.
 	aliases    []storage.CatalogEntityAlias
 	superseded map[string]bool
+	// Older imports may have attached several live person IDs to one performer.
+	tmdbPeople []string
 }
 
 // resolveRunEntity reads the catalog entity or, failing that, the scene the
@@ -48,13 +50,21 @@ func (service *Service) resolveRunEntity(ctx context.Context, provider storage.M
 				return runTarget{}, entityErr
 			}
 		}
+		var people []string
 		for _, alias := range entityGraph.Aliases {
-			if alias.Namespace == namespace && alias.RetiredInto == "" && entity.ProviderID == "" && !superseded[alias.ExternalID] {
-				entity.ProviderID = alias.ExternalID
+			if alias.Namespace == namespace && alias.RetiredInto == "" && !superseded[alias.ExternalID] {
+				if provider.IsTMDBPerson(entity.Kind) {
+					people = append(people, alias.ExternalID)
+				} else if entity.ProviderID == "" {
+					entity.ProviderID = alias.ExternalID
+				}
 			}
 			if !provider.IsTMDBPerson(entity.Kind) {
 				entity.StashIDs = appendStashBoxSceneID(entity.StashIDs, alias.Namespace, alias.ExternalID)
 			}
+		}
+		if len(people) == 1 {
+			entity.ProviderID = people[0]
 		}
 		if entity.ProviderID == "" && entity.Kind == string(storage.CatalogEntityStudio) &&
 			provider.ClaimAdapter() == storage.MetadataProviderAdapterStashBox {
@@ -63,7 +73,7 @@ func (service *Service) resolveRunEntity(ctx context.Context, provider storage.M
 			// gallery pull already treats it.
 			entity.ProviderID = endpointAliasID(provider, entityGraph.Aliases, "studio", superseded)
 		}
-		return runTarget{entity: entity, libraryID: entityGraph.Entity.LibraryID, aliases: entityGraph.Aliases, superseded: superseded}, nil
+		return runTarget{entity: entity, libraryID: entityGraph.Entity.LibraryID, aliases: entityGraph.Aliases, superseded: superseded, tmdbPeople: people}, nil
 	}
 	if !errors.Is(entityErr, storage.ErrCatalogEntityNotFound) {
 		return runTarget{}, entityErr
@@ -73,6 +83,25 @@ func (service *Service) resolveRunEntity(ctx context.Context, provider storage.M
 		return runTarget{}, err
 	}
 	return runTarget{entity: sceneRunEntity(scene, provider.Key), libraryID: scene.Scene.LibraryID, contentType: scene.Scene.ContentType}, nil
+}
+
+// A shared credit is not evidence that two IDs are interchangeable. Only
+// a single available approval can select the person for a refresh.
+func (service *Service) reviewedTMDBPerson(ctx context.Context, providerID, entityID string, ids []string) (string, error) {
+	var preferred string
+	for _, id := range ids {
+		decision, err := service.repository.GetMetadataMatchDecision(ctx, providerID, entityID, id)
+		if err != nil {
+			return "", err
+		}
+		if decision == storage.MetadataMatchMatched {
+			if preferred != "" {
+				return "", nil
+			}
+			preferred = id
+		}
+	}
+	return preferred, nil
 }
 
 // endpointAliasID is the stash-box id a Stash import recorded for an entity

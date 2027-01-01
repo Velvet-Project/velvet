@@ -428,15 +428,22 @@ func (database *Database) DecideMetadataMatchCandidate(ctx context.Context,
 		}
 	case decision == MetadataMatchMatched:
 		if provider.IsTMDBPerson(item.EntityKind) {
-			// Review holds the library identity lock. A second approval must
-			// never silently leave refreshes choosing between two people.
-			var other bool
-			if err := tx.QueryRowContext(ctx, database.bind(`SELECT EXISTS(SELECT 1 FROM catalog_entity_aliases a
-				WHERE a.entity_id=? AND a.external_id<>? AND `+tmdbPersonAliasSQL("a")+`)`),
-				item.EntityID, item.ExternalID).Scan(&other); err != nil {
+			// Under the library identity lock, allow a reviewer to select one
+			// existing link on a legacy pair. Never add a conflicting link or
+			// approve two different people for the same connection.
+			var conflict bool
+			if err := tx.QueryRowContext(ctx, database.bind(`SELECT EXISTS (
+				SELECT 1 FROM catalog_entity_aliases a
+				WHERE a.entity_id=? AND a.external_id<>? AND `+tmdbPersonAliasSQL("a")+`
+				AND (NOT EXISTS (SELECT 1 FROM catalog_entity_aliases own WHERE own.entity_id=a.entity_id
+					AND own.namespace=? AND own.external_id=? AND own.retired_into='')
+				OR EXISTS (SELECT 1 FROM metadata_provider_match_candidates m WHERE m.provider_id=?
+					AND m.entity_id=a.entity_id AND m.external_id=a.external_id AND m.match_kind='identity'
+					AND m.review_status='matched' AND m.available)))`),
+				item.EntityID, item.ExternalID, namespace, item.ExternalID, provider.ID).Scan(&conflict); err != nil {
 				return MetadataMatchCandidate{}, fmt.Errorf("check linked TMDB person: %w", err)
 			}
-			if other {
+			if conflict {
 				return MetadataMatchCandidate{}, ErrTMDBPersonConflict
 			}
 		}

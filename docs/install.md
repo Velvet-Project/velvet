@@ -286,6 +286,9 @@ the plugin upgrade. Film lookups can continue during the wait.
 Under **Full refresh**, linked performers refresh by ID on a recurring schedule,
 including performers identified later through film credits. A cast name or alias
 cannot add a different TMDB person ID or restore a match you rejected.
+If a performer already has multiple active IDs on the same TMDB connection,
+automatic lookups pause until exactly one is approved in Match Review.
+Approving an existing ID keeps the other links and film credits intact.
 Opening a performer page or playing a scene never triggers a TMDB performer lookup.
 Reconnecting credentials alone does not start a library search.
 

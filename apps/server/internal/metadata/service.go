@@ -735,6 +735,15 @@ func (service *Service) run(ctx context.Context, providerID, entityID, actor str
 		return RunResult{}, service.failRun(ctx, provider, entityID, actor, "unsupported_definition", ErrContentIneligible)
 	}
 	// Build the request.
+	if len(target.tmdbPeople) > 1 {
+		entity.ProviderID, err = service.reviewedTMDBPerson(ctx, provider.ID, entityID, target.tmdbPeople)
+		if err != nil {
+			return RunResult{}, service.failRun(ctx, provider, entityID, actor, "match_decision_unavailable", err)
+		}
+		if entity.ProviderID == "" && options.ExternalID == "" && options.SearchQuery == "" {
+			return RunResult{}, service.failRun(ctx, provider, entityID, actor, "match_review_required", ErrAmbiguousMatch)
+		}
+	}
 	if options.PullGalleries {
 		if ctx, provider, err = service.galleryImportPull(ctx, provider, capabilities, target, &entity); err != nil {
 			return RunResult{}, err

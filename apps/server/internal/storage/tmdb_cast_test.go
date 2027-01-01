@@ -34,6 +34,44 @@ func tmdbCastFixture(t *testing.T, policy string) (sceneClaimFixture, storage.Me
 	return f, p, f.scene("A film"), sceneLinkingFixture{ctx: f.ctx, database: db, library: f.library, provider: p}
 }
 
+func TestTMDBReviewExistingPairKeepsBothLinks(t *testing.T) {
+	f, p, film, links := tmdbCastFixture(t, storage.MetadataRefreshPolicyFull)
+	actor := links.entity(t, storage.CatalogEntityPerformer, "Jane Doe",
+		storage.CreateCatalogEntityAliasParams{Namespace: "movies:person", ExternalID: "11"},
+		storage.CreateCatalogEntityAliasParams{Namespace: "movies:person", ExternalID: "22"})
+	if err := f.database.SetSceneCatalogEntities(f.ctx, film.ID, actor.Kind, []string{actor.ID}); err != nil {
+		t.Fatal(err)
+	}
+	var proposals []storage.MetadataMatchCandidateInput
+	for _, id := range []string{"11", "22", "33"} {
+		proposals = append(proposals, storage.MetadataMatchCandidateInput{ExternalID: id, DisplayName: actor.Name, EvidenceJSON: json.RawMessage(`{}`)})
+	}
+	items, err := f.database.UpsertMetadataMatchCandidates(f.ctx, p.ID, actor.ID, "performer", proposals, time.Now().UTC())
+	if err != nil || len(items) != 3 {
+		t.Fatalf("review candidates: %v %v", items, err)
+	}
+	byID := make(map[string]string)
+	for _, item := range items {
+		byID[item.ExternalID] = item.ID
+	}
+	links.decide(t, byID["22"], storage.MetadataMatchMatched, "")
+	for _, id := range []string{"11", "33"} {
+		if _, err := f.database.ReviewMetadataMatchCandidate(f.ctx, p.ID, byID[id], storage.MetadataMatchMatched, "operator"); !errors.Is(err, storage.ErrTMDBPersonConflict) {
+			t.Fatalf("allowed a conflicting approval for %s: %v", id, err)
+		}
+	}
+	if decision, err := f.database.GetMetadataMatchDecision(f.ctx, p.ID, actor.ID, "22"); err != nil || decision != storage.MetadataMatchMatched {
+		t.Fatalf("preferred link: %s %v", decision, err)
+	}
+	if links.aliasOwner(t, "movies:person", "11") != actor.ID || links.aliasOwner(t, "movies:person", "22") != actor.ID ||
+		links.aliasOwner(t, "movies:person", "33") != "" {
+		t.Fatal("choosing a refresh ID changed alias ownership")
+	}
+	if ids := links.linked(t, film.ID, actor.Kind); len(ids) != 1 || ids[0] != actor.ID {
+		t.Fatalf("changed credits: %v", ids)
+	}
+}
+
 func TestTMDBCastRespectsReviewedPeople(t *testing.T) {
 	for _, tc := range []struct {
 		name, decision, incoming string

@@ -561,6 +561,48 @@ func TestJavDBSceneRefreshImportsOptedInCover(t *testing.T) {
 	}
 }
 
+func TestTMDBPersonRefreshRequiresOneReviewedLink(t *testing.T) {
+	repo := reviewGate(pluginRepository())
+	accepted := time.Now().UTC()
+	repo.provider.PluginID = storage.MetadataTMDBPluginID
+	repo.provider.ContentProfile, repo.provider.TermsAcceptedAt = storage.MetadataContentProfileGeneral, &accepted
+	repo.provider.AllowedFields = []string{"external_alias", "name"}
+	repo.entity.Entity.Kind = storage.CatalogEntityPerformer
+	repo.entity.Aliases = []storage.CatalogEntityAlias{
+		{Namespace: "fixture:person", ExternalID: "11"},
+		{Namespace: "fixture:person", ExternalID: "22"},
+		{Namespace: "fixture:person", ExternalID: "33", RetiredInto: "22"},
+	}
+	plugins := readyPlugin()
+	plugins.status.ID = storage.MetadataTMDBPluginID
+	plugins.result = extensions.MetadataProviderResult{Outcome: extensions.MetadataOutcomeMatched, Claims: []extensions.MetadataFetchClaim{
+		{Field: "external_alias", Value: json.RawMessage(`{"namespace":"fixture:person","externalId":"22"}`), Evidence: json.RawMessage(`{}`), Confidence: 1, Authority: 50},
+		{Field: "name", Value: json.RawMessage(`"Remote Name"`), Evidence: json.RawMessage(`{}`), Confidence: 1, Authority: 50},
+	}}
+	service := metadata.New(repo, metadata.Config{Secrets: secretResolverStub{value: "key"}, Plugins: plugins})
+	refresh := func() error {
+		_, err := service.RunWithOptions(t.Context(), repo.provider.ID, repo.entity.Entity.ID, "operator", metadata.RunOptions{})
+		return err
+	}
+	repo.decisions["33"] = storage.MetadataMatchMatched
+	if err := refresh(); !hasFailureCode(err, "match_review_required") || len(plugins.calls) != 0 {
+		t.Fatalf("unreviewed pair: %v, calls %d", err, len(plugins.calls))
+	}
+	repo.decisions["11"], repo.decisions["22"] = storage.MetadataMatchMatched, storage.MetadataMatchMatched
+	if err := refresh(); !hasFailureCode(err, "match_review_required") || len(plugins.calls) != 0 {
+		t.Fatalf("two approvals: %v, calls %d", err, len(plugins.calls))
+	}
+	repo.decisions["11"] = storage.MetadataMatchPending
+	repo.decisionErr = errors.New("unavailable")
+	if err := refresh(); !hasFailureCode(err, "match_decision_unavailable") || len(plugins.calls) != 0 {
+		t.Fatalf("unavailable decisions: %v, calls %d", err, len(plugins.calls))
+	}
+	repo.decisionErr = nil
+	if err := refresh(); err != nil || len(plugins.calls) != 1 || plugins.calls[0].Request.Entity.ExternalID != "22" || len(repo.claims) != 2 {
+		t.Fatalf("reviewed second ID: %v, calls %d, claims %d", err, len(plugins.calls), len(repo.claims))
+	}
+}
+
 func TestTMDBPersonSearchAndRefresh(t *testing.T) {
 	repo := pluginRepository()
 	accepted := time.Now().UTC()
