@@ -338,3 +338,127 @@ func TestTMDBMovieMatchCombinesFilmVersionsOnly(t *testing.T) {
 		t.Fatalf("non-film owner: %v", err)
 	}
 }
+
+func TestTMDBPerformerRefreshAndMatchOwnership(t *testing.T) {
+	db := storagetest.Open(t)
+	f := newSceneClaimFixture(t, db)
+	now := time.Now().UTC()
+	p, err := db.CreateMetadataProvider(f.ctx, storage.CreateMetadataProviderParams{LibraryID: f.library.ID, Key: "movies", Name: "TMDB", Version: "1", Adapter: storage.MetadataProviderAdapterPlugin, PluginID: storage.MetadataTMDBPluginID, ContentProfile: storage.MetadataContentProfileGeneral, TermsAcceptedAt: &now, Endpoint: "https://api.themoviedb.org/3", AllowedFields: []string{"external_alias", "name", "overview"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	create := func(kind storage.CatalogEntityKind, name string) string {
+		t.Helper()
+		entity, err := db.CreateCatalogEntity(f.ctx, storage.CreateCatalogEntityParams{LibraryID: f.library.ID, Kind: kind, Name: name})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return entity.ID
+	}
+	a, b := create(storage.CatalogEntityPerformer, "Actor A"), create(storage.CatalogEntityPerformer, "Actor B")
+	studio := create(storage.CatalogEntityStudio, "Studio")
+	_, err = db.UpdateMetadataProviderPolicy(f.ctx, p.ID, storage.UpdateMetadataProviderPolicyParams{OutboundEnabled: true, ContentProfile: storage.MetadataContentProfileGeneral}, "operator")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.QueueLibraryMetadataRefresh(f.ctx, storage.LibraryMetadataRefresh{LibraryID: f.library.ID, Actor: "operator", Scope: storage.MetadataRefreshAll, ProviderIDs: []string{p.ID}}); err != nil {
+		t.Fatal(err)
+	}
+	due, err := db.ListDueMetadataProviderRefreshTargetsFor(f.ctx, now.Add(time.Minute), 50, true)
+	if err != nil || len(due) != 2 || due[0].EntityKind != "performer" || due[1].EntityKind != "performer" {
+		t.Fatalf("people due: %+v %v", due, err)
+	}
+	propose := func(id, kind, external string) ([]storage.MetadataMatchCandidate, error) {
+		return db.UpsertMetadataMatchCandidates(f.ctx, p.ID, id, kind, []storage.MetadataMatchCandidateInput{{ExternalID: external, DisplayName: "Actor", EvidenceJSON: json.RawMessage(`{}`)}}, now)
+	}
+	if _, err := propose(studio, "studio", "22"); !errors.Is(err, storage.ErrMetadataClaimInvalid) {
+		t.Fatalf("studio %v", err)
+	}
+	if _, err := propose(a, "performer", "tv:22"); !errors.Is(err, storage.ErrMetadataClaimInvalid) {
+		t.Fatalf("invalid person %v", err)
+	}
+	candidate := func(id string) storage.MetadataMatchCandidate {
+		t.Helper()
+		items, err := propose(id, "performer", "22")
+		if err != nil || len(items) != 1 {
+			t.Fatalf("propose: %v %v", items, err)
+		}
+		return items[0]
+	}
+	review := func(item storage.MetadataMatchCandidate, decision string) error {
+		_, err := db.ReviewMetadataMatchCandidate(f.ctx, p.ID, item.ID, decision, "operator")
+		return err
+	}
+	first := candidate(a)
+	if err = review(first, storage.MetadataMatchMatched); err != nil {
+		t.Fatal(err)
+	}
+	claims := []storage.ProviderMetadataClaim{{Field: "external_alias", ValueJSON: json.RawMessage(`{"namespace":"movies:person","externalId":"22"}`), EvidenceJSON: json.RawMessage(`{}`), Confidence: 1, Authority: 50, ObservedAt: now}}
+	if _, err = db.AccumulateMetadataClaims(f.ctx, p.ID, a, claims); err != nil {
+		t.Fatalf("refresh %v", err)
+	}
+	second := candidate(b)
+	if second.MatchedEntityID != a {
+		t.Fatalf("missing owner: %+v", second)
+	}
+	if err := review(second, storage.MetadataMatchMatched); !errors.Is(err, storage.ErrMetadataMatchOwned) {
+		t.Fatalf("identity taken: %v", err)
+	}
+	if err := review(second, storage.MetadataMatchKeepSeparate); err != nil {
+		t.Fatal(err)
+	}
+	if next := candidate(b); next.Status != storage.MetadataMatchKeepSeparate {
+		t.Fatalf("reopened decision: %+v", next)
+	}
+	if err := review(first, storage.MetadataMatchUnmatched); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.AccumulateMetadataClaims(f.ctx, p.ID, a, claims); !errors.Is(err, storage.ErrMetadataMatchOwned) {
+		t.Fatalf("stale refresh after unlink: %v", err)
+	}
+}
+
+func TestTMDBNewPerformersUseConfiguredRefreshPolicy(t *testing.T) {
+	for _, policy := range []string{storage.MetadataRefreshPolicyFull, storage.MetadataRefreshPolicyOnInterest} {
+		t.Run(policy, func(t *testing.T) {
+			db := storagetest.Open(t)
+			f := newSceneClaimFixture(t, db)
+			now := time.Now().UTC()
+			provider, err := db.CreateMetadataProvider(f.ctx, storage.CreateMetadataProviderParams{
+				LibraryID: f.library.ID, Key: "tmdb", Name: "TMDB", Version: "1", Adapter: storage.MetadataProviderAdapterPlugin,
+				PluginID: storage.MetadataTMDBPluginID, ContentProfile: storage.MetadataContentProfileGeneral, TermsAcceptedAt: &now,
+				Endpoint: "https://api.themoviedb.org/3", AllowedFields: []string{"external_alias", "name", "overview"}, RefreshPolicy: policy,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := db.UpdateMetadataProviderPolicy(f.ctx, provider.ID, storage.UpdateMetadataProviderPolicyParams{
+				OutboundEnabled: true, ContentProfile: storage.MetadataContentProfileGeneral}, "operator"); err != nil {
+				t.Fatal(err)
+			}
+			create := func(kind storage.CatalogEntityKind) string {
+				t.Helper()
+				e, err := db.CreateCatalogEntity(f.ctx, storage.CreateCatalogEntityParams{LibraryID: f.library.ID, Kind: kind, Name: string(kind)})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return e.ID
+			}
+			person, studio := create(storage.CatalogEntityPerformer), create(storage.CatalogEntityStudio)
+			check := func(count int) {
+				t.Helper()
+				due, err := db.ListDueMetadataProviderRefreshTargetsFor(f.ctx, now.Add(time.Minute), 50, true)
+				if err != nil || len(due) != count || (count > 0 && (due[0].ProviderID != provider.ID || due[0].EntityID != person)) {
+					t.Fatalf("expected %d due: %+v %v", count, due, err)
+				}
+			}
+			if policy == storage.MetadataRefreshPolicyOnInterest {
+				check(0)
+				if err := db.RecordMetadataInterest(f.ctx, []string{person, studio}, now); err != nil {
+					t.Fatal(err)
+				}
+			}
+			check(1)
+		})
+	}
+}

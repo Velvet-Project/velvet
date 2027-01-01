@@ -1469,15 +1469,25 @@ func (database *Database) AccumulateMetadataClaims(ctx context.Context, provider
 		}
 		if value.Field == "external_alias" {
 			var alias struct{ Namespace, ExternalID string }
-			if err := json.Unmarshal(value.ValueJSON, &alias); err != nil || alias.Namespace != provider.Key ||
+			if err := json.Unmarshal(value.ValueJSON, &alias); err != nil || alias.Namespace != provider.IdentityNamespace(string(entity.Kind)) ||
 				strings.TrimSpace(alias.ExternalID) == "" || len(alias.ExternalID) > 191 {
 				return nil, ErrMetadataClaimInvalid
 			}
-			// The ID may already belong to another local entity, under the
-			// provider's key or the endpoint alias a Stash import recorded:
-			// the provider merged the two upstream, or one of them is a
-			// duplicate (provider_identity_merges.go).
-			if err := database.accumulateEntityProviderAliasTx(ctx, tx, provider, entity, values, value,
+			if provider.IsTMDBPerson(string(entity.Kind)) {
+				// A refresh can only describe a linked person. Recheck ownership
+				// under the library lock in case a reviewer unlinked or moved it.
+				var linked bool
+				if !ValidTMDBPersonID(alias.ExternalID) {
+					return nil, ErrMetadataClaimInvalid
+				}
+				if err := tx.QueryRowContext(ctx, database.bind(`SELECT EXISTS(SELECT 1 FROM catalog_entity_aliases
+					WHERE library_id=? AND namespace=? AND external_id=? AND entity_id=?)`), entity.LibraryID, alias.Namespace, alias.ExternalID, entity.ID).Scan(&linked); err != nil {
+					return nil, err
+				}
+				if !linked {
+					return nil, ErrMetadataMatchOwned
+				}
+			} else if err := database.accumulateEntityProviderAliasTx(ctx, tx, provider, entity, values, value,
 				alias.ExternalID, created); err != nil {
 				return nil, err
 			}

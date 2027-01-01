@@ -13,7 +13,8 @@ func sceneInterestCapability(capabilities MetadataProviderCapabilities) bool {
 }
 
 // RecordMetadataInterest queues a refresh, for each on-interest provider in
-// which an entity has an alias, of entities someone just looked at. A
+// which an entity has an alias, of entities someone just looked at.
+// TMDB can also propose unlinked performers for review. A
 // provider that fetched the entity within its interval, or already has an
 // interest refresh queued, is left alone. A SceneInterest provider refreshes
 // scenes on interest, never the entities a page shows.
@@ -30,8 +31,9 @@ func (database *Database) RecordMetadataInterest(ctx context.Context, entityIDs 
 			SELECT p.id,p.library_id,e.id,?,?,'interest' FROM catalog_entities e
 			JOIN metadata_providers p ON p.library_id=e.library_id
 			WHERE e.id=? AND p.enabled=? AND p.outbound_enabled=? AND p.refresh_policy=?
-			AND NOT `+filmProviderSQL("p")+` AND NOT `+sceneInterest+`
-			AND EXISTS (SELECT 1 FROM catalog_entity_aliases a WHERE a.entity_id=e.id AND a.namespace=p.provider_key)
+			AND NOT `+sceneInterest+`
+			AND ((e.kind='performer' AND `+tmdbPluginSQL("p")+`) OR
+				(NOT `+filmProviderSQL("p")+` AND EXISTS (SELECT 1 FROM catalog_entity_aliases a WHERE a.entity_id=e.id AND a.namespace=p.provider_key)))
 			ON CONFLICT (provider_id,entity_id) DO UPDATE SET next_refresh_at=excluded.next_refresh_at,
 			updated_at=excluded.updated_at,purpose='interest'
 			WHERE metadata_provider_refresh_targets.next_refresh_at<=excluded.next_refresh_at

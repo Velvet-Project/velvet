@@ -182,6 +182,7 @@ func (database *Database) QueueLibraryMetadataRefresh(ctx context.Context,
 	}
 	defer func() { _ = tx.Rollback() }()
 	type queuedProvider struct {
+		tmdb         bool
 		id           string
 		capabilities MetadataProviderCapabilities
 	}
@@ -209,6 +210,7 @@ func (database *Database) QueueLibraryMetadataRefresh(ctx context.Context,
 				_ = rows.Close()
 				return MetadataRefreshQueueResult{}, fmt.Errorf("scan refresh provider: %w", err)
 			}
+			provider.tmdb = adapter == MetadataProviderAdapterPlugin && pluginID == MetadataTMDBPluginID
 			provider.capabilities = metadataProviderCapabilities(adapter, pluginID)
 			if LibraryRefreshCovers(scope, provider.capabilities) {
 				providers = append(providers, provider)
@@ -226,7 +228,9 @@ func (database *Database) QueueLibraryMetadataRefresh(ctx context.Context,
 			}
 			continue
 		}
-		if provider.capabilities.RefreshBackfill {
+		// Enroll TMDB people on a requested library refresh. Reconnecting
+		// credentials alone must not disclose the library's performer names.
+		if provider.capabilities.RefreshBackfill || provider.tmdb {
 			if err := database.queueMetadataRefreshBackfillTx(ctx, tx, provider.id, libraryID, now); err != nil {
 				return MetadataRefreshQueueResult{}, err
 			}
@@ -413,7 +417,9 @@ func (database *Database) listDueProviderRefreshTargets(ctx context.Context, now
 		CASE WHEN EXISTS (SELECT 1 FROM scenes ks WHERE ks.id=t.entity_id OFFSET 0) THEN 'scene'
 			ELSE COALESCE((SELECT ce.kind FROM catalog_entities ce WHERE ce.id=t.entity_id),'') END
 		FROM metadata_provider_refresh_targets t JOIN metadata_providers p ON p.id=t.provider_id
-		WHERE t.next_refresh_at<=? AND p.enabled=? AND p.outbound_enabled=? AND t.provider_id=? AND `+metadataEligibleSQL("p", "t.entity_id")+`
+		WHERE t.next_refresh_at<=? AND p.enabled=? AND p.outbound_enabled=? AND t.provider_id=? AND
+		((`+tmdbPluginSQL("p")+` AND EXISTS (SELECT 1 FROM catalog_entities person WHERE person.id=t.entity_id
+			AND person.library_id=p.library_id AND person.kind='performer' OFFSET 0)) OR `+metadataEligibleSQL("p", "t.entity_id")+`)
 		AND (p.refresh_policy<>? OR t.purpose IN ('interest','discovery') OR t.cover_repull)`+kindFilter+` AND (
 			t.purpose='discovery' OR t.cover_repull OR p.include_fingerprints=? OR NOT EXISTS (
 				SELECT 1 FROM scenes s WHERE s.id=t.entity_id AND s.library_id=t.library_id OFFSET 0
@@ -589,7 +595,8 @@ func (database *Database) enrollResolvedMetadataRefreshTargets(ctx context.Conte
 	}
 	entityKinds := []any{libraryID, CatalogEntityPerformer}
 	kindClause := `e.kind=?`
-	if !isGalleryBackfill {
+	tmdbPeople := !isGalleryBackfill && adapter == MetadataProviderAdapterPlugin && pluginID == MetadataTMDBPluginID
+	if !isGalleryBackfill && !tmdbPeople {
 		kindClause = `e.kind IN (?,?)`
 		entityKinds = append(entityKinds, CatalogEntityStudio)
 	} else if metadataProviderCapabilities(adapter, pluginID).WebsiteGalleries {
@@ -623,12 +630,12 @@ func (database *Database) enrollResolvedMetadataRefreshTargets(ctx context.Conte
 		if err := upsertMetadataRefreshTargetTx(ctx, tx, database, providerID, libraryID, entityID, now); err != nil {
 			return err
 		}
-		if isGalleryBackfill && refreshPolicy == MetadataRefreshPolicyOnInterest {
+		if (isGalleryBackfill || tmdbPeople) && refreshPolicy == MetadataRefreshPolicyOnInterest {
 			// This explicit sweep is a one-shot interest. The provider keeps its
 			// stored policy and returns to waiting for interest after scheduling.
 			if _, err := tx.ExecContext(ctx, database.bind(`UPDATE metadata_provider_refresh_targets
 				SET purpose='interest' WHERE provider_id=? AND entity_id=?`), providerID, entityID); err != nil {
-				return fmt.Errorf("queue explicit website gallery interest: %w", err)
+				return fmt.Errorf("queue explicit metadata interest: %w", err)
 			}
 		}
 	}
@@ -699,6 +706,21 @@ func (database *Database) MarkMetadataProviderRefreshScheduled(ctx context.Conte
 	}
 	if changed != 1 {
 		return ErrJobConflict
+	}
+	return nil
+}
+
+// Newly cataloged performers follow the configured refresh policy. Resolve
+// the current aliases when the job runs, after any cast links have committed.
+func (database *Database) enrollNewTMDBPerformerTx(ctx context.Context, tx *sql.Tx, libraryID, entityID string, now time.Time) error {
+	_, err := tx.ExecContext(ctx, database.bind(`INSERT INTO metadata_provider_refresh_targets
+		(provider_id,library_id,entity_id,next_refresh_at,updated_at,purpose)
+		SELECT p.id,p.library_id,?,?,?,'recurring' FROM metadata_providers p
+		WHERE p.library_id=? AND p.enabled=? AND p.outbound_enabled=? AND p.refresh_policy=?
+		AND `+tmdbPluginSQL("p")+` ON CONFLICT (provider_id,entity_id) DO NOTHING`),
+		entityID, formatTime(now), formatTime(now), libraryID, true, true, MetadataRefreshPolicyFull)
+	if err != nil {
+		return fmt.Errorf("enroll TMDB performer: %w", err)
 	}
 	return nil
 }

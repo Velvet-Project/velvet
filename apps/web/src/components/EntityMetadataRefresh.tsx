@@ -49,7 +49,8 @@ import { getGenderLabel } from '../utils/performerFilterData';
 import { queryKeys } from '../platform/query/keys';
 import { refreshCatalogEntity } from '../platform/admin/catalogEntitiesQueries';
 import {
-  isFilmOnlyProvider,
+  isTMDBPlugin,
+  requiresFilmForScene,
   metadataProvidersQuery,
   sceneMatchEvidenceQuery,
   metadataMatchCandidatesQuery,
@@ -112,6 +113,9 @@ interface PerformerPhotoPickerProps {
 
 // Stash exports preserve provider identities under endpoint-based namespaces.
 const providerAliasNamespaces = (provider: MetadataProvider, entityKind: string): Set<string> => {
+  if (entityKind === 'performer' && isTMDBPlugin(provider)) {
+    return new Set([provider.key + ':person']);
+  }
   const namespaces = new Set([provider.key]);
   const legacyHosts: Record<string, string[]> = {
     stashdb: ['stashdb.org'],
@@ -678,7 +682,7 @@ const ProviderMatchRow: React.FC<ProviderMatchRowProps> = ({
   const canCombineFiles =
     provider.key === 'stashdb' ||
     provider.key === 'theporndb' ||
-    (isFilm && isFilmOnlyProvider(provider));
+    (isFilm && requiresFilmForScene(provider));
   const combinesSceneFiles =
     matchedElsewhere && selectedCandidate?.entityKind === 'scene' && canCombineFiles;
   const searchLabel = `${t`Search`} ${provider.name}`;

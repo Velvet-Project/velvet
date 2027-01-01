@@ -708,16 +708,7 @@ func (handler *Handler) runMetadataProvider(response http.ResponseWriter, reques
 	if validUUIDText(body.EntityID) {
 		body.EntityID = strings.ToLower(body.EntityID)
 	}
-	if provider.RequiresFilm() {
-		graph, ok := handler.metadataSceneInLibrary(response, request, body.EntityID)
-		if !ok {
-			return
-		}
-		if graph.Scene.ContentType != "film" {
-			writeAPIError(response, request, http.StatusBadRequest, "invalid_job_request", "TMDB metadata is available only for films.")
-			return
-		}
-	} else if !handler.metadataTargetBelongsToLibrary(response, request, body.EntityID) {
+	if !handler.metadataTargetBelongsToLibrary(response, request, provider, body.EntityID) {
 		return
 	}
 	if strings.TrimSpace(body.IdempotencyKey) == "" {
@@ -995,10 +986,14 @@ func (handler *Handler) catalogEntityBelongsToLibrary(response http.ResponseWrit
 	return true
 }
 
-func (handler *Handler) metadataTargetBelongsToLibrary(response http.ResponseWriter, request *http.Request, targetID string) bool {
+func (handler *Handler) metadataTargetBelongsToLibrary(response http.ResponseWriter, request *http.Request, provider storage.MetadataProvider, targetID string) bool {
 	graph, err := handler.catalogEntities.GetCatalogEntityGraph(request.Context(), targetID)
 	if err == nil {
 		if graph.Entity.LibraryID == request.PathValue("libraryId") {
+			if provider.RequiresFilm() && !provider.IsTMDBPerson(string(graph.Entity.Kind)) {
+				writeAPIError(response, request, http.StatusBadRequest, "invalid_job_request", "TMDB metadata is available only for films and performers.")
+				return false
+			}
 			return true
 		}
 		writeAPIError(response, request, http.StatusNotFound, "metadata_not_found", "The requested metadata resource was not found.")
@@ -1008,7 +1003,12 @@ func (handler *Handler) metadataTargetBelongsToLibrary(response http.ResponseWri
 		handler.writeMetadataError(response, request, err)
 		return false
 	}
-	return handler.metadataSceneBelongsToLibrary(response, request, targetID)
+	scene, ok := handler.metadataSceneInLibrary(response, request, targetID)
+	if ok && provider.RequiresFilm() && scene.Scene.ContentType != "film" {
+		writeAPIError(response, request, http.StatusBadRequest, "invalid_job_request", "TMDB metadata is available only for films and performers.")
+		return false
+	}
+	return ok
 }
 
 func (handler *Handler) metadataSceneBelongsToLibrary(response http.ResponseWriter, request *http.Request, sceneID string) bool {

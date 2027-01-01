@@ -5,7 +5,7 @@ import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { catalogEntityQuery } from '../../../platform/admin/catalogEntitiesQueries';
 import {
   metadataProvidersQuery,
-  isFilmOnlyProvider,
+  requiresFilmForScene,
 } from '../../../platform/admin/metadataQueries';
 import type {
   LibrarySourceContentType,
@@ -36,7 +36,7 @@ function ScannerDefaults({ libraryId, contentType, value = {}, onChange }: Props
     contentType === 'film' || value.folderRules?.some((rule) => rule.contentType === 'film');
   const providerOptions =
     providers.data?.filter(
-      (provider) => provider.sceneDiscovery && (supportsFilms || !isFilmOnlyProvider(provider))
+      (provider) => provider.sceneDiscovery && (supportsFilms || !requiresFilmForScene(provider))
     ) ?? [];
   const ids = value.defaultTagIds ?? [];
   const picked = useQueries({ queries: ids.map((id) => catalogEntityQuery(libraryId, id)) });

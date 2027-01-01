@@ -10,14 +10,15 @@ const tmdbPersonNamespace = "plugin-tmdb:person"
 
 // TMDB uses separate numeric ID spaces for people, titles and companies.
 func TMDBPersonURL(namespace, id string) string {
-	if namespace != tmdbPersonNamespace {
-		return ""
-	}
-	n, err := strconv.ParseUint(id, 10, 64)
-	if err != nil || n == 0 || strconv.FormatUint(n, 10) != id {
+	if namespace != tmdbPersonNamespace || !ValidTMDBPersonID(id) {
 		return ""
 	}
 	return "https://www.themoviedb.org/person/" + id
+}
+
+func ValidTMDBPersonID(id string) bool {
+	n, err := strconv.ParseInt(id, 10, 64)
+	return err == nil && n > 0 && strconv.FormatInt(n, 10) == id
 }
 
 // Only the current StashDB profile may corroborate a TMDB credit. Ignore

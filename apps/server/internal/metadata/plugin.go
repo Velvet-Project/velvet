@@ -103,14 +103,18 @@ func (service *Service) fetchFromPlugin(ctx, runContext context.Context, provide
 	}
 	claims := make([]storage.ProviderMetadataClaim, 0, len(result.Claims))
 	for _, value := range result.Claims {
-		if !pluginClaimNamespaceOwned(provider, value) {
+		if !pluginClaimNamespaceOwned(provider.IdentityNamespace(requestBody.Entity.Kind), value) {
 			return nil, result.Requests, service.failRun(ctx, provider, entityID, actor, "invalid_result", ErrInvalidResult)
 		}
 		claims = append(claims, storage.ProviderMetadataClaim{Field: value.Field, ValueJSON: value.Value,
 			EvidenceJSON: pluginEvidence(result.Plugin, result.Contract, value.Evidence), Confidence: value.Confidence,
 			Authority: value.Authority, ObservedAt: now, TitleLanguage: result.Plugin.TitleLanguage})
 	}
-	return permittedClaims(provider.AllowedFields, claims), result.Requests, nil
+	claims = permittedClaims(provider.AllowedFields, claims)
+	if provider.IsTMDBPerson(requestBody.Entity.Kind) && (requestBody.Entity.ProviderID == "" || externalAliasID(claims) != requestBody.Entity.ProviderID) {
+		return nil, result.Requests, service.failRun(ctx, provider, entityID, actor, "invalid_result", ErrInvalidResult)
+	}
+	return claims, result.Requests, nil
 }
 
 // approvedPluginHosts are the provider hosts an administrator approved; the
@@ -218,14 +222,14 @@ func pluginCandidateUnavailable(kind string, evidence json.RawMessage) bool {
 // pluginClaimNamespaceOwned requires aliases and marker sets to use the
 // provider's Core-owned namespace, so a plugin cannot write identities into
 // another provider's namespace.
-func pluginClaimNamespaceOwned(provider storage.MetadataProvider, claim extensions.MetadataFetchClaim) bool {
+func pluginClaimNamespaceOwned(namespace string, claim extensions.MetadataFetchClaim) bool {
 	if _, namespaced := namespacedPluginFields[claim.Field]; !namespaced {
 		return true
 	}
 	var value struct {
 		Namespace string `json:"namespace"`
 	}
-	return json.Unmarshal(claim.Value, &value) == nil && value.Namespace == provider.Key
+	return json.Unmarshal(claim.Value, &value) == nil && value.Namespace == namespace
 }
 
 // pluginEvidence records which plugin build, under which contract, produced

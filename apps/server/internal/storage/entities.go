@@ -441,6 +441,11 @@ func (database *Database) createCatalogEntityTx(ctx context.Context, tx *sql.Tx,
 			return CatalogEntity{}, err
 		}
 	}
+	if params.Kind == CatalogEntityPerformer {
+		if err := database.enrollNewTMDBPerformerTx(ctx, tx, params.LibraryID, id, now); err != nil {
+			return CatalogEntity{}, err
+		}
+	}
 	return CatalogEntity{ID: id, LibraryID: params.LibraryID, Kind: params.Kind, Name: strings.TrimSpace(params.Name),
 		Description: strings.TrimSpace(params.Description), ParentID: stringPointerOrNil(params.ParentID), CreatedAt: now, UpdatedAt: now}, nil
 }

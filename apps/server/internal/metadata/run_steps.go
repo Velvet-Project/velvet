@@ -41,17 +41,20 @@ func (service *Service) resolveRunEntity(ctx context.Context, provider storage.M
 		entity := providerEntity{ID: entityGraph.Entity.ID, Kind: string(entityGraph.Entity.Kind), Name: entityGraph.Entity.Name}
 		// An ID the provider said it merged into another the entity also holds is not asked for:
 		// the refresh asks for the surviving ID.
+		namespace := provider.IdentityNamespace(entity.Kind)
 		superseded := map[string]bool{}
 		if reader, ok := service.repository.(supersededProviderIDs); ok {
-			if superseded, entityErr = reader.SupersededProviderIDs(ctx, entityGraph.Entity.ID, provider.Key); entityErr != nil {
+			if superseded, entityErr = reader.SupersededProviderIDs(ctx, entityGraph.Entity.ID, namespace); entityErr != nil {
 				return runTarget{}, entityErr
 			}
 		}
 		for _, alias := range entityGraph.Aliases {
-			if alias.Namespace == provider.Key && alias.RetiredInto == "" && entity.ProviderID == "" && !superseded[alias.ExternalID] {
+			if alias.Namespace == namespace && alias.RetiredInto == "" && entity.ProviderID == "" && !superseded[alias.ExternalID] {
 				entity.ProviderID = alias.ExternalID
 			}
-			entity.StashIDs = appendStashBoxSceneID(entity.StashIDs, alias.Namespace, alias.ExternalID)
+			if !provider.IsTMDBPerson(entity.Kind) {
+				entity.StashIDs = appendStashBoxSceneID(entity.StashIDs, alias.Namespace, alias.ExternalID)
+			}
 		}
 		if entity.ProviderID == "" && entity.Kind == string(storage.CatalogEntityStudio) &&
 			provider.ClaimAdapter() == storage.MetadataProviderAdapterStashBox {

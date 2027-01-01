@@ -731,7 +731,7 @@ func (service *Service) run(ctx context.Context, providerID, entityID, actor str
 	}
 	// Queued requests may predate a reclassification. Only the resolved
 	// type is authoritative, including for explicit searches and ID lookups.
-	if provider.RequiresFilm() && target.contentType != "film" {
+	if provider.RequiresFilm() && !provider.IsTMDBPerson(entity.Kind) && target.contentType != "film" {
 		return RunResult{}, service.failRun(ctx, provider, entityID, actor, "unsupported_definition", ErrContentIneligible)
 	}
 	// Build the request.
@@ -757,6 +757,15 @@ func (service *Service) run(ctx context.Context, providerID, entityID, actor str
 		entity.ProviderID = tmdbFolderID(paths)
 	}
 	entity.HoldForReview = service.review.holdsSearch(options)
+	if provider.IsTMDBPerson(entity.Kind) {
+		// Name searches on unlinked performers are always proposals, including
+		// those requested by the library refresh scheduler.
+		if entity.ProviderID == "" {
+			entity.HoldForReview = true
+		} else if !storage.ValidTMDBPersonID(entity.ProviderID) {
+			return RunResult{}, storage.ErrMetadataProviderInvalid
+		}
+	}
 	if capabilities.SceneMatchHints && entity.Kind == "scene" && entity.ProviderID == "" {
 		if err := addSceneMatchHints(ctx, service.repository, &entity, options.SearchQuery != "", target.contentType == "film"); err != nil {
 			return RunResult{}, err

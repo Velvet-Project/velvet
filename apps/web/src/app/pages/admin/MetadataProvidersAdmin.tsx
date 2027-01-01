@@ -32,7 +32,7 @@ import {
   clearMetadataProviderHoldMutation,
   metadataProviderCredentialQuery,
   metadataProvidersQuery,
-  isFilmOnlyProvider,
+  requiresFilmForScene,
   searchExistingScenesMutation,
   setupMetadataProviderMutation,
   testMetadataProviderSetupMutation,
@@ -386,7 +386,7 @@ const ProviderSearchExistingScenes: React.FC<{
     (provider) => provider.sceneDiscovery && provider.enabled && provider.outboundEnabled
   );
   if (!eligible.length) return null;
-  const films = eligible.every(isFilmOnlyProvider);
+  const films = eligible.every(requiresFilmForScene);
   return (
     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
       <button
@@ -466,7 +466,7 @@ const SearchExistingScenesDialog: React.FC<{
           id="search-existing-scenes-description"
           className="mt-2 grid gap-2 text-sm text-pearl-300"
         >
-          {connected ? (
+          {connected || films ? (
             <p>
               {!multipleLibraries
                 ? films
@@ -476,8 +476,6 @@ const SearchExistingScenesDialog: React.FC<{
                   ? t`Queue a metadata search with ${providerName} for unmatched films in all enabled libraries using this provider. This can send many requests.`
                   : t`Queue a metadata search with ${providerName} for unmatched scenes in all enabled libraries using this provider. This can send many requests.`}
             </p>
-          ) : films ? (
-            <p>{t`${providerName} searches films only. Search unmatched films now or wait for future scans.`}</p>
           ) : (
             <>
               <p>
@@ -1032,7 +1030,7 @@ const EditProviderDialog: React.FC<EditProviderDialogProps> = ({
       {editor}
       {isAskingSearchExisting ? (
         <SearchExistingScenesDialog
-          films={isFilmOnlyProvider(provider)}
+          films={requiresFilmForScene(provider)}
           providerName={provider.name}
           onAnswer={(searchExisting) => {
             setIsAskingSearchExisting(false);

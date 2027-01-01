@@ -231,10 +231,11 @@ interface MetadataTarget {
   isFilm?: boolean;
 }
 
-export const isFilmOnlyProvider = (provider: MetadataProvider) =>
-  provider.key === 'tmdb' ||
-  provider.adapter === 'tmdb' ||
+export const isTMDBPlugin = (provider: MetadataProvider) =>
   provider.pluginId === 'app.velvetproject.metadata.tmdb';
+
+export const requiresFilmForScene = (provider: MetadataProvider) =>
+  provider.key === 'tmdb' || provider.adapter === 'tmdb' || isTMDBPlugin(provider);
 
 /** Only providers capable of this entity kind participate in interactive and bulk work. */
 export const metadataProvidersForEntity = (
@@ -244,7 +245,8 @@ export const metadataProvidersForEntity = (
 ): MetadataProvider[] =>
   providers.filter((provider) => {
     if (!provider.enabled || !provider.outboundEnabled) return false;
-    if (isFilmOnlyProvider(provider)) return entityKind === 'scene' && isFilm;
+    if (entityKind === 'performer' && isTMDBPlugin(provider)) return true;
+    if (requiresFilmForScene(provider)) return entityKind === 'scene' && isFilm;
     const performerWebsite =
       provider.key === 'babepedia' ||
       provider.key === 'boobpedia' ||

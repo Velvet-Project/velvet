@@ -560,3 +560,60 @@ func TestJavDBSceneRefreshImportsOptedInCover(t *testing.T) {
 		t.Fatalf("opted-in scene cover not imported: %#v, %#v, %v", result, repository.galleryImport, err)
 	}
 }
+
+func TestTMDBPersonSearchAndRefresh(t *testing.T) {
+	repo := pluginRepository()
+	accepted := time.Now().UTC()
+	repo.provider.PluginID = storage.MetadataTMDBPluginID
+	repo.provider.ContentProfile, repo.provider.TermsAcceptedAt = storage.MetadataContentProfileGeneral, &accepted
+	repo.provider.AllowedFields = []string{"external_alias", "name", "overview"}
+	repo.entity.Entity.Kind = storage.CatalogEntityPerformer
+	repo.entity.Entity.Name = "Local Name"
+	repo.entity.Aliases = append(repo.entity.Aliases, storage.CatalogEntityAlias{Namespace: "fixture:person", ExternalID: "12", RetiredInto: "14"}, storage.CatalogEntityAlias{Namespace: "fixture:company", ExternalID: "13"})
+	plugins := readyPlugin()
+	plugins.status.ID = storage.MetadataTMDBPluginID
+	service := metadata.New(repo, metadata.Config{Secrets: secretResolverStub{value: "key"}, Plugins: plugins})
+	run := func(options metadata.RunOptions) error {
+		_, err := service.RunWithOptions(t.Context(), repo.provider.ID, repo.entity.Entity.ID, "operator", options)
+		return err
+	}
+	plugins.result = extensions.MetadataProviderResult{Outcome: extensions.MetadataOutcomeCandidates, Candidates: []extensions.MetadataFetchCandidate{{ExternalID: "14", DisplayName: "Local Name", Evidence: json.RawMessage(`{}`)}}}
+	if err := run(metadata.RunOptions{Background: true}); !hasFailureCode(err, "match_review_required") || len(repo.matchCandidates) != 1 || len(repo.claims) != 0 {
+		t.Fatalf("unlinked refresh: %v candidates %v claims %v", err, repo.matchCandidates, repo.claims)
+	}
+	if r := plugins.calls[0].Request; !r.HoldForReview || r.Entity.ExternalID != "" || r.Entity.Name != "Local Name" || len(r.Entity.StashBoxIDs) > 0 {
+		t.Fatalf("search: %+v", r)
+	}
+	plugins.result = extensions.MetadataProviderResult{Outcome: extensions.MetadataOutcomeMatched, Claims: []extensions.MetadataFetchClaim{
+		{Field: "external_alias", Value: json.RawMessage(`{"namespace":"fixture:person","externalId":"14"}`), Evidence: json.RawMessage(`{}`), Confidence: 1, Authority: 50},
+		{Field: "name", Value: json.RawMessage(`"Remote Name"`), Evidence: json.RawMessage(`{}`), Confidence: 1, Authority: 50},
+	}}
+	if err := run(metadata.RunOptions{}); !hasFailureCode(err, "invalid_result") || len(repo.claims) != 0 {
+		t.Fatalf("name result bypassed review: %v", err)
+	}
+	if err := run(metadata.RunOptions{ExternalID: "14"}); !hasFailureCode(err, "match_review_required") || len(repo.claims) != 0 || repo.matchCandidates[0].DisplayName != "Remote Name" {
+		t.Fatalf("new person ID not held: %v %+v", err, repo.matchCandidates)
+	}
+	repo.matchDecision = storage.MetadataMatchKeepSeparate
+	if err := run(metadata.RunOptions{ExternalID: "14"}); !hasFailureCode(err, "match_rejected_by_operator") {
+		t.Fatalf("lost decision: %v", err)
+	}
+	repo.entity.Aliases = append(repo.entity.Aliases, storage.CatalogEntityAlias{Namespace: "fixture:person", ExternalID: "14"})
+	repo.matchDecision = storage.MetadataMatchMatched
+	if err := run(metadata.RunOptions{}); err != nil || len(repo.claims) != 2 {
+		t.Fatalf("linked refresh: %v %+v", err, repo.claims)
+	}
+	if r := plugins.calls[len(plugins.calls)-1].Request; r.HoldForReview || r.Entity.ExternalID != "14" || len(r.Entity.StashBoxIDs) > 0 {
+		t.Fatalf("wrong identity: %+v", r)
+	}
+	for _, alias := range []string{`{"namespace":"fixture","externalId":"14"}`, `{"namespace":"fixture:person","externalId":"42"}`} {
+		plugins.result.Claims[0].Value = json.RawMessage(alias)
+		if err := run(metadata.RunOptions{}); !hasFailureCode(err, "invalid_result") || len(repo.claims) != 2 {
+			t.Fatalf("invalid identity %s: %v", alias, err)
+		}
+	}
+	calls := len(plugins.calls)
+	if err := run(metadata.RunOptions{ExternalID: "tv:14"}); err == nil || len(plugins.calls) != calls {
+		t.Fatalf("malformed id: %v", err)
+	}
+}

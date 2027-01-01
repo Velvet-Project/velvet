@@ -1572,6 +1572,36 @@ describe('EntityMetadataRefresh', () => {
     expect(within(group).getByRole('button', { name: 'Match Pool Scene — StashDB' })).toBeEnabled();
   });
 
+  it('recognizes only TMDB person links when searching a performer', async () => {
+    vi.mocked(listMetadataProviders).mockResolvedValue([
+      {
+        id: 'movies',
+        key: 'movies',
+        name: 'TMDB',
+        adapter: 'plugin',
+        pluginId: 'app.velvetproject.metadata.tmdb',
+        enabled: true,
+        outboundEnabled: true,
+      },
+    ] as never);
+    vi.mocked(listMetadataMatchCandidates).mockResolvedValue([]);
+    renderRefresh({
+      compactProviders: true,
+      externalAliases: [
+        { namespace: 'movies:person', externalId: '12345' },
+        { namespace: 'movies', externalId: '22222' },
+        { namespace: 'movies:company', externalId: '33333' },
+      ],
+    });
+    const group = await screen.findByRole('group', { name: 'TMDB' });
+    expect(await within(group).findByText('Matched')).toBeVisible();
+    fireEvent.click(within(group).getByRole('button', { name: 'Change match — TMDB' }));
+    expect(within(group).getByRole('searchbox', { name: 'Search text — TMDB' })).toHaveValue(
+      'Claudia Dee'
+    );
+    expect(within(group).queryByText(/22222|33333/)).not.toBeInTheDocument();
+  });
+
   it('adds a film version to a linked TMDB movie and refreshes its owner', async () => {
     vi.mocked(listMetadataProviders).mockResolvedValue([
       {

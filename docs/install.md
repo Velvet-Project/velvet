@@ -272,8 +272,16 @@ you apply it and leaves your Stash installation and media files alone.
 
 **Metadata providers.** Under **Administration → Metadata providers**, add StashDB, ThePornDB,
 FansDB or TMDB with your own API key from that service. The provider plugins must be installed
-(step 7). **Films** works without TMDB. TMDB lookups require a title classified as a film. Configure
-the plugin in the library containing your film locations and confirm its terms.
+(step 7). **Films** works without TMDB. Configure the TMDB plugin in your library
+and confirm its terms. Scene lookups require a title classified as a film.
+
+With TMDB plugin 0.1.7 or later, performer refreshes use the linked TMDB person ID. When
+there is no link, Velvet sends the performer name to TMDB and puts results in Match Review.
+Even one exact name match needs approval. You can also search by name or person ID in the
+performer editor. The full refresh policy queues new performers automatically. The on-interest
+policy waits for a view. To include existing performers, run a library metadata refresh with
+TMDB selected. Reconnecting credentials alone does not start a library search.
+
 For a film without an existing TMDB link, a folder such as `Example (2020) {tmdb-123}`
 supplies the movie ID for a normal refresh. A manual search or ID takes precedence.
 When IDs disagree, Velvet falls back to title search. Film folders do not supply studio names.

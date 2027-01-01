@@ -6,17 +6,37 @@ import (
 	"fmt"
 )
 
-// RequiresFilm follows the TMDB plugin even for a custom provider key, and
-// protects the reserved TMDB namespace on older provider configurations.
+// IsTMDBPerson permits person lookups only through the TMDB plugin.
+// A reserved key alone cannot opt another adapter into person searches.
+func (p MetadataProvider) IsTMDBPerson(kind string) bool {
+	return kind == string(CatalogEntityPerformer) && p.Adapter == MetadataProviderAdapterPlugin && p.PluginID == MetadataTMDBPluginID
+}
+
+// IdentityNamespace mirrors the plugin's cast credits. TMDB may issue the
+// same number for a person, a movie and a production company.
+func (p MetadataProvider) IdentityNamespace(kind string) string {
+	if p.IsTMDBPerson(kind) {
+		return p.Key + ":person"
+	}
+	return p.Key
+}
+
+// RequiresFilm restricts scene lookups and discovery, including custom
+// TMDB provider keys and the reserved namespace on older configurations.
 func (p MetadataProvider) RequiresFilm() bool {
 	return p.Key == "tmdb" || p.claimAdapter() == MetadataProviderAdapterTMDB
+}
+
+// tmdbPluginSQL is the provider half of IsTMDBPerson for queued work.
+func tmdbPluginSQL(p string) string {
+	return "(" + p + ".adapter_kind='plugin' AND " + p + ".plugin_id='" + MetadataTMDBPluginID + "')"
 }
 
 // filmProviderSQL mirrors RequiresFilm for discovery and target selection.
 // All identifiers passed here are internal SQL aliases. Use a CASE to avoid
 // resolving file locations for every other provider in the library.
 func filmProviderSQL(p string) string {
-	return "(" + p + ".provider_key='tmdb' OR " + p + ".adapter_kind='tmdb' OR (" + p + ".adapter_kind='plugin' AND " + p + ".plugin_id='" + MetadataTMDBPluginID + "'))"
+	return "(" + p + ".provider_key='tmdb' OR " + p + ".adapter_kind='tmdb' OR " + tmdbPluginSQL(p) + ")"
 }
 
 func metadataEligibleSQL(provider, entity string) string {

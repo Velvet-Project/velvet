@@ -119,7 +119,7 @@ func (review *MatchReview) CandidateImage(ctx context.Context, providerID, candi
 	}
 	if provider.RequiresFilm() {
 		target, err := review.images.resolveRunEntity(ctx, provider, candidate.EntityID)
-		if err != nil || target.libraryID != provider.LibraryID || target.contentType != "film" {
+		if err != nil || target.libraryID != provider.LibraryID || (!provider.IsTMDBPerson(target.entity.Kind) && target.contentType != "film") {
 			return MatchCandidateImage{}, ErrContentIneligible
 		}
 	}
@@ -226,7 +226,7 @@ func (review *MatchReview) admits(ctx context.Context, run reviewRun,
 		var alias struct {
 			ExternalID string `json:"externalId"`
 		}
-		if err := json.Unmarshal(providerClaim.ValueJSON, &alias); err != nil {
+		if err := json.Unmarshal(providerClaim.ValueJSON, &alias); err != nil || (run.provider.IsTMDBPerson(entity.Kind) && alias.ExternalID != entity.ProviderID) {
 			return false, &RunFailure{Code: "invalid_alias", Cause: ErrInvalidResult}
 		}
 		decision, err := review.runs.GetMetadataMatchDecision(ctx, run.provider.ID, run.entityID, alias.ExternalID)
@@ -235,6 +235,11 @@ func (review *MatchReview) admits(ctx context.Context, run reviewRun,
 		}
 		if decision == storage.MetadataMatchUnmatched || decision == storage.MetadataMatchKeepSeparate {
 			return false, &RunFailure{Code: "match_rejected_by_operator", Cause: ErrAmbiguousMatch}
+		}
+		// Find by ID is a lookup. Only refresh a performer once the operator
+		// has linked the person, or cast credits have already established it.
+		if run.provider.IsTMDBPerson(entity.Kind) && alias.ExternalID != run.linkedProviderID && decision != storage.MetadataMatchMatched {
+			return false, review.await(ctx, run, []storage.MetadataMatchCandidateInput{namedMatchCandidateFromClaims(claims, alias.ExternalID, entity.Name)})
 		}
 	}
 	return galleryApproved, nil

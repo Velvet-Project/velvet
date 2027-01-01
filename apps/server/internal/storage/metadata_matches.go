@@ -103,19 +103,15 @@ func (database *Database) UpsertMetadataMatchCandidates(ctx context.Context, pro
 		return nil, fmt.Errorf("begin metadata match candidates: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	var libraryID string
-	var autoGalleryPull, filmOnly bool
-	if err := tx.QueryRowContext(ctx, database.bind(`SELECT library_id,auto_gallery_pull,`+filmProviderSQL("p")+` FROM metadata_providers p WHERE p.id=?`),
-		providerID).Scan(&libraryID, &autoGalleryPull, &filmOnly); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, ErrMetadataProviderNotFound
-		}
-		return nil, fmt.Errorf("find metadata match provider: %w", err)
+	provider, err := database.metadataProviderTx(ctx, tx, providerID)
+	if err != nil {
+		return nil, err
 	}
+	libraryID, autoGalleryPull := provider.LibraryID, provider.AutoGalleryPull
 	if err := validateMetadataMatchTargetTx(ctx, tx, database, libraryID, entityID, entityKind); err != nil {
 		return nil, err
 	}
-	if filmOnly {
+	if provider.RequiresFilm() && !provider.IsTMDBPerson(entityKind) {
 		if err := database.requireFilmTx(ctx, tx, entityID); err != nil {
 			return nil, err
 		}
@@ -123,7 +119,7 @@ func (database *Database) UpsertMetadataMatchCandidates(ctx context.Context, pro
 	seen := map[string]struct{}{}
 	for _, value := range values {
 		value.ExternalID, value.DisplayName = strings.TrimSpace(value.ExternalID), strings.TrimSpace(value.DisplayName)
-		if value.ExternalID == "" || len(value.ExternalID) > 191 || value.DisplayName == "" || len(value.DisplayName) > 240 ||
+		if (provider.IsTMDBPerson(entityKind) && !ValidTMDBPersonID(value.ExternalID)) || value.ExternalID == "" || len(value.ExternalID) > 191 || value.DisplayName == "" || len(value.DisplayName) > 240 ||
 			!json.Valid(value.EvidenceJSON) || len(value.EvidenceJSON) > 64<<10 {
 			return nil, ErrMetadataClaimInvalid
 		}
@@ -165,11 +161,7 @@ func (database *Database) UpsertMetadataMatchCandidates(ctx context.Context, pro
 		}
 		if value.Unavailable {
 			if existing.ID != "" && existing.Status == MetadataMatchMatched {
-				var namespace string
-				if err := tx.QueryRowContext(ctx, database.bind(`SELECT provider_key FROM metadata_providers WHERE id=?`),
-					providerID).Scan(&namespace); err != nil {
-					return nil, fmt.Errorf("find unavailable metadata match namespace: %w", err)
-				}
+				namespace := provider.IdentityNamespace(entityKind)
 				existing.Available = false
 				if err := detachMetadataMatchAliasTx(ctx, tx, database, namespace, existing); err != nil {
 					return nil, err
@@ -207,7 +199,8 @@ func (database *Database) ListMetadataMatchCandidatesOfKind(ctx context.Context,
 	}
 	query := `SELECT ` + metadataMatchColumns + ` FROM metadata_provider_match_candidates candidate
         WHERE provider_id=? AND entity_id=? AND EXISTS(SELECT 1 FROM metadata_providers p
-            WHERE p.id=candidate.provider_id AND ` + metadataEligibleSQL("p", "candidate.entity_id") + `)`
+            WHERE p.id=candidate.provider_id AND ((candidate.entity_kind='performer' AND ` + tmdbPluginSQL("p") + `)
+            OR ` + metadataEligibleSQL("p", "candidate.entity_id") + `))`
 	args := []any{providerID, entityID}
 	if status != "" {
 		query += ` AND review_status=?`
@@ -261,8 +254,9 @@ func (database *Database) ListMetadataMatchCandidatesOfKind(ctx context.Context,
 				AND alias.external_id=?`), result[index].LibraryID, providerID, result[index].ExternalID).Scan(&owner)
 		} else {
 			err = database.sql.QueryRowContext(ctx, database.bind(`SELECT entity_id FROM catalog_entity_aliases
-				WHERE library_id=? AND namespace=(SELECT provider_key FROM metadata_providers WHERE id=?) AND external_id=?`),
-				result[index].LibraryID, providerID, result[index].ExternalID).Scan(&owner)
+				WHERE library_id=? AND namespace=(SELECT CASE WHEN ?='performer' AND `+tmdbPluginSQL("p")+`
+					THEN p.provider_key||':person' ELSE p.provider_key END FROM metadata_providers p WHERE p.id=?) AND external_id=?`),
+				result[index].LibraryID, result[index].EntityKind, providerID, result[index].ExternalID).Scan(&owner)
 		}
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return nil, fmt.Errorf("find metadata match owner: %w", err)
@@ -371,12 +365,16 @@ func (database *Database) DecideMetadataMatchCandidate(ctx context.Context,
 		}
 		return MetadataMatchCandidate{}, err
 	}
+	provider, err := database.metadataProviderTx(ctx, tx, providerID)
+	if err != nil {
+		return MetadataMatchCandidate{}, err
+	}
 	if decision == MetadataMatchMatched || decision == MetadataMatchReplace {
-		provider, err := database.metadataProviderTx(ctx, tx, providerID)
-		if err != nil {
-			return MetadataMatchCandidate{}, err
-		}
-		if provider.RequiresFilm() {
+		if provider.IsTMDBPerson(item.EntityKind) {
+			if item.Kind == MetadataMatchKindIdentity && !ValidTMDBPersonID(item.ExternalID) {
+				return MetadataMatchCandidate{}, ErrMetadataClaimInvalid
+			}
+		} else if provider.RequiresFilm() {
 			if err := database.requireFilmTx(ctx, tx, item.EntityID); err != nil {
 				return MetadataMatchCandidate{}, err
 			}
@@ -422,12 +420,7 @@ func (database *Database) DecideMetadataMatchCandidate(ctx context.Context,
 	if decision == MetadataMatchMatched && !item.Available {
 		return MetadataMatchCandidate{}, ErrMetadataClaimInvalid
 	}
-	var namespace, refreshPolicy string
-	var autoGalleryPull bool
-	if err := tx.QueryRowContext(ctx, database.bind(`SELECT provider_key,auto_gallery_pull,refresh_policy FROM metadata_providers WHERE id=?`),
-		providerID).Scan(&namespace, &autoGalleryPull, &refreshPolicy); err != nil {
-		return MetadataMatchCandidate{}, fmt.Errorf("find metadata match namespace: %w", err)
-	}
+	namespace, refreshPolicy := provider.IdentityNamespace(item.EntityKind), provider.RefreshPolicy
 	now := time.Now().UTC()
 	switch {
 	case decision == MetadataMatchMatched && item.EntityKind == "scene":
@@ -438,7 +431,9 @@ func (database *Database) DecideMetadataMatchCandidate(ctx context.Context,
 		if err := attachMetadataMatchAliasTx(ctx, tx, database, namespace, item); err != nil {
 			return MetadataMatchCandidate{}, err
 		}
-		if autoGalleryPull {
+		if provider.IsTMDBPerson(item.EntityKind) {
+			err = queueMetadataApplyRunTx(ctx, tx, database, item.ProviderID, item.LibraryID, item.EntityID, refreshPolicy, now)
+		} else if provider.AutoGalleryPull {
 			err = upsertMetadataRefreshTargetTx(ctx, tx, database, item.ProviderID, item.LibraryID, item.EntityID, now)
 		} else {
 			err = deleteMetadataRefreshTargetTx(ctx, tx, database, item.ProviderID, item.EntityID)
@@ -529,20 +524,20 @@ func (database *Database) reviewedMetadataMatchCandidate(ctx context.Context, it
 	return moved, nil
 }
 
-// queueMetadataApplyRunTx makes the provider's refresh of a scene due now, so
+// queueMetadataApplyRunTx makes the provider's refresh of a target due now, so
 // the scheduler runs it. An on-interest provider skips recurring refreshes,
 // so there it is an interest refresh.
-func queueMetadataApplyRunTx(ctx context.Context, tx *sql.Tx, database *Database, providerID, libraryID, sceneID,
+func queueMetadataApplyRunTx(ctx context.Context, tx *sql.Tx, database *Database, providerID, libraryID, entityID,
 	refreshPolicy string, now time.Time) error {
 	if refreshPolicy != MetadataRefreshPolicyOnInterest {
-		return upsertMetadataRefreshTargetTx(ctx, tx, database, providerID, libraryID, sceneID, now)
+		return upsertMetadataRefreshTargetTx(ctx, tx, database, providerID, libraryID, entityID, now)
 	}
 	if _, err := tx.ExecContext(ctx, database.bind(`INSERT INTO metadata_provider_refresh_targets
 		(provider_id,library_id,entity_id,next_refresh_at,updated_at,purpose) VALUES (?,?,?,?,?,'interest')
 		ON CONFLICT (provider_id,entity_id) DO UPDATE SET library_id=excluded.library_id,
 		next_refresh_at=excluded.next_refresh_at,updated_at=excluded.updated_at,purpose='interest'`),
-		providerID, libraryID, sceneID, formatTime(now), formatTime(now)); err != nil {
-		return fmt.Errorf("queue scene apply run: %w", err)
+		providerID, libraryID, entityID, formatTime(now), formatTime(now)); err != nil {
+		return fmt.Errorf("queue metadata apply run: %w", err)
 	}
 	return nil
 }

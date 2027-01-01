@@ -90,7 +90,7 @@ func TestMetadataProviderRunRejectsConflictingOptions(t *testing.T) {
 	}
 }
 
-func TestTMDBManualRunsRequireFilm(t *testing.T) {
+func TestTMDBManualRunsRequireFilmOrPerformer(t *testing.T) {
 	database, library, scene := createHTTPCatalogFixture(t)
 	ctx := context.Background()
 	accepted := time.Now().UTC()
@@ -122,5 +122,16 @@ func TestTMDBManualRunsRequireFilm(t *testing.T) {
 		}
 		performJSONRequest(t, routes, http.MethodPost, "/api/v1/libraries/"+library.ID+"/metadata/providers/"+provider.ID+"/runs",
 			map[string]any{"entityId": scene.ID, "idempotencyKey": "tmdb-" + kind, "externalId": "123"}, want)
+	}
+	for _, kind := range []storage.CatalogEntityKind{storage.CatalogEntityPerformer, storage.CatalogEntityStudio} {
+		entity, err := database.CreateCatalogEntity(ctx, storage.CreateCatalogEntityParams{LibraryID: library.ID, Kind: kind, Name: "Profile"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := http.StatusBadRequest
+		if kind == storage.CatalogEntityPerformer {
+			want = http.StatusAccepted
+		}
+		performJSONRequest(t, routes, http.MethodPost, "/api/v1/libraries/"+library.ID+"/metadata/providers/"+provider.ID+"/runs", map[string]any{"entityId": entity.ID, "idempotencyKey": "tmdb-" + string(kind), "searchQuery": "Profile"}, want)
 	}
 }
