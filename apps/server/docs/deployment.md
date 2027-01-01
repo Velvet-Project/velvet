@@ -633,7 +633,9 @@ already run, before upgrading:
    verified.
 
 Take PostgreSQL's own snapshots with `pg_dump` or the provider's backup tooling; the portable
-installation backup below works alongside them.
+installation backup below works alongside them. After restoring a `pg_dump` snapshot, run `ANALYZE`
+on the database before starting Velvet: a dump holds no planner statistics, and pages are slow
+without them.
 
 ### Velvet-managed media
 
@@ -784,6 +786,13 @@ the database, including interrupted/failed attempts. The snapshot is a canonical
 contract, preserving stable Core identifiers while allowing explicit source and path remaps, which
 is also how an SQLite installation moves to PostgreSQL. Core runs on PostgreSQL only;
 `VELVET_DATABASE_DRIVER=sqlite` or `mysql` fails at startup.
+
+After the apply, run `ANALYZE` on the database before starting the server, so a large library is
+not slow at first. With the bundled database:
+
+```bash
+docker compose exec -T postgres psql -U velvet -d velvet -v ON_ERROR_STOP=1 -c 'ANALYZE'
+```
 
 Restored extensions need review before activation. Each extension's owned data stays in its own
 directory, outside the Core schema; uninstall can keep it for a later reinstall or delete it.

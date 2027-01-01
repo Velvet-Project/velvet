@@ -80,11 +80,12 @@ GROUP BY s.ssl, s.version;
 
 **Moving an existing library** requires a separate data transfer. Keep a protected copy of
 the original `.env` and data directory. With the old configuration still selected, stop Web,
-Server and any other writers, complete the final transfer and verify the destination. Then
-stop the old `postgres` service before changing `.env`. Compose can leave an existing
-container running when its definition is removed. Keep the old database offline for rollback.
-Reconcile any writes made after cutover before switching back. Keep backing up the external
-database alongside the local files and keys.
+Server and any other writers, complete the final transfer and verify the destination. Run
+`ANALYZE` on the destination database: a transfer may leave the planner statistics behind, and
+pages are slow without them. Then stop the old `postgres` service before changing `.env`.
+Compose can leave an existing container running when its definition is removed. Keep the old
+database offline for rollback. Reconcile any writes made after cutover before switching back.
+Keep backing up the external database alongside the local files and keys.
 
 ## Optional Speaches service
 

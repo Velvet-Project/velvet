@@ -204,8 +204,10 @@ Each stop below ends with exit status 1, and the report names the error.
   docker compose exec -T postgres dropdb -U velvet velvet
   docker compose exec -T postgres createdb -U velvet velvet
   docker compose exec -T postgres pg_restore -U velvet -d velvet --no-owner < velvet-before-identity.dump
+  docker compose exec -T postgres psql -U velvet -d velvet -v ON_ERROR_STOP=1 -c 'ANALYZE'
   ```
 
+  A dump holds no planner statistics. `ANALYZE` makes them again, so pages are not slow at first.
   Then start the release you were on before, or this one again.
 
 ## After it
