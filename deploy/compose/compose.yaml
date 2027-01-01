@@ -151,6 +151,7 @@ services:
       VELVET_GENERATED_ASSET_DIR: /data/generated
       VELVET_RUNTIME_DIR: /run/velvet
       VELVET_PLAYBACK_RUNTIME_DIR: /data/generated/.playback-runtime
+      VELVET_PLAYBACK_COPY_SLOTS: "${VELVET_PLAYBACK_COPY_SLOTS:-2}"
       VELVET_EXTENSION_DIR: /data/extensions
       VELVET_BACKUP_DIR: /data/backups
       VELVET_MANAGED_MEDIA_ROOT: /data/velvet

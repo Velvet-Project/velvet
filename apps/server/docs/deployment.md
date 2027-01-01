@@ -997,7 +997,18 @@ segments, so its slow-request warnings while playback starts are expected.
 
 ## Playback encoder slots
 
-Core packages at most two playback sessions at once; the others wait for a slot. A session whose
+Core can run two playback conversions and, by default, two interactive stream copies at once.
+A copy uses a separate slot when the server can keep the original video and copy or omit the
+audio without tone mapping or subtitle conversion. Downloads use the encoder pool.
+
+Set `VELVET_PLAYBACK_COPY_SLOTS` in the server environment or Compose `.env` and recreate
+the server to change the copy limit. Use `1` on constrained storage, keep `2` for normal use,
+or try `3` if your storage can sustain three concurrent reads. A third copy can slow down
+seeks or drain a viewer's buffer even when the average read speed looks adequate. Test
+with your highest-bitrate titles while the other streams play. If startup or seeking slows
+down or playback stalls, lower the limit. Encoder and download limits stay the same.
+
+Additional sessions wait for a slot. A session whose
 on-demand encode has run ahead of its viewer gives its slot back until the viewer catches up, so a
 paused or abandoned play does not keep others from starting; when its viewer catches up it waits
 for a slot again, however long that takes. A new session that finds no free slot within 45 seconds

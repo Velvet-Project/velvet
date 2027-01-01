@@ -165,6 +165,31 @@ func TestAutomationWebhookConfigurationRejectsInvalidValues(t *testing.T) {
 	}
 }
 
+func TestPlaybackCopySlots(t *testing.T) {
+	const name = "VELVET_PLAYBACK_COPY_SLOTS"
+	t.Setenv(name, "")
+	if err := os.Unsetenv(name); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load()
+	if err != nil || cfg.PlaybackCopySlots != 2 {
+		t.Fatalf("default copy slots = %d, err = %v", cfg.PlaybackCopySlots, err)
+	}
+	for _, slots := range []int{1, 2, 3} {
+		t.Setenv(name, strconv.Itoa(slots))
+		cfg, err := Load()
+		if err != nil || cfg.PlaybackCopySlots != slots {
+			t.Fatalf("copy slots %d: got %d, err = %v", slots, cfg.PlaybackCopySlots, err)
+		}
+	}
+	for _, invalid := range []string{"-1", "0", "4", "many"} {
+		t.Setenv(name, invalid)
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), name) {
+			t.Fatalf("Load with %s=%q: %v", name, invalid, err)
+		}
+	}
+}
+
 func TestPlaybackRuntimeDefaultsToPersistentGeneratedAssetStorage(t *testing.T) {
 	generatedRoot := filepath.Join(t.TempDir(), "generated")
 	t.Setenv("VELVET_GENERATED_ASSET_DIR", generatedRoot)

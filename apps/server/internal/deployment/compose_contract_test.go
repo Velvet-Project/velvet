@@ -26,6 +26,7 @@ func TestComposeKeepsMediaDataDatabaseAndRuntimeBoundariesSeparate(t *testing.T)
 		"create_host_path: false",
 		"TMPDIR: /run/velvet",
 		"VELVET_PLAYBACK_RUNTIME_DIR: /data/generated/.playback-runtime",
+		`VELVET_PLAYBACK_COPY_SLOTS: "${VELVET_PLAYBACK_COPY_SLOTS:-2}"`,
 		"type: tmpfs\n        target: /run/velvet\n        tmpfs: { size: 256m, mode: 01777 }",
 		"\n    read_only: true\n",
 	}

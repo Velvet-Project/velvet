@@ -25,6 +25,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	serverconfig "github.com/Velvet-Project/velvet-server/internal/config"
 	"github.com/Velvet-Project/velvet-server/internal/generatedassets"
 	"github.com/Velvet-Project/velvet-server/internal/hardwarestall"
 	"github.com/Velvet-Project/velvet-server/internal/hwgraph"
@@ -73,6 +74,8 @@ type DeliveryConfig struct {
 	Concurrency                                          int
 	Timeout                                              time.Duration
 	CapabilityResults                                    CapabilityResultRecorder
+	// CopySlots bounds interactive stream copies. Zero keeps the caller's concurrency.
+	CopySlots int
 	// Startup receives per-session pipeline and first-publication marks.
 	Startup *StartupTracker
 	// HardwareStall is the process's stall breaker, shared with generated
@@ -207,12 +210,19 @@ func NewDeliveryService(repository DeliveryRepository, config DeliveryConfig) (*
 	if config.Concurrency < 1 || config.Concurrency > 8 || config.Timeout < time.Minute || config.Timeout > 2*time.Hour {
 		return nil, errors.New("playback delivery bounds are invalid")
 	}
+	copySlots := config.CopySlots
+	if copySlots < 0 || copySlots > serverconfig.MaxPlaybackCopySlots {
+		return nil, errors.New("playback copy slot limit is invalid")
+	}
+	if copySlots == 0 {
+		copySlots = config.Concurrency
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	service := &DeliveryService{repository: repository, config: config, ctx: ctx, cancel: cancel,
 		queue: make(chan string, defaultPlaybackQueueCapacity), cleanupNow: make(chan struct{}, 1),
 		active:  map[string]context.CancelFunc{},
 		flights: map[string]*packageFlight{}, encoders: make(chan struct{}, config.Concurrency),
-		remuxers:         make(chan struct{}, config.Concurrency),
+		remuxers:         make(chan struct{}, copySlots),
 		downloadEncoders: make(chan struct{}, max(1, config.Concurrency/2)),
 		subscribers:      make(chan struct{}, defaultPlaybackQueueCapacity)}
 	service.resumeIndexes.root = filepath.Join(config.PersistentRoot, "playback-indexes", "v1")

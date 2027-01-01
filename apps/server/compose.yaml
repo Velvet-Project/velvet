@@ -113,6 +113,7 @@ services:
       VELVET_GENERATED_ASSET_DIR: /data/generated
       VELVET_RUNTIME_DIR: /run/velvet
       VELVET_PLAYBACK_RUNTIME_DIR: /data/generated/.playback-runtime
+      VELVET_PLAYBACK_COPY_SLOTS: "${VELVET_PLAYBACK_COPY_SLOTS:-2}"
       VELVET_EXTENSION_DIR: /data/extensions
       VELVET_EXTENSION_CREDENTIAL_BINDINGS_JSON: "${VELVET_EXTENSION_CREDENTIAL_BINDINGS_JSON:-}"
       VELVET_PLUGIN_OFFICIAL_SOURCE_URL: "${VELVET_PLUGIN_OFFICIAL_SOURCE_URL:-https://github.com/Velvet-Project/velvet-plugin-releases/releases/latest/download/index.json}"

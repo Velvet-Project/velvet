@@ -569,6 +569,7 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 			delivery, err := playback.NewDeliveryService(database, playback.DeliveryConfig{
 				FFmpegPath: configuration.FFmpegPath, FFprobePath: configuration.FFprobePath, PersistentRoot: configuration.GeneratedAssetRoot,
 				RuntimeRoot: configuration.PlaybackRuntimeRoot, CapabilityResults: jobService, Startup: playbackStartup,
+				CopySlots:           configuration.PlaybackCopySlots,
 				HardwareStall:       hardwareStall,
 				GraphBuild:          graphBuild,
 				EncodeMode:          encodeMode,

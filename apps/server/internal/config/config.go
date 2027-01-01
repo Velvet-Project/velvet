@@ -27,6 +27,9 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/remotetranscodeconfig"
 )
 
+// MaxPlaybackCopySlots caps the operator override for interactive stream copies.
+const MaxPlaybackCopySlots = 3
+
 const (
 	defaultHTTPAddress = ":8080"
 	defaultShutdown    = 10 * time.Second
@@ -156,6 +159,7 @@ type Config struct {
 	AssetStorage                assetstore.Config
 	RuntimeRoot                 string
 	PlaybackRuntimeRoot         string
+	PlaybackCopySlots           int
 	GeneratedAssetTimeout       time.Duration
 	GeneratedFingerprintTimeout time.Duration
 	GeneratedSeekTimeout        time.Duration
@@ -353,6 +357,10 @@ func Load() (Config, error) {
 	ffprobeConcurrency, err := intFromEnv("VELVET_FFPROBE_CONCURRENCY", defaultFFprobeWorkers)
 	if err != nil {
 		return Config{}, err
+	}
+	playbackCopySlots, err := intFromEnv("VELVET_PLAYBACK_COPY_SLOTS", 2)
+	if err != nil || playbackCopySlots < 1 || playbackCopySlots > MaxPlaybackCopySlots {
+		return Config{}, fmt.Errorf("VELVET_PLAYBACK_COPY_SLOTS must be between 1 and %d", MaxPlaybackCopySlots)
 	}
 	generatedAssetTimeout, err := durationFromEnv("VELVET_GENERATED_ASSET_TIMEOUT", defaultGeneratedAssetTimeout)
 	if err != nil {
@@ -593,6 +601,7 @@ func Load() (Config, error) {
 			PathStyle: s3PathStyle, AllowHTTP: s3AllowHTTP},
 		RuntimeRoot:                    stringFromEnv("VELVET_RUNTIME_DIR", os.TempDir()),
 		PlaybackRuntimeRoot:            stringFromEnv("VELVET_PLAYBACK_RUNTIME_DIR", filepath.Join(generatedAssetRoot, ".playback-runtime")),
+		PlaybackCopySlots:              playbackCopySlots,
 		GeneratedAssetTimeout:          generatedAssetTimeout,
 		BackgroundStallPercent:         backgroundStall,
 		BackgroundMemoryPercent:        backgroundMemory,
