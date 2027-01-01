@@ -64,6 +64,9 @@ func (compiler *moduleCompiler) wait(ctx context.Context, manifest Manifest, mod
 	}
 	wanted, err := compiler.request(manifest, module, cache, installed)
 	if err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err() // installed says no as well once ctx has ended.
+		}
 		return err
 	}
 	select {

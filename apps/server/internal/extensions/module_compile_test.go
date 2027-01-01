@@ -577,3 +577,33 @@ func TestAFailedCompileIsTriedAgainAfterAPause(t *testing.T) {
 	now = now.Add(24 * time.Hour)
 	expect(tries+1, true)
 }
+
+// The order TestAFullPoolIsNoFailedCompile met by chance: ctx ends before the plugin is looked up, and not while its
+// compile is waited for.
+func TestACanceledCallIsNotInvalid(t *testing.T) {
+	registry := startedServer(t, compileModule)
+	invoke := func(ctx context.Context) error {
+		credential, err := registry.runtimeCredential(t.Context(), compiledPlugin)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = NewRunner(registry).Invoke(ctx, compiledPlugin, credential, PermissionUserData, Request{Version: ContractVersion,
+			RequestID: "canceled-1", Kind: "task", Name: "rebuild", Payload: json.RawMessage(`{}`)})
+		return err
+	}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := invoke(ctx); !errors.Is(err, context.Canceled) {
+		t.Error("before its credential is checked:", err)
+	}
+
+	ctx, cancel = context.WithCancel(t.Context())
+	err := registry.compiler.wait(ctx, Manifest{ID: compiledPlugin}, "module", "cache", func() bool {
+		cancel()
+		return false // What a look at the plugins says once ctx has ended.
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Error("before its compile is asked for:", err)
+	}
+}

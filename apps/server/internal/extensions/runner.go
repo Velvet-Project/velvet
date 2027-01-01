@@ -128,6 +128,9 @@ func NewRunner(registry *Registry) *Runner {
 
 func (runner *Runner) Invoke(ctx context.Context, id, credential string, permission Permission,
 	request Request) (Response, error) {
+	if err := ctx.Err(); err != nil {
+		return Response{}, err // Or the credential would be called invalid.
+	}
 	credentialValid := runner != nil && runner.registry != nil &&
 		runner.registry.VerifyCredential(ctx, id, credential, permission)
 	if request.Kind == "migration" && runner != nil && runner.registry != nil {
