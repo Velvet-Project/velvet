@@ -401,7 +401,7 @@ func TestCompilesTakeTurns(t *testing.T) {
 		return <-result
 	}}
 	ask := func(id string) *moduleCompile {
-		asked, err := compiler.request(Manifest{ID: id}, id, "cache", func() bool { return true })
+		asked, err := compiler.request(Manifest{ID: id}, id, "cache", false, func() bool { return true })
 		if err != nil {
 			t.Fatal(err)
 		}

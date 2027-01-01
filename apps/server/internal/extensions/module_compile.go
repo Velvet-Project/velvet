@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -42,6 +43,7 @@ type moduleCompile struct {
 	err           error
 	failures      int
 	again         time.Time // After a failure.
+	speculative   bool      // Until a real request joins this compile, under moduleCompiler.mu.
 }
 
 type moduleCompiler struct {
@@ -62,7 +64,7 @@ func (compiler *moduleCompiler) wait(ctx context.Context, manifest Manifest, mod
 	if cache == "" {
 		return nil // Nothing can be kept, so every worker compiles for itself.
 	}
-	wanted, err := compiler.request(manifest, module, cache, installed)
+	wanted, err := compiler.request(manifest, module, cache, false, installed)
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err() // installed says no as well once ctx has ended.
@@ -79,7 +81,7 @@ func (compiler *moduleCompiler) wait(ctx context.Context, manifest Manifest, mod
 
 // request returns the module's compile: the one there is, or a new one if there is none or the last one failed and its
 // pause is over.
-func (compiler *moduleCompiler) request(manifest Manifest, module, cache string, installed func() bool) (*moduleCompile, error) {
+func (compiler *moduleCompiler) request(manifest Manifest, module, cache string, speculative bool, installed func() bool) (*moduleCompile, error) {
 	compiler.mu.Lock()
 	defer compiler.mu.Unlock()
 	if compiler.closed {
@@ -93,13 +95,17 @@ func (compiler *moduleCompiler) request(manifest Manifest, module, cache string,
 	}
 	last := compiler.modules[module]
 	if last != nil && (last.again.IsZero() || compiler.now().Before(last.again)) {
+		// A repeated warm-up must never reset a real caller's retry delay.
+		if !speculative {
+			last.speculative = false
+		}
 		return last, nil
 	}
 	// Asked under the lock: a late call to an old version must not end the compile of the one that replaced it.
 	if !installed() {
 		return nil, ErrInvalid
 	}
-	next := &moduleCompile{manifest: manifest, module: module, cache: cache, done: make(chan struct{})}
+	next := &moduleCompile{manifest: manifest, module: module, cache: cache, speculative: speculative, done: make(chan struct{})}
 	if last != nil {
 		next.failures = last.failures
 	}
@@ -158,7 +164,11 @@ func (compiler *moduleCompiler) finish(compile *moduleCompile, err error, took t
 	}
 	compile.err = fmt.Errorf("compile extension module: %w", err)
 	pause := min(compileFirstPause<<min(compile.failures, 10), compileLongPause)
-	compile.failures++
+	if compile.speculative {
+		pause = 0 // Nobody has met this failure: who asks first has it compiled, as if it had not been tried.
+	} else {
+		compile.failures++
+	}
 	compile.again = compiler.now().Add(pause)
 	if !errors.Is(err, context.Canceled) {
 		log.Error("plugin could not be compiled and cannot be used until it is", "error", err, "next_try_in_seconds", int(pause.Seconds()))
@@ -208,6 +218,31 @@ func (compiler *moduleCompiler) close() {
 	}
 	compiler.mu.Unlock()
 	compiler.running.Wait()
+}
+
+// compileUserData queues the enabled plugin on the normal compiler. No caller
+// waits for compilation until it actually needs the plugin.
+func (registry *Registry) compileUserData() {
+	registry.mu.Lock()
+	running := registry.backgroundCancel != nil
+	registry.mu.Unlock()
+	if !running {
+		return
+	}
+	cache := registry.compilationCacheDir()
+	if cache == "" {
+		return
+	}
+	ctx := context.Background()
+	items, err := registry.List(ctx)
+	index := findInstallation(items, UserDataPluginID)
+	if err != nil || index < 0 || items[index].State != StateEnabled {
+		return
+	}
+	item := items[index]
+	module := filepath.Join(registry.extensionRoot(UserDataPluginID), "package", item.Digest, item.Manifest.Executable)
+	_, _ = registry.compiler.request(item.Manifest, module, cache, true,
+		func() bool { return NewRunner(registry).invocationCurrent(ctx, item, StateEnabled) })
 }
 
 // compileLimitsFor are the plugin's own limits, but for the CPU time: that must not end a compile before compileLimit

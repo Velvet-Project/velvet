@@ -391,7 +391,8 @@ The reviewed request budget limits continuations, and data commits only after th
 Velvet invokes the reviewed module through a separate Velvet worker process and bounded JSON on
 standard input/output. The pure-Go WASI runtime exposes no network and mounts only a copy-on-write
 workspace at `/data`; the package is compiled before invocation and is not mounted into the guest. The first call
-to a version compiles it in a process of its own, for at most two minutes, whatever the caller's time limit is. If that
+to a version compiles it in a process of its own, for at most two minutes, whatever the caller's time limit is. The User
+Data plugin is compiled unasked once the server has started, and after it is approved or updated. If a compile
 fails, the plugin cannot be used; the server log says why, and it is tried again after 30 seconds, then after longer pauses,
 at most 5 minutes, or as soon as it is approved or enabled. One plugin is compiled at a time, and it holds one of the
 places for plugin processes. With `VELVET_PLUGIN_MAX_WORKERS=1` no other plugin can run meanwhile.

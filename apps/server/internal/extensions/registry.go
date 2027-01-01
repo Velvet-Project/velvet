@@ -129,6 +129,7 @@ func (registry *Registry) StartDelivery() {
 	registry.mu.Unlock()
 	go func() {
 		defer registry.backgroundWait.Done()
+		registry.compileUserData()
 		ticker := time.NewTicker(time.Second)
 		defer ticker.Stop()
 		for {
@@ -621,6 +622,9 @@ func (registry *Registry) CompleteActivation(ctx context.Context, id string) (In
 	item, err := registry.completeActivation(ctx, id)
 	if err == nil {
 		registry.notifyUserDataReady(item)
+		if item.Manifest.ID == UserDataPluginID {
+			registry.compileUserData()
+		}
 	}
 	return item, err
 }
