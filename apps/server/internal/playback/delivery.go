@@ -211,7 +211,7 @@ func NewDeliveryService(repository DeliveryRepository, config DeliveryConfig) (*
 		return nil, errors.New("playback delivery bounds are invalid")
 	}
 	copySlots := config.CopySlots
-	if copySlots < 0 || copySlots > serverconfig.MaxPlaybackCopySlots {
+	if copySlots != 0 && !serverconfig.ValidPlaybackCopySlots(copySlots) {
 		return nil, errors.New("playback copy slot limit is invalid")
 	}
 	if copySlots == 0 {

@@ -13,7 +13,7 @@ import (
 func TestInteractiveCopyLimit(t *testing.T) {
 	for _, tc := range []struct{ concurrency, override, encoders, copies int }{
 		{0, 0, 2, 2}, // Default.
-		{0, 1, 2, 1},
+		{0, 2, 2, 2},
 		{0, 3, 2, 3},
 		{5, 0, 5, 5}, // Existing callers without an override.
 		{5, 3, 5, 3},
@@ -33,7 +33,7 @@ func TestInteractiveCopyLimit(t *testing.T) {
 }
 
 func TestInteractiveCopyLimitRejectsInvalidOverride(t *testing.T) {
-	for _, slots := range []int{-1, 4} {
+	for _, slots := range []int{-1, 1, 4} {
 		service, err := NewDeliveryService(&deliveryRepositoryStub{}, DeliveryConfig{
 			FFmpegPath: "ffmpeg", PersistentRoot: t.TempDir(), RuntimeRoot: t.TempDir(), CopySlots: slots,
 		})

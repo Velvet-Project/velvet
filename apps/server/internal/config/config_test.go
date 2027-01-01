@@ -175,14 +175,14 @@ func TestPlaybackCopySlots(t *testing.T) {
 	if err != nil || cfg.PlaybackCopySlots != 2 {
 		t.Fatalf("default copy slots = %d, err = %v", cfg.PlaybackCopySlots, err)
 	}
-	for _, slots := range []int{1, 2, 3} {
-		t.Setenv(name, strconv.Itoa(slots))
+	for value, want := range map[string]int{"": 2, "  ": 2, "2": 2, "3": 3} {
+		t.Setenv(name, value)
 		cfg, err := Load()
-		if err != nil || cfg.PlaybackCopySlots != slots {
-			t.Fatalf("copy slots %d: got %d, err = %v", slots, cfg.PlaybackCopySlots, err)
+		if err != nil || cfg.PlaybackCopySlots != want {
+			t.Fatalf("%s=%q: got %d, want %d, err = %v", name, value, cfg.PlaybackCopySlots, want, err)
 		}
 	}
-	for _, invalid := range []string{"-1", "0", "4", "many"} {
+	for _, invalid := range []string{"-1", "0", "1", "4", "many"} {
 		t.Setenv(name, invalid)
 		if _, err := Load(); err == nil || !strings.Contains(err.Error(), name) {
 			t.Fatalf("Load with %s=%q: %v", name, invalid, err)

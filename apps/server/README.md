@@ -75,6 +75,7 @@ The optional, permissioned out-of-process package boundary is documented in
 | `VELVET_FFPROBE_CONCURRENCY`    | `2`         | Bounded inspection workers, from 1 through 16                       |
 | `VELVET_FFPROBE_TIMEOUT`        | `20s`       | Maximum runtime for one FFprobe inspection                          |
 | `VELVET_FFMPEG_PATH`            | `ffmpeg`    | FFmpeg executable used for generated media                          |
+| `VELVET_PLAYBACK_COPY_SLOTS`    | `2`         | Concurrent interactive stream copies. Set to `2` or `3`. An empty value uses `2`. See [playback encoder slots](docs/deployment.md#playback-encoder-slots). |
 | `VELVET_AAC_ENCODER`            | `aac`       | AAC encoder for converted audio: `aac`, or `libfdk_aac` for an operator's own FFmpeg build that lists it (checked at start; falls back to `aac` with a warning). Never in Velvet's published images; remote workers always use `aac`. See `docs/deployment.md` |
 | `VELVET_GENERATED_ASSET_DIR`    | `generated-assets` | Persistent generated-media root                           |
 | `VELVET_RUNTIME_DIR`            | system temporary directory | Non-persistent staging and archive extraction root      |

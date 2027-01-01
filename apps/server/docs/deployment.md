@@ -1001,12 +1001,17 @@ Core can run two playback conversions and, by default, two interactive stream co
 A copy uses a separate slot when the server can keep the original video and copy or omit the
 audio without tone mapping or subtitle conversion. Downloads use the encoder pool.
 
-Set `VELVET_PLAYBACK_COPY_SLOTS` in the server environment or Compose `.env` and recreate
-the server to change the copy limit. Use `1` on constrained storage, keep `2` for normal use,
-or try `3` if your storage can sustain three concurrent reads. A third copy can slow down
-seeks or drain a viewer's buffer even when the average read speed looks adequate. Test
-with your highest-bitrate titles while the other streams play. If startup or seeking slows
-down or playback stalls, lower the limit. Encoder and download limits stay the same.
+Set `VELVET_PLAYBACK_COPY_SLOTS` to `2` or `3` in the server environment or Compose `.env`.
+Omitting it or leaving it blank selects `2`. Restart the server after changing the setting,
+or recreate the server container with Compose. Two slots let a viewer keep playing the
+current stream while a replacement starts, for example when switching audio tracks.
+
+Try `3` only if storage can sustain three concurrent reads. A third copy can delay seeks or
+drain a viewer's buffer. It also leaves less bandwidth per copy within the same 45-minute
+packaging deadline. For example, three copies sharing 40 MB/s equally could each read at
+most 36 GB in that time, about an hour of 80 Mbit/s video before overhead. A longer copy
+could time out during playback. Test your highest-bitrate titles together and return to
+`2` if playback suffers. Encoder and download limits stay the same.
 
 Additional sessions wait for a slot. A session whose
 on-demand encode has run ahead of its viewer gives its slot back until the viewer catches up, so a

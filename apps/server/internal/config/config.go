@@ -27,9 +27,6 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/remotetranscodeconfig"
 )
 
-// MaxPlaybackCopySlots caps the operator override for interactive stream copies.
-const MaxPlaybackCopySlots = 3
-
 const (
 	defaultHTTPAddress = ":8080"
 	defaultShutdown    = 10 * time.Second
@@ -358,9 +355,9 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	playbackCopySlots, err := intFromEnv("VELVET_PLAYBACK_COPY_SLOTS", 2)
-	if err != nil || playbackCopySlots < 1 || playbackCopySlots > MaxPlaybackCopySlots {
-		return Config{}, fmt.Errorf("VELVET_PLAYBACK_COPY_SLOTS must be between 1 and %d", MaxPlaybackCopySlots)
+	playbackCopySlots, err := strconv.Atoi(firstNonEmpty(os.Getenv("VELVET_PLAYBACK_COPY_SLOTS"), "2"))
+	if err != nil || !ValidPlaybackCopySlots(playbackCopySlots) {
+		return Config{}, fmt.Errorf("VELVET_PLAYBACK_COPY_SLOTS must be 2 or 3")
 	}
 	generatedAssetTimeout, err := durationFromEnv("VELVET_GENERATED_ASSET_TIMEOUT", defaultGeneratedAssetTimeout)
 	if err != nil {
@@ -1065,6 +1062,12 @@ func secureOIDCIssuer(value string) bool {
 	}
 	host := issuer.Hostname()
 	return host == "localhost" || net.ParseIP(host) != nil && net.ParseIP(host).IsLoopback()
+}
+
+// ValidPlaybackCopySlots requires room for a replacement stream to start
+// while its viewer is still playing the previous copy.
+func ValidPlaybackCopySlots(slots int) bool {
+	return slots == 2 || slots == 3
 }
 
 func intFromEnv(name string, fallback int) (int, error) {

@@ -566,30 +566,21 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 	var playbackDelivery *playback.DeliveryService
 	if configuration.FFmpegPath != "" && configuration.GeneratedAssetRoot != "" {
 		playbackDelivery, err = start(life, "playback delivery", func() (*playback.DeliveryService, error) {
-			delivery, err := playback.NewDeliveryService(database, playback.DeliveryConfig{
-				FFmpegPath: configuration.FFmpegPath, FFprobePath: configuration.FFprobePath, PersistentRoot: configuration.GeneratedAssetRoot,
-				RuntimeRoot: configuration.PlaybackRuntimeRoot, CapabilityResults: jobService, Startup: playbackStartup,
-				CopySlots:           configuration.PlaybackCopySlots,
-				HardwareStall:       hardwareStall,
-				GraphBuild:          graphBuild,
-				EncodeMode:          encodeMode,
-				CPUDecodeReady:      cpuDecodeReady,
-				HEVCClass:           hevcClass,
-				HEVCHDRClass:        playbackPlanner.Main10Class,
-				Main10Failed:        playbackPlanner.Main10Failed,
-				Remote:              remoteRunner,
-				FirstOutputDeadline: configuration.PlaybackFirstOutputDeadline,
-				QuickSyncEarlyRetry: configuration.PlaybackQuickSyncEarlyRetry,
-				StallWindow:         configuration.PlaybackStallWindow,
-				Demand:              playbackDemand,
-				SoftwareVRMaxWidth:  configuration.PlaybackSoftwareVRMaxWidth,
-				SoftwarePreset:      configuration.PlaybackSoftwarePreset,
-				SoftwareThreads:     configuration.PlaybackSoftwareThreads,
-				Streaming:           streaming,
-				VOD:                 configuration.PlaybackVOD,
-				PausedIdle:          configuration.PlaybackPausedIdleTimeout,
-				AACEncoder:          aacEncoder,
-			})
+			cfg := playbackDeliveryConfig(configuration)
+			cfg.CapabilityResults = jobService
+			cfg.Startup = playbackStartup
+			cfg.HardwareStall = hardwareStall
+			cfg.GraphBuild = graphBuild
+			cfg.EncodeMode = encodeMode
+			cfg.CPUDecodeReady = cpuDecodeReady
+			cfg.HEVCClass = hevcClass
+			cfg.HEVCHDRClass = playbackPlanner.Main10Class
+			cfg.Main10Failed = playbackPlanner.Main10Failed
+			cfg.Remote = remoteRunner
+			cfg.Demand = playbackDemand
+			cfg.Streaming = streaming
+			cfg.AACEncoder = aacEncoder
+			delivery, err := playback.NewDeliveryService(database, cfg)
 			if err != nil {
 				return nil, fmt.Errorf("initialize playback delivery: %w", err)
 			}
@@ -1077,6 +1068,25 @@ func startApplication(ctx context.Context, configuration config.Config, info bui
 		"background_setup_ms", scanStarted.Sub(recovered).Milliseconds(),
 		"scan_registration_ms", time.Since(scanStarted).Milliseconds())
 	return application, nil
+}
+
+// playbackDeliveryConfig maps operator settings before startup adds runtime dependencies.
+func playbackDeliveryConfig(cfg config.Config) playback.DeliveryConfig {
+	return playback.DeliveryConfig{
+		FFmpegPath:          cfg.FFmpegPath,
+		FFprobePath:         cfg.FFprobePath,
+		PersistentRoot:      cfg.GeneratedAssetRoot,
+		RuntimeRoot:         cfg.PlaybackRuntimeRoot,
+		CopySlots:           cfg.PlaybackCopySlots,
+		FirstOutputDeadline: cfg.PlaybackFirstOutputDeadline,
+		QuickSyncEarlyRetry: cfg.PlaybackQuickSyncEarlyRetry,
+		StallWindow:         cfg.PlaybackStallWindow,
+		SoftwareVRMaxWidth:  cfg.PlaybackSoftwareVRMaxWidth,
+		SoftwarePreset:      cfg.PlaybackSoftwarePreset,
+		SoftwareThreads:     cfg.PlaybackSoftwareThreads,
+		VOD:                 cfg.PlaybackVOD,
+		PausedIdle:          cfg.PlaybackPausedIdleTimeout,
+	}
 }
 
 // extensionVectorStore is the vector store extensions own, with its lifetime.
