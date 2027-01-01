@@ -7465,7 +7465,7 @@ msgstr "Altro con {0}"
 msgid "More with {name}"
 msgstr "Altro con {name}"
 
-#: src/app/pages/Galleries.tsx:48
+#: src/app/pages/Galleries.tsx:49
 msgid "Mosaic"
 msgstr "Mosaico"
 

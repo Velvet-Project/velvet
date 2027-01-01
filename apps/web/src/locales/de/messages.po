@@ -7465,7 +7465,7 @@ msgstr "Mehr mit {0}"
 msgid "More with {name}"
 msgstr "Mehr mit {name}"
 
-#: src/app/pages/Galleries.tsx:48
+#: src/app/pages/Galleries.tsx:49
 msgid "Mosaic"
 msgstr "Mosaik"
 

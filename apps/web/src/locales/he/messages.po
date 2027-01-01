@@ -7465,7 +7465,7 @@ msgstr "עוד עם {0}"
 msgid "More with {name}"
 msgstr "עוד עם {name}"
 
-#: src/app/pages/Galleries.tsx:48
+#: src/app/pages/Galleries.tsx:49
 msgid "Mosaic"
 msgstr "פסיפס"
 

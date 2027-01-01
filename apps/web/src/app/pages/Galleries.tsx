@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { HeartIcon, ArrowLeftIcon, ChevronDownIcon, PhotoIcon } from '@heroicons/react/24/outline';
 
+import mosaicStyles from './galleries/mosaic.css?inline';
 import { useAlbumFavorites } from './galleries/useAlbumFavorites';
 import type { CatalogImageLayout } from '../../components/CatalogImageGrid';
 import GalleryCardActions from '../../components/GalleryCardActions';
@@ -194,6 +195,8 @@ const Galleries: React.FC = () => {
 
   return (
     <div className="mx-auto min-h-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      {/* Ship the mosaic with this lazy route without a second stylesheet request. */}
+      <style>{mosaicStyles}</style>
       <header
         className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-3 ${selectedGalleryId ? '' : 'border-b border-noir-700 pb-4'}`}
       >
