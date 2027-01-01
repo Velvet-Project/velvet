@@ -8,7 +8,6 @@ import { HeartIcon, ArrowLeftIcon, ChevronDownIcon, PhotoIcon } from '@heroicons
 import mosaicStyles from './galleries/mosaic.css?inline';
 import { useAlbumFavorites } from './galleries/useAlbumFavorites';
 import type { CatalogImageLayout } from '../../components/CatalogImageGrid';
-import GalleryCardActions from '../../components/GalleryCardActions';
 import GalleryCover from '../../components/GalleryCover';
 import HomeRedirect from '../../components/HomeRedirect';
 import { useScopedClientPolicy } from '../context/ClientPolicyProvider';
@@ -28,8 +27,9 @@ import {
 
 // Auto-load is an enhancement of the Load more button; it arrives after the page.
 const AutoLoadSentinel = lazy(() => import('../../components/AutoLoadSentinel'));
-// Only administrators manage galleries, so their tools load when first opened.
 const CatalogImageGrid = lazy(() => import('../../components/CatalogImageGrid'));
+// Only administrators need card actions and management tools.
+const GalleryCardActions = lazy(() => import('../../components/GalleryCardActions'));
 const GalleryEditor = lazy(() => import('./galleries/GalleryEditor'));
 const GalleryAdministration = lazy(() => import('./galleries/GalleryAdministration'));
 const GalleryBulkEdit = lazy(() => import('./galleries/GalleryBulkEdit'));
@@ -401,15 +401,17 @@ const Galleries: React.FC = () => {
                   </div>
                 </button>
                 {isAdmin && !isSelecting && (
-                  <GalleryCardActions
-                    title={gallery.name}
-                    search={{ gallery: gallery.id, library: libraryId }}
-                    onOpen={(edit) => openGallery(gallery.id, edit)}
-                    onSelect={() => {
-                      setIsSelecting(true);
-                      selection.toggle(gallery.id, true);
-                    }}
-                  />
+                  <Suspense fallback={null}>
+                    <GalleryCardActions
+                      title={gallery.name}
+                      search={{ gallery: gallery.id, library: libraryId }}
+                      onOpen={(edit) => openGallery(gallery.id, edit)}
+                      onSelect={() => {
+                        setIsSelecting(true);
+                        selection.toggle(gallery.id, true);
+                      }}
+                    />
+                  </Suspense>
                 )}
               </li>
             );
