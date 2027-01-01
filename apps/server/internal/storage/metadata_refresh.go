@@ -419,8 +419,10 @@ func (database *Database) listDueProviderRefreshTargets(ctx context.Context, now
 		FROM metadata_provider_refresh_targets t JOIN metadata_providers p ON p.id=t.provider_id
 		WHERE t.next_refresh_at<=? AND p.enabled=? AND p.outbound_enabled=? AND t.provider_id=? AND
 		((`+tmdbPluginSQL("p")+` AND EXISTS (SELECT 1 FROM catalog_entities person WHERE person.id=t.entity_id
-			AND person.library_id=p.library_id AND person.kind='performer' OFFSET 0)) OR `+metadataEligibleSQL("p", "t.entity_id")+`)
-		AND (p.refresh_policy<>? OR t.purpose IN ('interest','discovery') OR t.cover_repull)`+kindFilter+` AND (
+			AND person.library_id=p.library_id AND person.kind='performer' OFFSET 0)
+			AND (t.purpose='person_search' OR EXISTS (SELECT 1 FROM catalog_entity_aliases a
+				WHERE a.entity_id=t.entity_id AND a.namespace=p.provider_key||':person' AND a.retired_into='' OFFSET 0))) OR `+metadataEligibleSQL("p", "t.entity_id")+`)
+		AND (p.refresh_policy<>? OR t.purpose IN ('interest','discovery','person_search') OR t.cover_repull)`+kindFilter+` AND (
 			t.purpose='discovery' OR t.cover_repull OR p.include_fingerprints=? OR NOT EXISTS (
 				SELECT 1 FROM scenes s WHERE s.id=t.entity_id AND s.library_id=t.library_id OFFSET 0
 			) OR EXISTS (
@@ -630,12 +632,15 @@ func (database *Database) enrollResolvedMetadataRefreshTargets(ctx context.Conte
 		if err := upsertMetadataRefreshTargetTx(ctx, tx, database, providerID, libraryID, entityID, now); err != nil {
 			return err
 		}
-		if (isGalleryBackfill || tmdbPeople) && refreshPolicy == MetadataRefreshPolicyOnInterest {
-			// This explicit sweep is a one-shot interest. The provider keeps its
-			// stored policy and returns to waiting for interest after scheduling.
+		if tmdbPeople || (isGalleryBackfill && refreshPolicy == MetadataRefreshPolicyOnInterest) {
+			// An explicit sweep may search an unlinked performer once, under either policy.
+			purpose := "interest"
+			if tmdbPeople {
+				purpose = "person_search"
+			}
 			if _, err := tx.ExecContext(ctx, database.bind(`UPDATE metadata_provider_refresh_targets
-				SET purpose='interest' WHERE provider_id=? AND entity_id=?`), providerID, entityID); err != nil {
-				return fmt.Errorf("queue explicit metadata interest: %w", err)
+				SET purpose=? WHERE provider_id=? AND entity_id=?`), purpose, providerID, entityID); err != nil {
+				return fmt.Errorf("queue explicit metadata refresh: %w", err)
 			}
 		}
 	}
@@ -675,28 +680,38 @@ func (database *Database) MarkMetadataProviderRefreshScheduled(ctx context.Conte
 	if target.ProviderID == "" || target.EntityID == "" || target.DueAt.IsZero() || scheduledAt.IsZero() {
 		return ErrMetadataProviderInvalid
 	}
-	if target.Purpose == "discovery" {
-		result, err := database.sql.ExecContext(ctx, database.bind(`DELETE FROM metadata_provider_refresh_targets
-			WHERE provider_id=? AND entity_id=? AND next_refresh_at=? AND purpose='discovery' AND scene_match_transfer_id=?`),
-			target.ProviderID, target.EntityID, formatTime(target.DueAt), target.SceneMatchTransferID)
+	if target.Purpose == "discovery" || target.Purpose == "person_search" {
+		// A cast import can supply a link after creating the performer. Only
+		// linked IDs should continue on the ordinary refresh schedule.
+		remove := `DELETE FROM metadata_provider_refresh_targets t
+			WHERE provider_id=? AND entity_id=? AND next_refresh_at=? AND purpose=? AND scene_match_transfer_id=?`
+		if target.Purpose == "person_search" {
+			remove += ` AND NOT EXISTS (SELECT 1 FROM metadata_providers p JOIN catalog_entity_aliases a
+				ON a.namespace=p.provider_key||':person' WHERE p.id=t.provider_id AND a.entity_id=t.entity_id AND a.retired_into='')`
+		}
+		result, err := database.sql.ExecContext(ctx, database.bind(remove),
+			target.ProviderID, target.EntityID, formatTime(target.DueAt), target.Purpose, target.SceneMatchTransferID)
 		if err != nil {
-			return fmt.Errorf("complete metadata discovery target: %w", err)
+			return fmt.Errorf("complete one-shot metadata target: %w", err)
 		}
 		changed, err := result.RowsAffected()
 		if err != nil {
-			return fmt.Errorf("inspect metadata discovery completion: %w", err)
+			return fmt.Errorf("inspect one-shot metadata completion: %w", err)
 		}
-		if changed != 1 {
+		if changed == 1 {
+			return nil
+		}
+		if target.Purpose == "discovery" {
 			return ErrJobConflict
 		}
-		return nil
 	}
 	result, err := database.sql.ExecContext(ctx, database.bind(`UPDATE metadata_provider_refresh_targets
-		SET next_refresh_at=?,updated_at=?,purpose=CASE WHEN purpose='interest' THEN 'recurring' ELSE purpose END,
+		SET next_refresh_at=?,updated_at=?,purpose=CASE WHEN purpose IN ('interest','person_search') THEN 'recurring' ELSE purpose END,
 		cover_repull=FALSE
-		WHERE provider_id=? AND entity_id=? AND next_refresh_at=? AND scene_match_transfer_id=?`),
+		WHERE provider_id=? AND entity_id=? AND next_refresh_at=? AND scene_match_transfer_id=?
+		AND (purpose='person_search')=?`),
 		formatTime(scheduledAt.Add(time.Duration(target.RefreshIntervalHours)*time.Hour)), formatTime(scheduledAt), target.ProviderID,
-		target.EntityID, formatTime(target.DueAt), target.SceneMatchTransferID)
+		target.EntityID, formatTime(target.DueAt), target.SceneMatchTransferID, target.Purpose == "person_search")
 	if err != nil {
 		return fmt.Errorf("advance metadata refresh target: %w", err)
 	}
@@ -715,7 +730,7 @@ func (database *Database) MarkMetadataProviderRefreshScheduled(ctx context.Conte
 func (database *Database) enrollNewTMDBPerformerTx(ctx context.Context, tx *sql.Tx, libraryID, entityID string, now time.Time) error {
 	_, err := tx.ExecContext(ctx, database.bind(`INSERT INTO metadata_provider_refresh_targets
 		(provider_id,library_id,entity_id,next_refresh_at,updated_at,purpose)
-		SELECT p.id,p.library_id,?,?,?,'recurring' FROM metadata_providers p
+		SELECT p.id,p.library_id,?,?,?,'person_search' FROM metadata_providers p
 		WHERE p.library_id=? AND p.enabled=? AND p.outbound_enabled=? AND p.refresh_policy=?
 		AND `+tmdbPluginSQL("p")+` ON CONFLICT (provider_id,entity_id) DO NOTHING`),
 		entityID, formatTime(now), formatTime(now), libraryID, true, true, MetadataRefreshPolicyFull)
@@ -803,7 +818,7 @@ func (database *Database) DeferMetadataProviderRefresh(ctx context.Context, targ
 
 func (database *Database) deferMetadataProviderRefreshWith(ctx context.Context, writer sqlWriter,
 	target MetadataProviderRefreshTarget) error {
-	if target.ProviderID == "" || target.LibraryID == "" || target.EntityID == "" || target.DueAt.IsZero() || (target.Purpose != "discovery" && target.Purpose != "recurring") {
+	if target.ProviderID == "" || target.LibraryID == "" || target.EntityID == "" || target.DueAt.IsZero() || (target.Purpose != "discovery" && target.Purpose != "recurring" && target.Purpose != "person_search") {
 		return ErrMetadataProviderInvalid
 	}
 	purpose := target.Purpose
@@ -836,7 +851,7 @@ func (database *Database) deferMetadataProviderRefreshWith(ctx context.Context, 
 	}
 	statement := `INSERT INTO metadata_provider_refresh_targets (provider_id,library_id,entity_id,next_refresh_at,updated_at,purpose)
 		VALUES (?,?,?,?,?,?) ON CONFLICT (provider_id,entity_id) DO UPDATE SET next_refresh_at=excluded.next_refresh_at,updated_at=excluded.updated_at,
-		purpose=CASE WHEN excluded.purpose='interest' THEN 'interest' ELSE metadata_provider_refresh_targets.purpose END`
+		purpose=CASE WHEN excluded.purpose IN ('interest','person_search') THEN excluded.purpose ELSE metadata_provider_refresh_targets.purpose END`
 	_, err := writer.ExecContext(ctx, database.bind(statement), target.ProviderID, target.LibraryID, target.EntityID, formatTime(target.DueAt), formatTime(time.Now().UTC()), purpose)
 	return err
 }

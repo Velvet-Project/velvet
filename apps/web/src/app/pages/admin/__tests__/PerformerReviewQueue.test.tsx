@@ -315,6 +315,19 @@ describe('PerformerReviewQueue', () => {
     }
   });
 
+  it('explains a TMDB conflict without suggesting a StashDB merge', async () => {
+    const pair = twoPairs().items[1]!;
+    vi.mocked(listPerformerProposals).mockResolvedValue({
+      total: 1,
+      items: [{ ...pair, mergeable: false, contradictions: ['tmdb_people_differ'] }],
+    });
+    renderQueue();
+    expect(await screen.findByText(/Remove the incorrect link before merging/)).toBeVisible();
+    expect(screen.getByText(/Different TMDB person IDs/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled();
+    expect(screen.queryByText(/merge them on StashDB/)).toBeNull();
+  });
+
   it('shows one item at a time, keeps StashDB’s two performers from merging, decides and moves on', async () => {
     renderQueue();
     expect(await screen.findByText('1 of 2')).toBeVisible();

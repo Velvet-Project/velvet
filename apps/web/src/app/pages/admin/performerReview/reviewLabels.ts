@@ -42,6 +42,8 @@ export const reviewReason = (item: PerformerProposal): string =>
 
 export const evidenceLabel = (code: string): string => {
   switch (code) {
+    case 'tmdb_people_differ':
+      return t`Different TMDB person IDs`;
     case 'stashdb_links_tmdb_person':
       return t`StashDB links to this TMDB person`;
     case 'shared_scene':

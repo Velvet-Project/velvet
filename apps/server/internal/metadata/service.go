@@ -761,6 +761,11 @@ func (service *Service) run(ctx context.Context, providerID, entityID, actor str
 		// Name searches on unlinked performers are always proposals, including
 		// those requested by the library refresh scheduler.
 		if entity.ProviderID == "" {
+			// A queued ID refresh may have lost its link since scheduling.
+			// Never turn it (or an old viewing-interest job) into a name search.
+			if SystemActor(actor) && actor != personSearchActor {
+				return RunResult{}, nil
+			}
 			entity.HoldForReview = true
 		} else if !storage.ValidTMDBPersonID(entity.ProviderID) {
 			return RunResult{}, storage.ErrMetadataProviderInvalid

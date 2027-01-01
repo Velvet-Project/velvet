@@ -1398,6 +1398,12 @@ func (service *Service) scheduleDueMetadataLane(ctx context.Context, now time.Ti
 			continue
 		}
 		if !service.metadataProviderReady(ctx, target.ProviderID, ready) {
+			if target.Purpose == string(metadataservice.RefreshPersonSearch) {
+				if err := service.repository.DeferMetadataRefreshScheduling(ctx, target, now.Add(discoveryPluginRetry)); err != nil {
+					return fmt.Errorf("defer performer search: %w", err)
+				}
+				continue
+			}
 			// A provider without its plugin can only fail, so its target
 			// waits without a job rather than recording one. A discovery
 			// target is kept for later, never cleared unsearched: the scene's

@@ -106,6 +106,7 @@ func TestClassifyRunFailureDefersOnlyThrottledScheduledRefreshes(t *testing.T) {
 		{purpose: metadata.RefreshOnDemand, retryAt: later},
 		{purpose: metadata.RefreshRecurring, retryAt: later, targetPurpose: "recurring", due: later},
 		{purpose: metadata.RefreshDiscovery, retryAt: later, targetPurpose: "discovery", due: later},
+		{purpose: metadata.RefreshPersonSearch, retryAt: later, targetPurpose: "person_search", due: later},
 		// Storage refuses an interest deferral; it re-derives interest from
 		// the provider's refresh policy, so interest defers as recurring.
 		{purpose: metadata.RefreshInterest, retryAt: later, targetPurpose: "recurring", due: later},
@@ -152,10 +153,13 @@ func TestRefreshPurposeReadsLegacyActorsAndTypedPurposes(t *testing.T) {
 		}
 	}
 	for target, want := range map[string]metadata.RefreshPurpose{"recurring": metadata.RefreshRecurring,
-		"interest": metadata.RefreshInterest, "discovery": metadata.RefreshDiscovery, "": metadata.RefreshRecurring} {
+		"interest": metadata.RefreshInterest, "discovery": metadata.RefreshDiscovery, "person_search": metadata.RefreshPersonSearch, "": metadata.RefreshRecurring} {
 		purpose := metadata.RefreshPurposeForTarget(target)
-		if purpose != want || metadata.ParseRefreshPurpose("", purpose.Actor()) != map[bool]metadata.RefreshPurpose{
-			true: metadata.RefreshDiscovery, false: metadata.RefreshRecurring}[want == metadata.RefreshDiscovery] {
+		fallback := want
+		if want == metadata.RefreshInterest {
+			fallback = metadata.RefreshRecurring
+		}
+		if purpose != want || metadata.ParseRefreshPurpose(target, purpose.Actor()) != want || metadata.ParseRefreshPurpose("", purpose.Actor()) != fallback {
 			t.Fatalf("target purpose %q = %q (actor %q)", target, purpose, purpose.Actor())
 		}
 	}

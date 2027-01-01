@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"testing"
@@ -15,11 +16,8 @@ import (
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
-// Library refresh provider selection characterization. These
-// tests pin which providers POST .../metadata/refreshes covers for each
-// scope, and which backfills it queues for each. An earlier version pinned the selection by
-// literal keys; it later moved onto the capability declaration,
-// which changed three cases in the metadata scope, each marked below.
+// These tests pin which providers POST .../metadata/refreshes covers for
+// each scope and which backfills it queues, independent of provider keys.
 
 // queueLibraryRefresh is the one entry the characterization drives: the
 // metadata module's library refresh over real storage.
@@ -140,16 +138,13 @@ func runLibraryRefreshSelectionCharacterization(t *testing.T, database *storage.
 			AllowedFields: []string{"external_alias", "performer_image_set"}, ImageHosts: []string{host}}
 	}
 	for _, spec := range []libraryRefreshProvider{
-		// Stash-box providers are covered, and discover scenes, whatever their
-		// key. Changed: privatebox now also queues discovery.
+		// Stash-box providers refresh entities and discover scenes under any key.
 		{key: "stashdb", params: stashBox("performer_image_set"), outbound: true, gallery: true, live: true},
 		{key: "fansdb", params: stashBox(), outbound: true, live: true},
 		{key: "privatebox", params: stashBox(), outbound: true, live: true},
-		// Changed: a custom JSON provider keyed theporndb is no longer
-		// covered; the key no longer stands for a capability.
+		// A familiar key alone does not give a custom JSON provider a capability.
 		{key: "theporndb", params: customJSON, outbound: true, live: true},
-		// TMDB providers are covered and discover scenes, whatever their key.
-		// Changed: tmdb-movies is now covered.
+		// An explicit metadata refresh covers TMDB performers and films under either key.
 		{key: "tmdb", params: tmdbPlugin, outbound: true, live: true},
 		{key: "tmdb-movies", params: tmdbPlugin, outbound: true, live: true},
 		{key: "gallery", params: performerGallery, outbound: true, gallery: true, live: true},
@@ -169,6 +164,17 @@ func runLibraryRefreshSelectionCharacterization(t *testing.T, database *storage.
 		fixture.add(spec)
 	}
 
+	// Enabling outbound access alone must not queue existing performers for TMDB.
+	initial, err := storage.MetadataRefreshBackfillsForTest(database, fixture.library.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"tmdb", "tmdb-movies"} {
+		if slices.Contains(initial["refresh"], fixture.providers[key].ID) {
+			t.Fatalf("enabling %s queued performer refresh before the library refresh", key)
+		}
+	}
+
 	// Another library's providers never take part.
 	other := newLibraryRefreshFixture(t, database)
 	other.add(libraryRefreshProvider{key: "stashdb", params: stashBox("performer_image_set"), outbound: true,
@@ -179,7 +185,7 @@ func runLibraryRefreshSelectionCharacterization(t *testing.T, database *storage.
 		t.Fatalf("metadata refresh = %#v, want scope metadata covering 6 providers", result)
 	}
 	expected := map[string][]string{
-		"refresh":   fixture.ids("stashdb", "fansdb", "privatebox", "gallery"),
+		"refresh":   fixture.ids("stashdb", "fansdb", "privatebox", "tmdb", "tmdb-movies", "gallery"),
 		"discovery": fixture.ids("stashdb", "fansdb", "privatebox", "tmdb", "tmdb-movies"),
 	}
 	if !reflect.DeepEqual(queued, expected) {

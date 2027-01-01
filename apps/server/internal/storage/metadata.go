@@ -1481,7 +1481,7 @@ func (database *Database) AccumulateMetadataClaims(ctx context.Context, provider
 					return nil, ErrMetadataClaimInvalid
 				}
 				if err := tx.QueryRowContext(ctx, database.bind(`SELECT EXISTS(SELECT 1 FROM catalog_entity_aliases
-					WHERE library_id=? AND namespace=? AND external_id=? AND entity_id=?)`), entity.LibraryID, alias.Namespace, alias.ExternalID, entity.ID).Scan(&linked); err != nil {
+					WHERE library_id=? AND namespace=? AND external_id=? AND entity_id=? AND retired_into='')`), entity.LibraryID, alias.Namespace, alias.ExternalID, entity.ID).Scan(&linked); err != nil {
 					return nil, err
 				}
 				if !linked {

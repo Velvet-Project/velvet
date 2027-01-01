@@ -2625,7 +2625,8 @@ func (database *Database) mergeCatalogEntitiesCheckedTx(ctx context.Context, tx 
 		return ErrCatalogRelationshipInvalid
 	}
 	// Two people's StashDB IDs never end up on one performer, whoever merges: only
-	// StashDB's own word joins two of its IDs. Other providers' IDs may be several.
+	// StashDB's own word joins two of its IDs. Check active TMDB person IDs
+	// when reading both profiles for the namesake check below.
 	if destination.Kind == CatalogEntityPerformer {
 		if keepProviderIDsApart {
 			if err := database.checkPerformerProviderIDsTx(ctx, tx, destination.LibraryID,
@@ -2633,7 +2634,7 @@ func (database *Database) mergeCatalogEntitiesCheckedTx(ctx context.Context, tx 
 				return err
 			}
 		}
-		if err := database.checkPerformerNamesakeMergeTx(ctx, tx, destinationID, sourceID); err != nil {
+		if err := database.checkPerformerNamesakeMergeTx(ctx, tx, destinationID, sourceID, keepProviderIDsApart); err != nil {
 			return err
 		}
 	}

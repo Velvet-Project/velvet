@@ -992,6 +992,11 @@ func writePerformerIdentityConflict(response http.ResponseWriter, request *http.
 	if writePerformerProviderIDsStay(response, request, err) {
 		return true
 	}
+	if errors.Is(err, storage.ErrTMDBPersonConflict) {
+		writeAPIError(response, request, http.StatusConflict, "tmdb_person_conflict",
+			"These TMDB IDs identify different people. Unlink the incorrect person before continuing.")
+		return true
+	}
 	if errors.Is(err, storage.ErrPerformerStashDBAmbiguous) {
 		writeAPIError(response, request, http.StatusConflict, "ambiguous_stashdb_performer",
 			"Multiple StashDB performers match. Review the credits on each scene and re-home or split them before merging.")

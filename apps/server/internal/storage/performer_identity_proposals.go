@@ -348,6 +348,12 @@ func (database *Database) ListPerformerIdentityProposals(ctx context.Context, pa
 			// Existing pending proposals predate some provider links. Show current evidence
 			// without rewriting the stored reason, verdict, or any merge checks.
 			first, second := profiles[firstID], profiles[secondID]
+			if tmdbPeopleDiffer(first, second) {
+				proposal.Mergeable = false
+				if !slices.Contains(proposal.Contradictions, performerIdentityTMDBPeopleDiffer) {
+					proposal.Contradictions = append(proposal.Contradictions, performerIdentityTMDBPeopleDiffer)
+				}
+			}
 			if proposal.Status == MetadataMatchPending && proposal.Reason != PerformerProposalReasonRehome &&
 				first.entity.LibraryID == params.LibraryID && second.entity.LibraryID == params.LibraryID &&
 				(first.linksTMDBPerson(second) || second.linksTMDBPerson(first)) {

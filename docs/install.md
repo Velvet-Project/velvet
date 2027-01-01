@@ -275,12 +275,15 @@ FansDB or TMDB with your own API key from that service. The provider plugins mus
 (step 7). **Films** works without TMDB. Configure the TMDB plugin in your library
 and confirm its terms. Scene lookups require a title classified as a film.
 
-With TMDB plugin 0.1.7 or later, performer refreshes use the linked TMDB person ID. When
-there is no link, Velvet sends the performer name to TMDB and puts results in Match Review.
-Even one exact name match needs approval. You can also search by name or person ID in the
-performer editor. The full refresh policy queues new performers automatically. The on-interest
-policy waits for a view. To include existing performers, run a library metadata refresh with
-TMDB selected. Reconnecting credentials alone does not start a library search.
+With TMDB plugin 0.1.7 or later and outbound access enabled, **Full refresh** searches
+TMDB once by name for each newly added performer without a TMDB link. An explicit
+library metadata refresh with TMDB selected also searches unlinked performers, including
+under **On interest**. To look up just one person, search by name or person ID in the
+performer editor. Name matches always go to Match Review, even a single exact match.
+
+Only linked performers refresh by ID on a recurring schedule under **Full refresh**.
+Opening a performer page or playing a scene never triggers a TMDB performer lookup.
+Reconnecting credentials alone does not start a library search.
 
 For a film without an existing TMDB link, a folder such as `Example (2020) {tmdb-123}`
 supplies the movie ID for a normal refresh. A manual search or ID takes precedence.

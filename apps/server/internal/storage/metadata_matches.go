@@ -161,9 +161,8 @@ func (database *Database) UpsertMetadataMatchCandidates(ctx context.Context, pro
 		}
 		if value.Unavailable {
 			if existing.ID != "" && existing.Status == MetadataMatchMatched {
-				namespace := provider.IdentityNamespace(entityKind)
 				existing.Available = false
-				if err := detachMetadataMatchAliasTx(ctx, tx, database, namespace, existing); err != nil {
+				if err := detachMetadataMatchAliasTx(ctx, tx, database, provider, existing); err != nil {
 					return nil, err
 				}
 			}
@@ -428,6 +427,19 @@ func (database *Database) DecideMetadataMatchCandidate(ctx context.Context,
 			return MetadataMatchCandidate{}, err
 		}
 	case decision == MetadataMatchMatched:
+		if provider.IsTMDBPerson(item.EntityKind) {
+			// Review holds the library identity lock. A second approval must
+			// never silently leave refreshes choosing between two people.
+			var other bool
+			if err := tx.QueryRowContext(ctx, database.bind(`SELECT EXISTS(SELECT 1 FROM catalog_entity_aliases a
+				WHERE a.entity_id=? AND a.external_id<>? AND `+tmdbPersonAliasSQL("a")+`)`),
+				item.EntityID, item.ExternalID).Scan(&other); err != nil {
+				return MetadataMatchCandidate{}, fmt.Errorf("check linked TMDB person: %w", err)
+			}
+			if other {
+				return MetadataMatchCandidate{}, ErrTMDBPersonConflict
+			}
+		}
 		if err := attachMetadataMatchAliasTx(ctx, tx, database, namespace, item); err != nil {
 			return MetadataMatchCandidate{}, err
 		}
@@ -453,7 +465,7 @@ func (database *Database) DecideMetadataMatchCandidate(ctx context.Context,
 			if err := deleteMetadataRefreshTargetTx(ctx, tx, database, item.ProviderID, refreshSceneID); err != nil {
 				return MetadataMatchCandidate{}, err
 			}
-		} else if err = detachMetadataMatchAliasTx(ctx, tx, database, namespace, item); err == nil {
+		} else if err = detachMetadataMatchAliasTx(ctx, tx, database, provider, item); err == nil {
 			err = deleteMetadataRefreshTargetTx(ctx, tx, database, item.ProviderID, item.EntityID)
 		}
 		if err != nil {
@@ -612,13 +624,29 @@ func metadataAliasInsertStatement(table, columns string) string {
 	return fmt.Sprintf("%s INTO %s (%s) VALUES (%s)%s", verb, table, columns, placeholders, suffix)
 }
 
-func detachMetadataMatchAliasTx(ctx context.Context, tx *sql.Tx, database *Database, namespace string, item MetadataMatchCandidate) error {
-	if _, err := tx.ExecContext(ctx, database.bind(`DELETE FROM catalog_entity_aliases
+func detachMetadataMatchAliasTx(ctx context.Context, tx *sql.Tx, database *Database, provider MetadataProvider, item MetadataMatchCandidate) error {
+	namespace := provider.IdentityNamespace(item.EntityKind)
+	result, err := tx.ExecContext(ctx, database.bind(`DELETE FROM catalog_entity_aliases
 		WHERE library_id=? AND namespace=? AND external_id=? AND entity_id=?`),
-		item.LibraryID, namespace, item.ExternalID, item.EntityID); err != nil {
+		item.LibraryID, namespace, item.ExternalID, item.EntityID)
+	if err != nil {
 		return fmt.Errorf("detach entity metadata match alias: %w", err)
 	}
-	return nil
+	if !provider.IsTMDBPerson(item.EntityKind) {
+		return nil
+	}
+	removed, err := result.RowsAffected()
+	if err != nil || removed == 0 {
+		return err
+	}
+	// Claims are attributed to the connection, not individual IDs. Only
+	// retract them when this was the last active person link for that key.
+	if _, err := tx.ExecContext(ctx, database.bind(`DELETE FROM relational_metadata_claims
+		WHERE entity_id=? AND provider=? AND NOT EXISTS (SELECT 1 FROM catalog_entity_aliases
+			WHERE entity_id=? AND namespace=? AND retired_into='')`), item.EntityID, provider.Key, item.EntityID, namespace); err != nil {
+		return fmt.Errorf("retract TMDB person claims: %w", err)
+	}
+	return database.queuePerformerIdentityChecksTx(ctx, tx, time.Now().UTC(), item.EntityID)
 }
 
 func scanMetadataMatchCandidate(scanner interface{ Scan(...any) error }, item *MetadataMatchCandidate, extra ...any) error {

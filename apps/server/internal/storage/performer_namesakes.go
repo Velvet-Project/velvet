@@ -170,12 +170,17 @@ func ambiguousStashDBPeople(groups ...performerNamesakes) []string {
 	return slices.Compact(people)
 }
 
-func (database *Database) checkPerformerNamesakeMergeTx(ctx context.Context, tx *sql.Tx, destinationID, sourceID string) error {
-	for _, entityID := range []string{destinationID, sourceID} {
-		profile, err := database.performerProfileTx(ctx, tx, entityID)
-		if err != nil {
-			return err
-		}
+func (database *Database) checkPerformerNamesakeMergeTx(ctx context.Context, tx *sql.Tx, destinationID, sourceID string, keepProviderIDsApart bool) error {
+	ids := []string{destinationID, sourceID}
+	profiles, err := database.performerProfilesTx(ctx, tx, ids)
+	if err != nil {
+		return err
+	}
+	if keepProviderIDsApart && tmdbPeopleDiffer(profiles[destinationID], profiles[sourceID]) {
+		return ErrTMDBPersonConflict
+	}
+	for _, id := range ids {
+		profile := profiles[id]
 		namesakes, err := database.performerStashDBNamesakesTx(ctx, tx, profile)
 		if err != nil {
 			return err

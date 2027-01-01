@@ -3,6 +3,7 @@ package storage_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -230,6 +231,38 @@ func TestACommonNameWithoutCorroborationIsOnlyProposed(t *testing.T) {
 
 // Contradicting data stops an automatic merge: with a shared scene the pair goes to review, and
 // without corroboration it is skipped. Birth dates a day apart do not contradict.
+func TestDifferentTMDBPeopleSharingANameAndSceneNeedReview(t *testing.T) {
+	f := newIdentityFixture(t)
+	now := time.Now().UTC()
+	_, err := f.database.CreateMetadataProvider(f.ctx, storage.CreateMetadataProviderParams{
+		LibraryID: f.library.ID, Key: "movies", Name: "TMDB", Version: "1", Adapter: storage.MetadataProviderAdapterPlugin,
+		PluginID: storage.MetadataTMDBPluginID, ContentProfile: storage.MetadataContentProfileGeneral, TermsAcceptedAt: &now,
+		Endpoint: "https://api.themoviedb.org/3", AllowedFields: []string{"external_alias", "name", "overview"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	create := func(namespace, id string) storage.CatalogEntity {
+		t.Helper()
+		p, err := f.database.CreateCatalogEntity(f.ctx, storage.CreateCatalogEntityParams{
+			LibraryID: f.library.ID, Kind: storage.CatalogEntityPerformer, Name: "Ava Example",
+			Aliases: []storage.CreateCatalogEntityAliasParams{{Namespace: namespace, ExternalID: id}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	first, second := create("movies:person", "22"), create("plugin-tmdb:person", "33")
+	f.onScene(0, first, second)
+	if got := f.reconcile(second); len(got.Merged) != 0 || len(got.Proposed) != 1 || !f.exists(first) || !f.exists(second) {
+		t.Fatalf("different TMDB people: %+v", got)
+	}
+	if _, err := f.database.MergeCatalogEntities(f.ctx, first.ID, second.ID, "manual"); !errors.Is(err, storage.ErrTMDBPersonConflict) {
+		t.Fatalf("conflicting TMDB merge: %v", err)
+	}
+}
+
 func TestContradictionsHoldAMergeForReview(t *testing.T) {
 	t.Parallel()
 	for _, item := range []struct {

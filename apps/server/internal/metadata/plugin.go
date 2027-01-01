@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/extensions"
+	"github.com/Velvet-Project/velvet-server/internal/pluginsources"
 	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
@@ -58,6 +59,17 @@ func (service *Service) fetchFromPlugin(ctx, runContext context.Context, provide
 	if until := service.heldUntil(ctx, provider, time.Now()); !until.IsZero() {
 		return nil, 0, service.failRun(ctx, provider, entityID, actor, "rate_limited",
 			&RunFailure{Code: "rate_limited", Cause: ErrProviderFailed, RetryAt: until})
+	}
+	// Older TMDB bundles understand movies only. Keep movie lookups working
+	// and report the required update before submitting a person to the plugin.
+	if provider.IsTMDBPerson(requestBody.Entity.Kind) {
+		status, err := service.plugins.MetadataProviderPlugin(runContext, provider.PluginID)
+		if err != nil {
+			return nil, 0, service.failRun(ctx, provider, entityID, actor, "plugin_unavailable", errors.Join(ErrPluginUnavailable, err))
+		}
+		if order, valid := pluginsources.CompareVersions(status.Version, "0.1.7"); status.State == extensions.MetadataPluginReady && (!valid || order < 0) {
+			return nil, 0, service.failRun(ctx, provider, entityID, actor, "plugin_upgrade_required", ErrPluginUpgradeRequired)
+		}
 	}
 	result, err := service.plugins.InvokeMetadataProvider(runContext, provider.PluginID, extensions.MetadataProviderCall{
 		Request: pluginFetchRequest(provider, requestBody), Credential: secret, ApprovedHosts: approvedPluginHosts(provider),

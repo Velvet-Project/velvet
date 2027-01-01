@@ -770,7 +770,9 @@ const ReviewItem: React.FC<{
       !proposal.mergeable &&
       status === 'pending' ? (
         <p className="mt-2 text-sm text-pearl-500">
-          {t`StashDB lists these as different performers, so they are not merged here. If they are one person, merge them on StashDB; Velvet follows StashDB.`}
+          {proposal.contradictions.includes('tmdb_people_differ')
+            ? t`These records link to different people on TMDB. Remove the incorrect link before merging.`
+            : t`StashDB lists these as different performers, so they are not merged here. If they are one person, merge them on StashDB; Velvet follows StashDB.`}
         </p>
       ) : null}
       <div className="mt-5 flex flex-wrap items-center gap-3">

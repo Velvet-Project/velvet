@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 )
 
@@ -30,6 +31,28 @@ func (p MetadataProvider) RequiresFilm() bool {
 // tmdbPluginSQL is the provider half of IsTMDBPerson for queued work.
 func tmdbPluginSQL(p string) string {
 	return "(" + p + ".adapter_kind='plugin' AND " + p + ".plugin_id='" + MetadataTMDBPluginID + "')"
+}
+
+var ErrTMDBPersonConflict = errors.New("unlink the conflicting TMDB person before combining these records")
+
+func tmdbPeopleDiffer(first, second performerProfile) bool {
+	for _, left := range first.tmdbPersonIDs {
+		for _, right := range second.tmdbPersonIDs {
+			if left != right {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// tmdbPersonAliasSQL recognizes active cast credits and approved people, including
+// TMDB installations configured under a custom key. Other providers may also
+// use namespaces ending in :person.
+func tmdbPersonAliasSQL(a string) string {
+	return a + ".retired_into='' AND (" + a + ".namespace='" + tmdbPersonNamespace + "' OR (" +
+		a + ".namespace LIKE '%:person' AND EXISTS (SELECT 1 FROM metadata_providers p WHERE p.library_id=" +
+		a + ".library_id AND p.provider_key||':person'=" + a + ".namespace AND " + tmdbPluginSQL("p") + ")))"
 }
 
 // filmProviderSQL mirrors RequiresFilm for discovery and target selection.

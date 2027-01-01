@@ -15,6 +15,7 @@ type refreshScheduleRepository struct {
 	targets      []storage.MetadataProviderRefreshTarget
 	created      []string
 	scheduled    []string
+	deferred     []string
 	queued       int
 	queuedPeople int
 	asked        []int
@@ -71,6 +72,34 @@ func (runner *pluginReadinessRunner) RunWithIDOptions(context.Context, string, s
 func (runner *pluginReadinessRunner) ProviderPluginReady(_ context.Context, providerID string) (bool, error) {
 	runner.checks++
 	return runner.ready[providerID], nil
+}
+
+func (repository *refreshScheduleRepository) DeferMetadataRefreshScheduling(_ context.Context,
+	target storage.MetadataProviderRefreshTarget, _ time.Time) error {
+	repository.deferred = append(repository.deferred, target.EntityID)
+	return nil
+}
+
+func TestScheduledTMDBSearchWaitsForPluginAndKeepsItsPurpose(t *testing.T) {
+	target := storage.MetadataProviderRefreshTarget{ProviderID: "movies", LibraryID: "library", EntityID: "person",
+		Purpose: "person_search", EntityKind: "performer", DueAt: time.Now().UTC()}
+	repository := &kindRecordingRepository{refreshScheduleRepository: refreshScheduleRepository{targets: []storage.MetadataProviderRefreshTarget{target}}}
+	runner := &pluginReadinessRunner{ready: map[string]bool{}}
+	service := &Service{repository: repository, metadataProvider: runner}
+	if err := service.scheduleDueMetadataRefreshes(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(repository.deferred) != 1 || len(repository.scheduled) != 0 || len(repository.requests) != 0 {
+		t.Fatal("missing plugin consumed a one-shot search")
+	}
+	runner.ready[target.ProviderID] = true
+	if err := service.scheduleDueMetadataRefreshes(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(repository.requests) != 1 || repository.requests[0].Purpose != target.Purpose ||
+		repository.requests[0].Actor != metadataservice.RefreshPersonSearch.Actor() || len(repository.scheduled) != 1 {
+		t.Fatalf("unexpected search jobs: %+v", repository.requests)
+	}
 }
 
 func TestScheduledRefreshSkipsAProviderWithoutItsPlugin(t *testing.T) {

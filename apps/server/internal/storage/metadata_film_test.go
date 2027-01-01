@@ -355,7 +355,14 @@ func TestTMDBPerformerRefreshAndMatchOwnership(t *testing.T) {
 		}
 		return entity.ID
 	}
-	a, b := create(storage.CatalogEntityPerformer, "Actor A"), create(storage.CatalogEntityPerformer, "Actor B")
+	original, err := db.CreateCatalogEntity(f.ctx, storage.CreateCatalogEntityParams{
+		LibraryID: f.library.ID, Kind: storage.CatalogEntityPerformer, Name: "Actor A",
+		Claims: []storage.CreateMetadataClaimParams{{Field: "name", Provider: "local", ValueJSON: json.RawMessage(`"Local name"`), EvidenceJSON: json.RawMessage(`{}`)}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, b := original.ID, create(storage.CatalogEntityPerformer, "Actor B")
 	studio := create(storage.CatalogEntityStudio, "Studio")
 	_, err = db.UpdateMetadataProviderPolicy(f.ctx, p.ID, storage.UpdateMetadataProviderPolicyParams{OutboundEnabled: true, ContentProfile: storage.MetadataContentProfileGeneral}, "operator")
 	if err != nil {
@@ -393,7 +400,24 @@ func TestTMDBPerformerRefreshAndMatchOwnership(t *testing.T) {
 	if err = review(first, storage.MetadataMatchMatched); err != nil {
 		t.Fatal(err)
 	}
-	claims := []storage.ProviderMetadataClaim{{Field: "external_alias", ValueJSON: json.RawMessage(`{"namespace":"movies:person","externalId":"22"}`), EvidenceJSON: json.RawMessage(`{}`), Confidence: 1, Authority: 50, ObservedAt: now}}
+	alternatives, err := propose(a, "performer", "33")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var other storage.MetadataMatchCandidate
+	for _, item := range alternatives {
+		if item.ExternalID == "33" {
+			other = item
+		}
+	}
+	if err := review(other, storage.MetadataMatchMatched); !errors.Is(err, storage.ErrTMDBPersonConflict) {
+		t.Fatalf("second person attached to the same performer: %v", err)
+	}
+	claims := []storage.ProviderMetadataClaim{
+		{Field: "external_alias", ValueJSON: json.RawMessage(`{"namespace":"movies:person","externalId":"22"}`), EvidenceJSON: json.RawMessage(`{}`), Confidence: 1, Authority: 50, ObservedAt: now},
+		{Field: "name", ValueJSON: json.RawMessage(`"Wrong name"`), EvidenceJSON: json.RawMessage(`{}`), Confidence: 1, Authority: 50, ObservedAt: now},
+		{Field: "overview", ValueJSON: json.RawMessage(`"Wrong bio"`), EvidenceJSON: json.RawMessage(`{}`), Confidence: 1, Authority: 50, ObservedAt: now},
+	}
 	if _, err = db.AccumulateMetadataClaims(f.ctx, p.ID, a, claims); err != nil {
 		t.Fatalf("refresh %v", err)
 	}
@@ -415,6 +439,17 @@ func TestTMDBPerformerRefreshAndMatchOwnership(t *testing.T) {
 	}
 	if _, err = db.AccumulateMetadataClaims(f.ctx, p.ID, a, claims); !errors.Is(err, storage.ErrMetadataMatchOwned) {
 		t.Fatalf("stale refresh after unlink: %v", err)
+	}
+	if got, err := db.ListMetadataClaims(f.ctx, a, "name"); err != nil || len(got) != 1 || got[0].Provider != "local" {
+		t.Fatalf("unlink must retain only the local name: %v %v", got, err)
+	}
+	for _, field := range []string{"overview", "external_alias"} {
+		if got, err := db.ListMetadataClaims(f.ctx, a, field); err != nil || len(got) != 0 {
+			t.Fatalf("stale %s after unlink: %v %v", field, got, err)
+		}
+	}
+	if err := review(other, storage.MetadataMatchMatched); err != nil {
+		t.Fatalf("second person should be available after unlink: %v", err)
 	}
 }
 
@@ -445,20 +480,74 @@ func TestTMDBNewPerformersUseConfiguredRefreshPolicy(t *testing.T) {
 				return e.ID
 			}
 			person, studio := create(storage.CatalogEntityPerformer), create(storage.CatalogEntityStudio)
-			check := func(count int) {
+			check := func(at time.Time, count int) []storage.MetadataProviderRefreshTarget {
 				t.Helper()
-				due, err := db.ListDueMetadataProviderRefreshTargetsFor(f.ctx, now.Add(time.Minute), 50, true)
-				if err != nil || len(due) != count || (count > 0 && (due[0].ProviderID != provider.ID || due[0].EntityID != person)) {
+				due, err := db.ListDueMetadataProviderRefreshTargetsFor(f.ctx, at, 50, true)
+				if err != nil || len(due) != count || (count > 0 && (due[0].ProviderID != provider.ID || due[0].EntityID != person || due[0].Purpose != "person_search")) {
 					t.Fatalf("expected %d due: %+v %v", count, due, err)
 				}
+				return due
 			}
-			if policy == storage.MetadataRefreshPolicyOnInterest {
-				check(0)
-				if err := db.RecordMetadataInterest(f.ctx, []string{person, studio}, now); err != nil {
+			sweep := func() {
+				t.Helper()
+				if _, err := db.QueueLibraryMetadataRefresh(f.ctx, storage.LibraryMetadataRefresh{LibraryID: f.library.ID, Actor: "operator", Scope: storage.MetadataRefreshAll, ProviderIDs: []string{provider.ID}}); err != nil {
 					t.Fatal(err)
 				}
 			}
-			check(1)
+			start := now.Add(time.Minute)
+			if policy == storage.MetadataRefreshPolicyOnInterest {
+				check(start, 0)
+				if err := db.RecordMetadataInterest(f.ctx, []string{person, studio}, now); err != nil {
+					t.Fatal(err)
+				}
+				check(start, 0)
+				sweep()
+			}
+			target := check(start, 1)[0]
+			if err := db.MarkMetadataProviderRefreshScheduled(f.ctx, target, start); err != nil {
+				t.Fatal(err)
+			}
+			later := start.Add(72 * time.Hour)
+			check(later, 0)
+			// A rate limit may defer the same attempt, without making it periodic.
+			target.DueAt = start.Add(time.Hour)
+			if err := db.DeferMetadataProviderRefresh(f.ctx, target); err != nil {
+				t.Fatal(err)
+			}
+			check(start, 0)
+			if err := db.MarkMetadataProviderRefreshScheduled(f.ctx, check(target.DueAt, 1)[0], target.DueAt); err != nil {
+				t.Fatal(err)
+			}
+			check(later, 0)
+			sweep()
+			check(later, 1)
+
+			// A cast import already linked by ID can keep refreshing under Full.
+			linked, err := db.CreateCatalogEntity(f.ctx, storage.CreateCatalogEntityParams{
+				LibraryID: f.library.ID, Kind: storage.CatalogEntityPerformer, Name: "Actor",
+				Aliases: []storage.CreateCatalogEntityAliasParams{{Namespace: "tmdb:person", ExternalID: "123"}},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			sweep()
+			due, err := db.ListDueMetadataProviderRefreshTargetsFor(f.ctx, start, 50, true)
+			if err != nil || len(due) != 2 {
+				t.Fatalf("explicit refresh with a linked person: %+v %v", due, err)
+			}
+			for _, item := range due {
+				if err := db.MarkMetadataProviderRefreshScheduled(f.ctx, item, start); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := db.RecordMetadataInterest(f.ctx, []string{linked.ID, person}, later); err != nil {
+				t.Fatal(err)
+			}
+			if policy == storage.MetadataRefreshPolicyOnInterest {
+				check(later, 0)
+			} else if due, err := db.ListDueMetadataProviderRefreshTargetsFor(f.ctx, later, 50, true); err != nil || len(due) != 1 || due[0].EntityID != linked.ID || due[0].Purpose != "recurring" {
+				t.Fatalf("only linked IDs may recur: %+v %v", due, err)
+			}
 		})
 	}
 }

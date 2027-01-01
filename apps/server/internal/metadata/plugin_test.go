@@ -578,7 +578,15 @@ func TestTMDBPersonSearchAndRefresh(t *testing.T) {
 		return err
 	}
 	plugins.result = extensions.MetadataProviderResult{Outcome: extensions.MetadataOutcomeCandidates, Candidates: []extensions.MetadataFetchCandidate{{ExternalID: "14", DisplayName: "Local Name", Evidence: json.RawMessage(`{}`)}}}
-	if err := run(metadata.RunOptions{Background: true}); !hasFailureCode(err, "match_review_required") || len(repo.matchCandidates) != 1 || len(repo.claims) != 0 {
+	plugins.status.Version = "0.1.6"
+	if err := run(metadata.RunOptions{}); !hasFailureCode(err, "plugin_upgrade_required") || !errors.Is(err, metadata.ErrPluginUpgradeRequired) || len(plugins.calls) != 0 {
+		t.Fatalf("old movie-only plugin: %v calls %d", err, len(plugins.calls))
+	}
+	plugins.status.Version = "0.1.7"
+	if _, err := service.RunWithOptions(t.Context(), repo.provider.ID, repo.entity.Entity.ID, metadata.RefreshRecurring.Actor(), metadata.RunOptions{Background: true}); err != nil || len(plugins.calls) != 0 {
+		t.Fatalf("stale refresh searched unlinked performer: %v calls %d", err, len(plugins.calls))
+	}
+	if _, err := service.RunWithOptions(t.Context(), repo.provider.ID, repo.entity.Entity.ID, metadata.RefreshPersonSearch.Actor(), metadata.RunOptions{Background: true}); !hasFailureCode(err, "match_review_required") || len(repo.matchCandidates) != 1 || len(repo.claims) != 0 {
 		t.Fatalf("unlinked refresh: %v candidates %v claims %v", err, repo.matchCandidates, repo.claims)
 	}
 	if r := plugins.calls[0].Request; !r.HoldForReview || r.Entity.ExternalID != "" || r.Entity.Name != "Local Name" || len(r.Entity.StashBoxIDs) > 0 {

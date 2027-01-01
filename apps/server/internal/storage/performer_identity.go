@@ -66,6 +66,7 @@ const (
 	performerIdentityGenderDiffers    = "gender_differs"
 	performerIdentityBirthDateDiffers = "birth_date_differs"
 	performerIdentityCountryDiffers   = "country_differs"
+	performerIdentityTMDBPeopleDiffer = "tmdb_people_differ"
 	// performerIdentityStashDBJoined is StashDB's own word that the two records' StashDB IDs are
 	// one performer; performerIdentityStashDBPeopleDiffer is StashDB listing them as two.
 	performerIdentityStashDBJoined         = "stashdb_joined"
@@ -136,6 +137,7 @@ const providerRedirectHopLimit = 10
 // performerProfile is what the rule reads about one performer.
 type performerProfile struct {
 	stashTMDBID              string
+	tmdbPersonIDs            []string
 	entity                   CatalogEntity
 	keys                     map[string]bool
 	stashNames, stashAliases map[string]bool
@@ -689,19 +691,25 @@ func (database *Database) performerProfilesTx(ctx context.Context, tx *sql.Tx, e
 	if len(profiles) != len(ids) {
 		return nil, ErrCatalogEntityNotFound
 	}
-	aliases, err := tx.QueryContext(ctx, database.bind(`SELECT entity_id, namespace, external_id FROM catalog_entity_aliases
+	aliases, err := tx.QueryContext(ctx, database.bind(`SELECT entity_id, namespace, external_id,
+		`+tmdbPersonAliasSQL("a")+` FROM catalog_entity_aliases a
 		WHERE entity_id = ANY(CAST(? AS text[])) ORDER BY entity_id, namespace COLLATE "C", external_id COLLATE "C"`), ids)
 	if err != nil {
 		return nil, fmt.Errorf("read performer aliases: %w", err)
 	}
 	for aliases.Next() {
 		var entityID, namespace, externalID string
-		if err := aliases.Scan(&entityID, &namespace, &externalID); err != nil {
+		var tmdbPerson bool
+		if err := aliases.Scan(&entityID, &namespace, &externalID, &tmdbPerson); err != nil {
 			_ = aliases.Close()
 			return nil, err
 		}
 		profile := profiles[entityID]
 		profile.namespaces[namespace] = append(profile.namespaces[namespace], externalID)
+		if tmdbPerson {
+			profile.tmdbPersonIDs = append(profile.tmdbPersonIDs, externalID)
+			profiles[entityID] = profile
+		}
 	}
 	if err := aliases.Close(); err != nil {
 		return nil, err
@@ -943,6 +951,11 @@ func (database *Database) performerIdentityVerdictTx(ctx context.Context, tx *sq
 		}
 	}
 	evidence.Contradictions = append(evidence.Contradictions, performerContradictions(first, second)...)
+	// Even a shared scene or an upstream StashDB redirect cannot decide
+	// which of two different TMDB people belongs on the merged record.
+	if slices.Contains(evidence.Contradictions, performerIdentityTMDBPeopleDiffer) {
+		return performerIdentityVerdict{outcome: "propose", evidence: evidence}, nil
+	}
 	corroborated, contradicted := len(evidence.Corroborations) > 0, len(evidence.Contradictions) > 0
 	// Upstream decides StashDB identity (2026-11-19): two records that both hold StashDB IDs
 	// are one person only when StashDB's own word joins the IDs (a redirect, or its record listing
@@ -998,6 +1011,9 @@ func (database *Database) performerIdentityVerdictTx(ctx context.Context, tx *sq
 // names were checked).
 func performerContradictions(first, second performerProfile) []string {
 	contradictions := []string{}
+	if tmdbPeopleDiffer(first, second) {
+		contradictions = append(contradictions, performerIdentityTMDBPeopleDiffer)
+	}
 	if performerGendersDiffer(first.gender, second.gender) {
 		contradictions = append(contradictions, performerIdentityGenderDiffers)
 	}
@@ -2155,7 +2171,7 @@ func (database *Database) followProviderRedirectTx(ctx context.Context, tx *sql.
 		// StashDB's redirect is its own word and decides the pair. Another provider's redirect is
 		// weighed like any evidence: a contradicted pair is proposed, not merged (// two ThePornDB "Alpha Person" records from the US and Australia merged when one redirected
 		// to the other).
-		if !IsStashDBNamespace(redirect.namespace) {
+		if !IsStashDBNamespace(redirect.namespace) || tmdbPeopleDiffer(first, second) {
 			contradictions := performerContradictions(first, second)
 			decided := map[string]bool{}
 			ambiguous := false

@@ -13,27 +13,30 @@ import (
 type RefreshPurpose string
 
 const (
-	RefreshOnDemand  RefreshPurpose = ""
-	RefreshRecurring RefreshPurpose = "recurring"
-	RefreshDiscovery RefreshPurpose = "discovery"
-	RefreshInterest  RefreshPurpose = "interest"
+	RefreshOnDemand     RefreshPurpose = ""
+	RefreshRecurring    RefreshPurpose = "recurring"
+	RefreshDiscovery    RefreshPurpose = "discovery"
+	RefreshInterest     RefreshPurpose = "interest"
+	RefreshPersonSearch RefreshPurpose = "person_search"
 )
 
 // The audit actors scheduled refreshes record. Requests queued before the
 // purpose was typed carry the purpose only through these.
 const (
-	refreshActor   = "system:metadata-refresh"
-	discoveryActor = "system:stash-migration-discovery"
+	refreshActor      = "system:metadata-refresh"
+	discoveryActor    = "system:stash-migration-discovery"
+	personSearchActor = "system:metadata-person-search"
 )
 
 // RefreshPurposeForTarget is the purpose a due refresh target is run for.
-// Any target that is not discovery refreshes as it always has.
 func RefreshPurposeForTarget(targetPurpose string) RefreshPurpose {
 	switch RefreshPurpose(targetPurpose) {
 	case RefreshDiscovery:
 		return RefreshDiscovery
 	case RefreshInterest:
 		return RefreshInterest
+	case RefreshPersonSearch:
+		return RefreshPersonSearch
 	default:
 		return RefreshRecurring
 	}
@@ -43,7 +46,7 @@ func RefreshPurposeForTarget(targetPurpose string) RefreshPurpose {
 // the actor for runs queued before the purpose was typed.
 func ParseRefreshPurpose(purpose, actor string) RefreshPurpose {
 	switch parsed := RefreshPurpose(purpose); parsed {
-	case RefreshRecurring, RefreshDiscovery, RefreshInterest:
+	case RefreshRecurring, RefreshDiscovery, RefreshInterest, RefreshPersonSearch:
 		return parsed
 	}
 	switch actor {
@@ -51,6 +54,8 @@ func ParseRefreshPurpose(purpose, actor string) RefreshPurpose {
 		return RefreshRecurring
 	case discoveryActor:
 		return RefreshDiscovery
+	case personSearchActor:
+		return RefreshPersonSearch
 	default:
 		return RefreshOnDemand
 	}
@@ -64,6 +69,8 @@ func (purpose RefreshPurpose) Actor() string {
 	switch purpose {
 	case RefreshDiscovery:
 		return discoveryActor
+	case RefreshPersonSearch:
+		return personSearchActor
 	case RefreshRecurring, RefreshInterest:
 		return refreshActor
 	default:
@@ -166,8 +173,8 @@ func ClassifyRunFailure(err error, purpose RefreshPurpose, now time.Time) RunCla
 	classification.Hold = due
 	if purpose.Scheduled() {
 		targetPurpose := string(RefreshRecurring)
-		if purpose == RefreshDiscovery {
-			targetPurpose = string(RefreshDiscovery)
+		if purpose == RefreshDiscovery || purpose == RefreshPersonSearch {
+			targetPurpose = string(purpose)
 		}
 		classification.Deferral = &RefreshDeferral{TargetPurpose: targetPurpose, DueAt: due,
 			Message: "The provider rate limit was reached. An automatic retry is scheduled."}
@@ -225,6 +232,8 @@ func runFailureMessage(code string) string {
 		return "The metadata provider response was too large."
 	case "provider_misconfigured", "request_invalid", "invalid_alias":
 		return "The metadata provider configuration is invalid."
+	case "plugin_upgrade_required":
+		return "This lookup needs a newer version of the metadata plugin. Review the update in Plugins."
 	case "plugin_update_required":
 		return "The metadata provider's API Key needs its plugin's update. Approve the update in Plugins."
 	case "plugin_unavailable":
