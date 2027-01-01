@@ -3973,6 +3973,10 @@ msgstr "pIm ngu'meH De'"
 msgid "Different gender"
 msgstr "pIm be' loD Segh"
 
+#: src/app/pages/admin/performerReview/reviewLabels.ts:46
+msgid "Different TMDB person IDs"
+msgstr "pIm TMDB nuv ID-mey"
+
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:289
 msgid "differs"
 msgstr "rap be'"
@@ -13192,6 +13196,10 @@ msgstr "{providerName}Daq {0} ngu'meH ta pIm tu'lu'. ta lugh yIngu'."
 #: src/components/CatalogEntityMerge.tsx:241
 msgid "These records could not be merged."
 msgstr "tameyvam tay'moHlaHbe' pat."
+
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:774
+msgid "These records link to different people on TMDB. Remove the incorrect link before merging."
+msgstr "TMDB-Daq nuvpu' pIm rar tameyvam. Datay'moHpa' rarwI' lughbe' yIteq."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:126
 msgid "These rules are enforced by Velvet Server across web, mobile, TV, XR, and protocol clients."

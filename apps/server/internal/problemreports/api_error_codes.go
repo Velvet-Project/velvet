@@ -309,6 +309,7 @@ var APIErrorCodes = []string{
 	"subtitles_unavailable",
 	"timed_action_not_found",
 	"title_not_found",
+	"tmdb_person_conflict",
 	"unknown_operation",
 	"unsupported_api_version",
 	"unsupported_stash_version",

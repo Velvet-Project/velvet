@@ -3942,6 +3942,10 @@ msgstr "Mention distinctive différente"
 msgid "Different gender"
 msgstr "Genre différent"
 
+#: src/app/pages/admin/performerReview/reviewLabels.ts:46
+msgid "Different TMDB person IDs"
+msgstr "Identifiants de personne différents sur TMDB"
+
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:289
 msgid "differs"
 msgstr "diffère"
@@ -13161,6 +13165,10 @@ msgstr "Il s’agit de {0} identités différentes sur {providerName}. Vérifiez
 #: src/components/CatalogEntityMerge.tsx:241
 msgid "These records could not be merged."
 msgstr "Ces enregistrements n'ont pas pu être fusionnés."
+
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:774
+msgid "These records link to different people on TMDB. Remove the incorrect link before merging."
+msgstr "Ces fiches renvoient à des personnes différentes sur TMDB. Supprimez le lien incorrect avant de les fusionner."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:126
 msgid "These rules are enforced by Velvet Server across web, mobile, TV, XR, and protocol clients."

@@ -3942,6 +3942,10 @@ msgstr "Anderer Unterscheidungszusatz"
 msgid "Different gender"
 msgstr "Anderes Geschlecht"
 
+#: src/app/pages/admin/performerReview/reviewLabels.ts:46
+msgid "Different TMDB person IDs"
+msgstr "Unterschiedliche Personen-IDs bei TMDB"
+
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:289
 msgid "differs"
 msgstr "weicht ab"
@@ -13161,6 +13165,10 @@ msgstr "Dies sind {0} verschiedene Identitäten auf {providerName}. Prüfen Sie,
 #: src/components/CatalogEntityMerge.tsx:241
 msgid "These records could not be merged."
 msgstr "Diese Datensätze konnten nicht zusammengeführt werden."
+
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:774
+msgid "These records link to different people on TMDB. Remove the incorrect link before merging."
+msgstr "Diese Einträge verweisen auf unterschiedliche Personen bei TMDB. Entferne vor dem Zusammenführen die falsche Verknüpfung."
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:126
 msgid "These rules are enforced by Velvet Server across web, mobile, TV, XR, and protocol clients."

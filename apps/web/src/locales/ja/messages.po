@@ -3942,6 +3942,10 @@ msgstr "識別情報が違う"
 msgid "Different gender"
 msgstr "性別が違う"
 
+#: src/app/pages/admin/performerReview/reviewLabels.ts:46
+msgid "Different TMDB person IDs"
+msgstr "TMDBの人物IDが異なります"
+
 #: src/app/pages/admin/performerReview/ReviewItem.tsx:289
 msgid "differs"
 msgstr "相違あり"
@@ -13161,6 +13165,10 @@ msgstr "これらは {providerName} 上の {0} 件の異なる ID です。ど�
 #: src/components/CatalogEntityMerge.tsx:241
 msgid "These records could not be merged."
 msgstr "これらのレコードをマージできませんでした。"
+
+#: src/app/pages/admin/performerReview/ReviewItem.tsx:774
+msgid "These records link to different people on TMDB. Remove the incorrect link before merging."
+msgstr "これらのレコードはTMDB上の別々の人物にリンクしています。統合する前に、誤ったリンクを削除してください。"
 
 #: src/app/pages/admin/ClientPolicyAdmin.tsx:126
 msgid "These rules are enforced by Velvet Server across web, mobile, TV, XR, and protocol clients."
