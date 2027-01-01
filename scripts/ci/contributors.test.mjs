@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { assess, historyRef, landedAuthors } from './contributors.mjs';
+import { assess, historyRef, isLandedDependencySquash, landedAuthors } from './contributors.mjs';
 
 const author = { id: 25, login: 'octocat', type: 'User' };
 const pr = { number: 12, user: author, labels: [], state: 'open' };
@@ -55,4 +55,17 @@ test('only pull request CI may audit landed identities at a validated base', () 
     assert.throws(() => historyRef({ ...prEnv, VELVET_CI_PULL_REQUEST_BASE: base }), /base/);
   }
   assert.equal(historyRef({ ...prEnv, VELVET_CI_PULL_REQUEST_BASE: sha }), sha);
+});
+
+test('the five dependency squashes are recognized only by full object and both identities', () => {
+  const bot = '29139614+renovate[bot]@users.noreply.github.com';
+  const github = 'noreply@github.com';
+  const oid = '0f1c4be8c4afa274bd6806f8c5988d9c2790efb7';
+  assert.equal(isLandedDependencySquash(oid, bot, github), true);
+  assert.equal(isLandedDependencySquash(oid.slice(0, 12), bot, github), false);
+  assert.equal(isLandedDependencySquash('a'.repeat(40), bot, github), false);
+  assert.equal(isLandedDependencySquash(oid, 'someone@example.com', github), false);
+  assert.equal(isLandedDependencySquash(oid, bot, 'someone@example.com'), false);
+  assert.equal(landedAuthors.has(bot), false);
+  assert.equal(landedAuthors.has(github), false);
 });

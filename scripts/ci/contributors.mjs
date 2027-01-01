@@ -7,6 +7,22 @@ const landed = new Map([[679864, 'zenjabba']]);
 export const landedAuthors = new Set(Array.from(landed,
   ([id, login]) => `${id}+${login}@users.noreply.github.com`));
 
+// GitHub squashed Renovate PRs #88–92 using its own committer. This records
+// only the five reviewed objects. It grants neither account contributor status.
+const dependencySquashes = new Set([
+  '8020d6c6a93dbe37517f388f4cb777a437c5f5fa', // #88
+  '4bfcd8f64112f5604f12e0192c5eb80404853f4e', // #89
+  'c38e16439222b9d04e74dade8f1ee8095ae56576', // #90
+  '2cd1f9193b4167628606ae7820e5f65e9f48cdf6', // #91
+  '0f1c4be8c4afa274bd6806f8c5988d9c2790efb7', // #92
+]);
+
+export function isLandedDependencySquash(oid, author, committer) {
+  return dependencySquashes.has(oid) &&
+    author === '29139614+renovate[bot]@users.noreply.github.com' &&
+    committer === 'noreply@github.com';
+}
+
 // The committer rule is for landed history. Outside contributors must use
 // their own identities on proposed commits. Pushes still audit all of HEAD.
 export function historyRef(env) {

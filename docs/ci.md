@@ -34,6 +34,13 @@ use the project committer. Verify the resulting history with `make monorepo-chec
 before pushing. Review any additional authors, third-party material, changes of
 employer and exceptions manually, even with a passing check.
 
+For project and Renovate updates, check the project author and committer on
+each commit, then fast-forward to the reviewed head after checks pass.
+GitHub's squash merge can change the identities and add co-author trailers.
+The history check recognizes the five existing GitHub squashes for #88–92 by
+full commit ID and both identities. Future commits still require the project
+committer.
+
 ### Running the contribution check
 
 Use Node 26 in a trusted checkout on an organization-controlled host. Never run

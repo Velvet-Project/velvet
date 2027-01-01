@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { historyRef, landedAuthors } from './ci/contributors.mjs';
+import { historyRef, isLandedDependencySquash, landedAuthors } from './ci/contributors.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const required = [
@@ -68,13 +68,18 @@ if (/docker pull (?:postgres|valkey|alpine|debian)/.test(releaseWorkflow)) {
   throw new Error('release workflow pulls a service image by a mutable tag');
 }
 
+const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
 const history = historyRef(process.env);
-const authors = new Set(
-  execFileSync('git', ['log', '--format=%ae', history], { cwd: root, encoding: 'utf8' })
-    .trim()
-    .split(/\r?\n/)
-    .filter(Boolean)
-);
+const authors = new Set();
+const committers = new Set();
+const identities = git(['log', '--format=%H%x00%ae%x00%ce', history]);
+for (const row of identities.split('\n')) {
+  if (!row) continue;
+  const [oid, author, committer] = row.split('\0');
+  if (isLandedDependencySquash(oid, author, committer)) continue;
+  authors.add(author);
+  committers.add(committer);
+}
 const unexpectedAuthors = [...authors].filter(
   (email) => email !== 'velvet-project@users.noreply.github.com' && !landedAuthors.has(email)
 );
@@ -82,12 +87,6 @@ if (!authors.has('velvet-project@users.noreply.github.com') || unexpectedAuthors
   throw new Error(`unexpected commit identity: ${unexpectedAuthors.join(', ') || [...authors].join(', ')}`);
 }
 
-const committers = new Set(
-  execFileSync('git', ['log', '--format=%ce', history], { cwd: root, encoding: 'utf8' })
-    .trim()
-    .split(/\r?\n/)
-    .filter(Boolean)
-);
 if (committers.size !== 1 || !committers.has('velvet-project@users.noreply.github.com')) {
   throw new Error(`unexpected committer identity: ${[...committers].join(', ')}`);
 }
@@ -104,8 +103,6 @@ const taggers = execFileSync(
 if (taggers.some((email) => email !== 'velvet-project@users.noreply.github.com')) {
   throw new Error(`unexpected tagger identity: ${[...new Set(taggers)].join(', ')}`);
 }
-
-const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
 
 // Service commits carry no AI attribution; contributors disclose tools as CONTRIBUTING.md asks.
 const attribution = /^(co-authored-by|assisted-by|generated-by):|\bgenerated (with|by)\b/im;
