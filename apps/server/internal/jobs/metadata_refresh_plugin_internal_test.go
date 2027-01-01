@@ -60,8 +60,10 @@ func (repository *refreshScheduleRepository) DeferHeldMetadataProviderRefresh(co
 }
 
 type pluginReadinessRunner struct {
-	ready  map[string]bool
-	checks int
+	ready      map[string]bool
+	moviesOnly bool
+	statusErr  error
+	checks     int
 }
 
 func (runner *pluginReadinessRunner) RunWithIDOptions(context.Context, string, string, string, string,
@@ -69,15 +71,42 @@ func (runner *pluginReadinessRunner) RunWithIDOptions(context.Context, string, s
 	return metadataservice.RunResult{}, nil
 }
 
-func (runner *pluginReadinessRunner) ProviderPluginReady(_ context.Context, providerID string) (bool, error) {
+func (runner *pluginReadinessRunner) ProviderPluginReady(_ context.Context, providerID, kind string) (bool, error) {
 	runner.checks++
-	return runner.ready[providerID], nil
+	if runner.moviesOnly && kind == "performer" {
+		return false, nil
+	}
+	return runner.ready[providerID], runner.statusErr
 }
 
 func (repository *refreshScheduleRepository) DeferMetadataRefreshScheduling(_ context.Context,
 	target storage.MetadataProviderRefreshTarget, _ time.Time) error {
 	repository.deferred = append(repository.deferred, target.EntityID)
 	return nil
+}
+
+func TestScheduledTMDBMovieDoesNotConsumePersonSearch(t *testing.T) {
+	now := time.Now().UTC()
+	repo := &kindRecordingRepository{refreshScheduleRepository: refreshScheduleRepository{targets: []storage.MetadataProviderRefreshTarget{
+		{ProviderID: "movies", LibraryID: "library", EntityID: "film", EntityKind: "scene", Purpose: "recurring", DueAt: now},
+		{ProviderID: "movies", LibraryID: "library", EntityID: "actor", EntityKind: "performer", Purpose: "person_search", DueAt: now},
+	}}}
+	runner := &pluginReadinessRunner{ready: map[string]bool{"movies": true}, moviesOnly: true}
+	service := &Service{repository: repo, metadataProvider: runner}
+	if err := service.scheduleDueMetadataRefreshes(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(repo.scheduled) != 1 || repo.scheduled[0] != "film" || len(repo.deferred) != 1 || repo.deferred[0] != "actor" {
+		t.Fatalf("movie-only plugin: scheduled %v deferred %v", repo.scheduled, repo.deferred)
+	}
+	runner.moviesOnly = false
+	repo.targets = repo.targets[1:]
+	if err := service.scheduleDueMetadataRefreshes(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(repo.scheduled) != 2 || repo.scheduled[1] != "actor" || len(repo.requests) != 2 || repo.requests[1].Purpose != "person_search" {
+		t.Fatalf("after upgrade: scheduled %v requests %+v", repo.scheduled, repo.requests)
+	}
 }
 
 func TestScheduledTMDBSearchWaitsForPluginAndKeepsItsPurpose(t *testing.T) {
@@ -93,6 +122,14 @@ func TestScheduledTMDBSearchWaitsForPluginAndKeepsItsPurpose(t *testing.T) {
 		t.Fatal("missing plugin consumed a one-shot search")
 	}
 	runner.ready[target.ProviderID] = true
+	runner.statusErr = context.DeadlineExceeded
+	if err := service.scheduleDueMetadataRefreshes(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if len(repository.deferred) != 2 || len(repository.scheduled) != 0 || len(repository.requests) != 0 {
+		t.Fatal("plugin status error consumed a one-shot search")
+	}
+	runner.statusErr = nil
 	if err := service.scheduleDueMetadataRefreshes(t.Context()); err != nil {
 		t.Fatal(err)
 	}

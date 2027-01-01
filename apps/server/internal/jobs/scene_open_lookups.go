@@ -319,7 +319,7 @@ func (service *Service) QueueSceneOpenLookups(ctx context.Context, sceneID,
 		return SceneOpenLookupResult{}, err
 	}
 	result := SceneOpenLookupResult{}
-	unheld, ready := map[string]bool{}, map[string]bool{}
+	unheld, ready := map[string]bool{}, make(map[refreshCapability]bool)
 	for _, target := range targets {
 		if held, err := service.deferHeldRefresh(ctx, target, now, unheld); err != nil {
 			// No take is spent yet for this target; the scene is checked
@@ -329,7 +329,7 @@ func (service *Service) QueueSceneOpenLookups(ctx context.Context, sceneID,
 		} else if held {
 			continue
 		}
-		if !service.metadataProviderReady(ctx, target.ProviderID, ready) {
+		if !service.metadataProviderReady(ctx, target, ready) {
 			continue
 		}
 		// Past a limit the rest stay due for the backlog or a later open;

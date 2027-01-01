@@ -57,6 +57,11 @@ func providerIdentityNamespace(provider MetadataProvider, identity sceneProvider
 	return provider.Key
 }
 
+func (identity sceneProviderIdentity) isTMDBCastPerson(provider MetadataProvider) bool {
+	kind := string(identity.kind)
+	return provider.IsTMDBPerson(kind) && providerIdentityNamespace(provider, identity) == provider.IdentityNamespace(kind)
+}
+
 // StashBoxEndpointNamespace is the alias namespace a Stash import records
 // for a stash-box identity of kind (scene, performer, studio) on endpoint's
 // host, or "" when the endpoint has no host.
@@ -201,16 +206,24 @@ func (database *Database) performersOnTheSceneTx(ctx context.Context, tx *sql.Tx
 	return scanStrings(rows, nil)
 }
 
-// excludeOtherProviderIdentitiesTx adds to excluded, for a StashDB identity, every performer among
-// candidates that already holds a different StashDB ID (under either spelling): to StashDB, that
-// record is another person, so a name or AKA never gives it a second StashDB ID (StashDB IDs stay
-// separate: one "Corinne" collected three StashDB
-// IDs this way, and with them three ThePornDB IDs). StashDB's own word, a redirect or one record
-// listing both, attaches through the record's own apply, not a name match. Other providers' second
-// IDs for a name still reach the record: they have duplicates of their own.
+// A name or AKA cannot override a TMDB review or attach a second TMDB or
+// StashDB person. StashDB redirects still attach through the record's own apply.
 func (database *Database) excludeOtherProviderIdentitiesTx(ctx context.Context, tx *sql.Tx, libraryID string,
 	provider MetadataProvider, identity sceneProviderIdentity, candidates []string, excluded map[string]bool) (map[string]bool, error) {
 	if identity.kind != CatalogEntityPerformer || len(candidates) == 0 {
+		return excluded, nil
+	}
+	if identity.isTMDBCastPerson(provider) {
+		ids, err := database.conflictingTMDBCastTx(ctx, tx, libraryID, candidates, identity.externalID)
+		if err != nil {
+			return nil, err
+		}
+		if excluded == nil {
+			excluded = map[string]bool{}
+		}
+		for _, id := range ids {
+			excluded[id] = true
+		}
 		return excluded, nil
 	}
 	stash := false
@@ -388,6 +401,11 @@ func (database *Database) publishProviderIdentityTx(ctx context.Context, tx *sql
 		if err := database.insertCatalogEntityAlias(ctx, tx, match.entityID, CreateCatalogEntityAliasParams{
 			Namespace: namespace, ExternalID: identity.externalID}, now); err != nil {
 			return "", false, err
+		}
+		if identity.isTMDBCastPerson(provider) {
+			if err := database.enrollLinkedTMDBPerformerTx(ctx, tx, provider, match.entityID, now); err != nil {
+				return "", false, err
+			}
 		}
 	}
 	if err := database.ensureProviderIdentityClaimsTx(ctx, tx, match.entityID, provider, identity, now); err != nil {
@@ -1245,6 +1263,16 @@ func (database *Database) decideSceneLinkReviewTx(ctx context.Context, tx *sql.T
 			}
 			if owner != "" && owner != entityID {
 				return "", ErrMetadataMatchOwned
+			}
+			// A person may have been linked or rejected since this tie was recorded.
+			if owner == "" && identity.isTMDBCastPerson(provider) {
+				conflicts, err := database.conflictingTMDBCastTx(ctx, tx, item.LibraryID, []string{entityID}, identity.externalID)
+				if err != nil {
+					return "", err
+				}
+				if len(conflicts) > 0 {
+					return "", ErrMetadataMatchStale
+				}
 			}
 			target, status = entityID, MetadataMatchMatched
 			if _, _, err := database.publishProviderIdentityTx(ctx, tx, item.LibraryID, provider, identity,

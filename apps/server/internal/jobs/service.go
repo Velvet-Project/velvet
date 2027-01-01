@@ -164,7 +164,7 @@ type MetadataProviderRunner interface {
 // ProviderPluginReadiness reports whether a provider's plugin can serve a
 // scheduled refresh. A provider that needs no plugin is ready.
 type ProviderPluginReadiness interface {
-	ProviderPluginReady(context.Context, string) (bool, error)
+	ProviderPluginReady(ctx context.Context, providerID, entityKind string) (bool, error)
 }
 
 type ExtensionTaskRunner interface {
@@ -1346,7 +1346,7 @@ type sceneDiscoveryRunRecorder interface {
 func (service *Service) scheduleDueMetadataRefreshes(ctx context.Context) error {
 	now := time.Now().UTC()
 	sceneDepth, peopleDepth := service.metadataQueueDepths()
-	ready := map[string]bool{}
+	ready := make(map[refreshCapability]bool)
 	for _, lane := range []struct {
 		people bool
 		depth  int
@@ -1366,7 +1366,7 @@ func (service *Service) pauseMetadataRefill() bool {
 }
 
 func (service *Service) scheduleDueMetadataLane(ctx context.Context, now time.Time, people bool, depth int,
-	ready map[string]bool) error {
+	ready map[refreshCapability]bool) error {
 	if service.pauseMetadataRefill() {
 		return nil
 	}
@@ -1397,7 +1397,7 @@ func (service *Service) scheduleDueMetadataLane(ctx context.Context, now time.Ti
 		} else if paced {
 			continue
 		}
-		if !service.metadataProviderReady(ctx, target.ProviderID, ready) {
+		if !service.metadataProviderReady(ctx, target, ready) {
 			if target.Purpose == string(metadataservice.RefreshPersonSearch) {
 				if err := service.repository.DeferMetadataRefreshScheduling(ctx, target, now.Add(discoveryPluginRetry)); err != nil {
 					return fmt.Errorf("defer performer search: %w", err)
@@ -1572,20 +1572,26 @@ func (service *Service) deferHeldRefresh(ctx context.Context, target storage.Met
 	return held, nil
 }
 
-// metadataProviderReady reports whether a provider's plugin can serve a
-// scheduled refresh, remembering each answer for one pass. Without a runner,
-// or when the check fails, the refresh is left to run and report.
-func (service *Service) metadataProviderReady(ctx context.Context, providerID string, ready map[string]bool) bool {
-	if answer, ok := ready[providerID]; ok {
+type refreshCapability struct {
+	providerID, entityKind string
+}
+
+// A scene lookup in the same pass says nothing about support for people.
+func (service *Service) metadataProviderReady(ctx context.Context, target storage.MetadataProviderRefreshTarget, ready map[refreshCapability]bool) bool {
+	key := refreshCapability{target.ProviderID, target.EntityKind}
+	if answer, ok := ready[key]; ok {
 		return answer
 	}
-	answer := true
-	if service.metadataProvider != nil {
-		if available, err := service.metadataProvider.ProviderPluginReady(ctx, providerID); err == nil {
-			answer = available
-		}
+	// Regular jobs can report a readiness error. Keep a one-shot search
+	// pending until we can confirm the plugin can run it.
+	if service.metadataProvider == nil {
+		return target.Purpose != string(metadataservice.RefreshPersonSearch)
 	}
-	ready[providerID] = answer
+	answer, err := service.metadataProvider.ProviderPluginReady(ctx, key.providerID, key.entityKind)
+	if err != nil {
+		return target.Purpose != string(metadataservice.RefreshPersonSearch)
+	}
+	ready[key] = answer
 	return answer
 }
 

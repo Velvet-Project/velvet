@@ -488,7 +488,7 @@ func (service *metadataRunServiceStub) RunWithIDOptions(ctx context.Context, pro
 }
 
 // ProviderPluginReady reports every provider ready, as one without a plugin is.
-func (*metadataRunServiceStub) ProviderPluginReady(context.Context, string) (bool, error) {
+func (*metadataRunServiceStub) ProviderPluginReady(context.Context, string, string) (bool, error) {
 	return true, nil
 }
 

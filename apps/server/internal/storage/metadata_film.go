@@ -35,6 +35,26 @@ func tmdbPluginSQL(p string) string {
 
 var ErrTMDBPersonConflict = errors.New("unlink the conflicting TMDB person before combining these records")
 
+// A rejection applies to the TMDB person across connections, even after
+// the search result is no longer available. Bind the local performer IDs.
+func tmdbRejectedPeopleSQL() string {
+	return `SELECT m.library_id, m.entity_id, m.external_id FROM metadata_provider_match_candidates m
+		JOIN metadata_providers p ON p.id=m.provider_id
+		WHERE m.entity_id=ANY(CAST(? AS text[])) AND m.entity_kind='performer' AND m.match_kind='identity'
+		AND m.review_status IN ('unmatched','keep_separate') AND ` + tmdbPluginSQL("p")
+}
+
+func (database *Database) conflictingTMDBCastTx(ctx context.Context, tx *sql.Tx, libraryID string, candidates []string, externalID string) ([]string, error) {
+	ids, err := scanStrings(tx.QueryContext(ctx, database.bind(`SELECT a.entity_id FROM catalog_entity_aliases a
+		WHERE a.library_id=? AND a.entity_id=ANY(CAST(? AS text[])) AND a.external_id<>? AND `+tmdbPersonAliasSQL("a")+`
+		UNION ALL SELECT entity_id FROM (`+tmdbRejectedPeopleSQL()+`) rejected WHERE library_id=? AND external_id=?`),
+		libraryID, candidates, externalID, candidates, libraryID, externalID))
+	if err != nil {
+		return nil, fmt.Errorf("check TMDB cast candidates: %w", err)
+	}
+	return ids, nil
+}
+
 func tmdbPeopleDiffer(first, second performerProfile) bool {
 	for _, left := range first.tmdbPersonIDs {
 		for _, right := range second.tmdbPersonIDs {

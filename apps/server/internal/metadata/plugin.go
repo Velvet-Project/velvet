@@ -67,7 +67,7 @@ func (service *Service) fetchFromPlugin(ctx, runContext context.Context, provide
 		if err != nil {
 			return nil, 0, service.failRun(ctx, provider, entityID, actor, "plugin_unavailable", errors.Join(ErrPluginUnavailable, err))
 		}
-		if order, valid := pluginsources.CompareVersions(status.Version, "0.1.7"); status.State == extensions.MetadataPluginReady && (!valid || order < 0) {
+		if status.State == extensions.MetadataPluginReady && !supportsTMDBPeople(status.Version) {
 			return nil, 0, service.failRun(ctx, provider, entityID, actor, "plugin_upgrade_required", ErrPluginUpgradeRequired)
 		}
 	}
@@ -319,9 +319,14 @@ func (service *Service) pluginCandidateImageURL(ctx context.Context, provider st
 	return "", fmt.Errorf("%w: no candidate image is on an approved image host", ErrOutboundDisabled)
 }
 
-// ProviderPluginReady reports whether a provider can fetch now: a built-in
-// provider always can, a plugin-backed one only while its plugin is ready.
-func (service *Service) ProviderPluginReady(ctx context.Context, providerID string) (bool, error) {
+func supportsTMDBPeople(version string) bool {
+	order, valid := pluginsources.CompareVersions(version, "0.1.7")
+	return valid && order >= 0
+}
+
+// ProviderPluginReady checks the operation before the scheduler spends a
+// one-shot search. A movie-only TMDB plugin can still serve film lookups.
+func (service *Service) ProviderPluginReady(ctx context.Context, providerID, entityKind string) (bool, error) {
 	provider, err := service.repository.GetMetadataProvider(ctx, providerID)
 	if err != nil {
 		return false, err
@@ -330,7 +335,11 @@ func (service *Service) ProviderPluginReady(ctx context.Context, providerID stri
 	if err != nil {
 		return false, err
 	}
-	return status == nil || status.State == extensions.MetadataPluginReady, nil
+	if status == nil {
+		return true, nil
+	}
+	return status.State == extensions.MetadataPluginReady &&
+		(!provider.IsTMDBPerson(entityKind) || supportsTMDBPeople(status.Version)), nil
 }
 
 // pluginStatus reports a plugin-backed provider's readiness for the

@@ -280,8 +280,12 @@ TMDB once by name for each newly added performer without a TMDB link. An explici
 library metadata refresh with TMDB selected also searches unlinked performers, including
 under **On interest**. To look up just one person, search by name or person ID in the
 performer editor. Name matches always go to Match Review, even a single exact match.
+If the installed plugin supports only films, queued performer searches wait for
+the plugin upgrade. Film lookups can continue during the wait.
 
-Only linked performers refresh by ID on a recurring schedule under **Full refresh**.
+Under **Full refresh**, linked performers refresh by ID on a recurring schedule,
+including performers identified later through film credits. A cast name or alias
+cannot add a different TMDB person ID or restore a match you rejected.
 Opening a performer page or playing a scene never triggers a TMDB performer lookup.
 Reconnecting credentials alone does not start a library search.
 

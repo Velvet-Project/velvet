@@ -82,7 +82,7 @@ func (runner *failingMetadataRunner) RunWithIDOptions(context.Context, string, s
 }
 
 // ProviderPluginReady reports every provider ready, as one without a plugin is.
-func (*failingMetadataRunner) ProviderPluginReady(context.Context, string) (bool, error) {
+func (*failingMetadataRunner) ProviderPluginReady(context.Context, string, string) (bool, error) {
 	return true, nil
 }
 

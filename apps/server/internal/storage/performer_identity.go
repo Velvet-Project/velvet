@@ -1409,17 +1409,26 @@ func (database *Database) performerPairsSeparatedTx(ctx context.Context, tx *sql
 		ids      []string
 	}
 	decisions := map[string][]decision{}
-	rows, err = tx.QueryContext(ctx, database.bind(`SELECT entity_id, evidence_json FROM metadata_provider_match_candidates
-		WHERE match_kind IN (?, ?) AND review_status = ? AND entity_id = ANY(CAST(? AS text[]))`),
-		MetadataMatchKindEntityMerge, MetadataMatchKindPerformerIdentity, MetadataMatchKeepSeparate, origins)
+	// A rejected TMDB person may now own a separate cast record. Merging
+	// the two would silently restore the link the operator removed.
+	rows, err = tx.QueryContext(ctx, database.bind(`SELECT entity_id, evidence_json, '' FROM metadata_provider_match_candidates
+		WHERE match_kind IN (?, ?) AND review_status = ? AND entity_id = ANY(CAST(? AS text[]))
+		UNION ALL SELECT rejected.entity_id, '', a.entity_id FROM (`+tmdbRejectedPeopleSQL()+`) rejected
+		JOIN catalog_entity_aliases a ON a.library_id=rejected.library_id AND a.external_id=rejected.external_id
+		WHERE a.entity_id=ANY(CAST(? AS text[])) AND `+tmdbPersonAliasSQL("a")),
+		MetadataMatchKindEntityMerge, MetadataMatchKindPerformerIdentity, MetadataMatchKeepSeparate, origins, origins, merged)
 	if err != nil {
 		return nil, fmt.Errorf("read performer keep-separate decisions: %w", err)
 	}
 	for rows.Next() {
-		var entityID, encoded string
-		if err := rows.Scan(&entityID, &encoded); err != nil {
+		var entityID, encoded, rejectedOwner string
+		if err := rows.Scan(&entityID, &encoded, &rejectedOwner); err != nil {
 			_ = rows.Close()
 			return nil, err
+		}
+		if rejectedOwner != "" {
+			decisions[entityID] = append(decisions[entityID], decision{entityID, []string{entityID, rejectedOwner}})
+			continue
 		}
 		var evidence struct {
 			LocalEntityIDs []string `json:"localEntityIds"`

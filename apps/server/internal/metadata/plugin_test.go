@@ -578,6 +578,18 @@ func TestTMDBPersonSearchAndRefresh(t *testing.T) {
 		return err
 	}
 	plugins.result = extensions.MetadataProviderResult{Outcome: extensions.MetadataOutcomeCandidates, Candidates: []extensions.MetadataFetchCandidate{{ExternalID: "14", DisplayName: "Local Name", Evidence: json.RawMessage(`{}`)}}}
+	for _, tc := range []struct {
+		version, kind string
+		want          bool
+	}{
+		{"0.1.6", "scene", true}, {"0.1.6", "performer", false},
+		{"", "performer", false}, {"0.1.7", "performer", true},
+	} {
+		plugins.status.Version = tc.version
+		if ready, err := service.ProviderPluginReady(t.Context(), repo.provider.ID, tc.kind); err != nil || ready != tc.want {
+			t.Fatalf("%q %s: ready=%v err=%v", tc.version, tc.kind, ready, err)
+		}
+	}
 	plugins.status.Version = "0.1.6"
 	if err := run(metadata.RunOptions{}); !hasFailureCode(err, "plugin_upgrade_required") || !errors.Is(err, metadata.ErrPluginUpgradeRequired) || len(plugins.calls) != 0 {
 		t.Fatalf("old movie-only plugin: %v calls %d", err, len(plugins.calls))

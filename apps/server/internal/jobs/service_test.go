@@ -47,7 +47,7 @@ func (runner *outcomeMetadataRunner) RunWithIDOptions(_ context.Context, _, _, _
 }
 
 // ProviderPluginReady reports every provider ready, as one without a plugin is.
-func (*outcomeMetadataRunner) ProviderPluginReady(context.Context, string) (bool, error) {
+func (*outcomeMetadataRunner) ProviderPluginReady(context.Context, string, string) (bool, error) {
 	return true, nil
 }
 
@@ -63,7 +63,7 @@ func (runner *retryingMetadataRunner) RunWithIDOptions(_ context.Context, provid
 }
 
 // ProviderPluginReady reports every provider ready, as one without a plugin is.
-func (*retryingMetadataRunner) ProviderPluginReady(context.Context, string) (bool, error) {
+func (*retryingMetadataRunner) ProviderPluginReady(context.Context, string, string) (bool, error) {
 	return true, nil
 }
 
@@ -94,7 +94,7 @@ func (runner *prioritizedMetadataRunner) RunWithIDOptions(ctx context.Context, p
 }
 
 // ProviderPluginReady reports every provider ready, as one without a plugin is.
-func (*prioritizedMetadataRunner) ProviderPluginReady(context.Context, string) (bool, error) {
+func (*prioritizedMetadataRunner) ProviderPluginReady(context.Context, string, string) (bool, error) {
 	return true, nil
 }
 
@@ -113,7 +113,7 @@ func (runner *blockingMetadataRunner) RunWithIDOptions(ctx context.Context, prov
 }
 
 // ProviderPluginReady reports every provider ready, as one without a plugin is.
-func (*blockingMetadataRunner) ProviderPluginReady(context.Context, string) (bool, error) {
+func (*blockingMetadataRunner) ProviderPluginReady(context.Context, string, string) (bool, error) {
 	return true, nil
 }
 
@@ -780,7 +780,7 @@ func (runner *metadataRunnerStub) RunWithIDOptions(ctx context.Context, provider
 }
 
 // ProviderPluginReady reports every provider ready, as one without a plugin is.
-func (*metadataRunnerStub) ProviderPluginReady(context.Context, string) (bool, error) {
+func (*metadataRunnerStub) ProviderPluginReady(context.Context, string, string) (bool, error) {
 	return true, nil
 }
 

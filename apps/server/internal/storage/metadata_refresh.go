@@ -740,6 +740,24 @@ func (database *Database) enrollNewTMDBPerformerTx(ctx context.Context, tx *sql.
 	return nil
 }
 
+// A film can identify an existing performer after their one-shot search.
+// Promote any pending search in the alias transaction so a stale scheduler
+// completion cannot delete the linked refresh. Preserve existing deadlines.
+func (database *Database) enrollLinkedTMDBPerformerTx(ctx context.Context, tx *sql.Tx, provider MetadataProvider, entityID string, now time.Time) error {
+	if !provider.Enabled || !provider.OutboundEnabled || provider.RefreshPolicy != MetadataRefreshPolicyFull {
+		return nil
+	}
+	_, err := tx.ExecContext(ctx, database.bind(`INSERT INTO metadata_provider_refresh_targets
+		(provider_id,library_id,entity_id,next_refresh_at,updated_at,purpose) VALUES (?,?,?,?,?,'recurring')
+		ON CONFLICT (provider_id,entity_id) DO UPDATE SET purpose='recurring',updated_at=excluded.updated_at
+		WHERE metadata_provider_refresh_targets.purpose='person_search'`),
+		provider.ID, provider.LibraryID, entityID, formatTime(now), formatTime(now))
+	if err != nil {
+		return fmt.Errorf("enroll linked TMDB performer: %w", err)
+	}
+	return nil
+}
+
 // Enroll identities created after the initial backfill. Alias ownership establishes the
 // provider identity; no name-only match is promoted here. Existing deadlines are untouched.
 // This shares the claim transaction so a process restart cannot lose follow-through intent.
