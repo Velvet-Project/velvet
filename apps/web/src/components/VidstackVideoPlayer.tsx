@@ -504,12 +504,12 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       video.removeEventListener('loadedmetadata', update);
     };
   }, [projectionVideo]);
-  const [vrViewRequested, setVRViewRequested] = useState(
+  // The same projection follows the player into the dock. Switching to a raw
+  // eye here would discard the camera pose and show an unprojected panorama.
+  const [isVRProjectionActive, setVRProjectionActive] = useState(
     () => startInVRView && Boolean(vrProjection)
   );
   const [projectionError, setProjectionError] = useState<string | null>(null);
-  // Docking changes presentation only. Keep the viewer's choice for the return trip.
-  const isVRProjectionActive = vrViewRequested && !docked;
   const [measuredScope, setMeasuredScope] = useState<ProjectionScope | null>(null);
 
   const finiteDuration =
@@ -957,14 +957,14 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
           ? t`VR view is unavailable on this device.`
           : t`VR view is unavailable on this device. Playing the flat left-eye view.`
       );
-      setVRViewRequested(false);
+      setVRProjectionActive(false);
     },
     [projectionScope, reportDirectPlayFailure, watchingDirectPlay]
   );
 
   useEffect(() => {
     if (!vrProjection) {
-      setVRViewRequested(false);
+      setVRProjectionActive(false);
       setProjectionError(null);
     }
   }, [vrProjection]);
@@ -1721,7 +1721,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
         aria-pressed={isVRProjectionActive}
         onClick={() => {
           setProjectionError(null);
-          setVRViewRequested((active) => !active);
+          setVRProjectionActive((active) => !active);
         }}
       >
         <svg aria-hidden="true" viewBox="0 0 32 32" fill="none">
@@ -1820,6 +1820,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
               <VR180ProjectionSurface
                 video={projectionVideo}
                 scope={projectionScope}
+                docked={docked}
                 onError={handleProjectionError}
               />
             </Suspense>
@@ -1898,9 +1899,16 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
           overflow: hidden;
         }
         .vr180-flat-left-eye [data-media-provider] video {
-          clip-path: inset(0 50% 0 0);
-          transform: scaleX(2);
-          transform-origin: left center;
+          /* Fit both eyes at their natural proportions, then show only the
+             first. Its center is a quarter of the way across the frame. */
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 200%;
+          max-width: none;
+          height: 100%;
+          object-fit: cover;
+          object-position: 25% center;
         }
       `}</style>
       {projectionError ? (

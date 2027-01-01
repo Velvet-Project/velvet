@@ -78,7 +78,7 @@ vi.mock('@vidstack/react', () => ({
     children,
     mediaProps,
   }: React.PropsWithChildren<{ mediaProps?: React.VideoHTMLAttributes<HTMLVideoElement> }>) => (
-    <div data-testid="mock-media-provider-wrapper">
+    <div data-testid="mock-media-provider-wrapper" data-media-provider="">
       {children}
       {shouldRenderVideo ? <video {...mediaProps} data-testid="mock-media-provider" /> : null}
     </div>
@@ -774,14 +774,43 @@ describe('VidstackVideoPlayer', () => {
     }
   });
 
-  it('starts a lone 2:1 frame in the VR viewer without cropping a left eye', async () => {
-    render(
+  it('keeps a 360° frame projected through docking without cropping a left eye', async () => {
+    const { rerender } = render(
       <VidstackVideoPlayer src="/video.mp4" vrProjection="equirectangular-360" startInVRView />
     );
 
     expect(screen.getByTestId('vidstack-player').className).not.toContain('vr180-flat-left-eye');
-    await waitFor(() => expect(screen.getByTestId('mock-vr180-projection')).toBeTruthy());
+    const surface = await screen.findByTestId('mock-vr180-projection');
+    rerender(
+      <VidstackVideoPlayer
+        src="/video.mp4"
+        vrProjection="equirectangular-360"
+        startInVRView
+        docked
+      />
+    );
+    expect(screen.getByTestId('mock-vr180-projection')).toBe(surface);
     expect(screen.getByTestId('vidstack-player').getAttribute('data-vr-projection')).toBe('active');
+  });
+
+  it('crops the first eye uniformly if a docked VR180 projection fails', async () => {
+    projectionFailure.error = new Error('WebGL unavailable');
+    try {
+      render(
+        <VidstackVideoPlayer src="/video.mp4" vrProjection="vr180-sbs-left" startInVRView docked />
+      );
+      await screen.findByText(/VR view is unavailable/);
+      const video = screen.getByTestId('mock-media-provider');
+      const style = getComputedStyle(video);
+      expect(style.objectFit).toBe('cover');
+      expect(style.objectPosition).toBe('25% 50%');
+      expect(style.width).toBe('200%');
+      expect(style.height).toBe('100%');
+      expect(style.transform).not.toContain('scaleX');
+      expect(getComputedStyle(video.parentElement!).overflow).toBe('hidden');
+    } finally {
+      projectionFailure.error = null;
+    }
   });
 
   it('offers an opt-in VR180 view and keeps the existing video as its media source', async () => {

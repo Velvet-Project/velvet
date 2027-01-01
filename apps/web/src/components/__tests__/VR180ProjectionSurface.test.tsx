@@ -10,8 +10,13 @@ import { isVRTextureLimitError, projectionScopeForMode } from '../../utils/vrPro
 const draw = vi.hoisted(() => vi.fn());
 const glState = vi.hoisted(() => ({ maxTexture: 16384, error: 0 }));
 const remote = vi.hoisted(() => ({ pauseControls: vi.fn(), resumeControls: vi.fn() }));
-vi.mock('@vidstack/react', () => ({ useMediaRemote: () => remote }));
+const player = vi.hoisted(() => ({ fullscreen: false }));
+vi.mock('@vidstack/react', () => ({
+  useMediaRemote: () => remote,
+  useMediaState: (key: keyof typeof player) => player[key],
+}));
 const uniform = vi.fn();
+const extent = vi.fn();
 const upload = vi.fn();
 const update = vi.fn();
 beforeEach(() => {
@@ -40,7 +45,7 @@ beforeEach(() => {
     bindTexture: vi.fn(),
     texParameteri: vi.fn(),
     uniform1i: vi.fn(),
-    uniform2f: vi.fn(),
+    uniform2f: extent,
     viewport: vi.fn(),
   };
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
@@ -54,6 +59,7 @@ afterEach(() => {
   vi.clearAllMocks();
   glState.maxTexture = 16384;
   glState.error = 0;
+  player.fullscreen = false;
 });
 
 function mountReporting(onError: (error: Error) => void) {
@@ -111,15 +117,14 @@ function mount(paused = false, width = 4096, height = 2048) {
       value: (id: number) => callbacks.delete(id),
     },
   });
-  render(
-    <VR180ProjectionSurface
-      video={video}
-      scope={projectionScopeForMode('vr180-sbs-left')!}
-      onError={(error) => {
-        throw error;
-      }}
-    />
+  const scope = projectionScopeForMode('vr180-sbs-left');
+  const onError = (error: Error) => {
+    throw error;
+  };
+  const surface = (docked: boolean) => (
+    <VR180ProjectionSurface video={video} scope={scope} onError={onError} docked={docked} />
   );
+  const { rerender } = render(surface(false));
   const frame = (mediaTime = 1) => {
     for (const [id, callback] of [...callbacks]) {
       callbacks.delete(id);
@@ -134,8 +139,46 @@ function mount(paused = false, width = 4096, height = 2048) {
       });
     }
   };
-  return { video, callbacks, frame };
+  return { video, callbacks, frame, setDocked: (docked: boolean) => rerender(surface(docked)) };
 }
+
+it('keeps the camera and frame loop while the dock takes over gestures', () => {
+  vi.stubGlobal('ResizeObserver', undefined);
+  vi.stubGlobal('devicePixelRatio', 1);
+  const { setDocked, frame } = mount();
+  const canvas = screen.getByRole('application');
+  const surface = screen.getByTestId('vr180-projection-surface');
+  const marker = screen
+    .getByRole('button', { name: 'Recenter view' })
+    .querySelector('circle:last-child')!;
+  fireEvent.keyDown(canvas, { key: 'ArrowRight' });
+  const yaw = Number(marker.getAttribute('cx'));
+  expect(yaw).toBeGreaterThan(12);
+
+  setDocked(true);
+  Object.defineProperties(surface, { clientWidth: { value: 356 }, clientHeight: { value: 200 } });
+  fireEvent(window, new Event('resize'));
+  expect(canvas).toHaveAttribute('width', '356');
+  expect(canvas).toHaveAttribute('height', '200');
+  const [, horizontal, vertical] = extent.mock.lastCall!;
+  expect(horizontal / vertical).toBeCloseTo(356 / 200);
+  expect(surface).toHaveAttribute('inert');
+  expect(screen.queryByRole('button')).toBeNull();
+  expect(fireEvent.keyDown(document.body, { key: 'ArrowRight' })).toBe(true);
+  draw.mockClear();
+  frame();
+  expect(draw).toHaveBeenCalledTimes(1);
+
+  player.fullscreen = true;
+  setDocked(true);
+  expect(surface).not.toHaveAttribute('inert');
+  expect(screen.getByRole('button', { name: 'Recenter view' })).toBeVisible();
+  player.fullscreen = false;
+  setDocked(false);
+  expect(screen.getByRole('application')).toBe(canvas);
+  expect(Number(marker.getAttribute('cx'))).toBe(yaw);
+  expect(HTMLCanvasElement.prototype.getContext).toHaveBeenCalledTimes(1);
+});
 
 it('prepares WebGL before metadata and allocates again only when dimensions change', () => {
   const video = document.createElement('video');

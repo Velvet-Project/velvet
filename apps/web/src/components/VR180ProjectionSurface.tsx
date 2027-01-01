@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { t } from '@lingui/core/macro';
-import { useMediaRemote } from '@vidstack/react';
+import { useMediaRemote, useMediaState } from '@vidstack/react';
 import { createVRRenderer } from '../utils/vrRenderer';
 import { createVRFrameBudget, videoFrameQuality } from '../utils/vrFrameBudget';
 
@@ -16,6 +16,7 @@ import {
 interface VR180ProjectionSurfaceProps {
   video: HTMLVideoElement;
   scope: ProjectionScope;
+  docked?: boolean;
   onError: (error: Error) => void;
 }
 
@@ -26,12 +27,17 @@ const INITIAL_FIELD_OF_VIEW = 72;
 const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
   video,
   scope,
+  docked = false,
   onError,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const lookMarkerRef = useRef<SVGCircleElement | null>(null);
   const resetViewRef = useRef<() => void>(() => undefined);
   const remote = useMediaRemote();
+  const fullscreen = useMediaState('fullscreen');
+  // Leave gestures to the floating window and playback controls. Keep the
+  // canvas mounted so resizing never resets the camera or the frame loop.
+  const passive = docked && !fullscreen;
   const keyHintId = useId();
   // Keep the shortcut list out of the way when using the keyboard to look around.
   const [keyHintOpen, setKeyHintOpen] = useState(false);
@@ -481,90 +487,97 @@ const VR180ProjectionSurface: React.FC<VR180ProjectionSurfaceProps> = ({
   }, [onError, remote, scope, video]);
 
   return (
-    <div className="absolute inset-0 z-[1] bg-black" data-testid="vr180-projection-surface">
+    <div
+      className="absolute inset-0 z-[1] bg-black"
+      data-testid="vr180-projection-surface"
+      inert={passive}
+    >
       <canvas
         ref={canvasRef}
+        data-mini-player-ignore-drag=""
         className="peer h-full w-full cursor-grab touch-none outline-none data-[dragging=true]:cursor-grabbing focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70"
         tabIndex={0}
         role="application"
         aria-label={scope.wrapsYaw ? t`VR view` : t`VR180 view`}
         aria-describedby={keyHintId}
       />
-      <div
-        id={keyHintId}
-        data-open={keyHintOpen ? 'true' : 'false'}
-        className="pointer-events-none absolute end-3 top-16 z-[2] max-w-[calc(100%-1.5rem)] rounded-md border border-noir-700 bg-noir-950/85 px-3 py-2 text-xs text-pearl-200 opacity-0 transition-opacity duration-150 motion-reduced:transition-none data-[open=true]:opacity-100"
-      >
-        <p className="sr-only">{t`Drag to look around.`}</p>
-        <p className="mb-1">{t`Focus the video to move the view.`}</p>
-        <ul className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1">
-          <li className="contents">
-            <kbd className="font-mono text-pearl-50">J / L</kbd>
-            <span>{t`Seek`}</span>
-          </li>
-          <li className="contents">
-            <kbd className="font-mono text-pearl-50">← ↑ ↓ →</kbd>
-            <span>{t`Look around`}</span>
-          </li>
-          <li className="contents">
-            <kbd>A / D</kbd>
-            <span>{t`Lean left / right`}</span>
-          </li>
-          <li className="contents">
-            <kbd>W / S</kbd>
-            <span>{t`Move closer / farther`}</span>
-          </li>
-          <li className="contents">
-            <kbd>Q / E</kbd>
-            <span>{t`Move down / up`}</span>
-          </li>
-          <li className="contents">
-            <kbd>Z / X</kbd>
-            <span>{t`Tilt`}</span>
-          </li>
-          <li className="contents">
-            <kbd className="font-mono text-pearl-50">R</kbd>
-            <span>{t`Recenter`}</span>
-          </li>
-        </ul>
+      <div hidden={passive}>
+        <div
+          id={keyHintId}
+          data-open={keyHintOpen ? 'true' : 'false'}
+          className="pointer-events-none absolute end-3 top-16 z-[2] max-w-[calc(100%-1.5rem)] rounded-md border border-noir-700 bg-noir-950/85 px-3 py-2 text-xs text-pearl-200 opacity-0 transition-opacity duration-150 motion-reduced:transition-none data-[open=true]:opacity-100"
+        >
+          <p className="sr-only">{t`Drag to look around.`}</p>
+          <p className="mb-1">{t`Focus the video to move the view.`}</p>
+          <ul className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1">
+            <li className="contents">
+              <kbd className="font-mono text-pearl-50">J / L</kbd>
+              <span>{t`Seek`}</span>
+            </li>
+            <li className="contents">
+              <kbd className="font-mono text-pearl-50">← ↑ ↓ →</kbd>
+              <span>{t`Look around`}</span>
+            </li>
+            <li className="contents">
+              <kbd>A / D</kbd>
+              <span>{t`Lean left / right`}</span>
+            </li>
+            <li className="contents">
+              <kbd>W / S</kbd>
+              <span>{t`Move closer / farther`}</span>
+            </li>
+            <li className="contents">
+              <kbd>Q / E</kbd>
+              <span>{t`Move down / up`}</span>
+            </li>
+            <li className="contents">
+              <kbd>Z / X</kbd>
+              <span>{t`Tilt`}</span>
+            </li>
+            <li className="contents">
+              <kbd className="font-mono text-pearl-50">R</kbd>
+              <span>{t`Recenter`}</span>
+            </li>
+          </ul>
+        </div>
+        <button
+          type="button"
+          aria-label={t`Keyboard shortcuts`}
+          title={t`Keyboard shortcuts`}
+          aria-expanded={keyHintOpen}
+          aria-controls={keyHintId}
+          onClick={() => setKeyHintOpen((open) => !open)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && keyHintOpen) {
+              event.stopPropagation();
+              setKeyHintOpen(false);
+            }
+          }}
+          className="absolute end-16 top-3 z-[2] flex h-11 w-11 items-center justify-center rounded-md border border-white/20 bg-black/65 font-mono text-sm text-pearl-50 transition-colors duration-150 hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 motion-reduced:transition-none"
+        >
+          <span aria-hidden="true">?</span>
+        </button>
+        <button
+          type="button"
+          aria-label={t`Recenter view`}
+          title={t`Recenter view`}
+          onClick={() => resetViewRef.current()}
+          className="absolute end-3 top-3 z-[2] flex h-11 w-11 items-center justify-center rounded-md border border-white/20 bg-black/65 text-white transition-colors duration-150 hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+        >
+          <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <path
+              d="M12 2.75v2.1M12 19.15v2.1M2.75 12h2.1M19.15 12h2.1"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            <circle cx="12" cy="12" r="1" fill="currentColor" opacity="0.45" />
+            <circle ref={lookMarkerRef} cx="12" cy="12" r="2.15" fill="currentColor" />
+          </svg>
+        </button>
       </div>
-      <button
-        type="button"
-        aria-label={t`Keyboard shortcuts`}
-        title={t`Keyboard shortcuts`}
-        aria-expanded={keyHintOpen}
-        aria-controls={keyHintId}
-        onClick={() => setKeyHintOpen((open) => !open)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && keyHintOpen) {
-            event.stopPropagation();
-            setKeyHintOpen(false);
-          }
-        }}
-        className="absolute end-16 top-3 z-[2] flex h-11 w-11 items-center justify-center rounded-md border border-white/20 bg-black/65 font-mono text-sm text-pearl-50 transition-colors duration-150 hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 motion-reduced:transition-none"
-      >
-        <span aria-hidden="true">?</span>
-      </button>
-      <button
-        type="button"
-        aria-label={t`Recenter view`}
-        title={t`Recenter view`}
-        onClick={() => resetViewRef.current()}
-        className="absolute end-3 top-3 z-[2] flex h-11 w-11 items-center justify-center rounded-md border border-white/20 bg-black/65 text-white transition-colors duration-150 hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-      >
-        <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true">
-          <circle cx="12" cy="12" r="8.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          <path
-            d="M12 2.75v2.1M12 19.15v2.1M2.75 12h2.1M19.15 12h2.1"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-          <circle cx="12" cy="12" r="1" fill="currentColor" opacity="0.45" />
-          <circle ref={lookMarkerRef} cx="12" cy="12" r="2.15" fill="currentColor" />
-        </svg>
-      </button>
     </div>
   );
 };

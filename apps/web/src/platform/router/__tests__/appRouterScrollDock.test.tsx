@@ -135,7 +135,9 @@ vi.mock('@vidstack/react', () => {
 
 // The VR view's surface needs WebGL; the page only needs to know whether it shows.
 vi.mock('../../../components/VR180ProjectionSurface', () => ({
-  default: () => <div data-testid="vr-projection-surface" />,
+  default: ({ docked }: { docked: boolean }) => (
+    <div data-testid="vr-projection-surface" data-docked={docked} />
+  ),
 }));
 
 // The layout's player-mode slot carries the "Enter VR view" / "Exit VR view" button.
@@ -483,18 +485,22 @@ describe('scroll-docked mini player on the scene page', () => {
     expect(media.seeks.at(-1)).toBe(44);
   });
 
-  it('docks VR flat and restores the chosen view on the same stream', async () => {
+  it('keeps the same VR projection when docking and respects an explicit flat view', async () => {
     vrScene = true;
     const { video, ...before } = await playScene();
-    expect(screen.getByTestId('vr-projection-surface')).toBeInTheDocument();
+    const surface = await screen.findByTestId('vr-projection-surface');
     scrollSlotTo(0.1);
-    expect(dock()).not.toBeNull();
-    expect(screen.queryByTestId('vr-projection-surface')).toBeNull();
+    expect(dock()).toContainElement(surface);
+    expect(surface).toHaveAttribute('data-docked', 'true');
+    expect(screen.getByTestId('vidstack-player')).not.toHaveClass('vr180-flat-left-eye');
     expect(screen.queryByRole('button', { name: /VR view/ })).toBeNull();
     scrollSlotTo(1);
-    expect(await screen.findByTestId('vr-projection-surface')).toBeInTheDocument();
+    expect(screen.getByTestId('vr-projection-surface')).toBe(surface);
+    expect(surface).toHaveAttribute('data-docked', 'false');
     fireEvent.click(screen.getByRole('button', { name: 'Exit VR view' }));
     scrollSlotTo(0.1);
+    expect(screen.queryByTestId('vr-projection-surface')).toBeNull();
+    expect(screen.getByTestId('vidstack-player')).toHaveClass('vr180-flat-left-eye');
     scrollSlotTo(1);
     expect(screen.queryByTestId('vr-projection-surface')).toBeNull();
     expect(media.paused.get(video)).toBe(false);
