@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 type JobStatus string
@@ -644,26 +646,40 @@ const nonSpriteQueueSQL = `(assets.status IN ('pending','running') OR assets.sta
 
 const providerThumbnailSQL = `assets.asset_type = 'thumbnail' AND assets.parameters_json LIKE '%"recipeVersion":"provider-%'`
 
-// Start with the active provider thumbnail index. OFFSET 0 keeps the join
-// probing jobs by ID, even when an empty lane has to skip a large video queue.
+// jobOfAssetSQL reads the job of each asset by its ID. OFFSET 0 keeps every condition outside from choosing the
+// index, so none but the ID may stand inside: by the job's status PostgreSQL can go through the whole queue for each
+// asset when its statistics know of no queued job, which is what they say once a library is finished.
+const jobOfAssetSQL = `CROSS JOIN LATERAL (SELECT * FROM operational_jobs WHERE id=assets.job_id OFFSET 0) jobs`
+
+// jobOfAssetPlanMode is the leading argument of the reads with jobOfAssetSQL: empty, or a mode that plans them anew
+// each time. A connection would keep the plan it made while hardly any job was stored, as before a first import, and
+// then read the whole table for each asset. These reads run every few seconds, and a plan costs less than a millisecond.
+func (database *Database) jobOfAssetPlanMode() []any {
+	if !database.planSceneFilters {
+		return nil // The connection string picks another mode, which plansSceneFilters leaves alone.
+	}
+	return []any{pgx.QueryExecModeCacheDescribe}
+}
+
+// Start with the active provider thumbnail index and read its jobs by ID, even
+// when an empty lane has to skip a large video queue.
 func (database *Database) runnableArtworkJobs(ctx context.Context, interactive, skipHeavy bool, limit int) ([]Job, error) {
-	priority := "NOT " + interactiveAssetJobSQL
+	priority := "NOT jobs." + interactiveAssetJobSQL
 	// Treat selected scene covers and portraits equally. A steady supply
 	// of new portraits must not strand covers that viewers are waiting for.
 	order := `EXISTS (SELECT 1 FROM catalog_artwork_bindings b WHERE b.asset_id=assets.id
        AND ((b.target_kind='performer' AND b.role='portrait') OR (b.target_kind='scene' AND b.role='cover'))) DESC, `
 	if interactive {
-		priority = interactiveAssetJobSQL + ` AND request_json NOT LIKE '%` + sceneOpenRequestFragment + `%' AND NOT ` + previewOnViewJobSQL
+		priority = "jobs." + interactiveAssetJobSQL + ` AND jobs.request_json NOT LIKE '%` + sceneOpenRequestFragment + `%' AND NOT jobs.` + previewOnViewJobSQL
 		order = ""
 	}
 	query := `SELECT ` + qualifiedJobColumns + `
- FROM generated_assets assets
- CROSS JOIN LATERAL (SELECT * FROM operational_jobs
- WHERE id=assets.job_id AND job_type=? AND status=? AND claim_not_before_unix_nano<=?
- AND ` + priority + ` OFFSET 0) jobs
- WHERE ` + nonSpriteQueueSQL + ` AND ` + providerThumbnailSQL + excludeHeavyBackgroundSQL(skipHeavy) + `
+ FROM generated_assets assets ` + jobOfAssetSQL + `
+ WHERE jobs.job_type=? AND jobs.status=? AND jobs.claim_not_before_unix_nano<=? AND ` + priority + `
+ AND ` + nonSpriteQueueSQL + ` AND ` + providerThumbnailSQL + excludeHeavyBackgroundSQL(skipHeavy) + `
  ORDER BY ` + order + `jobs.created_at,jobs.id LIMIT ?`
-	return database.listRunnableGeneratedAssetJobQuery(ctx, query, []any{JobTypeGeneratedAsset, JobQueued, time.Now().UnixNano(), limit})
+	return database.listRunnableGeneratedAssetJobQuery(ctx, query,
+		append(database.jobOfAssetPlanMode(), JobTypeGeneratedAsset, JobQueued, time.Now().UnixNano(), limit))
 }
 
 func (database *Database) runnableGeneratedAssetJobs(ctx context.Context, lane GeneratedAssetJobLane, limit int, skipHeavy bool,
@@ -736,13 +752,12 @@ func (database *Database) runnableGeneratedAssetJobs(ctx context.Context, lane G
 		lanePredicate += " AND NOT jobs." + previewRefreshJobSQL
 		order = "(assets.asset_type='thumbnail') DESC, (assets.asset_type='vtt') DESC, "
 	}
-	query := `SELECT ` + qualifiedJobColumns + ` FROM generated_assets assets
-        CROSS JOIN LATERAL (SELECT * FROM operational_jobs
-          WHERE id=assets.job_id AND job_type=? AND status=? OFFSET 0) jobs
-        WHERE ` + nonSpriteQueueSQL + ` AND ` + lanePredicate + `
+	query := `SELECT ` + qualifiedJobColumns + ` FROM generated_assets assets ` + jobOfAssetSQL + `
+        WHERE jobs.job_type=? AND jobs.status=? AND ` + nonSpriteQueueSQL + ` AND ` + lanePredicate + `
         AND jobs.claim_not_before_unix_nano<=?
         ORDER BY ` + order + `jobs.created_at,jobs.id LIMIT ?`
-	normal, err := database.listRunnableGeneratedAssetJobQuery(ctx, query, append(arguments, time.Now().UnixNano(), limit))
+	arguments = append(append(database.jobOfAssetPlanMode(), arguments...), time.Now().UnixNano(), limit)
+	normal, err := database.listRunnableGeneratedAssetJobQuery(ctx, query, arguments)
 	if err != nil || lane != GeneratedAssetJobLaneBackground {
 		return normal, err
 	}
