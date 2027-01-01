@@ -64,7 +64,10 @@ function NearbyVerticals(props: React.ComponentProps<typeof VerticalShelf>) {
 }
 
 const Homepage: React.FC = () => {
-  const [playing, setPlaying] = React.useState<{ initial: CanonicalSceneListItem; queue: CanonicalSceneListItem[] }>();
+  const [playing, setPlaying] = React.useState<{
+    initial: CanonicalSceneListItem;
+    queue: CanonicalSceneListItem[];
+  }>();
   const desktop = useSharedMediaQuery('(min-width: 1024px)');
   const posterThree = useSharedMediaQuery('(min-width: 360px)');
   const { history, historyStoredOnCore } = useSessionHistory();
@@ -259,34 +262,35 @@ const Homepage: React.FC = () => {
     continueWatchingEligible,
   ]);
   // Keep the original rail order when progress updates reorder Continue Watching.
-  const openVertical = React.useCallback((initial: CanonicalSceneListItem) => {
-    const rows = [
-      ...(continueWatchingEligible ? feedState.continueWatchingScenes : []),
-      ...(scenes.length ? scenes : titleRows.newScenes),
-      ...(showFeature ? featuredPerformerState.performerRailScenes : []),
-      ...feed,
-    ];
-    const queue = verticalVideoCandidates(
-      rows.map((row) => ('artworkUrl' in row ? row : toCanonicalScene(row)))
-    );
-    if (!queue.some((item) => item.id === initial.id)) queue.unshift(initial);
-    setPlaying({ initial, queue });
-  }, [
-    continueWatchingEligible,
-    feedState.continueWatchingScenes,
-    scenes,
-    titleRows.newScenes,
-    showFeature,
-    featuredPerformerState.performerRailScenes,
-    feed,
-  ]);
+  const openVertical = React.useCallback(
+    (initial: CanonicalSceneListItem) => {
+      const rows = [
+        ...(continueWatchingEligible ? feedState.continueWatchingScenes : []),
+        ...scenes,
+        ...titleRows.newScenes,
+        ...(showFeature ? featuredPerformerState.performerRailScenes : []),
+        ...feed,
+      ];
+      const queue = verticalVideoCandidates(
+        rows.map((row) => ('artworkUrl' in row ? row : toCanonicalScene(row)))
+      );
+      if (!queue.some((item) => item.id === initial.id)) queue.unshift(initial);
+      setPlaying({ initial, queue });
+    },
+    [
+      continueWatchingEligible,
+      feedState.continueWatchingScenes,
+      scenes,
+      titleRows.newScenes,
+      showFeature,
+      featuredPerformerState.performerRailScenes,
+      feed,
+    ]
+  );
   const verticalItems = useMemo(() => {
     if (!playing || vrFilter !== 'clips' || playing.initial.libraryId !== feedState.libraryId)
       return [];
-    return verticalVideoCandidates([
-      ...playing.queue,
-      ...feed.map((row) => toCanonicalScene(row)),
-    ]);
+    return verticalVideoCandidates([...playing.queue, ...feed.map((row) => toCanonicalScene(row))]);
   }, [playing, vrFilter, feedState.libraryId, feed]);
   const canLoad =
     feedState.hasMore && !rankingPending && !feedState.scenesPending && !feedState.filmsPending;
@@ -318,6 +322,31 @@ const Homepage: React.FC = () => {
   );
   const catalogPending = Boolean(feedState.scenesPending || feedState.filmsPending);
   const performerPending = feedState.performersPending || feedState.discoveryPending;
+  const { newScenes, newFilms } = titleRows;
+  const firstTitles =
+    !continueWatchingExpected &&
+    [
+      !feedState.scenesPending && scenes,
+      !feedState.filmsPending && films,
+      !feedState.scenesPending && newScenes,
+      !feedState.filmsPending && newFilms,
+    ].find((items) => items && items.length);
+  const titles = (
+    heading: string,
+    items: Parameters<typeof titleRail>[1],
+    landscape: boolean,
+    onVote?: typeof vote
+  ) =>
+    titleRail(
+      heading,
+      items,
+      feedState.libraryId,
+      thumbnailSize,
+      onVote,
+      landscape,
+      feedback.items,
+      items === firstTitles ? columns : 0
+    );
   const discovery = (
     <>
       {performerPending && performerPlaceholder}
@@ -329,46 +358,33 @@ const Homepage: React.FC = () => {
         performerRailScenes={featuredPerformerState.performerRailScenes}
         thumbnailSize={thumbnailSize}
       >
-        {!rankingPending && feedState.filmsPending ? (
-          <HomepageFeedSkeleton columns={filmSize / 3} thumbnailSize={thumbnailSize} />
-        ) : (
-          titleRail(
-            films.length ? t`Recommended Films` : t`New Films`,
-            films.length ? films : titleRows.newFilms,
-            feedState.libraryId,
-            thumbnailSize,
-            films.length ? vote : undefined,
-            wide,
-            feedback.items,
-            !continueWatchingExpected ? columns : 0
-          )
-        )}
         {!rankingPending && feedState.scenesPending ? (
           <HomepageFeedSkeleton columns={columns} thumbnailSize={thumbnailSize} />
         ) : (
-          titleRail(
-            scenes.length ? t`Recommended Scenes` : t`New Scenes`,
-            scenes.length ? scenes : titleRows.newScenes,
-            feedState.libraryId,
-            thumbnailSize,
-            scenes.length ? vote : undefined,
-            true,
-            feedback.items,
-            !films.length && !titleRows.newFilms.length && !continueWatchingExpected ? columns : 0
-          )
+          titles(t`Recommended Scenes`, scenes, true, vote)
         )}
+        {!rankingPending &&
+          feedState.libraryId &&
+          vrFilter !== 'vr-only' &&
+          vrFilter !== 'clips' && (
+            <React.Suspense fallback={null}>
+              <NearbyVerticals
+                key={feedState.libraryId}
+                libraryId={feedState.libraryId}
+                displayed={displayed}
+                feed={feed}
+                feedback={feedback.items}
+              />
+            </React.Suspense>
+          )}
+        {!rankingPending && feedState.filmsPending ? (
+          <HomepageFeedSkeleton columns={filmSize / 3} thumbnailSize={thumbnailSize} />
+        ) : (
+          titles(t`Recommended Films`, films, wide, vote)
+        )}
+        {!feedState.scenesPending && titles(t`New Scenes`, newScenes, true)}
+        {!feedState.filmsPending && titles(t`New Films`, newFilms, wide)}
       </HomepageRecommendationRail>
-      {!rankingPending && feedState.libraryId && vrFilter !== 'vr-only' && vrFilter !== 'clips' && (
-        <React.Suspense fallback={null}>
-          <NearbyVerticals
-            key={feedState.libraryId}
-            libraryId={feedState.libraryId}
-            displayed={displayed}
-            feed={feed}
-            feedback={feedback.items}
-          />
-        </React.Suspense>
-      )}
     </>
   );
   const waiting = (

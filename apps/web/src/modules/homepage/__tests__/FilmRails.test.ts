@@ -111,3 +111,31 @@ it.each(['film', 'scene'] as const)(
     expect(result.railIds.has('pick')).toBe(false);
   }
 );
+
+it.each(['film', 'scene'] as const)(
+  'fills a second %s row with distinct recent titles and reserves both rows',
+  (contentType) => {
+    const items = Array.from({ length: 10 }, (_, i) => ({
+      id: String(i),
+      title: String(i),
+      contentType,
+      created_at: '2026-01-' + String(i + 1).padStart(2, '0'),
+    }));
+    const result = selectTitleRails({
+      pageSize: 6,
+      recommendations: items.slice(7),
+      candidates: [...items, items[5]],
+      continuing: [items[6]],
+      excluded: new Set(['4']),
+    });
+    expect([...result.recommended, ...result.scenes]).toEqual(items.slice(7));
+    expect([...result.newFilms, ...result.newScenes].map((s) => s.id)).toEqual([
+      '5',
+      '3',
+      '2',
+      '1',
+      '0',
+    ]);
+    expect(result.railIds).toEqual(new Set(items.map((item) => item.id)));
+  }
+);

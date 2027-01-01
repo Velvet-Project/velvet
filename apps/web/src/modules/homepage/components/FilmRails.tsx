@@ -41,11 +41,20 @@ export function selectTitleRails({
     };
     const picks = take(recommendations);
     const columns = Math.ceil(limit / 3);
-    const newest = picks.length < columns ? take(recent) : [];
+    const reserve = (items: Scene[]) => {
+      for (const item of items) railIds.add(item.id);
+      return items;
+    };
     // Prefer a full new row over a stranded pick. Keep the pick in a small library.
-    const useNew = !picks.length || newest.length >= columns;
-    for (const item of useNew ? newest : picks) railIds.add(item.id);
-    return useNew ? { picks: [], newest } : { picks, newest: [] };
+    if (picks.length < columns) {
+      const newest = take(recent);
+      if (!picks.length || newest.length >= columns) return { picks: [], newest: reserve(newest) };
+      return { picks: reserve(picks), newest: [] };
+    }
+    // Only add a second row if it can be filled without repeating recommendations.
+    reserve(picks);
+    const newest = take(recent);
+    return { picks, newest: newest.length >= columns ? reserve(newest) : [] };
   }
   const films = select('film', filmSize);
   const scenes = select('scene', pageSize);

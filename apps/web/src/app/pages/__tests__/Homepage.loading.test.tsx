@@ -76,8 +76,9 @@ vi.mock('../../../modules/homepage/hooks/useHomepageFeaturedPerformer', () => ({
     performerRailIds: new Set<string>(),
   }),
 }));
-// Loaded on demand: whether it arrives within a test is a matter of timing.
-vi.mock('../../../modules/homepage/components/VerticalShelf', () => ({ default: () => null }));
+vi.mock('../../../modules/homepage/components/VerticalShelf', () => ({
+  default: () => <h2>Verticals</h2>,
+}));
 vi.mock('../../../modules/homepage/components/HomepageRecommendationRail', () => ({
   default: ({
     performerList,
@@ -87,7 +88,7 @@ vi.mock('../../../modules/homepage/components/HomepageRecommendationRail', () =>
     children: React.ReactNode;
   }) => (
     <>
-      {performerList.length > 0 && <span>Ready performers</span>}
+      {performerList.length > 0 && <h2>Ready performers</h2>}
       {children}
     </>
   ),
@@ -171,6 +172,57 @@ describe('Homepage loading states', () => {
       );
       expect(await screen.findByRole('link', { name: 'Ready title' })).toBeInTheDocument();
       expect(screen.getAllByTestId('homepage-feed-skeleton').length).toBeGreaterThan(0);
+    }
+  );
+
+  it.each([true, false])(
+    'orders available recommendations, verticals and recent titles with history=%s',
+    async (personalized) => {
+      const { TanStackRouterTestProvider } =
+        await import('../../../test/TanStackRouterTestProvider');
+      vi.stubGlobal('IntersectionObserver', undefined);
+      if (personalized) {
+        useHistory = () => ({ history: [{ id: 'seen', title: 'Seen', viewedAt: Date.now() }] });
+      }
+      feedState = {
+        ...baseFeedState(),
+        libraryId: 'library',
+        continueWatchingScenes: personalized ? [{ id: '0', title: 'Title 0' }] : [],
+        performersData: personalized
+          ? { findPerformers: { performers: [{ id: 'p', name: 'Artist', sceneCount: 1 }] } }
+          : undefined,
+        newContentPool: Array.from({ length: 40 }, (_, i) => ({
+          id: String(i),
+          title: 'Title ' + i,
+          contentType: i % 2 ? 'scene' : 'film',
+          rating: 5,
+        })),
+      };
+      render(
+        <TanStackRouterTestProvider renderDirect>
+          <Homepage />
+        </TanStackRouterTestProvider>
+      );
+      await screen.findByRole('heading', { name: 'Verticals' });
+      const order = personalized
+        ? [
+            'Continue watching',
+            'Ready performers',
+            'Recommended Scenes',
+            'Verticals',
+            'Recommended Films',
+            'New Scenes',
+            'New Films',
+          ]
+        : ['Verticals', 'New Scenes', 'New Films'];
+      expect(
+        screen
+          .getAllByRole('heading')
+          .slice(0, order.length)
+          .map((h) => h.textContent)
+      ).toEqual(order);
+      const links = screen.getAllByRole('link', { name: /^Title / });
+      expect(new Set(links.map((link) => link.textContent)).size).toBe(links.length);
     }
   );
 
