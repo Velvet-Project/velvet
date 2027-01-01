@@ -43,6 +43,13 @@ func searchSharedMemoryExhausted(err error) bool {
 	return false
 }
 
+// searchesInOneProcess is whether a text search runs without parallel workers from the start, planned for its own words:
+// one of scenes alone. Without a shared hash table each worker reads every match again, which slows down all others on
+// the server. What is searched decides this, never the words.
+func searchesInOneProcess(params SearchCatalogParams) bool {
+	return params.TargetID == "" && len(params.Kinds) == 1 && params.Kinds[0] == DiscoveryScene
+}
+
 // Avoid parallel hash tables on the first attempt, keeping other plans
 // available. On retry, even a cached generic plan must be rebuilt without
 // workers. Reuse an existing browse snapshot if the page needs one.

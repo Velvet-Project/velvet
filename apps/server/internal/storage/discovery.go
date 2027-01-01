@@ -236,7 +236,7 @@ func (database *Database) SearchCatalog(ctx context.Context, params SearchCatalo
 		pageTx, pageReader := tx, reader
 		if text {
 			var err error
-			pageTx, err = database.searchPageTx(ctx, nil, serial)
+			pageTx, err = database.searchPageTx(ctx, nil, serial || searchesInOneProcess(params))
 			if err != nil {
 				return DiscoveryPage{}, err
 			}

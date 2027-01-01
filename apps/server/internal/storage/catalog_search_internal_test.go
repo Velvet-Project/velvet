@@ -30,9 +30,9 @@ func TestCatalogTextSearchLimitsSharedMemoryOnlyDuringThePageRead(t *testing.T) 
 	// Observe the setting inside the actual page query without depending on a particular
 	// PostgreSQL plan or forcing a shared-memory failure on the test server.
 	f.run(`CREATE TEMP VIEW scenes AS SELECT * FROM public.scenes
-		WHERE current_setting('enable_parallel_hash') = 'off'`)
+		WHERE 'off' = current_setting('enable_parallel_hash') OR '0' = current_setting('max_parallel_workers_per_gather')`)
 	f.run(`CREATE TEMP VIEW entity_search_names AS SELECT * FROM public.entity_search_names
-		WHERE current_setting('enable_parallel_hash') = 'off'`)
+		WHERE 'off' = current_setting('enable_parallel_hash') OR '0' = current_setting('max_parallel_workers_per_gather')`)
 	ctx, cancel := context.WithTimeout(f.ctx, 10*time.Second)
 	defer cancel()
 	checkRestored := func() {
@@ -99,7 +99,7 @@ func TestSortedPrefixSearchKeepsTheGuardAcrossPages(t *testing.T) {
 	f.database.sql.SetMaxOpenConns(1)
 	f.run("SET enable_parallel_hash = on")
 	f.run(`CREATE TEMP VIEW scenes AS SELECT * FROM public.scenes
-		WHERE current_setting('enable_parallel_hash') = 'off'`)
+		WHERE 'off' = current_setting('enable_parallel_hash') OR '0' = current_setting('max_parallel_workers_per_gather')`)
 	ctx, cancel := context.WithTimeout(f.ctx, 10*time.Second)
 	defer cancel()
 	params := SearchCatalogParams{
@@ -224,7 +224,7 @@ func TestCatalogTextSearchGuardsIndividualMediaKinds(t *testing.T) {
 
 func TestCatalogSearchReplansWithoutWorkersAfterSharedMemoryExhaustion(t *testing.T) {
 	t.Parallel()
-	for _, kind := range []DiscoveryKind{DiscoveryScene, DiscoveryStudio} {
+	for _, kind := range []DiscoveryKind{DiscoveryPerformer, DiscoveryStudio} {
 		t.Run(string(kind), func(t *testing.T) {
 			checkCatalogSearchRetry(t, kind)
 		})
@@ -235,7 +235,7 @@ func checkCatalogSearchRetry(t *testing.T, kind DiscoveryKind) {
 	t.Helper()
 	f := newSearchInternalFixture(t)
 	f.scene("scene-a", "Harbor dawn")
-	f.entity("studio-a", "studio", "Harbor Studios")
+	f.entity(string(kind)+"-a", string(kind), "Harbor Studios")
 	f.documents()
 	f.database.sql.SetMaxOpenConns(1)
 	f.run("SET max_parallel_workers_per_gather = 2")
