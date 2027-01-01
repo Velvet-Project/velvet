@@ -6,6 +6,8 @@ import {
   LIBRARY,
   openPage,
   pass,
+  passAlone,
+  passUntil,
   refuse,
   SCENE,
   serve,
@@ -172,7 +174,9 @@ describe('a position is never put over a newer one', () => {
 // Tabs of one browser, another device, and requests that are refused, lost, late or slow, in random
 // order. Every position is used once, so a stored one tells when it was watched.
 describe('random visits', () => {
-  useResumeServer();
+  useResumeServer({ ownTime: true });
+  const START = Date.parse('2026-12-26T12:00:00.400Z');
+  const realSetTimeout = globalThis.setTimeout;
   const FATES = ['refused', 'refused', 'lost', 'answerLost', 'late', 'slowIn', 'slowOut'] as const;
   type Fate = 'ok' | (typeof FATES)[number];
   type Page = Awaited<ReturnType<typeof openPage>>;
@@ -182,7 +186,13 @@ describe('random visits', () => {
     played?: boolean;
   }
 
-  const visit = async (seed: number, tabCount: number, blocks: boolean, keeps = true) => {
+  const visit = async (
+    seed: number,
+    tabCount: number,
+    blocks: boolean,
+    keeps = true,
+    slow = false
+  ) => {
     let state = (seed * 2654435761) >>> 0 || 1;
     const random = () => {
       state = (state ^ (state << 13)) >>> 0;
@@ -212,6 +222,8 @@ describe('random visits', () => {
     });
     localStorage.clear();
     core.rows.clear();
+    core.now = START;
+    vi.setSystemTime(START);
 
     const log: string[] = [];
     const wrong: string[] = [];
@@ -254,9 +266,14 @@ describe('random visits', () => {
     };
     vi.mocked(fetch).mockImplementation(respond);
 
+    const load = async () => {
+      const page = await openPage({ keeps });
+      await vi.dynamicImportSettled();
+      return page;
+    };
     const open = async (tab: Tab) => {
       const had = stored();
-      const opened = await tab.page.openOwn();
+      const opened = await passUntil(tab.page.openOwn());
       const ownCopy = typeof opened === 'object';
       const start = ownCopy ? opened.ownCopy : opened;
       tab.at = typeof start === 'number' ? Math.round(start * 1000) : undefined;
@@ -270,10 +287,12 @@ describe('random visits', () => {
     core.put('alice', fresh() / 1000);
     const tabs: Tab[] = [];
     for (let index = 0; index < tabCount; index++) {
-      tabs.push({ page: await openPage({ keeps }) });
+      tabs.push({ page: await load() });
       await open(tabs[index]);
     }
     for (let step = 0; step < 22; step++) {
+      // A slow machine: real time goes by while the app is still busy.
+      if (slow) await new Promise((resolve) => realSetTimeout(resolve, 25));
       const tab = pick(tabs);
       const name = `tab ${tabs.indexOf(tab)}`;
       fate = outage ? 'refused' : random() < 0.3 ? 'ok' : pick(FATES);
@@ -307,18 +326,27 @@ describe('random visits', () => {
         outage = !outage;
         say(`the server is ${outage ? 'down' : 'back'}`);
       }
-      await pass(pick([0, 50, 1_100, 4_300, 16_000, 25_000]));
+      await passAlone(pick([0, 50, 1_100, 4_300, 16_000, 25_000]));
     }
     fate = 'ok';
     outage = blocked = false;
-    await pass(130_000);
-    await open({ page: await openPage({ keeps }) });
+    await passAlone(130_000);
+    await open({ page: await load() });
     storing.mockRestore();
     listening.mockRestore();
     for (const [target, type, listener] of added) target.removeEventListener(type, listener);
     vi.clearAllTimers();
-    return { wrong, writes, ahead };
+    return { wrong, writes, ahead, log };
   };
+
+  // Here the clock jumps right after a save: on a slow machine the app's own short wait ended before
+  // the jump, and with it the time for which a server answer is used again.
+  it.each([true, false])('are the same on a slow machine (positions kept: %s)', async (keeps) => {
+    const quick = await visit(15, 1, false, keeps);
+    const slow = await visit(15, 1, false, keeps, true);
+    expect(slow.log).toEqual(quick.log);
+    expect(slow.writes).toEqual(quick.writes);
+  });
 
   it.each([
     { tabs: 1, blocks: false },
@@ -332,24 +360,14 @@ describe('random visits', () => {
       const first = Number(process.env.RESUME_SEED ?? 1);
       const runs = Number(process.env.RESUME_RUNS ?? 25);
       const wrong: string[] = [];
-      const repeated: number[] = [];
       let ahead = 0;
       for (let seed = first; seed < first + runs; seed++) {
         const keeping = await visit(seed, tabs, blocks);
-        let plain = await visit(seed, tabs, blocks, false);
-        // The app's own short waits take real time here, so now and then a run falls on the other side
-        // of one of its limits. A difference that is ours comes back every time, or too often.
-        for (let again = 0; again < 3 && String(plain.writes) !== String(keeping.writes); again++) {
-          if (!again) repeated.push(seed);
-          plain = await visit(seed, tabs, blocks, false);
-        }
+        const plain = await visit(seed, tabs, blocks, false);
         expect(keeping.writes, `seed ${seed}`).toEqual(plain.writes);
         wrong.push(...keeping.wrong);
         ahead += keeping.ahead - plain.ahead;
       }
-      expect(repeated.length, `compared again: seeds ${repeated}`).toBeLessThanOrEqual(
-        Math.ceil((runs * 2) / 25)
-      );
       expect(wrong.length, wrong.sort((a, b) => a.length - b.length)[0]).toBe(0);
       expect(ahead).toBeGreaterThan(0);
     },

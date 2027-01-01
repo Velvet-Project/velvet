@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 
 // A small Core with the user-data plugin's rules: one row per scene, removed when finished,
@@ -268,13 +269,36 @@ export const watched = async () => {
   return page;
 };
 
-/** Resets the server, this browser and the clock before each test of a file. */
-export const useResumeServer = (): void => {
+/** Everything the app does by itself now, without any time passing. */
+const settle = async () => {
+  for (let turn = 0; turn < 10; turn++) await new Promise((resolve) => setImmediate(resolve));
+};
+/**
+ * For `useResumeServer({ ownTime: true })`: time goes from one timer to the next, and only once the
+ * app has nothing left to do before it, however slow the machine is.
+ */
+export const passUntil = async <T>(work: Promise<T>): Promise<T> => {
+  let over = false;
+  const end = () => {
+    over = true;
+  };
+  work.then(end, end);
+  for (await settle(); !over; await settle()) vi.advanceTimersToNextTimer();
+  return work;
+};
+export const passAlone = (ms: number) =>
+  passUntil(new Promise<void>((resolve) => setTimeout(resolve, ms)));
+
+/**
+ * Resets the server, this browser and the clock before each test of a file. With `ownTime`, no
+ * real time and no real chance reaches the app.
+ */
+export const useResumeServer = ({ ownTime = false } = {}): void => {
   beforeEach(() => {
     // Short waits inside the app (session checks) pass by themselves.
     vi.useFakeTimers({
       toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'],
-      shouldAdvanceTime: true,
+      shouldAdvanceTime: !ownTime,
     });
     localStorage.clear();
     sessionStorage.clear();
@@ -295,6 +319,16 @@ export const useResumeServer = (): void => {
     });
     vi.setSystemTime(core.now);
     vi.stubGlobal('fetch', vi.fn(serve));
+    if (ownTime) {
+      // Waits before a retry are drawn by chance, and a digest is made on another thread.
+      vi.spyOn(Math, 'random').mockReturnValue(0.5);
+      vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (_, data) => {
+        const bytes = createHash('sha256')
+          .update(new Uint8Array(data as ArrayBuffer))
+          .digest();
+        return new Uint8Array(bytes).buffer;
+      });
+    }
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.spyOn(console, 'debug').mockImplementation(() => undefined);
   });
