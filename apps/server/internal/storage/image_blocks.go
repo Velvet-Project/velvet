@@ -325,11 +325,8 @@ func (database *Database) GetAllowedCatalogGallery(ctx context.Context, libraryI
 // allowedGalleryPageSQL reads what listCatalogGalleries does of the first limit galleries that blocks leave.
 func allowedGalleryPageSQL(blocks ContentBlocks, scope string, scopeArgs []any, after time.Time, afterID string, limit int) (string, []any) {
 	rows, args := `SELECT g.id,g.created_at FROM catalog_galleries g WHERE g.library_id=?`+scope, slices.Clone(scopeArgs)
-	if !after.IsZero() {
-		rows += ` AND (g.created_at,g.id)>(?,?)`
-		args = append(args, formatTime(after), afterID)
-	}
-	page, pageArgs := blocks.allowedPageSQL(blockedGalleries, rows, args, "created_at,id", limit)
+	rows += galleryAfter(after, afterID, &args)
+	page, pageArgs := blocks.allowedPageSQL(blockedGalleries, rows, args, "created_at DESC,id DESC", limit)
 	cover, coverArgs := blocks.hiddenRowSQL(blockedImages, "g.cover_image_id")
 	item, itemArgs := blocks.hiddenRowSQL(blockedImages, "gi.image_id")
 	return `SELECT g.id,g.library_id,g.identity_namespace,g.identity_key,g.name,g.description,g.gallery_kind,
@@ -338,7 +335,7 @@ func allowedGalleryPageSQL(blocks ContentBlocks, scope string, scopeArgs []any, 
 		g.created_at,g.updated_at,
 		(SELECT COUNT(*) FROM gallery_items gi WHERE gi.gallery_id=g.id AND NOT ` + item + `),
 		(SELECT COUNT(*) FROM gallery_chapters gc WHERE gc.gallery_id=g.id)
-		FROM (` + page + `) page CROSS JOIN LATERAL (SELECT * FROM catalog_galleries WHERE id=page.id OFFSET 0) g ORDER BY g.created_at,g.id`,
+		FROM (` + page + `) page CROSS JOIN LATERAL (SELECT * FROM catalog_galleries WHERE id=page.id OFFSET 0) g ORDER BY ` + galleryOrder,
 		slices.Concat(coverArgs, itemArgs, itemArgs, pageArgs)
 }
 

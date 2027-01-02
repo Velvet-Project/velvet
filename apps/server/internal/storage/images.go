@@ -936,6 +936,18 @@ func (database *Database) ListCatalogGalleries(ctx context.Context, libraryID st
 	return database.listCatalogGalleries(ctx, libraryID, after, afterID, limit, entityID, ContentBlocks{})
 }
 
+// Both gallery listing paths page newest first. Break timestamp ties with
+// the ID so the cursor can resume in the middle of an import batch.
+const galleryOrder = "g.created_at DESC,g.id DESC"
+
+func galleryAfter(after time.Time, afterID string, args *[]any) string {
+	if after.IsZero() {
+		return ""
+	}
+	*args = append(*args, formatTime(after), afterID)
+	return " AND (g.created_at,g.id)<(?,?)"
+}
+
 func (database *Database) listCatalogGalleries(ctx context.Context, libraryID string, after time.Time, afterID string, limit int, entityID string,
 	blocks ContentBlocks) (CatalogGalleryPage, error) {
 	if limit < 1 || limit > imageGalleryPageLimit {
@@ -969,11 +981,8 @@ func (database *Database) listCatalogGalleries(ctx context.Context, libraryID st
 		(SELECT COUNT(*) FROM gallery_chapters gc WHERE gc.gallery_id=g.id)
 		FROM catalog_galleries g WHERE g.library_id=?` + visibility + entityFilter
 	arguments := append([]any{}, countArguments...)
-	if !after.IsZero() {
-		query += ` AND (g.created_at,g.id)>(?,?)`
-		arguments = append(arguments, formatTime(after), afterID)
-	}
-	query += ` ORDER BY g.created_at,g.id LIMIT ?`
+	query += galleryAfter(after, afterID, &arguments)
+	query += " ORDER BY " + galleryOrder + " LIMIT ?"
 	arguments = append(arguments, limit+1)
 	if !blocks.Empty() {
 		query, arguments = allowedGalleryPageSQL(blocks, visibility+entityFilter, countArguments, after, afterID, limit+1)

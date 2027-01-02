@@ -251,6 +251,8 @@ func TestBlocksHideImagesAndGalleriesLikeTheReference(t *testing.T) {
 			want := slices.DeleteFunc(slices.Clone(wantGalleries), func(gallery string) bool {
 				return entity != "" && !slices.Contains(fixture.galleryEntities[gallery], entity)
 			})
+			// Gallery pages are newest first, including the ID tie-breaker.
+			slices.Reverse(want)
 			got, after, afterID := []string{}, time.Time{}, ""
 			for more := true; more; {
 				page, err := database.ListAllowedCatalogGalleries(ctx, defaultLibraryID, after, afterID, 5, entity, blocks)
@@ -645,7 +647,7 @@ func TestReadsWithoutBlocksSendTheSameStatements(t *testing.T) {
 // The first 18 characters include the count and part of the digest of the SQL and arguments.
 // Text searches include BEGIN READ ONLY, SET LOCAL enable_parallel_hash and COMMIT.
 var statementsWithoutBlocks = map[string]string{
-	"galleries":               "2 ec729987a5ede38d",
+	"galleries":               "2 45a3ebc1b59c88d6",
 	"gallery":                 "8 ab7010563bb929b9",
 	"images":                  "9 63cd106898fed299",
 	"scenes":                  "13 1c6ef685ab09c3b",
