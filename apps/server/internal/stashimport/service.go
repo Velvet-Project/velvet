@@ -59,7 +59,11 @@ var (
 	ErrVerificationPending = errors.New("Stash import is waiting for file verification")
 )
 
-const pendingVerificationReason = "target path is discovered but byte verification is still pending"
+const (
+	pendingVerificationReason = "target path is discovered but byte verification is still pending"
+	untitledSceneReason       = "scene has no title in Stash"
+	unreadMarkersReason       = "markers are not read over a connection"
+)
 
 type Catalog interface {
 	FindMigrationFileInventory(context.Context, string, []storage.FileLocationLookup) ([]storage.MigrationFileInventory, error)
@@ -96,6 +100,8 @@ type Action struct {
 	Source string `json:"source"`
 	Target string `json:"target"`
 	Reason string `json:"reason"`
+	// count is how many records one action stands for; 0 is one.
+	count int
 }
 
 type Plan struct {
@@ -171,6 +177,10 @@ type parsedExport struct {
 	sidecars []string
 	config   []byte
 	ignored  []string
+	// untitled are scenes left out because Stash has no title for them; unreadMarkers is how many
+	// markers a connection does not read.
+	untitled      []string
+	unreadMarkers int
 }
 
 type namedEntity struct {
@@ -251,6 +261,12 @@ func (service *Service) planParsed(ctx context.Context, request Request, parsed 
 	blobSeen := map[string]struct{}{}
 	for _, scene := range parsed.scenes {
 		service.buildScene(ctx, request, parsed, scene, entityIDs, locationIndex, &snapshot, &plan, blobSeen)
+	}
+	for _, untitled := range parsed.untitled {
+		plan.Exclusions = append(plan.Exclusions, Action{Kind: "untitled_scene", Source: untitled, Reason: untitledSceneReason})
+	}
+	if parsed.unreadMarkers > 0 {
+		plan.Exclusions = append(plan.Exclusions, Action{Kind: "marker", Reason: unreadMarkersReason, count: parsed.unreadMarkers})
 	}
 	for _, sidecar := range parsed.sidecars {
 		plan.Associations = append(plan.Associations, Action{Kind: "sidecar", Source: sidecar,
@@ -371,8 +387,12 @@ func parseArchive(archive []byte) (parsedExport, string, error) {
 		switch {
 		case strings.HasPrefix(name, "scenes/") && strings.HasSuffix(name, ".json"):
 			var scene sceneJSON
-			if err := json.Unmarshal(data, &scene); err != nil || strings.TrimSpace(scene.Title) == "" {
+			if err := json.Unmarshal(data, &scene); err != nil {
 				return parsedExport{}, "", fmt.Errorf("%w: invalid scene %s", ErrInvalidExport, name)
+			}
+			if strings.TrimSpace(scene.Title) == "" {
+				parsed.untitled = append(parsed.untitled, untitledSceneName(name, scene))
+				continue
 			}
 			parsed.scenes = append(parsed.scenes, namedScene{file: name, data: scene})
 		case strings.HasPrefix(name, "performers/") && strings.HasSuffix(name, ".json"):
@@ -656,6 +676,14 @@ func (service *Service) buildScene(ctx context.Context, request Request, parsed 
 		plan.Unsupported = append(plan.Unsupported, Action{Kind: "custom_field", Source: field, Target: sceneID,
 			Reason: "untyped custom value retained only in the immutable source export"})
 	}
+}
+
+// untitledSceneName is what the preview shows for a scene without a title: its first file.
+func untitledSceneName(record string, scene sceneJSON) string {
+	if len(scene.Files) != 0 && len(scene.Files[0]) <= 4096 {
+		return scene.Files[0]
+	}
+	return record
 }
 
 func pendingVerificationCount(plan Plan) int {

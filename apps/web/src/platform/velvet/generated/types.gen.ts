@@ -26867,7 +26867,7 @@ export type ApplyStashConnectionErrors = {
    */
   403: ApiError;
   /**
-   * Stash changed after the confirmed preview and must be previewed again.
+   * Stash changed after the confirmed preview and must be previewed again, or part of it was imported before and nothing was changed.
    */
   409: ApiError;
   /**
@@ -26928,6 +26928,10 @@ export type ApplyStashImportErrors = {
    * The authenticated identity lacks the required user/admin role or device command scope.
    */
   403: ApiError;
+  /**
+   * The archive or its mapping changed after the preview, or part of it was imported before and nothing was changed.
+   */
+  409: ApiError;
   /**
    * The requested API version is not supported.
    */

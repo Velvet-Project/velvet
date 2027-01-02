@@ -9,7 +9,20 @@ import (
 	"testing"
 
 	"github.com/Velvet-Project/velvet-server/internal/stashimport"
+	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
+
+func TestALaterStashImportSaysItCannotAdd(t *testing.T) {
+	for _, err := range []error{storage.ErrPortableCatalogPartlyPresent,
+		fmt.Errorf("%w: %w: 1 conflict(s)", storage.ErrPortableCatalogConflict, storage.ErrPortableCatalogPartlyPresent)} {
+		response := httptest.NewRecorder()
+		writeStashImportError(response, httptest.NewRequest(http.MethodPost, "/", nil), fmt.Errorf("import: %w", err))
+		if body := response.Body.String(); response.Code != http.StatusConflict || !strings.Contains(body, `"stash_already_imported"`) ||
+			!strings.Contains(body, "Nothing was changed.") {
+			t.Errorf("%v: %d %s", err, response.Code, body)
+		}
+	}
+}
 
 func TestStashVersionRefusalNamesBothSides(t *testing.T) {
 	accepted := "v0.31.1, v0.32.0 or v0.32.1"

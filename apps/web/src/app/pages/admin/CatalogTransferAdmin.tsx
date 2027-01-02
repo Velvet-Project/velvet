@@ -85,6 +85,10 @@ const exclusionKindLabel = (kind: string): string => {
       return t`Missing references`;
     case 'scene':
       return t`Scenes without files`;
+    case 'untitled_scene':
+      return t`Untitled`;
+    case 'marker':
+      return t`Markers`;
     default:
       return kind.replaceAll('_', ' ');
   }
@@ -102,6 +106,10 @@ const exclusionReasonLabel = (reason: string): string => {
       return t`The file was found and is waiting for byte verification. Run this preview again as scanning progresses.`;
     case 'scene has no remapped available file':
       return t`The scene had no available mapped file.`;
+    case 'scene has no title in Stash':
+      return t`These scenes have no title in Stash. Add one there before you import, then preview again.`;
+    case 'markers are not read over a connection':
+      return t`Markers are not read over the connection. To bring them along, import the export ZIP instead.`;
     case 'referenced entity is absent from the pinned export':
       return t`The referenced performer, studio, or tag was absent from the Stash export.`;
     case 'embedded bytes are not treated as a generated-cache filename; artwork can be regenerated or selected after import':
@@ -110,6 +118,13 @@ const exclusionReasonLabel = (reason: string): string => {
       return reason;
   }
 };
+
+// The server's own words where they say what to do; anything else stays general.
+const stashRefusal = (error: unknown): string | null =>
+  error instanceof VelvetSdkError &&
+  (error.code === 'unsupported_stash_version' || error.code === 'stash_already_imported')
+    ? error.message
+    : null;
 
 const summarizeExclusions = (
   actions: Array<StashImportAction>
@@ -732,7 +747,8 @@ export const StashImportPanel: React.FC<{ libraryId: string }> = ({ libraryId })
           </button>
           {planning.isError && planning.variables === inputRevisionRef.current ? (
             <p role="alert" className="mt-3 text-sm text-crimson-300">
-              {t`Velvet could not prepare the Stash migration preview.`}
+              {stashRefusal(planning.error) ??
+                t`Velvet could not prepare the Stash migration preview.`}
             </p>
           ) : null}
           {previewChanged ? (
@@ -837,7 +853,7 @@ export const StashImportPanel: React.FC<{ libraryId: string }> = ({ libraryId })
               )}
               {applying.isError ? (
                 <p role="alert" className="mt-3 text-sm text-crimson-300">
-                  {t`The Stash import could not be completed.`}
+                  {stashRefusal(applying.error) ?? t`The Stash import could not be completed.`}
                 </p>
               ) : null}
             </div>

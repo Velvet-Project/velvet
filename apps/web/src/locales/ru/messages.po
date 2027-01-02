@@ -51,6 +51,10 @@ msgstr "Существующие подключения не изменятся.
 msgid "First skipped file"
 msgstr "Первый пропущенный файл"
 
+#: src/app/pages/admin/CatalogTransferAdmin.tsx:112
+msgid "Markers are not read over the connection. To bring them along, import the export ZIP instead."
+msgstr "Маркеры не считываются через подключение. Чтобы перенести их, импортируйте вместо этого ZIP-архив экспорта."
+
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:497
 msgid "New scenes are searched as they are scanned either way. Searching now sends a request for each unmatched scene. You can start it later from the provider."
 msgstr "Новые сцены в любом случае ищутся при сканировании. Поиск сейчас отправит запрос для каждой несопоставленной сцены. Его можно запустить позже из раздела поставщика."
@@ -66,6 +70,10 @@ msgstr "Поставить в очередь поиск метаданных ч�
 #: src/app/pages/admin/LibraryScanAdmin.tsx:374
 msgid "Scan again once the files contain data."
 msgstr "Повторите сканирование, когда в файлах появятся данные."
+
+#: src/app/pages/admin/CatalogTransferAdmin.tsx:110
+msgid "These scenes have no title in Stash. Add one there before you import, then preview again."
+msgstr "У этих сцен нет названия в Stash. Добавьте его там до импорта и повторите предпросмотр."
 
 #. placeholder {0}: emptyFiles.count
 #: src/app/pages/admin/LibraryScanAdmin.tsx:363

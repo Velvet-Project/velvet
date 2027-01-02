@@ -51,6 +51,10 @@ msgstr "تبقى الاتصالات الحالية دون تغيير."
 msgid "First skipped file"
 msgstr "أول ملف تم تخطيه"
 
+#: src/app/pages/admin/CatalogTransferAdmin.tsx:112
+msgid "Markers are not read over the connection. To bring them along, import the export ZIP instead."
+msgstr "لا تقرأ العلامات الزمنية عبر الاتصال. لنقلها أيضا، استورد ملف ZIP المصدر بدلا من ذلك."
+
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:497
 msgid "New scenes are searched as they are scanned either way. Searching now sends a request for each unmatched scene. You can start it later from the provider."
 msgstr "يبحث عن المشاهد الجديدة أثناء فحصها في كل الأحوال. البحث الآن يرسل طلبا لكل مشهد غير متطابق. يمكنك بدؤه لاحقا من المزود."
@@ -66,6 +70,10 @@ msgstr "إدراج بحث عن البيانات الوصفية عبر {providerN
 #: src/app/pages/admin/LibraryScanAdmin.tsx:374
 msgid "Scan again once the files contain data."
 msgstr "أعد الفحص عندما تحتوي الملفات على بيانات."
+
+#: src/app/pages/admin/CatalogTransferAdmin.tsx:110
+msgid "These scenes have no title in Stash. Add one there before you import, then preview again."
+msgstr "لا تحمل هذه المشاهد عنوانا في Stash. أضف عنوانا هناك قبل الاستيراد ثم أعد المعاينة."
 
 #. placeholder {0}: emptyFiles.count
 #: src/app/pages/admin/LibraryScanAdmin.tsx:363

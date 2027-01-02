@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Velvet-Project/velvet-server/internal/stashimport"
+	"github.com/Velvet-Project/velvet-server/internal/storage"
 )
 
 const maxStashImportRequestBytes = 90 << 20
@@ -231,6 +232,9 @@ func writeStashImportError(response http.ResponseWriter, request *http.Request, 
 	case errors.Is(err, stashimport.ErrStashPreviewChanged):
 		writeAPIError(response, request, http.StatusConflict, "stash_preview_changed",
 			"Stash changed after this preview. Preview the migration again before importing.")
+	case errors.Is(err, storage.ErrPortableCatalogPartlyPresent):
+		writeAPIError(response, request, http.StatusConflict, "stash_already_imported",
+			"Part of this was imported from Stash before, and a later import can't add to it. Nothing was changed.")
 	case errors.Is(err, stashimport.ErrVerificationPending):
 		writeAPIError(response, request, http.StatusConflict, "stash_verification_pending",
 			"Velvet is still verifying discovered files. Preview the migration again after scanning progresses.")

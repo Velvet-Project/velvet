@@ -23,7 +23,11 @@ method changes your Stash installation or moves, copies, or deletes your media f
    preview first.
 
 The connection imports scenes, performers, studios, tags, groups and their media-file links.
-It keeps existing provider IDs. Velvet can check imported titles for missing ThePornDB IDs
+The preview counts what stays behind: scenes without a title in Stash, which neither method
+imports, and markers. To bring markers along, import the export ZIP instead of connecting.
+Add missing titles in Stash before you import: a later import can repeat the first one, but it
+can't add to it. Velvet then changes nothing and says so.
+The import keeps existing provider IDs. Velvet can check imported titles for missing ThePornDB IDs
 and imported films for missing TMDB IDs when those providers are enabled. Classify movie
 locations as **Films** before import to include those titles in TMDB discovery. Keep Stash available until you have checked the result in
 Velvet, including opening and playing a few imported scenes.
