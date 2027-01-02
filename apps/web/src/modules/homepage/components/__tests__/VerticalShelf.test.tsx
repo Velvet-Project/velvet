@@ -103,6 +103,25 @@ describe('Verticals on Home for a viewer with more blocks than a read takes', ()
     return screen.getAllByRole('listitem').map((item) => item.textContent);
   };
 
+  it('reserves the vertical grid until the first page settles, including an empty page', async () => {
+    const page = Promise.withResolvers<{ items: never[]; total: number; nextCursor: null }>();
+    state.list.mockReturnValueOnce(page.promise);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TanStackRouterTestProvider>
+          <VerticalShelf libraryId="library-1" displayed={new Set()} feed={[]} feedback={[]} />
+        </TanStackRouterTestProvider>
+      </QueryClientProvider>
+    );
+    expect(await screen.findByTestId('vertical-shelf-skeleton')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    page.resolve({ items: [], total: 0, nextCursor: null });
+    await waitFor(() => expect(screen.queryByTestId('vertical-shelf-skeleton')).toBeNull());
+    expect(screen.queryByRole('list')).toBeNull();
+  });
+
   it('shows none of the scenes past the limits', async () => {
     expect(await shown()).toEqual(['allowed', 'watched']);
   });

@@ -171,7 +171,12 @@ describe('Homepage loading states', () => {
         </TanStackRouterTestProvider>
       );
       expect(await screen.findByRole('link', { name: 'Ready title' })).toBeInTheDocument();
-      expect(screen.getAllByTestId('homepage-feed-skeleton').length).toBeGreaterThan(0);
+      // The main feed also reserves space below the title rails.
+      const [missing] = screen.getAllByTestId('homepage-feed-skeleton');
+      const ready = screen.getByRole('link', { name: 'Ready title' });
+      expect(
+        Boolean(ready.compareDocumentPosition(missing) & Node.DOCUMENT_POSITION_FOLLOWING)
+      ).toBe(contentType === 'scene');
     }
   );
 

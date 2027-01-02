@@ -1,3 +1,4 @@
+import { verticalPlaceholder } from '../../modules/homepage/components/verticalShelfLayout';
 import { homeColumns } from './homepageRail';
 import { useFilmLayout } from '../../hooks/useFilmLayout';
 import { useRecommendationExposure } from '../../modules/recommendations/useRecommendationExposure';
@@ -60,7 +61,7 @@ function NearbyVerticals(props: React.ComponentProps<typeof VerticalShelf>) {
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  return near ? <VerticalShelf {...props} /> : <div ref={observe} aria-hidden="true" />;
+  return near ? <VerticalShelf {...props} /> : <div ref={observe}>{verticalPlaceholder}</div>;
 }
 
 const Homepage: React.FC = () => {
@@ -347,6 +348,13 @@ const Homepage: React.FC = () => {
       feedback.items,
       items === firstTitles ? columns : 0
     );
+  const personalized = continueWatchingEligible && recommendationState.filteredHistory.length > 0;
+  const pendingScenes = !rankingPending && feedState.scenesPending && (
+    <HomepageFeedSkeleton columns={columns} thumbnailSize={thumbnailSize} />
+  );
+  const pendingFilms = !rankingPending && feedState.filmsPending && (
+    <HomepageFeedSkeleton columns={filmSize / 3} thumbnailSize={thumbnailSize} />
+  );
   const discovery = (
     <>
       {performerPending && performerPlaceholder}
@@ -358,16 +366,14 @@ const Homepage: React.FC = () => {
         performerRailScenes={featuredPerformerState.performerRailScenes}
         thumbnailSize={thumbnailSize}
       >
-        {!rankingPending && feedState.scenesPending ? (
-          <HomepageFeedSkeleton columns={columns} thumbnailSize={thumbnailSize} />
-        ) : (
-          titles(t`Recommended Scenes`, scenes, true, vote)
-        )}
+        {feedState.scenesPending
+          ? personalized && pendingScenes
+          : titles(t`Recommended Scenes`, scenes, true, vote)}
         {!rankingPending &&
           feedState.libraryId &&
           vrFilter !== 'vr-only' &&
           vrFilter !== 'clips' && (
-            <React.Suspense fallback={null}>
+            <React.Suspense fallback={verticalPlaceholder}>
               <NearbyVerticals
                 key={feedState.libraryId}
                 libraryId={feedState.libraryId}
@@ -377,13 +383,15 @@ const Homepage: React.FC = () => {
               />
             </React.Suspense>
           )}
-        {!rankingPending && feedState.filmsPending ? (
-          <HomepageFeedSkeleton columns={filmSize / 3} thumbnailSize={thumbnailSize} />
-        ) : (
-          titles(t`Recommended Films`, films, wide, vote)
-        )}
-        {!feedState.scenesPending && titles(t`New Scenes`, newScenes, true)}
-        {!feedState.filmsPending && titles(t`New Films`, newFilms, wide)}
+        {feedState.filmsPending
+          ? personalized && pendingFilms
+          : titles(t`Recommended Films`, films, wide, vote)}
+        {feedState.scenesPending
+          ? !personalized && pendingScenes
+          : titles(t`New Scenes`, newScenes, true)}
+        {feedState.filmsPending
+          ? !personalized && pendingFilms
+          : titles(t`New Films`, newFilms, wide)}
       </HomepageRecommendationRail>
     </>
   );

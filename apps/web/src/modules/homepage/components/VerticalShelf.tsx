@@ -17,6 +17,7 @@ import {
 import { verticalVideoCandidates } from '../../browse/verticalVideo';
 import { filterScenesByExcludedEntities } from '../../../platform/settings/entityExclusions';
 import type { RecommendationFeedback } from '../../../platform/velvet/recommendationFeedbackSdk';
+import { verticalGrid, verticalPlaceholder } from './verticalShelfLayout';
 import { homeSection } from './HomeSection';
 
 const ClipViewer = React.lazy(() => import('../../../app/pages/ClipViewer'));
@@ -69,6 +70,7 @@ export default function VerticalShelf({ libraryId, feedback, ...shown }: Props) 
       excludedEntities
     )
   ).filter((scene) => !omit.has(scene.id));
+  if (results.isPending && results.isFetching) return verticalPlaceholder;
   if (!items.length) return null;
   return homeSection({
     title: t`Verticals`,
@@ -82,7 +84,7 @@ export default function VerticalShelf({ libraryId, feedback, ...shown }: Props) 
     ),
     children: (
       <>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+        <ul className={verticalGrid}>
           {items.slice(0, desktop ? 5 : 4).map((scene) => (
             <li key={scene.id} className="min-w-0">
               <CanonicalSceneCard
