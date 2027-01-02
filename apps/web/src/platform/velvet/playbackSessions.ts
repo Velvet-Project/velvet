@@ -151,15 +151,14 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
     .then(async (plan) => {
       entry.plan = plan;
       signal.throwIfAborted();
-      // A transcode is already preparing. Hold the first manifest request
-      // instead of spending a round trip and a polling delay on a 425.
-      const transcoding = plan.intent === 'transcode';
+      // Even a stream that only copies video can still be publishing its
+      // playlist. A held GET returns immediately if the master already exists.
       const preparing = () => {
         if (entry.preparing) return;
         entry.preparing = true;
         for (const watcher of entry.watchers) watcher(plan);
       };
-      if (transcoding) preparing();
+      if (plan.intent === 'transcode') preparing();
       const deadline = Date.now() + 120_000;
       let polls = 0;
       while (Date.now() < deadline) {
@@ -167,7 +166,7 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
         const asked = Date.now();
         try {
           ready = await isCanonicalPlaybackReady(plan.masterManifestUrl, signal, {
-            wait: transcoding || polls > 0,
+            wait: true,
             reuseMaster: true,
           });
         } catch (error) {

@@ -47,18 +47,21 @@ describe('browser playback session leases', () => {
     vi.clearAllMocks();
   });
 
-  it('holds the first portrait transcode request without a preliminary poll', async () => {
-    const portrait = { ...plan, intent: 'transcode' } as typeof plan;
-    vi.mocked(resolveCanonicalPlayback).mockResolvedValueOnce(portrait);
-    const lease = acquirePlaybackSession(scene, browserPlaybackRequest());
-    await lease.ready;
-    expect(isCanonicalPlaybackReady).toHaveBeenCalledExactlyOnceWith(
-      portrait.masterManifestUrl,
-      expect.any(AbortSignal),
-      { wait: true, reuseMaster: true }
-    );
-    lease.release();
-  });
+  it.each(['transcode', 'remux', 'direct'] as const)(
+    'holds the first %s master request without a preliminary poll',
+    async (intent) => {
+      const session = { ...plan, intent };
+      vi.mocked(resolveCanonicalPlayback).mockResolvedValueOnce(session);
+      const lease = acquirePlaybackSession(scene, browserPlaybackRequest());
+      await lease.ready;
+      expect(isCanonicalPlaybackReady).toHaveBeenCalledExactlyOnceWith(
+        session.masterManifestUrl,
+        expect.any(AbortSignal),
+        { wait: true, reuseMaster: true }
+      );
+      lease.release();
+    }
+  );
 
   it('prepares VR immediately and holds the first manifest check', async () => {
     const vr = {
@@ -346,9 +349,8 @@ describe('browser playback session leases', () => {
     void lease.ready.then(() => (ready = true));
     await vi.advanceTimersByTimeAsync(20_000);
     expect(ready).toBe(true);
-    // The first answer comes at once (a conversion is named as it starts); later ones are held.
     expect(vi.mocked(isCanonicalPlaybackReady).mock.calls.map(([, , options]) => options)).toEqual([
-      { wait: false, reuseMaster: true },
+      { wait: true, reuseMaster: true },
       { wait: true, reuseMaster: true },
       { wait: true, reuseMaster: true },
     ]);
