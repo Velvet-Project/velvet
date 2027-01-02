@@ -7,6 +7,7 @@ import {
   HEADSET_MEDIA_BASE,
   HEADSET_SCENE_GRANT_SLACK_MS,
   createHeadsetMediaAccess,
+  openBrowserSession,
   verifyHeadsetGrant,
 } from './headset-media-access.js';
 
@@ -135,6 +136,30 @@ describe('createHeadsetMediaAccess grant lifetimes', () => {
     expect(issue.mock.lastCall[0].lifetimeMs).toBe(21_600_000);
     access.original('s', 'r', 'mp4', { durationMs: 1000 });
     expect(issue.mock.lastCall[0].lifetimeMs).toBe(1000 + HEADSET_SCENE_GRANT_SLACK_MS);
+  });
+});
+
+describe('openBrowserSession', () => {
+  const stored = { user: { id: 'u1' }, tokens: { access_token: 'stored' } };
+  const sessionStore = { get: (id, done) => done(null, id === 's1' ? { ...stored } : null) };
+
+  it('is the request itself only when it carries the link’s own session', async () => {
+    const own = { sessionStore, sessionID: 's1', session: { user: { id: 'u1' } } };
+    expect(await openBrowserSession(own, 's1', 'u1')).toBe(own);
+    const other = { sessionStore, sessionID: 's2', session: { user: { id: 'u1' } } };
+    for (const req of [other, { sessionStore }]) {
+      const session = await openBrowserSession(req, 's1', 'u1');
+      expect(session).not.toBe(req);
+      expect(session).toMatchObject({ sessionID: 's1', session: stored });
+    }
+  });
+
+  it('is nothing for another user, a gone session or a store that fails', async () => {
+    expect(await openBrowserSession({ sessionStore }, 's1', 'u2')).toBeNull();
+    expect(await openBrowserSession({ sessionStore }, 's3', 'u1')).toBeNull();
+    expect(await openBrowserSession({}, 's1', 'u1')).toBeNull();
+    const failing = { get: (_id, done) => done(new Error('down'), stored) };
+    expect(await openBrowserSession({ sessionStore: failing }, 's1', 'u1')).toBeNull();
   });
 });
 

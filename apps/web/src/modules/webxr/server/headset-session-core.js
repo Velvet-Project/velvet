@@ -10,6 +10,38 @@ export const SESSION_OWNER = Object.freeze({ session: true });
 const API_VERSION = 'v1';
 const CORE_API = '/api/v1/';
 
+/** Core calls as one request's session, each renewed once; the caller's Authorization never survives. */
+export const createSessionFetch =
+  ({ fetchImpl = globalThis.fetch, refreshSessionAccessToken, expireSession, logger }) =>
+  (req, res) =>
+  async (url, init = {}) => {
+    const out = await fetchWithSessionRenewal({
+      request: req,
+      response: res,
+      logger,
+      refreshSessionAccessToken,
+      expireSession,
+      send: () =>
+        fetchImpl(url, {
+          ...init,
+          headers: {
+            ...(init.headers || {}),
+            Authorization: `Bearer ${String(req.session?.tokens?.access_token || '')}`,
+            'Velvet-API-Version': API_VERSION,
+          },
+        }),
+    });
+    if (out.kind === 'renewal_unavailable') {
+      throw new HeadsetRenewalUnavailableError('session renewal unavailable');
+    }
+    // Any final 401 is signed out, also when a parallel call already ended the session.
+    if (out.expired || out.upstream.status === 401) {
+      await out.upstream.body?.cancel();
+      throw new HeadsetSignedOutError('signed out');
+    }
+    return out.upstream;
+  };
+
 export function createHeadsetSessionCore({
   baseUrl,
   serviceCatalog,
@@ -21,6 +53,12 @@ export function createHeadsetSessionCore({
   logger = console,
 }) {
   const root = String(baseUrl || '').replace(/\/$/, '');
+  const sessionFetchOf = createSessionFetch({
+    fetchImpl,
+    refreshSessionAccessToken,
+    expireSession,
+    logger,
+  });
   const accountIdOf = async (session) => {
     try {
       return (await sessionAccounts?.accountIdFor(session)) || '';
@@ -34,34 +72,7 @@ export function createHeadsetSessionCore({
         return { catalog: serviceCatalog, owner: null, ownerRequest: null, accountId: '' };
       }
       const token = () => String(req.session?.tokens?.access_token || '');
-      // One Core call as the session, renewed once; the caller's Authorization never survives.
-      const sessionFetch = async (url, init = {}) => {
-        const out = await fetchWithSessionRenewal({
-          request: req,
-          response: res,
-          logger,
-          refreshSessionAccessToken,
-          expireSession,
-          send: () =>
-            fetchImpl(url, {
-              ...init,
-              headers: {
-                ...(init.headers || {}),
-                Authorization: `Bearer ${token()}`,
-                'Velvet-API-Version': API_VERSION,
-              },
-            }),
-        });
-        if (out.kind === 'renewal_unavailable') {
-          throw new HeadsetRenewalUnavailableError('session renewal unavailable');
-        }
-        // Any final 401 is signed out, also when a parallel call already ended the session.
-        if (out.expired || out.upstream.status === 401) {
-          await out.upstream.body?.cancel();
-          throw new HeadsetSignedOutError('signed out');
-        }
-        return out.upstream;
-      };
+      const sessionFetch = sessionFetchOf(req, res);
       const [libraryId, accountId] = await Promise.all([
         serviceCatalog.getLibraryId(),
         accountIdOf(req.session),

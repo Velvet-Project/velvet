@@ -27,7 +27,7 @@ export function createVelvetPlaybackClient({ baseUrl, token, fetchImpl = globalT
   if (!String(token || '').trim()) throw new Error('Velvet playback client requires a credential');
   if (typeof fetchImpl !== 'function') throw new Error('Velvet playback client requires fetch');
 
-  const request = async (path, { method = 'GET', headers = {}, body } = {}) =>
+  const request = async (path, { method = 'GET', headers = {}, body, signal } = {}) =>
     fetchImpl(new URL(path, `${normalizedBaseUrl}/`), {
       method,
       headers: {
@@ -38,6 +38,7 @@ export function createVelvetPlaybackClient({ baseUrl, token, fetchImpl = globalT
         ...headers,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
+      ...(signal ? { signal } : {}),
     });
 
   const readJSON = async (path, options) => {
@@ -82,10 +83,14 @@ export function createVelvetPlaybackClient({ baseUrl, token, fetchImpl = globalT
           ...(previewOnly ? { previewOnly: true } : {}),
         },
       }),
-    getSession: (sessionId, { headers = {} } = {}) =>
-      readJSON(`/api/v1/playback-sessions/${encodeURIComponent(sessionId)}`, { headers }),
-    fetchMaster: (sessionId, options = {}) =>
-      request(`/api/v1/playback-sessions/${encodeURIComponent(sessionId)}/master.m3u8`, options),
+    getSession: (sessionId, { headers = {}, signal } = {}) =>
+      readJSON(`/api/v1/playback-sessions/${encodeURIComponent(sessionId)}`, { headers, signal }),
+    // `wait`: Core holds its answer until the playlist is there, at most 10 s (first-stream.js).
+    fetchMaster: (sessionId, { wait = false, ...options } = {}) =>
+      request(
+        `/api/v1/playback-sessions/${encodeURIComponent(sessionId)}/master.m3u8${wait ? '?wait=1' : ''}`,
+        options
+      ),
     fetchResource: (sessionId, resourceId, options = {}) =>
       request(
         `/api/v1/playback-sessions/${encodeURIComponent(sessionId)}/resources/${encodeURIComponent(resourceId)}`,

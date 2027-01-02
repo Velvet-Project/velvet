@@ -22,6 +22,7 @@ import {
   readJellyfinIdentityInput,
 } from '../../../server/device-identity.js';
 import { createVelvetProtocolCatalog } from '../../../server/protocol/velvet-protocol-catalog.js';
+import { answerPreparing, createFirstStreams } from '../../../server/protocol/first-stream.js';
 import {
   createVelvetPlaybackClient,
   rewritePlaybackManifest,
@@ -59,6 +60,7 @@ let ENABLE_DOWNLOADS = false;
 let VELVET_PROTOCOL_SERVICE_TOKEN;
 let jellyfinCatalog;
 let jellyfinPlayback;
+let firstStreams;
 
 // Defaults come from the environment. Throws when the catalog credential is missing, so the
 // gateway refuses to start a half-configured Jellyfin plugin.
@@ -79,6 +81,7 @@ export const configureJellyfinUpstream = ({
     playbackStore,
   });
   jellyfinPlayback = createVelvetPlaybackClient({ baseUrl, token: protocolServiceToken });
+  firstStreams = createFirstStreams();
 };
 
 // Device Identity is injected by the gateway (server.js) with the auth mode resolved by
@@ -1300,19 +1303,41 @@ async function proxyVideoStream(itemId, req, res) {
   try {
     let playSessionId = String(req.query.playSessionId || '');
     let sessionId = verifiedSessionId(playSessionId, req.jellyfinUser.userId);
-    if (!sessionId) {
-      const scene = await jellyfinCatalog.getSceneById(itemId);
-      const playback = await createProtocolPlayback(scene, {}, req.jellyfinUser.userId, req);
-      playSessionId = playback.playSessionId;
-      sessionId = playback.plan.sessionId;
+    const { userId, tokenId, deviceId } = req.jellyfinUser;
+    const login = JSON.stringify([userId, tokenId || '']);
+    const head = req.method === 'HEAD';
+    const ask = (id, waiting) =>
+      jellyfinPlayback.fetchMaster(id, {
+        method: head ? 'HEAD' : 'GET',
+        headers: {
+          ...(req.headers['if-none-match']
+            ? { 'if-none-match': req.headers['if-none-match'] }
+            : {}),
+          ...ownerHeaders(req),
+        },
+        ...waiting,
+      });
+    let upstream;
+    if (sessionId) {
+      upstream = await firstStreams.ready({ login, sessionId, ask, response: res });
+    } else {
+      ({ sessionId, upstream } = await firstStreams.open({
+        login,
+        // Two devices can use one code, so an app that names no device shares with nobody.
+        delivery: [itemId, deviceId || crypto.randomUUID()],
+        start: async () => {
+          const scene = await jellyfinCatalog.getSceneById(itemId);
+          return (await createProtocolPlayback(scene, {}, userId, req)).plan.sessionId;
+        },
+        ask,
+        end: (id) => jellyfinPlayback.revoke(id, { headers: ownerHeaders(req) }),
+        response: res,
+        head,
+      }));
+      playSessionId = signedPlaySessionId(sessionId, userId);
     }
-    const upstream = await jellyfinPlayback.fetchMaster(sessionId, {
-      method: req.method === 'HEAD' ? 'HEAD' : 'GET',
-      headers: {
-        ...(req.headers['if-none-match'] ? { 'if-none-match': req.headers['if-none-match'] } : {}),
-        ...ownerHeaders(req),
-      },
-    });
+    if (!upstream) return undefined;
+    if (upstream.preparing) return answerPreparing(res);
     await proxyPlaybackResponse(upstream, req, res, playSessionId);
   } catch (error) {
     if (error?.status === 409 && !res.headersSent) {

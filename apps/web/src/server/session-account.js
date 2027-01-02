@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 
 /**
  * A browser session user's Velvet Core principal digest, for the acting-account contract:
- * the value the gateway names in Velvet-Acting-Account when it reads or plays a scene
- * for that user with its own service credential (DeoVR from a browser session).
+ * the value the gateway names in Velvet-Acting-Account when it reads a scene for that user with
+ * its own service credential (DeoVR from a browser session). Playback uses the session's token.
  *
  * Core computes it from the verified access token (sha256 of "oidc_user" NUL iss NUL sub), and it
  * is not the account pin (sha256 of "oidc" NUL iss NUL sub, account-pin.js). Rather than derive it,

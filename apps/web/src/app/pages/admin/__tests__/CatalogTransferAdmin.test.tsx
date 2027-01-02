@@ -343,6 +343,18 @@ describe('CatalogTransferAdmin', () => {
               count: 624113,
               examples: ['Missing tag'],
             },
+            {
+              kind: 'untitled_scene',
+              reason: 'scene has no title in Stash',
+              count: 12,
+              examples: ['/old/media/no-title.mp4'],
+            },
+            {
+              kind: 'marker',
+              reason: 'markers are not read over a connection',
+              count: 3456,
+              examples: [],
+            },
           ],
         });
       }
@@ -388,6 +400,12 @@ describe('CatalogTransferAdmin', () => {
     expect(screen.getByText('31,978')).toBeTruthy();
     expect(screen.getByText('Missing references')).toBeTruthy();
     expect(screen.getByText('624,113')).toBeTruthy();
+    expect(screen.getByText('Untitled').closest('li')).toHaveTextContent(
+      '12These scenes have no title in Stash. Add one there before you import, then preview again.'
+    );
+    expect(screen.getByText('Markers').closest('li')).toHaveTextContent(
+      '3,456Markers are not read over the connection. To bring them along, import the export ZIP instead.'
+    );
     expect(screen.getByText('scenes/1.json')).toBeTruthy();
     fireEvent.click(
       screen.getByLabelText('I understand these totals and want to import this exact plan.')
@@ -401,6 +419,99 @@ describe('CatalogTransferAdmin', () => {
     ).toBeTruthy();
     expect(screen.queryByText('Stash import preview')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Import from Stash' })).toBeNull();
+  });
+
+  it.each([
+    ['plan', 400, 'unsupported_stash_version', 'This Stash is v0.33.0.', 'This Stash is v0.33.0.'],
+    [
+      'plan',
+      500,
+      'internal_error',
+      'secret detail',
+      'Velvet could not prepare the Stash migration preview.',
+    ],
+    ['apply', 409, 'stash_already_imported', 'Nothing was changed.', 'Nothing was changed.'],
+    [
+      'apply',
+      500,
+      'stash_import_failed',
+      'secret detail',
+      'The Stash import could not be completed.',
+    ],
+  ])('says why Stash cannot be imported: %s %i %s', async (step, status, code, message, shown) => {
+    const empty = { associations: 0, ambiguities: 0, exclusions: 0, unsupported: 0 };
+    const answers: Record<string, unknown> = {
+      '/libraries': {
+        items: [{ id: 'library-1', name: 'Main', createdAt: 'now', updatedAt: 'now' }],
+        nextCursor: null,
+      },
+      '/sources': {
+        items: [
+          {
+            id: 'source-1',
+            libraryId: 'library-1',
+            name: 'Scenes',
+            kind: 'filesystem',
+            locator: '/media/scenes',
+            enabled: true,
+            createdAt: 'now',
+            updatedAt: 'now',
+          },
+        ],
+        nextCursor: null,
+      },
+      '/connection/test': { version: 'v0.31.1', mediaRoots: ['/old/media'] },
+      '/connection/plan': {
+        sourceVersion: 'v0.31.1',
+        digest: 'a'.repeat(64),
+        creates: 1,
+        remaps: 1,
+        pendingVerification: 0,
+        exclusionGroups: [],
+        ...empty,
+      },
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL((input instanceof Request ? input : new Request(input)).url).pathname;
+      if (path.endsWith(`/connection/${step}`)) {
+        return Response.json({ error: { code, message } }, { status });
+      }
+      const answer = Object.entries(answers).find(([end]) => path.endsWith(end))?.[1];
+      if (!answer) throw new Error(`unexpected ${path}`);
+      return Response.json(answer);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <CatalogTransferAdmin />
+      </QueryClientProvider>
+    );
+
+    await waitForLibrarySelection();
+    fireEvent.click(screen.getByText('Migrate from Stash'));
+    fireEvent.change(screen.getByLabelText('Stash API key'), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Test connection' }));
+    await screen.findByText('Connected to Stash v0.31.1');
+    await waitFor(() => expect(screen.getByLabelText('Stash folder')).toHaveValue('/old/media'));
+    // Location sources load separately from the connection test; preview once the mapping has one.
+    await waitFor(() => expect(screen.getByLabelText('Velvet location')).toHaveValue('source-1'));
+    const previewButton = screen.getByRole('button', { name: 'Preview Stash migration' });
+    await waitFor(() => expect(previewButton).toBeEnabled());
+    // The preview reads the mapping through mutation options that update in an effect after
+    // the render, so let the page settle before clicking.
+    await settled();
+    fireEvent.click(previewButton);
+    if (step === 'apply') {
+      await screen.findByText('Stash import preview');
+      fireEvent.click(
+        screen.getByLabelText('I understand these totals and want to import this exact plan.')
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Import from Stash' }));
+    }
+    expect(await screen.findByText(shown)).toBeInTheDocument();
+    expect(screen.queryByText('secret detail')).not.toBeInTheDocument();
   });
 
   it('keeps Stash preview disabled until a folder is mapped to a Velvet location', async () => {

@@ -1,8 +1,9 @@
 # Import from Stash
 
 Start with a new Velvet installation and bring your collection over from Stash. You do not need
-a Velvet backup. Velvet can connect to Stash `v0.31.1` or read its JSON export ZIP. Neither method
-changes your Stash installation or moves, copies, or deletes your media files.
+a Velvet backup. Velvet can connect to Stash `v0.31.1`, `v0.32.0` or `v0.32.1`, or read the JSON
+export ZIP of one of them. Other versions are refused with a message that names yours. Neither
+method changes your Stash installation or moves, copies, or deletes your media files.
 
 ## Connect to Stash
 
@@ -22,7 +23,11 @@ changes your Stash installation or moves, copies, or deletes your media files.
    preview first.
 
 The connection imports scenes, performers, studios, tags, groups and their media-file links.
-It keeps existing provider IDs. Velvet can check imported titles for missing ThePornDB IDs
+The preview counts what stays behind: scenes without a title in Stash, which neither method
+imports, and markers. To bring markers along, import the export ZIP instead of connecting.
+Add missing titles in Stash before you import: a later import can repeat the first one, but it
+can't add to it. Velvet then changes nothing and says so.
+The import keeps existing provider IDs. Velvet can check imported titles for missing ThePornDB IDs
 and imported films for missing TMDB IDs when those providers are enabled. Classify movie
 locations as **Films** before import to include those titles in TMDB discovery. Keep Stash available until you have checked the result in
 Velvet, including opening and playing a few imported scenes.
@@ -40,13 +45,15 @@ The ZIP must keep Stash's standard `scenes/`, `performers/`, `studios/`, `tags/`
 
 ```json
 {
-  "stashVersion": "v0.31.1",
+  "stashVersion": "v0.32.1",
   "localIds": {
     "scenes/example.abcd.json": "123",
     "performers/example.json": "456"
   }
 }
 ```
+
+`stashVersion` must be the version that made the export.
 
 Export the numeric IDs into `localIds` before retiring Stash: its JSON filenames do not reliably
 retain them. Velvet uses them only as namespaced aliases such as `stash:old-home:scene`; canonical Velvet IDs

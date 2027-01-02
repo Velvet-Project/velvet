@@ -3909,7 +3909,7 @@ export const importPortableCatalog = <ThrowOnError extends boolean = false>(opti
 });
 
 /**
- * Inspect a pinned Stash v0.31.1 JSON export without contacting or modifying its source
+ * Inspect a supported Stash JSON export without contacting or modifying its source
  */
 export const planStashImport = <ThrowOnError extends boolean = false>(options: Options<PlanStashImportData, ThrowOnError>): RequestResult<PlanStashImportResponses, PlanStashImportErrors, ThrowOnError> => (options.client ?? client).post<PlanStashImportResponses, PlanStashImportErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

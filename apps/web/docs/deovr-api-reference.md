@@ -56,7 +56,8 @@ DeoVR's JSON format is checked against two sources. Nothing that neither of them
   so every grant it holds is reissued as format 2 on its next use; deep links carry the
   navigation token, not a grant. The older `stream` route, with its query-sized plans, is gone.
   A signed-in browser session's grants seal its session id, and every media request checks the
-  session store for it: signing out (or the session expiring) revokes them at once. With
+  session store for it: signing out (or the session expiring) revokes them at once. Its media go
+  to Core with that session's own access token, renewed once when it has expired. With
   authentication on, a grant bound to neither a player credential nor a session (one issued while
   authentication was off, or a browser grant from before sessions were sealed) opens nothing;
   such grants work only while authentication is off.

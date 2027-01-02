@@ -32,6 +32,17 @@ describe('headset protocol mounts', () => {
     expect(block).toContain('expireSession: endBrowserSession,');
   });
 
+  it('gives headset media the browser session’s own Core access, the service only with auth off', () => {
+    const block = vrBlock();
+    expect(block).toContain('createHeadsetSessionMedia({');
+    expect(block.match(/sessionMedia: headsetSessionMedia,/g)).toHaveLength(2);
+    expect(block).toContain('authDisabled: AUTH_DISABLED,\n      })\n    : null;');
+    expect(block.match(/expireSession: endBrowserSession,/g)).toHaveLength(2);
+    expect(
+      block.match(/refreshSessionAccessToken: oidcSessionRenewal.refreshAccessToken,/g)
+    ).toHaveLength(2);
+  });
+
   it('answers other /api/headset paths with JSON (vr_disabled when off), before the SPA fallback', () => {
     const fallback = source.indexOf("app.use('/api/headset', (_req, res) =>");
     expect(fallback).toBeGreaterThan(source.indexOf('createHeadsetApiRouter({'));
