@@ -34,6 +34,7 @@ vi.mock('@vidstack/react', () => ({
     mockMediaPlayer(props);
     const sanitizedProps = { ...props };
     delete sanitizedProps.aspectRatio;
+    delete sanitizedProps.onFullscreenChange;
     delete sanitizedProps.keyTarget;
     delete sanitizedProps.keyShortcuts;
     if ('viewType' in sanitizedProps) {
@@ -791,6 +792,40 @@ describe('VidstackVideoPlayer', () => {
     );
     expect(screen.getByTestId('mock-vr180-projection')).toBe(surface);
     expect(screen.getByTestId('vidstack-player').getAttribute('data-vr-projection')).toBe('active');
+  });
+
+  it('keeps the floating VR player compact until fullscreen without replacing the video', async () => {
+    render(
+      <VidstackVideoPlayer src="/video.mp4" vrProjection="vr180-sbs-left" startInVRView docked />
+    );
+    const video = screen.getByTestId('mock-media-provider');
+    const surface = await screen.findByTestId('mock-vr180-projection');
+    const slots = () => mockDefaultVideoLayout.mock.calls.at(-1)?.[0].slots;
+    const changeFullscreen = (value: boolean) => {
+      act(() => mockMediaPlayer.mock.calls.at(-1)?.[0].onFullscreenChange(value));
+    };
+    for (const key of [
+      'beforePlayButton',
+      'afterPlayButton',
+      'airPlayButton',
+      'googleCastButton',
+      'captionButton',
+      'pipButton',
+      'fullscreenButton',
+    ]) {
+      expect(slots()[key]).toBeNull();
+    }
+    expect(slots().afterFullscreenButton).toBeUndefined();
+    expect(slots().settingsMenuItemsStart).toBeTruthy();
+    changeFullscreen(true);
+    expect(slots().beforePlayButton).toBeTruthy();
+    expect(slots().fullscreenButton).toBeUndefined();
+    expect(slots().afterFullscreenButton).toBeTruthy();
+    expect(slots().settingsMenuItemsStart).toBeUndefined();
+    changeFullscreen(false);
+    expect(slots().settingsMenuItemsStart).toBeTruthy();
+    expect(screen.getByTestId('mock-media-provider')).toBe(video);
+    expect(screen.getByTestId('mock-vr180-projection')).toBe(surface);
   });
 
   it('crops the first eye uniformly if a docked VR180 projection fails', async () => {

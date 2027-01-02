@@ -36,6 +36,7 @@ export interface ConditionalVideoPlayerProps {
   editionId?: string;
   presentationId?: string;
   renditionId?: string;
+  docked?: boolean;
   forcePlayerType?: 'native';
   // Resume playback support
   initialPosition?: number;
@@ -54,7 +55,7 @@ export interface ConditionalVideoPlayerProps {
 }
 
 const ConditionalVideoPlayer: React.FC<ConditionalVideoPlayerProps> = (props) => {
-  const { forcePlayerType, vrProjection, ...playerProps } = props;
+  const { forcePlayerType, vrProjection, docked, ...playerProps } = props;
 
   return forcePlayerType === 'native' ? (
     <NativeVideoPlayer {...playerProps} src={playerProps.sceneId ? '' : playerProps.src} />
@@ -63,6 +64,7 @@ const ConditionalVideoPlayer: React.FC<ConditionalVideoPlayerProps> = (props) =>
       {...playerProps}
       src={playerProps.sceneId ? '' : playerProps.src}
       vrProjection={vrProjection}
+      docked={docked}
     />
   );
 };

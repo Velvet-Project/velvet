@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MediaPlayer, MediaRemoteControl } from '@vidstack/react';
 
+import { DefaultVideoLayout, defaultLayoutIcons } from '@vidstack/react/player/layouts/default';
+import MiniPlayerMenuActions from '../MiniPlayerMenuActions';
 import PlayerVersionMenu from '../PlayerVersionMenu';
 import { AUTO_VERSION } from '../sceneVersionOptions';
 
@@ -118,4 +120,45 @@ it('names the trigger and Auto without the playing quality when none is known', 
   );
   expect(await screen.findByRole('button', { name: 'Version: Auto' })).toBeInTheDocument();
   expect(document.querySelector('[data-scene-version-trigger]')).not.toBeNull();
+});
+
+it('opens dock actions and changes versions inside the real settings menu', async () => {
+  const select = vi.fn();
+  render(
+    <MediaPlayer title="Scene" load="eager" viewType="video" streamType="on-demand">
+      <DefaultVideoLayout
+        icons={defaultLayoutIcons}
+        slots={{
+          // The test DOM has no VTTCue implementation.
+          captions: null,
+          timeSlider: null,
+          settingsMenuItemsStart: (
+            <>
+              <MiniPlayerMenuActions />
+              <PlayerVersionMenu
+                nested
+                files={files}
+                activeFileIndex={AUTO_VERSION}
+                autoQuality="2160p"
+                onSelectVersion={select}
+              />
+            </>
+          ),
+        }}
+      />
+    </MediaPlayer>
+  );
+  const press = async (button: HTMLElement) =>
+    act(async () => {
+      fireEvent.pointerUp(button);
+      fireEvent.click(button);
+    });
+  const settings = await screen.findByRole('button', { name: 'Settings' });
+  expect(screen.queryByText('Forward 10 seconds')).toBeNull();
+  await press(settings);
+  expect(await screen.findByRole('menuitem', { name: 'Forward 10 seconds' })).toBeVisible();
+  expect(screen.getByText('Back 10 seconds')).toBeVisible();
+  await press(screen.getByRole('menuitem', { name: /Version/ }));
+  await press(await screen.findByRole('menuitemradio', { name: '1080p H264' }));
+  expect(select).toHaveBeenCalledWith(1);
 });

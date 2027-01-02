@@ -98,6 +98,7 @@ import { VR_HLS_BUFFER, type NetworkShiftAction } from '../modules/playback/netw
 import { planStreamBitrate } from '../platform/velvet/networkThroughput';
 import { playsFullVRFrame } from '../platform/velvet/presentationSpecs';
 import PlayConvertedMenuItem from './PlayConvertedMenuItem';
+import MiniPlayerMenuActions from './MiniPlayerMenuActions';
 import type { DirectPlayFailureReason } from '../platform/velvet/browserPlayback';
 import { hlsStartPosition } from '../utils/hlsStartPosition';
 import { isSafariUserAgent } from '../utils/safariUserAgent';
@@ -440,6 +441,8 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   const finishPlaybackRef = useRef<(() => void) | undefined>(undefined);
   // After the first frame the poster stays away, so a replacement session never flashes it.
   const [started, setStarted] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const compact = docked && !fullscreen;
   const [storage] = useState(() => playerStorage(speed ?? { current: 1 }));
   useLayoutEffect(() => () => finishPlaybackRef.current?.(), []);
   const onReadyRef = useRef(onReady);
@@ -1711,30 +1714,32 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
     } else playbackTrustRuntimeRef.current.retryMedia();
   };
 
-  const projectionButton =
-    vrProjection && !docked ? (
-      <button
-        type="button"
-        className="vds-button"
-        aria-label={isVRProjectionActive ? t`Exit VR view` : t`Enter VR view`}
-        title={isVRProjectionActive ? t`Exit VR view` : t`Enter VR view`}
-        aria-pressed={isVRProjectionActive}
-        onClick={() => {
-          setProjectionError(null);
-          setVRProjectionActive((active) => !active);
-        }}
-      >
-        <svg aria-hidden="true" viewBox="0 0 32 32" fill="none">
-          <path
-            d="M5.5 11.5c2.7-2.2 6.2-3.3 10.5-3.3s7.8 1.1 10.5 3.3v9c0 1.7-1.3 3-3 3h-3.2l-2.1-3h-4.4l-2.1 3H8.5c-1.7 0-3-1.3-3-3v-9Z"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-          <path d="M10 15.5h3M19 15.5h3" stroke="currentColor" strokeWidth="2" />
-        </svg>
-      </button>
-    ) : undefined;
+  const projectionButton = vrProjection ? (
+    <button
+      type="button"
+      className={compact ? 'vds-menu-item' : 'vds-button'}
+      aria-label={isVRProjectionActive ? t`Exit VR view` : t`Enter VR view`}
+      title={isVRProjectionActive ? t`Exit VR view` : t`Enter VR view`}
+      role={compact ? 'menuitemcheckbox' : undefined}
+      aria-checked={compact ? isVRProjectionActive : undefined}
+      aria-pressed={compact ? undefined : isVRProjectionActive}
+      onClick={() => {
+        setProjectionError(null);
+        setVRProjectionActive((active) => !active);
+      }}
+    >
+      <svg className="vds-icon" aria-hidden="true" viewBox="0 0 32 32" fill="none">
+        <path
+          d="M5.5 11.5c2.7-2.2 6.2-3.3 10.5-3.3s7.8 1.1 10.5 3.3v9c0 1.7-1.3 3-3 3h-3.2l-2.1-3h-4.4l-2.1 3H8.5c-1.7 0-3-1.3-3-3v-9Z"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <path d="M10 15.5h3M19 15.5h3" stroke="currentColor" strokeWidth="2" />
+      </svg>
+      {compact && (isVRProjectionActive ? t`Exit VR view` : t`Enter VR view`)}
+    </button>
+  ) : undefined;
   // The page player passes its plan's streams; the mini player shows its own plan's.
   const ownPlan = sceneId ? canonicalPlayback.plan : null;
   const audioStreams = givenAudioStreams ?? ownPlan?.audioStreams ?? [];
@@ -1745,6 +1750,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   const versionButton =
     versionOptions.length > 1 && onSelectVersion ? (
       <PlayerVersionMenu
+        nested={compact}
         files={versionOptions}
         activeFileIndex={activeVersionIndex}
         autoQuality={qualityLabel(decodedFrame.width, decodedFrame.height, Boolean(vrProjection))}
@@ -1768,6 +1774,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
         duration={finiteDuration}
         clipStartTime={hasABLoop ? abLoopStart : 0}
         clipEndTime={hasABLoop ? abLoopEnd : 0}
+        onFullscreenChange={setFullscreen}
         viewType="video"
         streamType="on-demand"
         preferNativeHLS={preferNativeHLS}
@@ -1831,7 +1838,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
           thumbnails={seekThumbnails}
           slots={{
             beforePlayButton:
-              portrait || docked ? null : (
+              portrait || compact ? null : (
                 <SeekButton
                   seconds={-10}
                   aria-label={t`Back 10 seconds`}
@@ -1842,7 +1849,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
                 </SeekButton>
               ),
             afterPlayButton:
-              portrait || docked ? null : (
+              portrait || compact ? null : (
                 <SeekButton
                   seconds={10}
                   aria-label={t`Forward 10 seconds`}
@@ -1852,8 +1859,27 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
                   <SeekForward10Icon className="vds-icon" />
                 </SeekButton>
               ),
-            ...(projectionButton ? { afterFullscreenButton: projectionButton } : {}),
-            ...(versionButton ? { afterSettingsMenu: versionButton } : {}),
+            ...(compact
+              ? {
+                  // Keep one menu and the primary transport in both dock layouts.
+                  airPlayButton: null,
+                  googleCastButton: null,
+                  captionButton: null,
+                  pipButton: null,
+                  fullscreenButton: null,
+                  chaptersMenu: null,
+                  settingsMenuItemsStart: (
+                    <>
+                      <MiniPlayerMenuActions />
+                      {projectionButton}
+                      {versionButton}
+                    </>
+                  ),
+                }
+              : {
+                  afterFullscreenButton: projectionButton,
+                  afterSettingsMenu: versionButton,
+                }),
             settingsMenuItemsEnd: (
               <>
                 <ABLoopMenu

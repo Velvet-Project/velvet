@@ -111,6 +111,7 @@ const PersistentMiniPlayerOverlay: React.FC = () => {
       <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
         <ConditionalVideoPlayer
           key={session.resumeAccountEpoch}
+          docked
           src={session.src}
           poster={session.poster}
           title={session.title}

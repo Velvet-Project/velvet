@@ -27,10 +27,12 @@ describe('ConditionalVideoPlayer', () => {
   });
 
   it('passes the VR projection and 3D start to Vidstack', () => {
-    render(<ConditionalVideoPlayer src="/video.mp4" vrProjection="vr180-sbs-left" startInVRView />);
+    render(
+      <ConditionalVideoPlayer src="/video.mp4" vrProjection="vr180-sbs-left" startInVRView docked />
+    );
 
     expect(vidstackProps).toHaveBeenLastCalledWith(
-      expect.objectContaining({ vrProjection: 'vr180-sbs-left', startInVRView: true })
+      expect.objectContaining({ vrProjection: 'vr180-sbs-left', startInVRView: true, docked: true })
     );
   });
 

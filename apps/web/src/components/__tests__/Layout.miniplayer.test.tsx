@@ -269,7 +269,11 @@ describe('Layout persistent miniplayer', () => {
     expect(within(controls).getByRole('button', { name: 'Return to page player' })).toBeVisible();
     expect(within(controls).getByRole('button', { name: 'Close mini player' })).toBeVisible();
     expect(within(controls).getByText('Scene scene-1')).toBeVisible();
-    expect(latestOverlayProps()).toMatchObject({ autoPlay: true, initialPosition: 42 });
+    expect(latestOverlayProps()).toMatchObject({
+      autoPlay: true,
+      initialPosition: 42,
+      docked: true,
+    });
   });
 
   it('keeps the complete player card inside a short viewport when resized', async () => {
