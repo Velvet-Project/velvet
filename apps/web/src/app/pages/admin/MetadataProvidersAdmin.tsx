@@ -1467,7 +1467,7 @@ const MetadataProvidersAdmin: React.FC = () => {
         />
       )}
 
-      <MetadataLookupBacklog libraries={libraries.data ?? []} />
+      <MetadataLookupBacklog libraries={libraries.data ?? []} providers={bindings} />
 
       {editingProvider ? (
         <EditProviderDialog

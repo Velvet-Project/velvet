@@ -3,6 +3,7 @@ import { useQueries } from '@tanstack/react-query';
 import { Trans } from '@lingui/react/macro';
 import { t } from '@lingui/core/macro';
 
+import { pluginDisplayName } from '../../../platform/admin/pluginDisplayName';
 import { getFormattingLocale } from '../../../i18n/formattingLocale';
 import {
   metadataProviderBacklogQuery,
@@ -142,7 +143,10 @@ const HoldCell: React.FC<{ item: MetadataProviderBacklogItem }> = ({ item }) => 
  * Each provider's lookup backlog per library: how many lookups are due and how far behind they
  * are, how many entities were fetched lately, the last success and error, and any Provider Hold.
  */
-const MetadataLookupBacklog: React.FC<{ libraries: BacklogLibrary[] }> = ({ libraries }) => {
+const MetadataLookupBacklog: React.FC<{
+  libraries: BacklogLibrary[];
+  providers: { id: string; libraryId: string; pluginId?: string | null }[];
+}> = ({ libraries, providers }) => {
   const queries = useQueries({
     queries: libraries.map((library) => metadataProviderBacklogQuery(library.id)),
   });
@@ -192,6 +196,10 @@ const MetadataLookupBacklog: React.FC<{ libraries: BacklogLibrary[] }> = ({ libr
               >
                 {items.map((item) => {
                   const key = JSON.stringify([library.id, item.providerId]);
+                  const provider = providers.find(
+                    (p) => p.id === item.providerId && p.libraryId === library.id
+                  );
+                  const name = pluginDisplayName(provider?.pluginId, item.name);
                   const expanded = key === history;
                   const estimate = backlogEstimate(item, Boolean(paused));
                   const rate = (item.fetched24h / 24).toLocaleString(getFormattingLocale(), {
@@ -202,7 +210,7 @@ const MetadataLookupBacklog: React.FC<{ libraries: BacklogLibrary[] }> = ({ libr
                       <div className="grid grid-cols-2 items-center gap-x-4 gap-y-2 lg:grid-cols-[minmax(0,1.3fr)_1fr_1fr_auto_auto]">
                         <div className="col-span-2 flex flex-wrap items-center gap-2 lg:col-span-1">
                           <strong className="break-words text-sm font-medium text-pearl-100">
-                            {item.name}
+                            {name}
                           </strong>
                           <ProviderStatus item={item} />
                         </div>
@@ -222,7 +230,7 @@ const MetadataLookupBacklog: React.FC<{ libraries: BacklogLibrary[] }> = ({ libr
                           type="button"
                           className="flex min-h-11 items-center justify-end gap-3 text-crimson-300"
                           aria-expanded={expanded}
-                          aria-label={t`Lookup history for ${item.name}`}
+                          aria-label={t`Lookup history for ${name}`}
                           onClick={() => setHistory(expanded ? undefined : key)}
                         >
                           {t`History`}

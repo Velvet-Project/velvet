@@ -4432,6 +4432,14 @@ msgstr "Geben Sie eine ganze Zahl an Kacheln von {0} bis {1} ein."
 msgid "Enter an overlap from {0}% to {1}%."
 msgstr "Geben Sie eine Überschneidung von {0} % bis {1} % ein."
 
+#: src/components/MiniPlayerMenuActions.tsx:19
+msgid "Enter fullscreen"
+msgstr "Vollbild aktivieren"
+
+#: src/components/MiniPlayerMenuActions.tsx:22
+msgid "Enter picture in picture"
+msgstr "Bild-in-Bild aktivieren"
+
 #: src/components/PersonalizationPinPrompt.tsx:69
 msgid "Enter PIN"
 msgstr "PIN eingeben"
@@ -4594,6 +4602,10 @@ msgstr "Vorhandene Asset-ID"
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:387
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "Vorhandene Anbieter-IDs bleiben erhalten. Wenn ThePornDB oder TMDB verbunden ist, prüft Velvet auch importierte Szenen, denen die ID dieses Dienstes fehlt."
+
+#: src/components/MiniPlayerMenuActions.tsx:22
+msgid "Exit picture in picture"
+msgstr "Bild-in-Bild beenden"
 
 #: src/components/VidstackVideoPlayer.tsx:1552
 #: src/components/VidstackVideoPlayer.tsx:1553
@@ -6898,10 +6910,10 @@ msgstr "Abfragerückstand"
 msgid "Lookup backlog for {0}"
 msgstr "Abfragerückstand für {0}"
 
-#. placeholder {0}: item.name
+#. placeholder {name}: item.name
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:225
-msgid "Lookup history for {0}"
-msgstr "Abfrageverlauf für {0}"
+msgid "Lookup history for {name}"
+msgstr "Abfrageverlauf für {name}"
 
 #: src/modules/interactive/drivers/descriptors.ts:69
 msgid "Lovense Connect address"
@@ -9076,6 +9088,14 @@ msgstr "Plattform"
 #: src/components/CanonicalPlaybackPlayer.tsx:321
 msgid "Play"
 msgstr "Abspielen"
+
+#: src/components/MiniPlayerMenuActions.tsx:20
+msgid "Play via AirPlay"
+msgstr "Über AirPlay abspielen"
+
+#: src/components/MiniPlayerMenuActions.tsx:21
+msgid "Play via Google Cast"
+msgstr "Über Google Cast abspielen"
 
 #. placeholder {0}: item.title
 #. placeholder {0}: scene.title

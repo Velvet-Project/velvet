@@ -4432,6 +4432,14 @@ msgstr "یک عدد صحیح از {0} تا {1} برای تعداد کاشی‌ه
 msgid "Enter an overlap from {0}% to {1}%."
 msgstr "همپوشانی را از {0}٪ تا {1}٪ وارد کنید."
 
+#: src/components/MiniPlayerMenuActions.tsx:19
+msgid "Enter fullscreen"
+msgstr "نمایش تمام‌صفحه"
+
+#: src/components/MiniPlayerMenuActions.tsx:22
+msgid "Enter picture in picture"
+msgstr "ورود به حالت تصویر در تصویر"
+
 #: src/components/PersonalizationPinPrompt.tsx:69
 msgid "Enter PIN"
 msgstr "PIN را وارد کنید"
@@ -4594,6 +4602,10 @@ msgstr "شناسهٔ دارایی موجود"
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:387
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "شناسه‌های موجود ارائه‌دهنده حفظ می‌شوند. وقتی ThePornDB یا TMDB متصل باشد، Velvet صحنه‌های درون‌ریزی‌شده‌ای را که شناسهٔ آن سرویس را ندارند نیز بررسی می‌کند."
+
+#: src/components/MiniPlayerMenuActions.tsx:22
+msgid "Exit picture in picture"
+msgstr "خروج از حالت تصویر در تصویر"
 
 #: src/components/VidstackVideoPlayer.tsx:1552
 #: src/components/VidstackVideoPlayer.tsx:1553
@@ -6898,10 +6910,10 @@ msgstr "صف استعلام‌ها"
 msgid "Lookup backlog for {0}"
 msgstr "صف استعلام‌ها برای {0}"
 
-#. placeholder {0}: item.name
+#. placeholder {name}: item.name
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:225
-msgid "Lookup history for {0}"
-msgstr "تاریخچهٔ استعلام‌های {0}"
+msgid "Lookup history for {name}"
+msgstr "تاریخچهٔ استعلام‌های {name}"
 
 #: src/modules/interactive/drivers/descriptors.ts:69
 msgid "Lovense Connect address"
@@ -9076,6 +9088,14 @@ msgstr "پلت فرم"
 #: src/components/CanonicalPlaybackPlayer.tsx:321
 msgid "Play"
 msgstr "پخش"
+
+#: src/components/MiniPlayerMenuActions.tsx:20
+msgid "Play via AirPlay"
+msgstr "پخش از طریق AirPlay"
+
+#: src/components/MiniPlayerMenuActions.tsx:21
+msgid "Play via Google Cast"
+msgstr "پخش از طریق Google Cast"
 
 #. placeholder {0}: item.title
 #. placeholder {0}: scene.title

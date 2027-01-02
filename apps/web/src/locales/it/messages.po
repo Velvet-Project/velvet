@@ -4432,6 +4432,14 @@ msgstr "Inserisci un numero intero di riquadri da {0} a {1}."
 msgid "Enter an overlap from {0}% to {1}%."
 msgstr "Inserisci una sovrapposizione da {0}% a {1}%."
 
+#: src/components/MiniPlayerMenuActions.tsx:19
+msgid "Enter fullscreen"
+msgstr "Attiva schermo intero"
+
+#: src/components/MiniPlayerMenuActions.tsx:22
+msgid "Enter picture in picture"
+msgstr "Attiva Picture in Picture"
+
 #: src/components/PersonalizationPinPrompt.tsx:69
 msgid "Enter PIN"
 msgstr "Inserisci il PIN"
@@ -4594,6 +4602,10 @@ msgstr "ID asset esistente"
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:387
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "Gli ID dei provider esistenti vengono mantenuti. Quando ThePornDB o TMDB è collegato, Velvet controlla anche le scene importate prive dell'ID di quel servizio."
+
+#: src/components/MiniPlayerMenuActions.tsx:22
+msgid "Exit picture in picture"
+msgstr "Esci da Picture in Picture"
 
 #: src/components/VidstackVideoPlayer.tsx:1552
 #: src/components/VidstackVideoPlayer.tsx:1553
@@ -6898,10 +6910,10 @@ msgstr "Ricerche in sospeso"
 msgid "Lookup backlog for {0}"
 msgstr "Ricerche in sospeso per {0}"
 
-#. placeholder {0}: item.name
+#. placeholder {name}: item.name
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:225
-msgid "Lookup history for {0}"
-msgstr "Cronologia delle ricerche di {0}"
+msgid "Lookup history for {name}"
+msgstr "Cronologia delle ricerche di {name}"
 
 #: src/modules/interactive/drivers/descriptors.ts:69
 msgid "Lovense Connect address"
@@ -9076,6 +9088,14 @@ msgstr "Piattaforma"
 #: src/components/CanonicalPlaybackPlayer.tsx:321
 msgid "Play"
 msgstr "Riproduci"
+
+#: src/components/MiniPlayerMenuActions.tsx:20
+msgid "Play via AirPlay"
+msgstr "Riproduci tramite AirPlay"
+
+#: src/components/MiniPlayerMenuActions.tsx:21
+msgid "Play via Google Cast"
+msgstr "Riproduci tramite Google Cast"
 
 #. placeholder {0}: item.title
 #. placeholder {0}: scene.title

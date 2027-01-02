@@ -4463,6 +4463,14 @@ msgstr "{0}vo' {1}Daq mI' naQ yIghItlh. ngogh mI' 'oS."
 msgid "Enter an overlap from {0}% to {1}%."
 msgstr "{0}%vo' {1}%Daq SubmaH yIghItlh."
 
+#: src/components/MiniPlayerMenuActions.tsx:19
+msgid "Enter fullscreen"
+msgstr "Enter fullscreen"
+
+#: src/components/MiniPlayerMenuActions.tsx:22
+msgid "Enter picture in picture"
+msgstr "Enter picture in picture"
+
 #: src/components/PersonalizationPinPrompt.tsx:69
 msgid "Enter PIN"
 msgstr "PIN yIghItlh"
@@ -4625,6 +4633,10 @@ msgstr "Doch tu'lu'bogh ID"
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:387
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "Hal IDmey ngo' pol Velvet. ThePornDB TMDB ghap rarlu'DI', HaSta 'ay'mey Qay'lu'ta'bogh nuD. Halvetlh ID ghajbe'bogh HaSta 'ay'mey neH nuD."
+
+#: src/components/MiniPlayerMenuActions.tsx:22
+msgid "Exit picture in picture"
+msgstr "Exit picture in picture"
 
 #: src/components/VidstackVideoPlayer.tsx:1552
 #: src/components/VidstackVideoPlayer.tsx:1553
@@ -6929,9 +6941,9 @@ msgstr "nejmeH Qu'mey loStaHbogh"
 msgid "Lookup backlog for {0}"
 msgstr "{0} nejmeH Qu'mey loStaHbogh"
 
-#. placeholder {0}: item.name
+#. placeholder {name}: item.name
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:225
-msgid "Lookup history for {0}"
+msgid "Lookup history for {name}"
 msgstr ""
 
 #: src/modules/interactive/drivers/descriptors.ts:69
@@ -9107,6 +9119,14 @@ msgstr "jan pat"
 #: src/components/CanonicalPlaybackPlayer.tsx:321
 msgid "Play"
 msgstr "yImuch"
+
+#: src/components/MiniPlayerMenuActions.tsx:20
+msgid "Play via AirPlay"
+msgstr "Play via AirPlay"
+
+#: src/components/MiniPlayerMenuActions.tsx:21
+msgid "Play via Google Cast"
+msgstr "Play via Google Cast"
 
 #. placeholder {0}: item.title
 #. placeholder {0}: scene.title

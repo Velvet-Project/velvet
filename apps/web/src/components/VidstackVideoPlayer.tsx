@@ -443,6 +443,15 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
   const [started, setStarted] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const compact = docked && !fullscreen;
+  // The dock's settings item disappears as the full layout takes its place.
+  // Only recover lost focus. Vidstack may already have moved it to a control.
+  useLayoutEffect(() => {
+    if (docked && fullscreen && document.activeElement === document.body) {
+      containerRef.current
+        ?.querySelector<HTMLElement>('[data-media-player]')
+        ?.focus({ preventScroll: true });
+    }
+  }, [docked, fullscreen]);
   const [storage] = useState(() => playerStorage(speed ?? { current: 1 }));
   useLayoutEffect(() => () => finishPlaybackRef.current?.(), []);
   const onReadyRef = useRef(onReady);
@@ -1720,8 +1729,7 @@ const VidstackVideoPlayer: React.FC<VidstackVideoPlayerProps> = ({
       className={compact ? 'vds-menu-item' : 'vds-button'}
       aria-label={isVRProjectionActive ? t`Exit VR view` : t`Enter VR view`}
       title={isVRProjectionActive ? t`Exit VR view` : t`Enter VR view`}
-      role={compact ? 'menuitemcheckbox' : undefined}
-      aria-checked={compact ? isVRProjectionActive : undefined}
+      role={compact ? 'menuitem' : undefined}
       aria-pressed={compact ? undefined : isVRProjectionActive}
       onClick={() => {
         setProjectionError(null);

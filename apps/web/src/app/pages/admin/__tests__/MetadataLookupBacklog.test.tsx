@@ -36,9 +36,9 @@ const backlog = {
       },
     },
     {
-      providerId: 'stashdb',
-      key: 'stashdb',
-      name: 'StashDB',
+      providerId: 'tmdb',
+      key: 'tmdb',
+      name: 'TMDB Metadata 2',
       enabled: true,
       outboundEnabled: true,
       targets: 10,
@@ -92,7 +92,12 @@ it('shows each provider’s backlog, its hold and the metadata lookups pause', a
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <MetadataLookupBacklog libraries={[{ id: 'library-1', name: 'Main' }]} />
+        <MetadataLookupBacklog
+          providers={[
+            { id: 'tmdb', libraryId: 'library-1', pluginId: 'app.velvetproject.metadata.tmdb' },
+          ]}
+          libraries={[{ id: 'library-1', name: 'Main' }]}
+        />
       </QueryClientProvider>
     </I18nProvider>
   );
@@ -104,7 +109,8 @@ it('shows each provider’s backlog, its hold and the metadata lookups pause', a
     within(timestamp).getByText('The service limited requests, so Velvet waits a minute.')
   ).toBeVisible();
   expect(within(timestamp).getByText('12 lookups wait for it to end')).toBeVisible();
-  const stash = screen.getByText('StashDB').closest('li')!;
+  expect(screen.getByRole('button', { name: 'Lookup history for TMDB 2' })).toBeInTheDocument();
+  const stash = screen.getByText('TMDB 2').closest('li')!;
   expect(within(stash).getByText('Successful')).toBeVisible();
   expect(screen.getByRole('status')).toHaveTextContent('Metadata lookups are paused.');
   expect(requested).toEqual(['/api/v1/libraries/library-1/metadata/provider-backlog']);

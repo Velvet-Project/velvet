@@ -4432,6 +4432,14 @@ msgstr "Digite um número inteiro de blocos de {0} a {1}."
 msgid "Enter an overlap from {0}% to {1}%."
 msgstr "Digite uma sobreposição de {0}% a {1}%."
 
+#: src/components/MiniPlayerMenuActions.tsx:19
+msgid "Enter fullscreen"
+msgstr "Entrar em tela cheia"
+
+#: src/components/MiniPlayerMenuActions.tsx:22
+msgid "Enter picture in picture"
+msgstr "Ativar imagem em imagem"
+
 #: src/components/PersonalizationPinPrompt.tsx:69
 msgid "Enter PIN"
 msgstr "Digite o PIN"
@@ -4594,6 +4602,10 @@ msgstr "ID do ativo existente"
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:387
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "Os IDs de provedor existentes são mantidos. Quando ThePornDB ou TMDB está conectado, o Velvet também verifica as cenas importadas que não têm o ID desse serviço."
+
+#: src/components/MiniPlayerMenuActions.tsx:22
+msgid "Exit picture in picture"
+msgstr "Sair do modo imagem em imagem"
 
 #: src/components/VidstackVideoPlayer.tsx:1552
 #: src/components/VidstackVideoPlayer.tsx:1553
@@ -6898,10 +6910,10 @@ msgstr "Consultas pendentes"
 msgid "Lookup backlog for {0}"
 msgstr "Consultas pendentes de {0}"
 
-#. placeholder {0}: item.name
+#. placeholder {name}: item.name
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:225
-msgid "Lookup history for {0}"
-msgstr "Histórico de consultas de {0}"
+msgid "Lookup history for {name}"
+msgstr "Histórico de consultas de {name}"
 
 #: src/modules/interactive/drivers/descriptors.ts:69
 msgid "Lovense Connect address"
@@ -9076,6 +9088,14 @@ msgstr "Plataforma"
 #: src/components/CanonicalPlaybackPlayer.tsx:321
 msgid "Play"
 msgstr "Reproduzir"
+
+#: src/components/MiniPlayerMenuActions.tsx:20
+msgid "Play via AirPlay"
+msgstr "Reproduzir via AirPlay"
+
+#: src/components/MiniPlayerMenuActions.tsx:21
+msgid "Play via Google Cast"
+msgstr "Reproduzir via Google Cast"
 
 #. placeholder {0}: item.title
 #. placeholder {0}: scene.title

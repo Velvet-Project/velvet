@@ -4432,6 +4432,14 @@ msgstr "タイル数は {0} から {1} までの整数で入力してくださ�
 msgid "Enter an overlap from {0}% to {1}%."
 msgstr "重なりは {0}% から {1}% の範囲で入力してください。"
 
+#: src/components/MiniPlayerMenuActions.tsx:19
+msgid "Enter fullscreen"
+msgstr "全画面表示にする"
+
+#: src/components/MiniPlayerMenuActions.tsx:22
+msgid "Enter picture in picture"
+msgstr "ピクチャ・イン・ピクチャを開始"
+
 #: src/components/PersonalizationPinPrompt.tsx:69
 msgid "Enter PIN"
 msgstr "PIN を入力"
@@ -4594,6 +4602,10 @@ msgstr "既存のアセット ID"
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:387
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "既存のプロバイダー ID は保持されます。ThePornDB または TMDB が接続されている場合、Velvet はそのサービスの ID がないインポート済みシーンも確認します。"
+
+#: src/components/MiniPlayerMenuActions.tsx:22
+msgid "Exit picture in picture"
+msgstr "ピクチャ・イン・ピクチャを終了"
 
 #: src/components/VidstackVideoPlayer.tsx:1552
 #: src/components/VidstackVideoPlayer.tsx:1553
@@ -6898,10 +6910,10 @@ msgstr "照会の待ち状況"
 msgid "Lookup backlog for {0}"
 msgstr "{0} の照会の待ち状況"
 
-#. placeholder {0}: item.name
+#. placeholder {name}: item.name
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:225
-msgid "Lookup history for {0}"
-msgstr "{0} の照会履歴"
+msgid "Lookup history for {name}"
+msgstr "{name} の照会履歴"
 
 #: src/modules/interactive/drivers/descriptors.ts:69
 msgid "Lovense Connect address"
@@ -9076,6 +9088,14 @@ msgstr "プラットフォーム"
 #: src/components/CanonicalPlaybackPlayer.tsx:321
 msgid "Play"
 msgstr "再生"
+
+#: src/components/MiniPlayerMenuActions.tsx:20
+msgid "Play via AirPlay"
+msgstr "AirPlay で再生"
+
+#: src/components/MiniPlayerMenuActions.tsx:21
+msgid "Play via Google Cast"
+msgstr "Google Cast で再生"
 
 #. placeholder {0}: item.title
 #. placeholder {0}: scene.title

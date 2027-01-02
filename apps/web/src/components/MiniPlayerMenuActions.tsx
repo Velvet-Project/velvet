@@ -8,10 +8,7 @@ import {
   SeekButton,
   useMediaState,
 } from '@vidstack/react';
-import {
-  defaultLayoutIcons as Icons,
-  useDefaultLayoutWord,
-} from '@vidstack/react/player/layouts/default';
+import { defaultLayoutIcons as Icons } from '@vidstack/react/player/layouts/default';
 
 import { SeekBackward10Icon, SeekForward10Icon } from './playerIcons';
 
@@ -19,11 +16,15 @@ import { SeekBackward10Icon, SeekForward10Icon } from './playerIcons';
 // outputs hidden and routes these requests to the same player as the main controls.
 export default function MiniPlayerMenuActions() {
   const pip = useMediaState('pictureInPicture');
+  const fullscreen = t`Enter fullscreen`;
+  const airPlay = t`Play via AirPlay`;
+  const cast = t`Play via Google Cast`;
+  const pictureInPicture = pip ? t`Exit picture in picture` : t`Enter picture in picture`;
   return (
     <>
-      <FullscreenButton role="menuitem" className="vds-menu-item">
+      <FullscreenButton aria-label={fullscreen} role="menuitem" className="vds-menu-item">
         <Icons.FullscreenButton.Enter className="vds-icon" />
-        {useDefaultLayoutWord('Enter Fullscreen')}
+        {fullscreen}
       </FullscreenButton>
       <SeekButton
         seconds={-10}
@@ -43,21 +44,21 @@ export default function MiniPlayerMenuActions() {
         <SeekForward10Icon className="vds-icon" />
         {t`Forward 10 seconds`}
       </SeekButton>
-      <AirPlayButton role="menuitem" className="vds-menu-item">
+      <AirPlayButton aria-label={airPlay} role="menuitem" className="vds-menu-item">
         <Icons.AirPlayButton.Default className="vds-icon" />
-        {useDefaultLayoutWord('AirPlay')}
+        {airPlay}
       </AirPlayButton>
-      <GoogleCastButton role="menuitem" className="vds-menu-item">
+      <GoogleCastButton aria-label={cast} role="menuitem" className="vds-menu-item">
         <Icons.GoogleCastButton.Default className="vds-icon" />
-        {useDefaultLayoutWord('Google Cast')}
+        {cast}
       </GoogleCastButton>
-      <PIPButton role="menuitem" className="vds-menu-item">
+      <PIPButton aria-label={pictureInPicture} role="menuitem" className="vds-menu-item">
         {pip ? (
           <Icons.PIPButton.Exit className="vds-icon" />
         ) : (
           <Icons.PIPButton.Enter className="vds-icon" />
         )}
-        {useDefaultLayoutWord(pip ? 'Exit PiP' : 'Enter PiP')}
+        {pictureInPicture}
       </PIPButton>
     </>
   );

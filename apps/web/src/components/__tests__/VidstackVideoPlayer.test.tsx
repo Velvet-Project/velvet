@@ -29,6 +29,8 @@ const mockMediaPlayer = vi.fn();
 const lastDefaultLayoutProps = () =>
   mockDefaultVideoLayout.mock.calls.at(-1)?.[0] as Record<string, unknown> | undefined;
 
+vi.mock('../MiniPlayerMenuActions', () => ({ default: () => null }));
+
 vi.mock('@vidstack/react', () => ({
   MediaPlayer: ({ children, ...props }: React.PropsWithChildren<Record<string, unknown>>) => {
     mockMediaPlayer(props);
@@ -65,7 +67,7 @@ vi.mock('@vidstack/react', () => ({
     }
 
     return (
-      <div data-testid="mock-media-player" data-media-player="" {...sanitizedProps}>
+      <div data-testid="mock-media-player" data-media-player="" tabIndex={0} {...sanitizedProps}>
         {children}
       </div>
     );
@@ -817,7 +819,13 @@ describe('VidstackVideoPlayer', () => {
     }
     expect(slots().afterFullscreenButton).toBeUndefined();
     expect(slots().settingsMenuItemsStart).toBeTruthy();
+    const menu = render(<>{slots().settingsMenuItemsStart}</>);
+    const projection = screen.getByRole('menuitem', { name: 'Exit VR view' });
+    expect(projection).not.toHaveAttribute('aria-checked');
+    projection.focus();
+    menu.unmount();
     changeFullscreen(true);
+    expect(screen.getByTestId('mock-media-player')).toHaveFocus();
     expect(slots().beforePlayButton).toBeTruthy();
     expect(slots().fullscreenButton).toBeUndefined();
     expect(slots().afterFullscreenButton).toBeTruthy();

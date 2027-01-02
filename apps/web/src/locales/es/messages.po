@@ -4432,6 +4432,14 @@ msgstr "Introduzca un número entero de mosaicos entre {0} y {1}."
 msgid "Enter an overlap from {0}% to {1}%."
 msgstr "Introduzca una superposición entre {0} % y {1} %."
 
+#: src/components/MiniPlayerMenuActions.tsx:19
+msgid "Enter fullscreen"
+msgstr "Ver en pantalla completa"
+
+#: src/components/MiniPlayerMenuActions.tsx:22
+msgid "Enter picture in picture"
+msgstr "Activar imagen en imagen"
+
 #: src/components/PersonalizationPinPrompt.tsx:69
 msgid "Enter PIN"
 msgstr "Introducir PIN"
@@ -4594,6 +4602,10 @@ msgstr "ID de activo existente"
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:387
 msgid "Existing provider IDs are kept. When ThePornDB or TMDB is connected, Velvet also checks imported scenes that are missing that service's ID."
 msgstr "Se conservan los ID de proveedor existentes. Cuando ThePornDB o TMDB están conectados, Velvet también revisa las escenas importadas que no tienen el ID de ese servicio."
+
+#: src/components/MiniPlayerMenuActions.tsx:22
+msgid "Exit picture in picture"
+msgstr "Salir de imagen en imagen"
 
 #: src/components/VidstackVideoPlayer.tsx:1552
 #: src/components/VidstackVideoPlayer.tsx:1553
@@ -6898,10 +6910,10 @@ msgstr "Búsquedas pendientes"
 msgid "Lookup backlog for {0}"
 msgstr "Búsquedas pendientes de {0}"
 
-#. placeholder {0}: item.name
+#. placeholder {name}: item.name
 #: src/app/pages/admin/MetadataLookupBacklog.tsx:225
-msgid "Lookup history for {0}"
-msgstr "Historial de búsquedas de {0}"
+msgid "Lookup history for {name}"
+msgstr "Historial de búsquedas de {name}"
 
 #: src/modules/interactive/drivers/descriptors.ts:69
 msgid "Lovense Connect address"
@@ -9076,6 +9088,14 @@ msgstr "Plataforma"
 #: src/components/CanonicalPlaybackPlayer.tsx:321
 msgid "Play"
 msgstr "Reproducir"
+
+#: src/components/MiniPlayerMenuActions.tsx:20
+msgid "Play via AirPlay"
+msgstr "Reproducir por AirPlay"
+
+#: src/components/MiniPlayerMenuActions.tsx:21
+msgid "Play via Google Cast"
+msgstr "Reproducir por Google Cast"
 
 #. placeholder {0}: item.title
 #. placeholder {0}: scene.title
