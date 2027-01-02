@@ -151,9 +151,8 @@ func (service *Service) TestConnection(ctx context.Context, request ConnectionRe
 		return ConnectionResult{}, err
 	}
 	version := normalizeStashVersion(payload.Version.Version)
-	if version != pinnedStashVersion {
-		return ConnectionResult{}, fmt.Errorf("%w: require %s, received %s", ErrUnsupportedVersion,
-			pinnedStashVersion, version)
+	if err := requireSupportedVersion(version); err != nil {
+		return ConnectionResult{}, err
 	}
 	roots := make([]string, 0, len(payload.Configuration.General.Stashes))
 	seen := map[string]struct{}{}
@@ -230,9 +229,17 @@ func connectionPlanDigest(request ConnectionPlanRequest, endpoint string, plan P
 func SummarizeConnectionPlan(plan Plan) ConnectionPreview {
 	return ConnectionPreview{SourceVersion: plan.SourceVersion, Digest: plan.Digest,
 		Creates: len(plan.Creates), Associations: len(plan.Associations), Remaps: len(plan.Remaps),
-		Ambiguities: len(plan.Ambiguities), Exclusions: len(plan.Exclusions), Unsupported: len(plan.Unsupported),
+		Ambiguities: len(plan.Ambiguities), Exclusions: countActions(plan.Exclusions), Unsupported: len(plan.Unsupported),
 		PendingVerification: pendingVerificationCount(plan),
 		ExclusionGroups:     summarizeConnectionActions(plan.Exclusions)}
+}
+
+func countActions(actions []Action) int {
+	total := 0
+	for _, action := range actions {
+		total += max(1, action.count)
+	}
+	return total
 }
 
 func summarizeConnectionActions(actions []Action) []ConnectionPreviewGroup {
@@ -244,7 +251,7 @@ func summarizeConnectionActions(actions []Action) []ConnectionPreviewGroup {
 			group = &ConnectionPreviewGroup{Kind: action.Kind, Reason: action.Reason, Examples: []string{}}
 			groups[key] = group
 		}
-		group.Count++
+		group.Count += max(1, action.count)
 		if action.Source != "" && len(group.Examples) < 3 {
 			duplicate := false
 			for _, example := range group.Examples {
@@ -477,7 +484,7 @@ func (client stashGraphQLClient) readCatalog(ctx context.Context, version string
 		return parsedExport{}, fmt.Errorf("VelvetStashScenes: %w", err)
 	}
 	for _, item := range scenes {
-		if strings.TrimSpace(item.ID) == "" || strings.TrimSpace(item.Title) == "" {
+		if strings.TrimSpace(item.ID) == "" {
 			continue
 		}
 		file := "scenes/" + item.ID + ".json"
@@ -492,6 +499,10 @@ func (client stashGraphQLClient) readCatalog(ctx context.Context, version string
 				scene.Files = append(scene.Files, rendition.Path)
 			}
 		}
+		if strings.TrimSpace(item.Title) == "" {
+			parsed.untitled = append(parsed.untitled, untitledSceneName(file, scene))
+			continue
+		}
 		if len(item.Files) != 0 {
 			first := item.Files[0]
 			scene.File = sceneFileJSON{Duration: strconv.FormatFloat(first.Duration, 'f', -1, 64), VideoCodec: first.VideoCodec,
@@ -505,12 +516,26 @@ func (client stashGraphQLClient) readCatalog(ctx context.Context, version string
 		}
 		parsed.entries[file] = encoded
 	}
+	if parsed.unreadMarkers, err = client.countMarkers(ctx); err != nil {
+		return parsedExport{}, fmt.Errorf("VelvetStashMarkers: %w", err)
+	}
 	manifestBytes, _ := json.Marshal(parsed.manifest)
 	if err := client.budget.charge(len(manifestBytes)); err != nil {
 		return parsedExport{}, err
 	}
 	parsed.entries["velvet-manifest.json"] = manifestBytes
 	return parsed, nil
+}
+
+func (client stashGraphQLClient) countMarkers(ctx context.Context) (int, error) {
+	var payload struct {
+		Markers struct {
+			Count int `json:"count"`
+		} `json:"findSceneMarkers"`
+	}
+	err := client.query(ctx, "VelvetStashMarkers", `query VelvetStashMarkers($page: Int!, $perPage: Int!) { findSceneMarkers(filter: {page: $page, per_page: $perPage}) { count } }`,
+		map[string]int{"page": 1, "perPage": 1}, &payload)
+	return max(0, payload.Markers.Count), err
 }
 
 func fetchPaged[T any](ctx context.Context, client stashGraphQLClient, operation, query, resultField, itemField string) ([]T, error) {

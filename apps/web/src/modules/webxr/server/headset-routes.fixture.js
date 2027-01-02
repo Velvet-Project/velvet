@@ -168,6 +168,7 @@ export function createHeadsetFixture({
       mediaBytes ? serveBytes(req, res) : res.json({ user: req.deovrUser.userId })
     ),
     streamResource: vi.fn(async (req, res) => res.json({ user: req.deovrUser.userId })),
+    fetchArtwork: vi.fn(async (_req, path, options) => catalog.fetchResource(path, options)),
     streamTimedAction: vi.fn(async (req, res) => res.json({ user: req.deovrUser.userId })),
     // Device owners only: the browser session's owner never reaches playback (service token).
     ownerRequest: vi.fn(async (headers, ...rest) => {
