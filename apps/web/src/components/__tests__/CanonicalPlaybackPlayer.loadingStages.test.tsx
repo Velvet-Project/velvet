@@ -110,6 +110,38 @@ describe('CanonicalPlaybackPlayer loading stages', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  it.each(['direct', 'remux'] as const)(
+    'mounts the %s player while the first master request is held and starts it only on readiness',
+    async (intent) => {
+      const plan = planFor('copy-1', intent);
+      vi.mocked(resolveCanonicalPlayback).mockResolvedValue(plan);
+      let publish!: (ready: boolean) => void;
+      vi.mocked(isCanonicalPlaybackReady).mockReturnValue(
+        new Promise((resolve) => {
+          publish = resolve;
+        })
+      );
+      renderPlayer();
+
+      const player = await screen.findByTestId('player');
+      expect(isCanonicalPlaybackReady).toHaveBeenCalledExactlyOnceWith(
+        plan.masterManifestUrl,
+        expect.any(AbortSignal),
+        { wait: true, reuseMaster: true }
+      );
+      expect(player).toHaveAttribute('data-load', 'custom');
+      expect(player).not.toHaveAttribute('src');
+      expect(screen.getByRole('status')).toHaveTextContent('Preparing…');
+
+      await act(async () => publish(true));
+      expect(screen.getByTestId('player')).toBe(player);
+      expect(player).toHaveAttribute('data-load', 'eager');
+      expect(player).toHaveAttribute('src', plan.masterManifestUrl);
+      expect(screen.queryByRole('status')).toBeNull();
+      expect(isCanonicalPlaybackReady).toHaveBeenCalledTimes(1);
+    }
+  );
+
   it('never names conversion for a session the server is not transcoding', async () => {
     vi.mocked(resolveCanonicalPlayback).mockResolvedValue(planFor('remux-1', 'remux'));
     vi.mocked(isCanonicalPlaybackReady).mockResolvedValue(false);

@@ -49,9 +49,7 @@ interface Entry {
   ready: Promise<PlaybackPlan>;
   users: number;
   timer?: ReturnType<typeof setTimeout>;
-  /** The VR transcode is preparing or the manifest answered 425. */
-  preparing?: boolean;
-  /** Told once when a plan is preparing. */
+  /** Holders waiting for the plan so they can mount before the playlist is ready. */
   watchers: Set<(plan: PlaybackPlan) => void>;
 }
 
@@ -151,14 +149,10 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
     .then(async (plan) => {
       entry.plan = plan;
       signal.throwIfAborted();
-      // Even a stream that only copies video can still be publishing its
-      // playlist. A held GET returns immediately if the master already exists.
-      const preparing = () => {
-        if (entry.preparing) return;
-        entry.preparing = true;
-        for (const watcher of entry.watchers) watcher(plan);
-      };
-      if (plan.intent === 'transcode') preparing();
+      // The first master request can wait for publication even for a copy.
+      // Let the player initialize in parallel, keeping media loading gated on ready.
+      for (const watcher of entry.watchers) watcher(plan);
+      entry.watchers.clear();
       const deadline = Date.now() + 120_000;
       let polls = 0;
       while (Date.now() < deadline) {
@@ -186,10 +180,8 @@ function create(sceneId: string, request: PlaybackPlanRequest): Entry {
           signal.throwIfAborted();
           if (hasReadyVodManifest(plan.masterManifestUrl)) vodPlans.add(plan);
           entry.available = true;
-          entry.watchers.clear();
           return plan;
         }
-        preparing();
         // A server that held the answer until its own deadline is asked again at once.
         const held = Date.now() - asked >= HELD_ANSWER_MS;
         polls += 1;
@@ -306,8 +298,8 @@ export interface PlaybackSessionLease {
 
 export interface AcquirePlaybackSessionOptions {
   /**
-   * Called once for a transcode (including revalidation) or when a manifest answers 425. Called at
-   * once for a shared session that is already in that state.
+   * Called once when a matching plan is known and its initial master is pending,
+   * or when revalidating a transcode. Wait for ready before loading media.
    */
   onPreparing?: (plan: PlaybackPlan) => void;
   /**
@@ -386,9 +378,9 @@ function acquire(
   clearTimeout(entry.timer);
   if (idle === entry) idle = undefined;
   entry.users += 1;
-  if (onPreparing) {
-    if (entry.preparing && !entry.available && entry.plan) watcher(entry.plan);
-    else if (!entry.available) entry.watchers.add(watcher);
+  if (onPreparing && !entry.available) {
+    if (entry.plan) watcher(entry.plan);
+    else entry.watchers.add(watcher);
   }
   const releaseEntry = () => {
     entry.watchers.delete(watcher);

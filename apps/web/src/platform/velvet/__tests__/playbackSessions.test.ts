@@ -630,11 +630,20 @@ describe('browser playback session leases', () => {
       mini.release();
     });
 
-    it('does not report preparing for a manifest that is ready at once', async () => {
+    it('prepares a new copy once and skips preparation for an already active master', async () => {
+      const copy = { ...plan, intent: 'direct' } as typeof plan;
+      vi.mocked(resolveCanonicalPlayback).mockResolvedValueOnce(copy);
       const onPreparing = vi.fn();
       const lease = acquirePlaybackSession(scene, browserPlaybackRequest(), { onPreparing });
       await lease.ready;
-      expect(onPreparing).not.toHaveBeenCalled();
+      expect(onPreparing).toHaveBeenCalledExactlyOnceWith(copy);
+      const lateHolder = vi.fn();
+      const mini = acquirePlaybackSession(scene, browserPlaybackRequest(), {
+        onPreparing: lateHolder,
+      });
+      expect(await mini.ready).toBe(copy);
+      expect(lateHolder).not.toHaveBeenCalled();
+      mini.release();
       lease.release();
     });
 

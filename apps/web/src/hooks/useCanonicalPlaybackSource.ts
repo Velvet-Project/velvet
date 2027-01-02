@@ -251,7 +251,7 @@ export function useCanonicalPlaybackSource({
 }: CanonicalPlaybackSourceOptions) {
   const [plan, setPlan] = useState<PlaybackPlan | null>(null);
   const [failure, setFailure] = useState<PlaybackFailureKind | null>(null);
-  // A 425 gives the page enough information to mount its player, but not to fetch media.
+  // The plan lets the page mount its player while the first playlist is pending.
   const [preparingPlan, setPreparingPlan] = useState<PlaybackPlan | null>(null);
   // A session ended with playback_busy, and a new plan is asked for after its Retry-After.
   const [serverBusy, setServerBusy] = useState(false);
