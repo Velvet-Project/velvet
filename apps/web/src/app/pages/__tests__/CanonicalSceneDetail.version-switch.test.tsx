@@ -40,7 +40,7 @@ vi.mock('../../../components/VidstackVideoPlayer', () => ({
     useLayoutEffect(() => {
       player.mounts += 1;
     }, []);
-    return <video aria-label={props.title} src={props.src} />;
+    return <video aria-label={props.title} src={props.load === 'custom' ? undefined : props.src} />;
   },
 }));
 
@@ -48,14 +48,16 @@ const scenePath = `/api/v1/scenes/${SCENE_ID}`;
 const planPath = `${scenePath}/playback-plans`;
 
 let planRequests: Array<{ renditionId?: string; startPositionMs?: number }>;
-// When set, the next plan answer waits for it.
+// Hold the replacement plan and its playlist independently.
 let holdPlan: Promise<void> | undefined;
+let holdMaster: (() => Promise<void>) | undefined;
 
 beforeEach(async () => {
   player.mounts = 0;
   player.latest = undefined;
   planRequests = [];
   holdPlan = undefined;
+  holdMaster = undefined;
   window.localStorage.clear();
   window.sessionStorage.clear();
   appQueryClient.clear();
@@ -91,6 +93,7 @@ beforeEach(async () => {
         masterManifestUrl: `/api/v1/playback-sessions/${sessionId}/master.m3u8`,
       });
     }
+    if (holdMaster && method === 'GET' && url.pathname.endsWith('/master.m3u8')) await holdMaster();
     return network.fetch(input, init);
   });
 });
@@ -118,9 +121,17 @@ const renderDetail = () => {
   );
 };
 
+// A copied stream has a URL while the player is still waiting for its first playlist.
+// Only simulate playback once the player is allowed to load that stream.
+const waitForActiveStream = (source: RegExp) =>
+  waitFor(() => {
+    expect(player.latest?.src).toMatch(source);
+    expect(player.latest?.load).toBe('eager');
+  });
+
 it('starts a version picked by hand at the live playhead, not where the scene opened', async () => {
   renderDetail();
-  await waitFor(() => expect(player.latest?.src).toMatch(/0101\/master/));
+  await waitForActiveStream(/0101\/master/);
   // The viewer watched to 4:10.
   act(() => player.latest!.onCurrentTimeChange?.(250));
 
@@ -129,31 +140,39 @@ it('starts a version picked by hand at the live playhead, not where the scene op
 
   await waitFor(() => expect(planRequests.at(-1)?.renditionId).toBe('rendition-2'));
   expect(planRequests.at(-1)?.startPositionMs).toBe(250_000);
-  await waitFor(() => expect(player.latest?.src).toMatch(/0102\/master/));
+  await waitForActiveStream(/0102\/master/);
   expect(player.latest!.initialPosition).toBe(250);
   expect(await screen.findByLabelText(/720p/)).toBeInTheDocument();
 });
 
 it('keeps the current stream playing on the same player until the new version is ready', async () => {
   renderDetail();
-  await waitFor(() => expect(player.latest?.src).toMatch(/0101\/master/));
+  await waitForActiveStream(/0101\/master/);
   expect(player.mounts).toBe(1);
   act(() => player.latest!.onCurrentTimeChange?.(100));
-  const ready = Promise.withResolvers<void>();
-  holdPlan = ready.promise;
+  const plan = Promise.withResolvers<void>();
+  const master = Promise.withResolvers<void>();
+  holdPlan = plan.promise;
+  holdMaster = vi.fn(() => master.promise);
 
   const second = player.latest!.versionOptions!.find((option) => option.label.startsWith('720p'));
   fireEvent.change(screen.getByRole('combobox', { name: 'Version' }), {
     target: { value: String(second!.value) },
   });
   await waitFor(() => expect(planRequests.at(-1)?.renditionId).toBe('rendition-2'));
-  // Still preparing: the first stream plays on, with no loading frame in its place.
+  // The first stream plays on through both the plan and the held playlist request.
+  act(() => player.latest!.onCurrentTimeChange?.(102));
+  expect(player.latest!.src).toMatch(/0101\/master/);
+  expect(screen.queryByText('Preparing…')).toBeNull();
+  await act(async () => plan.resolve());
+  await waitFor(() => expect(holdMaster).toHaveBeenCalledTimes(1));
+  expect(player.latest!.load).toBe('eager');
   act(() => player.latest!.onCurrentTimeChange?.(104));
   expect(player.latest!.src).toMatch(/0101\/master/);
-  expect(screen.queryByText('Preparing playback…')).toBeNull();
+  expect(screen.queryByText('Preparing…')).toBeNull();
 
-  await act(async () => ready.resolve());
-  await waitFor(() => expect(player.latest?.src).toMatch(/0102\/master/));
+  await act(async () => master.resolve());
+  await waitForActiveStream(/0102\/master/);
   // Resumed where playback had got to when the new stream was ready, on the same player.
   expect(player.latest!.initialPosition).toBe(104);
   expect(player.mounts).toBe(1);
