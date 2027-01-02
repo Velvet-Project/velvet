@@ -1521,6 +1521,7 @@ export type {
   ImportPortableCatalogErrors,
   ImportPortableCatalogResponse,
   ImportPortableCatalogResponses,
+  IncludeScenes,
   InspectionStatus,
   InstallExtensionData,
   InstallExtensionError,

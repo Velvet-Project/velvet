@@ -1,9 +1,11 @@
+import { QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createCatalogEntity,
   deleteCatalogEntity,
   getCatalogEntity,
+  getCatalogEntityById,
   listCatalogEntities,
   listCatalogEntityDirectoryFullPage,
   listCatalogEntityDirectoryLetters,
@@ -13,6 +15,7 @@ import {
   unmergeCatalogEntity,
   updateCatalogEntity,
 } from '../catalogEntitiesApi';
+import { catalogEntityGraphQuery, catalogEntityQuery } from '../catalogEntitiesQueries';
 
 const entity = {
   id: 'entity-1',
@@ -225,6 +228,51 @@ describe('catalogEntitiesApi', () => {
     );
   });
 
+  it('leaves the scenes out unless they are asked for', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ scenes: [] })));
+    vi.stubGlobal('fetch', fetchMock);
+    await getCatalogEntity('library-1', 'entity-1');
+    await getCatalogEntityById('entity-1');
+    await getCatalogEntity('library-1', 'entity-1', undefined, true);
+    const requested = fetchMock.mock.calls.map(([request]: unknown[]) => {
+      const { pathname, search } = new URL((request as Request).url);
+      return pathname + search;
+    });
+    expect(requested).toEqual([
+      '/api/v1/libraries/library-1/entities/entity-1?includeScenes=false',
+      '/api/v1/entities/entity-1?includeScenes=false',
+      '/api/v1/libraries/library-1/entities/entity-1',
+    ]);
+  });
+
+  // One shared key would show administration an entity without its scenes, or none asked for.
+  it.each(['administration first', 'the other pages first'])(
+    'keeps answers with and without scenes apart in the cache (%s)',
+    async (order) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (request: Request) => {
+          const without = new URL(request.url).searchParams.get('includeScenes') === 'false';
+          const scenes = without ? [] : [{ id: 'scene-1', title: 'Listed' }];
+          return new Response(JSON.stringify({ entity, scenes, sceneCount: 1 }));
+        })
+      );
+      const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+      const administration = async () =>
+        expect(
+          (await client.fetchQuery(catalogEntityQuery('library-1', 'entity-1'))).scenes
+        ).toHaveLength(1);
+      const otherPages = async () =>
+        expect(
+          (await client.fetchQuery(catalogEntityGraphQuery('library-1', 'entity-1'))).scenes
+        ).toEqual([]);
+      const reads = [administration, otherPages];
+      if (order !== 'administration first') reads.reverse();
+      for (const read of reads) await read();
+      client.clear();
+    }
+  );
+
   it('walks a deeply nested hierarchy through bounded adjacent graphs', async () => {
     const idAt = (depth: number) => `tag-${String(depth).padStart(2, '0')}`;
     const entityAt = (depth: number) => ({
@@ -237,7 +285,7 @@ describe('catalogEntitiesApi', () => {
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
         const url = input instanceof Request ? input.url : String(input);
-        const depth = Number(url.slice(-2));
+        const depth = Number(new URL(url).pathname.slice(-2));
         return new Response(
           JSON.stringify({
             entity: entityAt(depth),

@@ -202,20 +202,23 @@ export const createCatalogEntity = async (
     sdkCreateCatalogEntity({ path: { libraryId }, body: input, throwOnError: true })
   );
 
+/** Its scenes stay empty unless asked for: listing them reads all of a popular entity's scenes. */
 export const getCatalogEntity = async (
   libraryId: string,
   entityId: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  includeScenes = false
 ): Promise<CatalogEntityGraph> =>
   callVelvetSdk(() =>
     sdkGetCatalogEntity({
       path: { libraryId, entityId },
+      query: includeScenes ? undefined : { includeScenes },
       signal: compatibleVelvetSignal(signal),
       throwOnError: true,
     })
   );
 
-/** Canonical share links resolve their owning library on the server. */
+/** Canonical share links resolve their owning library on the server. Answers without scenes. */
 export const getCatalogEntityById = (
   entityId: string,
   signal?: AbortSignal
@@ -223,6 +226,7 @@ export const getCatalogEntityById = (
   callVelvetSdk(() =>
     sdkGetCatalogEntityById({
       path: { entityId },
+      query: { includeScenes: false },
       signal: compatibleVelvetSignal(signal),
       throwOnError: true,
     })

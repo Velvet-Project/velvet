@@ -5688,6 +5688,9 @@ export type CatalogEntityGraph = {
   entity: CatalogEntity;
   parent: CatalogEntity | null;
   children: Array<CatalogEntity>;
+  /**
+   * At most 200 of the entity's scenes, oldest first; a group's in the group's order. Empty when includeScenes is false. sceneCount is the number of all.
+   */
   scenes: Array<RelatedScene>;
   markers: Array<SceneMarker>;
   childCount: number;
@@ -6932,6 +6935,9 @@ export type CatalogEntityGraphWritable = {
   entity: CatalogEntity;
   parent: CatalogEntity | null;
   children: Array<CatalogEntity>;
+  /**
+   * At most 200 of the entity's scenes, oldest first; a group's in the group's order. Empty when includeScenes is false. sceneCount is the number of all.
+   */
   scenes: Array<RelatedScene>;
   markers: Array<SceneMarker>;
   childCount: number;
@@ -7178,6 +7184,11 @@ export type RenditionId = string;
  * Opaque logical library identifier.
  */
 export type LibraryId = string;
+
+/**
+ * Send false when the entity's scenes are not shown: scenes is then empty, while sceneCount still counts them. Older servers ignore it.
+ */
+export type IncludeScenes = boolean;
 
 /**
  * Opaque performer, studio, tag, or group identifier.
@@ -20778,7 +20789,12 @@ export type GetCatalogEntityByIdData = {
      */
     entityId: string;
   };
-  query?: never;
+  query?: {
+    /**
+     * Send false when the entity's scenes are not shown: scenes is then empty, while sceneCount still counts them. Older servers ignore it.
+     */
+    includeScenes?: boolean;
+  };
   url: '/api/v1/entities/{entityId}';
 };
 
@@ -20894,6 +20910,10 @@ export type GetCatalogEntityData = {
      * Maximum number of items returned in one page.
      */
     limit?: number;
+    /**
+     * Send false when the entity's scenes are not shown: scenes is then empty, while sceneCount still counts them. Older servers ignore it.
+     */
+    includeScenes?: boolean;
   };
   url: '/api/v1/libraries/{libraryId}/entities/{entityId}';
 };

@@ -58,3 +58,34 @@ func TestGetCatalogEntityWithAliasesMatchesTheGraph(t *testing.T) {
 		t.Fatalf("an unknown entity was read: %v", err)
 	}
 }
+
+func TestEntityGraphWithoutScenesDiffersOnlyInThem(t *testing.T) {
+	t.Parallel()
+	database, library, scenes := createEntityTestCatalog(t, 2)
+	ids := []string{scenes[0].ID, scenes[1].ID}
+	for _, kind := range []storage.CatalogEntityKind{storage.CatalogEntityPerformer, storage.CatalogEntityStudio, storage.CatalogEntityTag, storage.CatalogEntityGroup} {
+		entity, err := database.CreateCatalogEntity(t.Context(), storage.CreateCatalogEntityParams{LibraryID: library.ID, Kind: kind, Name: "Of " + string(kind)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if kind == storage.CatalogEntityGroup {
+			err = database.ReplaceGroupScenes(t.Context(), entity.ID, ids)
+		} else {
+			for _, id := range ids {
+				err = errors.Join(err, database.SetSceneCatalogEntities(t.Context(), id, kind, []string{entity.ID}))
+			}
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		full, err := database.GetCatalogEntityGraph(t.Context(), entity.ID)
+		if err != nil || len(full.Scenes) != 2 || full.SceneCount != 2 {
+			t.Fatalf("%s graph = %#v, %v", kind, full, err)
+		}
+		light, err := database.GetCatalogEntityGraphWithoutScenes(t.Context(), entity.ID)
+		full.Scenes = []storage.Scene{}
+		if err != nil || !reflect.DeepEqual(light, full) {
+			t.Fatalf("%s without scenes = %#v, %v; want %#v", kind, light, err, full)
+		}
+	}
+}

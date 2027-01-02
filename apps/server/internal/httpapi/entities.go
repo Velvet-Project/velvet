@@ -435,10 +435,11 @@ func (handler *Handler) getCatalogEntity(response http.ResponseWriter, request *
 	}
 	var graph storage.CatalogEntityGraph
 	var err error
+	withScenes := request.URL.Query().Get("includeScenes") != "false"
 	if libraryID := request.PathValue("libraryId"); libraryID != "" {
-		graph, err = handler.catalog.Entity(request.Context(), libraryID, request.PathValue("entityId"))
+		graph, err = handler.catalog.Entity(request.Context(), libraryID, request.PathValue("entityId"), withScenes)
 	} else {
-		graph, err = handler.catalog.EntityByID(request.Context(), request.PathValue("entityId"))
+		graph, err = handler.catalog.EntityByID(request.Context(), request.PathValue("entityId"), withScenes)
 	}
 	if err != nil {
 		handler.writeCatalogEntityError(response, request, err)

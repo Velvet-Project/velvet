@@ -189,6 +189,10 @@ func (stub canonicalSceneStoreStub) GetCatalogEntityGraph(context.Context, strin
 	return storage.CatalogEntityGraph{}, storage.ErrCatalogEntityNotFound
 }
 
+func (stub canonicalSceneStoreStub) GetCatalogEntityGraphWithoutScenes(context.Context, string) (storage.CatalogEntityGraph, error) {
+	return storage.CatalogEntityGraph{}, storage.ErrCatalogEntityNotFound
+}
+
 func (stub canonicalSceneStoreStub) ResolveMergedCatalogEntity(context.Context, string, string) (string, error) {
 	return "", storage.ErrCatalogEntityNotFound
 }

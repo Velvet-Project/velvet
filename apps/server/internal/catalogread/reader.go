@@ -31,6 +31,7 @@ type Store interface {
 	ListSceneFileLocations(context.Context, string) ([]storage.SceneFileLocation, error)
 	CatalogEntityLibrary(context.Context, string) (string, error)
 	GetCatalogEntityGraph(context.Context, string) (storage.CatalogEntityGraph, error)
+	GetCatalogEntityGraphWithoutScenes(context.Context, string) (storage.CatalogEntityGraph, error)
 	ResolveMergedCatalogEntity(context.Context, string, string) (string, error)
 }
 
@@ -139,25 +140,30 @@ func (reader *Reader) Scene(ctx context.Context, sceneID string) (SceneView, err
 
 // EntityByID resolves ownership before reading the entity, so a shared canonical
 // identity needs no client-selected library. Merged links keep their original ownership.
-func (reader *Reader) EntityByID(ctx context.Context, entityID string) (storage.CatalogEntityGraph, error) {
+func (reader *Reader) EntityByID(ctx context.Context, entityID string, withScenes bool) (storage.CatalogEntityGraph, error) {
 	libraryID, err := reader.store.CatalogEntityLibrary(ctx, entityID)
 	if err != nil {
 		return storage.CatalogEntityGraph{}, err
 	}
-	return reader.Entity(ctx, libraryID, entityID)
+	return reader.Entity(ctx, libraryID, entityID, withScenes)
 }
 
 // Entity returns the graph of a catalog entity in libraryID. A merged source
 // identity resolves to its surviving destination. It returns
 // storage.ErrCatalogEntityNotFound when no such identity exists in the library.
-func (reader *Reader) Entity(ctx context.Context, libraryID, entityID string) (storage.CatalogEntityGraph, error) {
-	graph, err := reader.store.GetCatalogEntityGraph(ctx, entityID)
+// Without scenes, they are counted but not listed.
+func (reader *Reader) Entity(ctx context.Context, libraryID, entityID string, withScenes bool) (storage.CatalogEntityGraph, error) {
+	read := reader.store.GetCatalogEntityGraph
+	if !withScenes {
+		read = reader.store.GetCatalogEntityGraphWithoutScenes
+	}
+	graph, err := read(ctx, entityID)
 	if errors.Is(err, storage.ErrCatalogEntityNotFound) {
 		canonicalID, resolveErr := reader.store.ResolveMergedCatalogEntity(ctx, libraryID, entityID)
 		if resolveErr != nil {
 			return storage.CatalogEntityGraph{}, resolveErr
 		}
-		graph, err = reader.store.GetCatalogEntityGraph(ctx, canonicalID)
+		graph, err = read(ctx, canonicalID)
 	}
 	if err != nil {
 		return storage.CatalogEntityGraph{}, err

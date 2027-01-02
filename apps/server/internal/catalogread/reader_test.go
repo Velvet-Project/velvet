@@ -116,18 +116,18 @@ func assertEntityView(t *testing.T, fixture catalogFixture, reader *catalogread.
 	if _, err := fixture.database.MergeCatalogEntities(ctx, destination.ID, source.ID, "duplicate"); err != nil {
 		t.Fatalf("merge performers: %v", err)
 	}
-	direct, err := reader.Entity(ctx, fixture.library.ID, destination.ID)
+	direct, err := reader.Entity(ctx, fixture.library.ID, destination.ID, true)
 	if err != nil || direct.Entity.ID != destination.ID {
 		t.Fatalf("direct entity = %#v, %v", direct.Entity, err)
 	}
-	redirected, err := reader.Entity(ctx, fixture.library.ID, source.ID)
+	redirected, err := reader.Entity(ctx, fixture.library.ID, source.ID, true)
 	if err != nil || redirected.Entity.ID != destination.ID {
 		t.Fatalf("merged entity did not resolve to its destination: %#v, %v", redirected.Entity, err)
 	}
-	if _, err := reader.Entity(ctx, fixture.other.ID, destination.ID); !errors.Is(err, storage.ErrCatalogEntityNotFound) {
+	if _, err := reader.Entity(ctx, fixture.other.ID, destination.ID, true); !errors.Is(err, storage.ErrCatalogEntityNotFound) {
 		t.Fatalf("entity crossed its library boundary: %v", err)
 	}
-	if _, err := reader.Entity(ctx, fixture.library.ID, "00000000-0000-4000-8000-000000000000"); !errors.Is(err, storage.ErrCatalogEntityNotFound) {
+	if _, err := reader.Entity(ctx, fixture.library.ID, "00000000-0000-4000-8000-000000000000", true); !errors.Is(err, storage.ErrCatalogEntityNotFound) {
 		t.Fatalf("missing entity error = %v", err)
 	}
 }

@@ -451,10 +451,16 @@ func (database *Database) createCatalogEntityTx(ctx context.Context, tx *sql.Tx,
 }
 
 func (database *Database) GetCatalogEntityGraph(ctx context.Context, id string) (CatalogEntityGraph, error) {
-	return database.getCatalogEntityGraphWith(ctx, database.sql, id)
+	return database.getCatalogEntityGraphWith(ctx, database.sql, id, true)
 }
 
-func (database *Database) getCatalogEntityGraphWith(ctx context.Context, runner catalogQueryRunner, id string) (CatalogEntityGraph, error) {
+// GetCatalogEntityGraphWithoutScenes leaves the scenes out but still counts
+// them. Finding the oldest of a popular entity's scenes reads every one.
+func (database *Database) GetCatalogEntityGraphWithoutScenes(ctx context.Context, id string) (CatalogEntityGraph, error) {
+	return database.getCatalogEntityGraphWith(ctx, database.sql, id, false)
+}
+
+func (database *Database) getCatalogEntityGraphWith(ctx context.Context, runner catalogQueryRunner, id string, withScenes bool) (CatalogEntityGraph, error) {
 	entity, err := database.getCatalogEntityWith(ctx, runner, id)
 	if err != nil {
 		return CatalogEntityGraph{}, err
@@ -483,24 +489,31 @@ func (database *Database) getCatalogEntityGraphWith(ctx context.Context, runner 
 	if err := database.hydrateCatalogEntityArtworkWith(ctx, runner, graph.Children); err != nil {
 		return CatalogEntityGraph{}, err
 	}
+	scenes := func(query string, args ...any) ([]Scene, error) {
+		if !withScenes {
+			return []Scene{}, nil
+		}
+		return database.listScenesQuery(ctx, runner, query, args...)
+	}
 	if entity.Kind == CatalogEntityGroup {
 		err = runner.QueryRowContext(ctx, database.bind(`SELECT COUNT(*) FROM group_scene_memberships WHERE group_id = ?`), id).
 			Scan(&graph.SceneCount)
 		if err != nil {
 			return CatalogEntityGraph{}, fmt.Errorf("count grouped scenes: %w", err)
 		}
-		graph.Scenes, err = database.listScenesQuery(ctx, runner, `SELECT s.id, s.library_id, s.title, s.created_at, s.updated_at
+		graph.Scenes, err = scenes(`SELECT s.id, s.library_id, s.title, s.created_at, s.updated_at
 			FROM group_scene_memberships membership JOIN scenes s ON s.id = membership.scene_id
 			WHERE membership.group_id = ? ORDER BY membership.position LIMIT ?`, id, catalogGraphLimit)
 	} else if entity.Kind == CatalogEntityTag {
-		err = runner.QueryRowContext(ctx, database.bind(`SELECT COUNT(*) FROM scenes s WHERE s.id IN (
+		// Every link and marker belongs to an existing scene, so the scenes need not be read.
+		err = runner.QueryRowContext(ctx, database.bind(`SELECT COUNT(*) FROM (
 			SELECT relationship.scene_id FROM scene_entity_relationships relationship WHERE relationship.entity_id = ?
 			UNION SELECT marker.scene_id FROM scene_markers marker JOIN marker_tags marker_tag
-			ON marker_tag.marker_id = marker.id WHERE marker_tag.tag_id = ?)`), id, id).Scan(&graph.SceneCount)
+			ON marker_tag.marker_id = marker.id WHERE marker_tag.tag_id = ?) tagged`), id, id).Scan(&graph.SceneCount)
 		if err != nil {
 			return CatalogEntityGraph{}, fmt.Errorf("count tagged scenes: %w", err)
 		}
-		graph.Scenes, err = database.listScenesQuery(ctx, runner, `SELECT s.id, s.library_id, s.title, s.created_at, s.updated_at
+		graph.Scenes, err = scenes(`SELECT s.id, s.library_id, s.title, s.created_at, s.updated_at
 			FROM scenes s WHERE s.id IN (
 				SELECT relationship.scene_id FROM scene_entity_relationships relationship WHERE relationship.entity_id = ?
 				UNION SELECT marker.scene_id FROM scene_markers marker
@@ -515,7 +528,7 @@ func (database *Database) getCatalogEntityGraphWith(ctx context.Context, runner 
 		if err != nil {
 			return CatalogEntityGraph{}, fmt.Errorf("count related scenes: %w", err)
 		}
-		graph.Scenes, err = database.listScenesQuery(ctx, runner, `SELECT s.id, s.library_id, s.title, s.created_at, s.updated_at
+		graph.Scenes, err = scenes(`SELECT s.id, s.library_id, s.title, s.created_at, s.updated_at
 			FROM scene_entity_relationships relationship JOIN scenes s ON s.id = relationship.scene_id
 			WHERE relationship.entity_id = ? ORDER BY s.created_at, s.id LIMIT ?`, id, catalogGraphLimit)
 	}
@@ -3127,7 +3140,7 @@ func (database *Database) unmergeCatalogEntity(ctx context.Context, destinationI
 		destinationID, sourceID)); err != nil {
 		return CatalogEntityGraph{}, err
 	}
-	graph, err := database.getCatalogEntityGraphWith(ctx, tx, destinationID)
+	graph, err := database.getCatalogEntityGraphWith(ctx, tx, destinationID, true)
 	if err != nil {
 		return CatalogEntityGraph{}, err
 	}

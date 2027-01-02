@@ -6354,6 +6354,8 @@ paths:
       summary: Retrieve an entity by canonical identity without selecting a library
       description: Resolves the owning library and follows merged identities. Requires the same catalog read authorization as the library-scoped entity operation.
       security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IncludeScenes'
       responses:
         '200':
           description: Entity graph including its owning library ID.
@@ -6374,6 +6376,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/IncludeScenes'
       responses:
         '200':
           description: Entity graph.
@@ -9789,6 +9792,14 @@ components:
       schema:
         type: string
         format: uuid
+    IncludeScenes:
+      name: includeScenes
+      in: query
+      required: false
+      description: >-
+        Send false when the entity's scenes are not shown: scenes is then empty, while sceneCount
+        still counts them. Older servers ignore it.
+      schema: { type: boolean, default: true }
     CatalogEntityID:
       name: entityId
       in: path
@@ -17650,6 +17661,9 @@ components:
         scenes:
           type: array
           maxItems: 200
+          description: >-
+            At most 200 of the entity's scenes, oldest first; a group's in the group's order. Empty
+            when includeScenes is false. sceneCount is the number of all.
           items: { $ref: '#/components/schemas/RelatedScene' }
         markers:
           type: array

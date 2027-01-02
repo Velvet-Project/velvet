@@ -260,7 +260,7 @@ export const getEntityView = async (
   signal?: AbortSignal
 ): Promise<CatalogEntityView & { scenes: Array<{ id: string; title: string }> }> => {
   const libraryId = await getDefaultVelvetLibraryId(signal);
-  const graph = await getCatalogEntity(libraryId, entityId, signal);
+  const graph = await getCatalogEntity(libraryId, entityId, signal, true);
   const claim = (field: string): string | undefined => {
     const candidates = graph.metadataClaims
       .filter(

@@ -24,7 +24,7 @@ export const catalogEntitiesQuery = (libraryId: string, kind: CatalogEntityKind)
 export const catalogEntityQuery = (libraryId: string, entityId: string | null) =>
   queryOptions({
     queryKey: queryKeys.adminCatalogEntity(libraryId, entityId),
-    queryFn: ({ signal }) => getCatalogEntity(libraryId, entityId!, signal),
+    queryFn: ({ signal }) => getCatalogEntity(libraryId, entityId!, signal, true),
     enabled: Boolean(libraryId && entityId),
   });
 

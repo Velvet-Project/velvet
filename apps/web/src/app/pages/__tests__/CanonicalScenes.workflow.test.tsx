@@ -818,8 +818,8 @@ describe('canonical scene workflow', () => {
           return Response.json({ entityId: tagId });
         }
         if (
-          url === `/api/v1/libraries/${libraryId}/entities/${tagId}` ||
-          url === `/api/v1/entities/${tagId}`
+          url === `/api/v1/libraries/${libraryId}/entities/${tagId}?includeScenes=false` ||
+          url === `/api/v1/entities/${tagId}?includeScenes=false`
         ) {
           return Response.json({
             entity: entityRecord({ description: 'Imported identity' }),
@@ -1105,7 +1105,7 @@ describe('canonical scene workflow', () => {
           observedAt: scene.createdAt,
         });
       }
-      if (path === `/api/v1/libraries/${libraryId}/entities/${tagId}`) {
+      if (path.split('?')[0] === `/api/v1/libraries/${libraryId}/entities/${tagId}`) {
         if ((init?.method ?? (input instanceof Request ? input.method : 'GET')) === 'PATCH') {
           savedName = 'Updated performer';
           return Response.json(
@@ -1211,7 +1211,7 @@ describe('canonical scene workflow', () => {
             ],
             nextCursor: null,
           });
-        if (path === `/api/v1/entities/${tagId}`)
+        if (path === `/api/v1/entities/${tagId}?includeScenes=false`)
           return Response.json({
             entity: entityRecord({
               libraryId: otherLibraryId,
@@ -1285,7 +1285,10 @@ describe('canonical scene workflow', () => {
       if (url.startsWith('/api/v1/libraries?')) {
         return librariesPage({ ...mainLibrary, ...timestamps });
       }
-      if (url === `/api/v1/libraries/${libraryId}/entities/00000000-0000-4000-8000-000000000008`) {
+      if (
+        url ===
+        `/api/v1/libraries/${libraryId}/entities/00000000-0000-4000-8000-000000000008?includeScenes=false`
+      ) {
         return Response.json({
           entity: {
             id: '00000000-0000-4000-8000-000000000008',
@@ -1304,8 +1307,8 @@ describe('canonical scene workflow', () => {
         });
       }
       if (
-        url === `/api/v1/libraries/${libraryId}/entities/${tagId}` ||
-        url === `/api/v1/entities/${tagId}`
+        url === `/api/v1/libraries/${libraryId}/entities/${tagId}?includeScenes=false` ||
+        url === `/api/v1/entities/${tagId}?includeScenes=false`
       ) {
         return Response.json({
           entity: entityRecord({
@@ -1486,8 +1489,8 @@ describe('canonical scene workflow', () => {
         return librariesPage({ ...mainLibrary, ...timestamps });
       }
       if (
-        url === `/api/v1/libraries/${libraryId}/entities/${tagId}` ||
-        url === `/api/v1/entities/${tagId}`
+        url === `/api/v1/libraries/${libraryId}/entities/${tagId}?includeScenes=false` ||
+        url === `/api/v1/entities/${tagId}?includeScenes=false`
       ) {
         return Response.json({
           entity: entityRecord({ kind: 'studio', name: 'Logo studio', sceneCount: 36 }),
@@ -1568,8 +1571,8 @@ describe('canonical scene workflow', () => {
         return librariesPage({ ...mainLibrary, ...timestamps });
       }
       if (
-        url === `/api/v1/libraries/${libraryId}/entities/${tagId}` ||
-        url === `/api/v1/entities/${tagId}`
+        url === `/api/v1/libraries/${libraryId}/entities/${tagId}?includeScenes=false` ||
+        url === `/api/v1/entities/${tagId}?includeScenes=false`
       ) {
         return Response.json({
           entity: entityRecord({
