@@ -97,7 +97,7 @@ docker build \
 BUILT_WEB_IMAGE=1
 pass "built server and web images"
 
-mkdir -p "$E2E_ROOT/data" "$E2E_ROOT/media" "$E2E_ROOT/worker-scratch" "$E2E_ROOT/secrets"
+mkdir -p "$E2E_ROOT/data/postgres" "$E2E_ROOT/data/valkey" "$E2E_ROOT/data/web" "$E2E_ROOT/media" "$E2E_ROOT/worker-scratch" "$E2E_ROOT/secrets"
 chmod 0750 "$E2E_ROOT/worker-scratch" "$E2E_ROOT/secrets"
 
 echo "==> Generating 40 s 1920x1080 HEVC+AAC MP4 fixture with the image FFmpeg"

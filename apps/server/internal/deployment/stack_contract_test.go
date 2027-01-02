@@ -130,6 +130,40 @@ func TestStackComposeIsPinnedPrivateAndReadOnly(t *testing.T) {
 	}
 }
 
+// An unmounted disk or a mistyped path must stop Velvet, never give it an empty library: Compose refuses a missing
+// data folder, and data-init makes none that holds data.
+func TestStackComposeNeverCreatesADataFolder(t *testing.T) {
+	payload, err := os.ReadFile("../../../../deploy/compose/compose.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	compose := string(payload)
+	mounts := strings.Split(compose, `source: "${VELVET_DATA_PATH:-./data}`)[1:]
+	if len(mounts) != 6 {
+		t.Fatalf("%d mounts of the data folder, want 6", len(mounts))
+	}
+	// Server mounts the whole data folder, and an empty mount point would do. This one it lacks.
+	guard := `source: "${VELVET_DATA_PATH:-./data}/web"` + "\n        target: /run/velvet-data-check\n        read_only: true\n"
+	if !strings.Contains(composeServiceBlock(t, compose, "velvet-server", "velvet-web"), guard) {
+		t.Error("velvet-server could start on an empty mount point")
+	}
+	for _, mount := range mounts {
+		mount, _, _ = strings.Cut(mount, "\n      - ")
+		if !strings.Contains(mount, "\n        bind:\n          create_host_path: false") {
+			t.Errorf("Compose could create the data folder %.40q", mount)
+		}
+	}
+	rootless, err := os.ReadFile("../../../../deploy/compose/compose.rootless.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, file := range map[string]string{"compose.yaml": compose, "compose.rootless.yaml": string(rootless)} {
+		if !strings.Contains(file, `test -d "/data/$$dir" ||`) || strings.Contains(file, "mkdir -p /data/postgres") || strings.Contains(file, "mkdir -p /data/valkey") {
+			t.Errorf("data-init in %s makes a folder that holds data instead of refusing", name)
+		}
+	}
+}
+
 // compose.gpu.yaml is the optional GPU overlay: one render node and its group, for Velvet Server
 // only, never the whole DRI tree or a privileged container.
 func TestStackGPUOverlayMapsOnlyOneRenderNode(t *testing.T) {

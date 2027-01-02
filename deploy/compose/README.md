@@ -25,7 +25,7 @@ before switching images. External databases keep their existing storage and conn
 | `compose.remote-transcode.yaml` | Optional: publish Velvet Server's source listener and mount worker keys for remote GPU playback transcoding. |
 | `compose.worker.yaml` | Standalone Compose file for a remote GPU transcode worker host (`velvet-server transcode-worker`). |
 | `.env.example` | Full reference for the settings you can add to `.env`. |
-| `preflight.sh` | Checks `.env` (secrets, paths, sign-in, the GPU overlay) before you start the stack. |
+| `preflight.sh` | Checks `.env` (secrets, paths, sign-in, the GPU overlay) and your data folders before you start the stack. |
 | `build-local-images.sh` | For developers: builds both images from this checkout and pins them in `release.env`. |
 | `run-smoke.sh` | For developers: a disposable clean-install rehearsal with synthetic media. |
 
@@ -134,7 +134,7 @@ From this directory, as that user, run
 
 ```sh
 mkdir -m 0700 /home/velvet/data
-./preflight.sh
+./preflight.sh --new-install
 docker compose up -d --wait
 ```
 
@@ -511,8 +511,10 @@ once in this directory. Edit the administrator password, paths, public URL and p
 in `.env`. Keep a separate protected copy of the file. Start Velvet with
 
 ```sh
-./preflight.sh && docker compose up -d --wait
+./preflight.sh --new-install && docker compose up -d --wait
 ```
+
+If you don't use preflight, first create the folders `postgres`, `valkey` and `web` in `VELVET_DATA_PATH`.
 
 For [upgrades](../../docs/install.md#later-updates), keep your existing `.env` and run
 

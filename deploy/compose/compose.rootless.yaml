@@ -22,6 +22,11 @@ services:
           echo "The data directory must belong to the rootless daemon user." >&2
           exit 1
         }
+        mounted="valkey web"
+        if [ "$${VELVET_BUNDLED_POSTGRES:-true}" = true ]; then mounted="postgres $$mounted"; fi
+        for dir in $$mounted; do
+          test -d "/data/$$dir" || { echo "VELVET_DATA_PATH has no $$dir folder. Run ./preflight.sh: it says what to do." >&2; exit 1; }
+        done
         umask 027
         for dir in postgres valkey generated backups exports extensions instance velvet web; do
           test ! -L "/data/$$dir" || { echo "Refusing linked data directory $$dir." >&2; exit 1; }
@@ -34,8 +39,6 @@ services:
           }
           chmod 0750 "/data/$$dir"
         done
-        if [ "$${VELVET_BUNDLED_POSTGRES:-true}" = true ]; then mkdir -p /data/postgres; fi
-        mkdir -p /data/valkey
         case "$$(stat -c %u:%g:%a /data/valkey)" in
           999:1000:700) ;;
           0:0:*)

@@ -208,11 +208,15 @@ old database offline until library counts and playback match.
 
 ### 6. Start Velvet
 
+For a new installation, run this once:
+
 ```sh
-./preflight.sh && docker compose up -d --wait
+./preflight.sh --new-install && docker compose up -d --wait
 ```
 
-Preflight checks the settings. Compose fetches missing images and waits for healthy services.
+Preflight checks the settings and creates the data folders. Compose fetches missing images and waits
+for healthy services. Later, always run `./preflight.sh` without the option: it stops when your data
+is missing, for example because a disk is not mounted.
 Keep the same `.env` on restarts and upgrades.
 
 **Store a separate protected copy of `.env`.** It contains the administrator password in
@@ -359,7 +363,8 @@ using the same Compose project and overlays as the installation.
 2. Continue only if the export and archive check succeeded. Store the dump outside the served
    folders. Stop the old database.
    Keep its storage intact. For the release stack, move only the stopped `postgres` directory
-   under `VELVET_DATA_PATH` to a separate rollback location. For a source installation, select a
+   under `VELVET_DATA_PATH` to a separate rollback location and create an empty `postgres` directory
+   in its place. For a source installation, select a
    fresh named volume for the `postgres` service. Preserve the old volume and the other services'
    data.
 3. Apply the new Compose files and image pins while writers remain stopped. Start only the
@@ -399,6 +404,77 @@ use the Velvet restore workflow.
    ones. Only use it after confirming none of your existing keys are missing.
 4. From `deploy/compose`: `./preflight.sh`, then `docker compose pull`, then
    `docker compose up -d --wait`. Velvet updates its database on start.
+
+### If the library opens empty
+
+Velvet stops when its data folders are missing. But if an older version ever started without its
+disk, it left folders with an empty database in the place where the disk is mounted, and Velvet can
+still start with those. Look for them when your library is suddenly empty and, if your data is on a
+separate disk, once before you update to 1.0. Do not scan, import or restore anything until then.
+With an external database, also check that the connection points to the right one.
+
+These steps only look; they change no files. Use one terminal, in `deploy/compose`.
+
+1. Mount your data disk. Then stop Velvet and let the system find the disk, with your own
+   `VELVET_DATA_PATH` in the second line:
+
+   ```sh
+   docker compose stop
+   disk=; data=$(readlink -f "/srv/velvet/data") && sudo test -d "$data/web" && disk=$(findmnt -nf -o TARGET -T "$data") && echo "$disk"
+   ```
+
+   This prints where the disk is mounted. If it prints `/` or nothing, the disk is not mounted or the
+   path is wrong: correct that and run this again. If your data is not on a separate disk, there is
+   nothing to look for: start Velvet with `docker compose up -d --wait`. A system folder such as
+   `/home` or `/var` also means that you have no separate disk.
+2. Unmount the disk and look at what is in its place:
+
+   ```sh
+   if [ -n "$data" ] && [ -n "$disk" ] && [ "$disk" != / ] && sudo umount "$disk" &&
+     now=$(findmnt -nf -o TARGET -T "$disk") && [ -n "$now" ] && [ "$now" != "$disk" ]; then
+     echo "The disk is unmounted. In its place:"
+     sudo ls "$data"
+   else
+     echo "Stopped: the disk is still mounted, or step 1 is missing."
+   fi
+   ```
+
+   `postgres`, `valkey` or `web` below "In its place" are leftovers. An empty list or "No such file or
+   directory" means there are none. After "Stopped", nothing was checked: if the disk is busy, stop
+   what uses it and run this step again.
+3. Mount the disk again and start Velvet. If the disk is not in `/etc/fstab`, mount it your usual way
+   first:
+
+   ```sh
+   [ -n "$disk" ] && [ "$disk" != / ] && { findmnt -M "$disk" > /dev/null || sudo mount "$disk"; } &&
+     [ "$(findmnt -nf -o TARGET -T "$data")" = "$disk" ] &&
+     ./preflight.sh && docker compose up -d --force-recreate --wait ||
+     echo "Velvet was not started."
+   ```
+
+**If you found leftovers,** do not delete or move them, and never start Velvet without the disk.
+[Open an issue](https://github.com/Velvet-Project/velvet/issues/new/choose) and we will help you. With
+the disk mounted, Velvet works normally in the meantime.
+
+### If Velvet stays off after a restart
+
+Docker tries to start Velvet once. If the data disk is not mounted by then, Velvet stays off. Mount
+the disk, then run this from `deploy/compose`:
+
+```sh
+./preflight.sh && docker compose up -d --force-recreate --wait
+```
+
+To make Docker wait for a disk listed in `/etc/fstab`, run `sudo systemctl edit docker.service`, add
+these lines with your own `VELVET_DATA_PATH`, and save:
+
+```ini
+[Unit]
+RequiresMountsFor=/srv/velvet/data
+```
+
+If the disk cannot be mounted, Docker and all its containers then stay off. Once it is mounted, run
+`sudo systemctl start docker`. This is for the standard Docker service, not for rootless Docker.
 
 ## Backups and restore
 

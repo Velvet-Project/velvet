@@ -41,6 +41,9 @@ services:
       - type: bind
         source: "${VELVET_DATA_PATH:-./data}/postgres"
         target: /var/lib/postgresql/data
+        # False on every data folder: an unmounted disk stops Velvet instead of giving it an empty library.
+        bind:
+          create_host_path: false
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U velvet -d velvet"]
       interval: 5s
@@ -61,6 +64,8 @@ services:
       - type: bind
         source: "${VELVET_DATA_PATH:-./data}/valkey"
         target: /data
+        bind:
+          create_host_path: false
     depends_on:
       data-init: { condition: service_completed_successfully }
     healthcheck:
@@ -85,17 +90,23 @@ services:
       - |
         case "$$PUID:$$PGID" in *[!0-9:]*) exit 1;; esac
         test "$$PUID" -gt 0 && test "$$PGID" -gt 0
-        if [ "$${VELVET_BUNDLED_POSTGRES:-true}" = true ]; then mkdir -p /data/postgres; fi
+        # An empty mount point is a folder too. Never turn one into a new installation.
+        mounted="valkey web"
+        if [ "$${VELVET_BUNDLED_POSTGRES:-true}" = true ]; then mounted="postgres $$mounted"; fi
+        for dir in $$mounted; do
+          test -d "/data/$$dir" || { echo "VELVET_DATA_PATH has no $$dir folder. Run ./preflight.sh: it says what to do." >&2; exit 1; }
+        done
         mkdir -p /data/generated /data/backups /data/exports /data/extensions /data/instance /data/velvet /data/web
         chown -R "$$PUID:$$PGID" /data/generated /data/backups /data/exports /data/extensions /data/instance /data/velvet /data/web
         chmod 0750 /data/generated /data/backups /data/exports /data/extensions /data/instance /data/velvet /data/web
-        mkdir -p /data/valkey
         chown -R 999:1000 /data/valkey
         chmod 0700 /data/valkey
     volumes:
       - type: bind
         source: "${VELVET_DATA_PATH:-./data}"
         target: /data
+        bind:
+          create_host_path: false
     security_opt: ["no-new-privileges:true"]
     cap_drop: ["ALL"]
     cap_add: ["CHOWN", "DAC_OVERRIDE", "FOWNER"]
@@ -193,6 +204,15 @@ services:
       - type: bind
         source: "${VELVET_DATA_PATH:-./data}"
         target: /data
+        bind:
+          create_host_path: false
+      # Never read. An empty mount point has no web folder, so this keeps Server from starting on one.
+      - type: bind
+        source: "${VELVET_DATA_PATH:-./data}/web"
+        target: /run/velvet-data-check
+        read_only: true
+        bind:
+          create_host_path: false
       - type: bind
         source: "${VELVET_MEDIA_PATH:?Set VELVET_MEDIA_PATH to your media directory}"
         target: /media
@@ -283,6 +303,8 @@ services:
       - type: bind
         source: "${VELVET_DATA_PATH:-./data}/web"
         target: /app/data
+        bind:
+          create_host_path: false
       - type: bind
         source: ./smoke.mjs
         target: /opt/velvet-smoke/smoke.mjs

@@ -1,14 +1,22 @@
 #!/bin/sh
 # Checks the stack's settings before docker compose up: secrets, paths, sign-in, the optional GPU
 # overlay and, for locally built images (release.env), that the images are exactly the ones built.
+# It creates nothing, except the data folders of a new installation with --new-install.
 set -eu
 
 check_tls=false
-case "$#:${1-}" in
-  0:) ;;
-  1:--check-postgres-tls) check_tls=true ;;
-  *) echo "Usage: ./preflight.sh [--check-postgres-tls]" >&2; exit 1 ;;
-esac
+new_install=false
+settings_only=false
+for option in "$@"; do
+  case "$option" in
+    --check-postgres-tls) check_tls=true ;;
+    --new-install) new_install=true ;;
+    # Only for run-smoke.sh, which has data folders of its own. Not in the usage line on purpose.
+    --settings-only) settings_only=true ;;
+    *) echo "Usage: ./preflight.sh [--new-install] [--check-postgres-tls]" >&2; exit 1 ;;
+  esac
+done
+test "$new_install$settings_only" != truetrue || { echo "Use either --new-install or --settings-only." >&2; exit 1; }
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 BASE_COMPOSE_FILE="$SCRIPT_DIR/compose.yaml"
@@ -104,9 +112,9 @@ case ":${COMPOSE_FILE:-}:" in
       exit 1
     fi
     test "$(id -u)" != 0 || { echo "Run rootless preflight as the unprivileged daemon user." >&2; exit 1; }
-    test -d "$VELVET_DATA_PATH" && test -w "$VELVET_DATA_PATH" && test -x "$VELVET_DATA_PATH" &&
-      test "$(stat -c %u "$VELVET_DATA_PATH")" = "$(id -u)" ||
-      { echo "Pre-create VELVET_DATA_PATH as the rootless daemon user." >&2; exit 1; }
+    test ! -d "$VELVET_DATA_PATH" ||
+      { test -w "$VELVET_DATA_PATH" && test -x "$VELVET_DATA_PATH" && test "$(stat -c %u "$VELVET_DATA_PATH")" = "$(id -u)"; } ||
+      { echo "VELVET_DATA_PATH must belong to the rootless daemon user." >&2; exit 1; }
     test -r "$VELVET_MEDIA_PATH" && test -x "$VELVET_MEDIA_PATH" ||
       { echo "The rootless daemon user must be able to read VELVET_MEDIA_PATH." >&2; exit 1; }
     ;;
@@ -126,11 +134,79 @@ case ":${COMPOSE_FILE:-}:" in
 esac
 test -d "$VELVET_MEDIA_PATH" || { echo "VELVET_MEDIA_PATH must be an existing directory" >&2; exit 1; }
 case "$VELVET_MEDIA_PATH:$VELVET_DATA_PATH" in /*:/*) ;; *) echo "Media and data paths must be absolute" >&2; exit 1;; esac
-mkdir -p "$VELVET_DATA_PATH"
+after_mounting="After mounting a disk, run this check again, then docker compose up -d --force-recreate --wait."
+# The real path of a folder that may not exist yet: its nearest existing parent, resolved, and the rest.
+real_path() {
+  parent=$1
+  rest=
+  while test ! -d "$parent"; do
+    if test -e "$parent"; then echo "$parent is not a folder." >&2; return 1; fi
+    if test -L "$parent"; then
+      echo "$parent is a link to a folder that is not there. Nothing was created." >&2
+      echo "Its disk may not be mounted, or the link may be wrong. $after_mounting" >&2
+      return 1
+    fi
+    rest="/$(basename -- "$parent")$rest"
+    parent=$(dirname -- "$parent")
+  done
+  case "$rest/" in */../*|*/./*) echo "Write $1 without . or .. in it." >&2; return 1;; esac
+  parent=$(CDPATH='' cd -- "$parent" && pwd -P)
+  printf '%s\n' "${parent%/}$rest"
+}
 media_path=$(CDPATH='' cd -- "$VELVET_MEDIA_PATH" && pwd -P)
-data_path=$(CDPATH='' cd -- "$VELVET_DATA_PATH" && pwd -P)
+data_path=$(real_path "$VELVET_DATA_PATH")
 case "$media_path/" in "$data_path/"*) echo "Media must not be inside Velvet data" >&2; exit 1;; esac
 case "$data_path/" in "$media_path/"*) echo "Velvet data must not be inside media" >&2; exit 1;; esac
+# An unmounted disk or a mistyped path looks like a new installation, and Velvet would start with an
+# empty library. So only --new-install creates folders, at the very end, and Compose creates none.
+# Folders decide, not files: the database folder belongs to another user.
+mounted_folders="valkey web"
+data_folders="valkey web generated backups exports extensions instance velvet"
+if [ "$database" = bundled ]; then
+  mounted_folders="postgres $mounted_folders"
+  data_folders="postgres $data_folders"
+fi
+found=
+for folder in postgres valkey web generated backups exports extensions instance velvet; do
+  test ! -d "$data_path/$folder" || found="$found $folder"
+done
+missing=
+for folder in $mounted_folders; do
+  test -d "$data_path/$folder" || missing="$missing $folder"
+done
+# The database folder can be a disk of its own. Only a folder this user can read is known to be empty.
+empty_database() {
+  test "$database" = bundled && test -r "$data_path/postgres" && test -x "$data_path/postgres" || return 1
+  contents=$(ls -A "$data_path/postgres" 2>/dev/null) && test -z "$contents"
+}
+if [ "$settings_only" = true ]; then
+  echo "Note: only the settings were checked, not the data folders." >&2
+elif [ "$new_install" = true ]; then
+  if [ -n "$found" ]; then
+    echo "This is not a new installation: $VELVET_DATA_PATH already has the Velvet folders$found. Nothing was changed." >&2
+    echo "Run ./preflight.sh without --new-install." >&2
+    exit 1
+  fi
+elif [ -z "$found" ]; then
+  if [ "$check_tls" = true ]; then
+    echo "Note: $VELVET_DATA_PATH has no Velvet data. Check the disk and the path, or for a new installation run ./preflight.sh --new-install before you start Velvet." >&2
+  else
+    echo "There is no Velvet data in $VELVET_DATA_PATH (VELVET_DATA_PATH in .env). Nothing was created." >&2
+    echo "If you already use Velvet, its disk may not be mounted, or the path may be wrong. $after_mounting" >&2
+    echo "Only for a new installation, run ./preflight.sh --new-install." >&2
+    exit 1
+  fi
+elif [ -n "$missing" ]; then
+  echo "$VELVET_DATA_PATH has Velvet folders, but these are missing:$missing. Nothing was created." >&2
+  echo "Check that the right disk is mounted and that VELVET_DATA_PATH in .env is right. $after_mounting" >&2
+  case "$missing " in
+    *" postgres "*) echo "The postgres folder holds your library. Create it yourself only if you want to start with an empty database." >&2 ;;
+    *) echo "If the disk and the path are right, create the missing folder yourself." >&2 ;;
+  esac
+  exit 1
+elif empty_database; then
+  echo "NOTE: PostgreSQL will start with an empty database. If your library should be there, check its disk." >&2
+fi
 test ${#VELVET_POSTGRES_PASSWORD} -ge 24 || { echo "VELVET_POSTGRES_PASSWORD is too short" >&2; exit 1; }
 test ${#VELVET_BOOTSTRAP_DEVICE_TOKEN} -ge 32 || { echo "VELVET_BOOTSTRAP_DEVICE_TOKEN is too short" >&2; exit 1; }
 test ${#VELVET_DEVICE_TOKEN_SECRET} -ge 32 || { echo "VELVET_DEVICE_TOKEN_SECRET must be at least 32 characters" >&2; exit 1; }
@@ -272,4 +348,27 @@ elif [ "$database" = external ] && printf '%s\n' "$VELVET_DATABASE_DSN" | grep -
 fi
 grep -q 'read_only: true' "$BASE_COMPOSE_FILE"
 grep -q 'internal: true' "$BASE_COMPOSE_FILE"
+if [ "$new_install" = true ]; then
+  # Every check has passed. Take back what this run made if one folder cannot be created.
+  made=
+  new_root=false
+  # Velvet's user must be able to enter the data folder, also after sudo with a strict umask.
+  # Rootless, that folder belongs to Velvet's user and keeps the rights the user chose.
+  case ":${COMPOSE_FILE:-}:" in *compose.rootless.yaml:*) ;; *) umask 022 ;; esac
+  undo() {
+    for folder in $made; do rmdir "$data_path/$folder" || true; done
+    test "$new_root" = false || rmdir "$data_path" || true
+    echo "Could not create the Velvet folders in $VELVET_DATA_PATH. Check who owns it, or run this with sudo." >&2
+    exit 1
+  }
+  if [ ! -d "$data_path" ]; then
+    mkdir -p "$data_path" || undo
+    new_root=true
+  fi
+  for folder in $data_folders; do
+    mkdir "$data_path/$folder" || undo
+    made="$made $folder"
+  done
+  echo "Created the folders for a new installation in $VELVET_DATA_PATH."
+fi
 echo "Preflight passed: $IMAGES, $database PostgreSQL, no default host port for Web, read-only media$GPU, and a private backend network."

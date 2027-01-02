@@ -9,7 +9,8 @@ test -d "$SMOKE_FIXTURE_MEDIA_PATH"
 test -f "$SMOKE_FIXTURE_MEDIA_PATH/.velvet-smoke-fixture"
 node --test "$SCRIPT_DIR/smoke.test.mjs"
 (cd "$REPO_ROOT/apps/server" && go test -p=1 ./internal/jobs ./internal/metadata -run 'TestRecovery|TestStashBoxSceneSearch|TestGalleryImportFailureDoesNotDiscardMatchedMetadata' -count=1)
-"$SCRIPT_DIR/preflight.sh"
+# The stack below has data folders of its own, so the ones in .env need not exist.
+"$SCRIPT_DIR/preflight.sh" --settings-only
 SMOKE_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/velvet-smoke.XXXXXX")
 SMOKE_ENV="$SMOKE_ROOT/smoke.env"
 PROJECT="velvet-smoke-$$"
@@ -32,8 +33,8 @@ compose() {
     VELVET_DISABLE_AUTH=true \
     docker compose --project-name "$PROJECT" --env-file "$SCRIPT_DIR/.env" --env-file "$RELEASE_ENV" --env-file "$SMOKE_ENV" -f "$SCRIPT_DIR/compose.yaml" -f "$SCRIPT_DIR/compose.smoke.yaml" "$@"
 }
-# Docker creates bind mounts before starting service dependencies. Initialize
-# the disposable data directories before creating PostgreSQL and Web containers.
+# Compose creates no data folder, so make the disposable ones here.
+mkdir -p "$SMOKE_ROOT/data/postgres" "$SMOKE_ROOT/data/valkey" "$SMOKE_ROOT/data/web"
 compose run --rm -T --no-deps data-init
 compose up -d --wait
 result=$(compose exec -T -e SMOKE_FIXTURE_MODE=isolated -e SMOKE_FIXTURE_ACK=disposable-database-and-media velvet-web node /opt/velvet-smoke/smoke.mjs)

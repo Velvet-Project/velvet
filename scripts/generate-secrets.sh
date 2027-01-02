@@ -86,4 +86,4 @@ fill VELVET_WEB_ENCRYPTION_KEY "$(key)"
 
 echo "Secrets are in $ENV_FILE (mode 600). Back it up somewhere safe: encrypted backups and stored"
 echo "provider credentials cannot be read without these keys. Next, set VELVET_MEDIA_PATH,"
-echo "VELVET_DATA_PATH and VELVET_PUBLIC_URL, then run preflight.sh. OIDC is optional for additional users."
+echo "VELVET_DATA_PATH and VELVET_PUBLIC_URL, then run preflight.sh (with --new-install the first time). OIDC is optional for additional users."
