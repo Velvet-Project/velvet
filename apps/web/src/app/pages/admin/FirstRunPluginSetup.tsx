@@ -34,28 +34,8 @@ const actionClass =
 const primaryActionClass =
   'min-h-11 rounded-md bg-crimson-600 px-4 py-2 text-sm font-medium text-white hover:bg-crimson-500 disabled:opacity-50';
 
-const pluginKey = (plugin: AvailablePlugin) => `${plugin.sourceId}:${plugin.id}`;
-
 const latestVersion = (plugin: AvailablePlugin): string | undefined =>
   [...plugin.versions].sort((a, b) => comparePluginVersions(b.version, a.version))[0]?.version;
-
-/** Recommended plugins except private packages and user data start ticked; when several sources offer one plugin, only the first. */
-const recommendedKeys = (plugins: AvailablePlugin[]): Set<string> => {
-  const keys = new Set<string>();
-  const ids = new Set<string>();
-  for (const plugin of plugins) {
-    if (
-      plugin.id === USER_DATA_PLUGIN_ID ||
-      plugin.private ||
-      plugin.classification !== 'recommended' ||
-      ids.has(plugin.id)
-    )
-      continue;
-    ids.add(plugin.id);
-    keys.add(pluginKey(plugin));
-  }
-  return keys;
-};
 
 const outcomeText = (result: PluginSetupResult): string => {
   switch (result.outcome) {
@@ -85,7 +65,8 @@ const FirstRunPluginSetup: React.FC = () => {
   const offered = setup.data?.offer === true;
   const catalog = useQuery({ ...availablePluginsQuery(), enabled: offered });
   const [serverStorage, setServerStorage] = useState(false);
-  const [ticks, setTicks] = useState<Record<string, boolean>>({});
+  // One source per plugin. An explicit null opts out of a recommendation.
+  const [choices, setChoices] = useState(() => new Map<string, string | null>());
   const [results, setResults] = useState<PluginSetupResult[] | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const confirm = useAdminMutation(confirmPluginSetupMutation, {
@@ -98,9 +79,18 @@ const FirstRunPluginSetup: React.FC = () => {
   const plugins = (catalog.data?.items ?? [])
     .filter((plugin) => !plugin.installedVersion)
     .map((plugin) => ({ ...plugin, name: pluginDisplayName(plugin.id, plugin.name) }));
-  const preTicked = recommendedKeys(plugins);
-  const isTicked = (plugin: AvailablePlugin) =>
-    ticks[pluginKey(plugin)] ?? preTicked.has(pluginKey(plugin));
+  const selected = new Map(choices);
+  for (const plugin of plugins) {
+    if (
+      plugin.id !== USER_DATA_PLUGIN_ID &&
+      !plugin.private &&
+      plugin.classification === 'recommended' &&
+      !selected.has(plugin.id)
+    ) {
+      selected.set(plugin.id, plugin.sourceId);
+    }
+  }
+  const isTicked = (plugin: AvailablePlugin) => selected.get(plugin.id) === plugin.sourceId;
   const ticked = plugins.filter(isTicked);
 
   const pending = confirm.isPending || skip.isPending;
@@ -109,15 +99,7 @@ const FirstRunPluginSetup: React.FC = () => {
   };
   const toggle = (plugin: AvailablePlugin, checked: boolean) => {
     if (plugin.id === USER_DATA_PLUGIN_ID) setServerStorage(false);
-    setTicks((current) => {
-      const next = { ...current, [pluginKey(plugin)]: checked };
-      // One plugin installs from one source: ticking it from one source unticks the others.
-      if (checked)
-        for (const other of plugins)
-          if (other.id === plugin.id && pluginKey(other) !== pluginKey(plugin))
-            next[pluginKey(other)] = false;
-      return next;
-    });
+    setChoices((current) => new Map(current).set(plugin.id, checked ? plugin.sourceId : null));
   };
   const install = () => {
     const selections: PluginSetupSelection[] = ticked.flatMap((plugin) => {
@@ -237,7 +219,7 @@ const FirstRunPluginSetup: React.FC = () => {
             <ul className="space-y-3">
               {plugins.map((plugin) => (
                 <li
-                  key={pluginKey(plugin)}
+                  key={`${plugin.sourceId}:${plugin.id}`}
                   className="space-y-2 rounded-md border border-noir-700 p-4"
                 >
                   <label className="flex items-start gap-3">

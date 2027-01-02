@@ -115,6 +115,21 @@ const mount = () =>
 describe('First-run plugin setup', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it('selects one recommended source and remembers an explicit opt-out', async () => {
+    const plugin = { ...deovr, classification: 'recommended' };
+    stubServer({ plugins: [plugin, { ...plugin, sourceId: 'mirror' }] });
+    mount();
+    const [first, second] = await screen.findAllByRole('checkbox', { name: 'Install DeoVR' });
+    expect(first).toBeChecked();
+    expect(second).not.toBeChecked();
+    fireEvent.click(second);
+    expect(first).not.toBeChecked();
+    expect(second).toBeChecked();
+    fireEvent.click(second);
+    expect(first).not.toBeChecked();
+    expect(second).not.toBeChecked();
+  });
+
   it('shows the short TMDB name even when the catalog still uses the old label', async () => {
     stubServer({
       plugins: [{ ...deovr, id: 'app.velvetproject.metadata.tmdb', name: 'TMDB Metadata' }],
