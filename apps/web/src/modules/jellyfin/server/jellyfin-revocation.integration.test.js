@@ -215,4 +215,42 @@ describe('Jellyfin playback after Core revokes the player (production cache)', (
       ).status
     ).toBe(200);
   });
+
+  it('waits for the first playlist of a stream in one session, also for a HEAD before it', async () => {
+    const device = core.create();
+    const from = (player, name) => ({
+      Authorization: `MediaBrowser Client="App", Device="TV", DeviceId="${name}", Version="1", Token="${player.username}:${player.code}"`,
+    });
+    const headers = from(device, 'tv-1');
+    const plans = () => core.ownerCalls.filter(({ path }) => path.endsWith('/playback-plans'));
+    const fromCore = core.fetchImpl;
+    const masters = [];
+    core.fetchImpl = async (url, init) => {
+      if (!String(url).includes('/master.m3u8')) return fromCore(url, init);
+      masters.push(new URL(String(url)).search);
+      return masters.length < 3 ? new Response('{}', { status: 425 }) : fromCore(url, init);
+    };
+    const stream = `${origin}/jellyfin/Videos/${sceneId}/stream.m3u8`;
+    expect((await originalFetch(stream, { method: 'HEAD', headers })).status).toBe(200);
+    const [first, second] = await Promise.all([
+      originalFetch(stream, { headers }),
+      originalFetch(stream, { headers }),
+    ]);
+    expect([first.status, second.status]).toEqual([200, 200]);
+    expect(await first.text()).toContain('/Playback/session-1/resources/segment-1?playSessionId=');
+    expect(plans()).toHaveLength(1);
+    expect(masters).toEqual(Array(5).fill('?wait=1'));
+    // Another player code never gets this session.
+    const other = core.create({ username: 'velvet-other1' });
+    expect((await originalFetch(stream, { headers: from(other, 'tv-1') })).status).toBe(200);
+    expect(plans()).toHaveLength(2);
+    // Nor does another device with the same code, or one that names none.
+    expect((await originalFetch(stream, { headers: from(device, 'tv-2') })).status).toBe(200);
+    expect(plans()).toHaveLength(3);
+    const unnamed = { 'X-Emby-Token': `${device.username}:${device.code}` };
+    for (const count of [4, 5]) {
+      expect((await originalFetch(stream, { headers: unnamed })).status).toBe(200);
+      expect(plans()).toHaveLength(count);
+    }
+  });
 });

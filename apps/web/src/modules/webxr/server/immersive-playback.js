@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { Readable } from 'stream';
 
+import { answerPreparing, createFirstStreams } from '../../../server/protocol/first-stream.js';
 import {
   createVelvetPlaybackClient,
   rewritePlaybackManifest,
@@ -89,6 +90,7 @@ export function createImmersivePlaybackGateway({
   sessionMedia = null,
   // Only with authentication off does a call without an owner run as the protocol service.
   authDisabled = false,
+  firstStreams = createFirstStreams(),
 } = {}) {
   const playback = createVelvetPlaybackClient({ baseUrl, token, fetchImpl });
   if (!String(token || '').trim()) throw new Error('Immersive playback requires a credential');
@@ -118,7 +120,7 @@ export function createImmersivePlaybackGateway({
   // call run as the credential's owner, revalidated by Core. A browser session (req.headsetSession)
   // calls with its own token, so its own policy, opens and playback sessions apply. Anything else
   // is refused, never run as the service.
-  const coreFor = (req) => {
+  const coreFor = (req, res = req.res) => {
     const headers =
       req.deovrUser?.coreHeaders || req.heresphereUser?.coreHeaders || req.user?.coreHeaders;
     if (headers) return { client: playback, headers };
@@ -129,13 +131,35 @@ export function createImmersivePlaybackGateway({
         baseUrl,
         // Replaced by the session's own token on every call.
         token: 'session',
-        fetchImpl: sessionMedia.fetchFor(req.headsetSession, req.res),
+        fetchImpl: sessionMedia.fetchFor(req.headsetSession, res),
       }),
       headers: {},
     };
   };
   const ownerId = (req) =>
     req.deovrUser?.userId || req.session?.user?.id || req.user?.id || 'immersive-local';
+  // Who a stream is for: the person and the sign-in (player code or browser session) they use.
+  const loginOf = (req) =>
+    JSON.stringify([
+      ownerId(req),
+      req.deovrUser?.tokenId || '',
+      req.headsetSession?.sessionID || '',
+    ]);
+  // What is played and how. Two headsets can use one player code, so there the link counts too: it
+  // is made for one headset and never the same twice. A browser session is one headset's, and the
+  // Hub's next try comes with a new link.
+  const deliveryOf = (req, sceneId, options) => [
+    req.headsetSession ? '' : req.deovrMediaGrant || '',
+    sceneId,
+    options,
+    immersiveCapabilities(req, options),
+    req.query,
+  ];
+  // Ends a session nobody asks for anymore, as whoever it was made for; their answer is long over.
+  const endSession = (req) => {
+    const { client, headers } = coreFor(req, { setHeader: () => undefined });
+    return (sessionId) => client.revoke(sessionId, { headers });
+  };
   const routeBase = (req) =>
     typeof protocolBase === 'function' ? protocolBase(req) : String(protocolBase || '/deovr');
 
@@ -283,17 +307,29 @@ export function createImmersivePlaybackGateway({
       if (!sessionId && handle && binding) {
         return res.status(404).json({ error: 'Playback session not found' });
       }
-      if (!sessionId) {
-        const { plan } = await createSession(req, sceneId, options);
-        sessionId = plan.sessionId;
+      const head = req.method === 'HEAD';
+      const { client, headers } = coreFor(req);
+      const login = loginOf(req);
+      const ask = (id, waiting) =>
+        client.fetchMaster(id, { method: head ? 'HEAD' : 'GET', headers, ...waiting });
+      let upstream;
+      if (sessionId) {
+        upstream = await firstStreams.ready({ login, sessionId, ask, response: res });
+      } else {
+        ({ sessionId, upstream } = await firstStreams.open({
+          login,
+          delivery: deliveryOf(req, sceneId, options),
+          start: async () => (await createSession(req, sceneId, options)).plan.sessionId,
+          ask,
+          end: endSession(req),
+          response: res,
+          head,
+        }));
         handle = sign(sessionId, userId, binding);
       }
-      const { client, headers } = coreFor(req);
-      const upstream = await client.fetchMaster(sessionId, {
-        method: req.method === 'HEAD' ? 'HEAD' : 'GET',
-        headers,
-      });
-      await proxy(upstream, req, res, handle);
+      if (!upstream) return undefined;
+      if (upstream.preparing) return answerPreparing(res);
+      return proxy(upstream, req, res, handle);
     },
     // options are the video's own plan options (projection, view mode), so a script session is
     // planned like the video it goes with and never needs a conversion Core cannot make.

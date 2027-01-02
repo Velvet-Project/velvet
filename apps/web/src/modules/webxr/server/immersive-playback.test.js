@@ -248,6 +248,41 @@ describe('immersive playback gateway', () => {
     }
   });
 
+  it('shares a new stream only within one sign-in of one person', async () => {
+    let sessions = 0;
+    const fetchImpl = async (url) =>
+      String(url).endsWith('/playback-plans')
+        ? response({ sessionId: `session-${++sessions}` })
+        : response('#EXTM3U\n', 'application/x-mpegurl');
+    const gateway = createImmersivePlaybackGateway({
+      baseUrl: 'http://velvet:8080',
+      token: 'protocol-secret-abcdef0123456789',
+      protocolBase: '/deovr',
+      fetchImpl,
+      sessionMedia: { fetchFor: () => fetchImpl },
+    });
+    const ask = async (who, query = {}) => {
+      const res = { status: vi.fn(), setHeader: vi.fn(), removeHeader: vi.fn(), send: vi.fn() };
+      await gateway.streamScene({ method: 'GET', headers: {}, query, ...who }, res, 'scene-1');
+      return sessions;
+    };
+    const code = (userId, tokenId) => ({
+      deovrUser: { userId, tokenId, coreHeaders: { code: tokenId } },
+    });
+    const browser = (session) => ({
+      deovrUser: { userId: 'ada', tokenId: '' },
+      headsetSession: { sessionID: session },
+    });
+    expect(await ask(code('ada', 'headset-1'))).toBe(1);
+    expect(await ask(code('ada', 'headset-1'))).toBe(1);
+    expect(await ask(code('ada', 'headset-2'))).toBe(2);
+    expect(await ask(code('ben', 'headset-1'))).toBe(3);
+    expect(await ask(browser('browser-1'))).toBe(4);
+    expect(await ask(browser('browser-1'))).toBe(4);
+    expect(await ask(browser('browser-2'))).toBe(5);
+    expect(await ask(browser('browser-2'), { maxBitrate: '2000000' })).toBe(6);
+  });
+
   it('calls Core as the credential owner and returns its answer, never as the service', async () => {
     const fetchImpl = vi.fn(async (url, init) => {
       const path = new URL(String(url)).pathname;

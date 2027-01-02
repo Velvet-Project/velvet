@@ -36,7 +36,7 @@
   "coreCalls": [
     {
       "method": "GET",
-      "path": "/api/v1/playback-sessions/77777777-7777-4777-8777-777777777771/master.m3u8",
+      "path": "/api/v1/playback-sessions/77777777-7777-4777-8777-777777777771/master.m3u8?wait=1",
       "credential": "protocol+owner"
     }
   ]

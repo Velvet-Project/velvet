@@ -10,6 +10,7 @@ import { SESSION_COOKIE_NAME } from '../../../server/browser-session.js';
 import { createDeviceIdentity } from '../../../server/device-identity.js';
 import { createOidcSessionRenewal } from '../../../server/oidc-session-refresh.js';
 import { resolveOidcSessionSettings } from '../../../server/oidc-session-settings.js';
+import { createFirstStreams } from '../../../server/protocol/first-stream.js';
 import { createSessionAccounts } from '../../../server/session-account.js';
 import KeyValueSessionStore from '../../../server/session-store.js';
 import { sessionBackend } from '../../../server/__tests__/helpers/session-backend.js';
@@ -37,6 +38,8 @@ const accountOf = (subject) => Buffer.from(subject).toString('hex').padEnd(64, '
 function fakeCore() {
   const tokens = new Map([[SERVICE, 'service']]);
   const sessions = new Map();
+  const revoked = [];
+  const hold = { preparing: false };
   const denied = new Set();
   const calls = [];
   let count = 0;
@@ -56,6 +59,11 @@ function fakeCore() {
     if (played) {
       const [, id, rest] = played;
       if (sessions.get(id) !== subject) return json(404, {});
+      if (init.method === 'DELETE') {
+        revoked.push([id, subject]);
+        return new Response(null, { status: 204 });
+      }
+      if (rest === '/master.m3u8' && hold.preparing) return json(425, {});
       if (rest === '/master.m3u8') {
         return new Response(`#EXTM3U\n/api/v1/playback-sessions/${id}/resources/seg\n`, {
           status: 200,
@@ -71,7 +79,7 @@ function fakeCore() {
     if (denied.has(subject)) return json(403, { error: { code: 'denied_by_policy' } });
     return bytes(init.headers?.range ? 206 : 200);
   });
-  return { tokens, sessions, denied, calls, fetchImpl };
+  return { tokens, sessions, revoked, hold, denied, calls, fetchImpl };
 }
 
 describe('headset media as the browser session', () => {
@@ -134,6 +142,7 @@ describe('headset media as the browser session', () => {
           fetchImpl: core.fetchImpl,
           sessionMedia,
           authDisabled,
+          firstStreams: createFirstStreams({ shareMs: 60, totalMs: 200, pauseMs: 5 }),
         }),
         identity: createDeviceIdentity({
           authDisabled,
@@ -332,6 +341,44 @@ describe('headset media as the browser session', () => {
     expect([...backend.records.keys()].some((key) => key.includes(id))).toBe(false);
     expect((await get(original)).status).toBe(404);
     expect(core.calls.some((call) => call.token === 'ada-late')).toBe(false);
+  });
+
+  it('goes on in the same session when the same browser asks through a new link', async () => {
+    await start();
+    const { cookie } = await login('ada');
+    core.hold.preparing = true;
+    // Past the gateway's own limit, as for a title that is slow to prepare.
+    expect((await get((await videoOf(cookie)).hls)).status).toBe(503);
+    core.hold.preparing = false;
+    const again = await videoOf(cookie);
+    expect((await get(again.hls)).status).toBe(200);
+    expect(core.sessions.size).toBe(1);
+    // Another browser of the same person is another headset.
+    const other = await videoOf((await login('ada')).cookie);
+    expect((await get(other.hls)).status).toBe(200);
+    expect(core.sessions.size).toBe(2);
+  });
+
+  it('stops sharing a new stream at once on sign-out', async () => {
+    await start();
+    const { cookie } = await login('ada');
+    const { hls } = await videoOf(cookie);
+    for (let index = 0; index < 2; index += 1) expect((await get(hls)).status).toBe(200);
+    expect(core.sessions.size).toBe(1);
+    await fetch(`${origin}/logout`, { method: 'POST', headers: { cookie } });
+    const asked = core.calls.length;
+    expect((await get(hls)).status).toBe(404);
+    expect(core.calls).toHaveLength(asked);
+  });
+
+  it('ends an abandoned stream as the person it was made for, also after a renewal', async () => {
+    await start();
+    const { hls } = await videoOf((await login('ada')).cookie);
+    core.hold.preparing = true;
+    await expect(get(hls, { signal: AbortSignal.timeout(30) })).rejects.toThrow();
+    expire('ada');
+    await vi.waitFor(() => expect(core.revoked).toEqual([['session-1', 'ada']]));
+    expect(core.calls.at(-1).token).toBe('ada-2');
   });
 
   it('ends the session when the provider refuses the person', async () => {
