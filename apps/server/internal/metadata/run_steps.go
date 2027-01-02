@@ -38,20 +38,20 @@ type runTarget struct {
 // resolveRunEntity reads the catalog entity or, failing that, the scene the
 // run is for, and the identities the provider already knows it by.
 func (service *Service) resolveRunEntity(ctx context.Context, provider storage.MetadataProvider, entityID string) (runTarget, error) {
-	entityGraph, entityErr := service.repository.GetCatalogEntityGraph(ctx, entityID)
+	row, aliases, entityErr := service.repository.GetCatalogEntityWithAliases(ctx, entityID)
 	if entityErr == nil {
-		entity := providerEntity{ID: entityGraph.Entity.ID, Kind: string(entityGraph.Entity.Kind), Name: entityGraph.Entity.Name}
+		entity := providerEntity{ID: row.ID, Kind: string(row.Kind), Name: row.Name}
 		// An ID the provider said it merged into another the entity also holds is not asked for:
 		// the refresh asks for the surviving ID.
 		namespace := provider.IdentityNamespace(entity.Kind)
 		superseded := map[string]bool{}
 		if reader, ok := service.repository.(supersededProviderIDs); ok {
-			if superseded, entityErr = reader.SupersededProviderIDs(ctx, entityGraph.Entity.ID, namespace); entityErr != nil {
+			if superseded, entityErr = reader.SupersededProviderIDs(ctx, row.ID, namespace); entityErr != nil {
 				return runTarget{}, entityErr
 			}
 		}
 		var people []string
-		for _, alias := range entityGraph.Aliases {
+		for _, alias := range aliases {
 			if alias.Namespace == namespace && alias.RetiredInto == "" && !superseded[alias.ExternalID] {
 				if provider.IsTMDBPerson(entity.Kind) {
 					people = append(people, alias.ExternalID)
@@ -71,9 +71,9 @@ func (service *Service) resolveRunEntity(ctx context.Context, provider storage.M
 			// A studio a Stash import linked on the provider's endpoint is
 			// linked for the provider too, as a performer's
 			// gallery pull already treats it.
-			entity.ProviderID = endpointAliasID(provider, entityGraph.Aliases, "studio", superseded)
+			entity.ProviderID = endpointAliasID(provider, aliases, "studio", superseded)
 		}
-		return runTarget{entity: entity, libraryID: entityGraph.Entity.LibraryID, aliases: entityGraph.Aliases, superseded: superseded, tmdbPeople: people}, nil
+		return runTarget{entity: entity, libraryID: row.LibraryID, aliases: aliases, superseded: superseded, tmdbPeople: people}, nil
 	}
 	if !errors.Is(entityErr, storage.ErrCatalogEntityNotFound) {
 		return runTarget{}, entityErr

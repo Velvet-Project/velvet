@@ -126,11 +126,11 @@ func (repository *providerRepositoryStub) GetMetadataProvider(context.Context, s
 	return repository.provider, nil
 }
 
-func (repository *providerRepositoryStub) GetCatalogEntityGraph(context.Context, string) (storage.CatalogEntityGraph, error) {
+func (repository *providerRepositoryStub) GetCatalogEntityWithAliases(context.Context, string) (storage.CatalogEntity, []storage.CatalogEntityAlias, error) {
 	if repository.entity.Entity.Kind == "scene" {
-		return storage.CatalogEntityGraph{}, storage.ErrCatalogEntityNotFound
+		return storage.CatalogEntity{}, nil, storage.ErrCatalogEntityNotFound
 	}
-	return repository.entity, nil
+	return repository.entity.Entity, repository.entity.Aliases, nil
 }
 
 func (repository *providerRepositoryStub) AccumulateMetadataClaims(_ context.Context, _, _ string, claims []storage.ProviderMetadataClaim) ([]storage.MetadataClaim, error) {

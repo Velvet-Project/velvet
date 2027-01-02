@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"testing"
 )
 
@@ -52,6 +53,10 @@ func TestARetiredStashDBIDIsMarkedAndKept(t *testing.T) {
 			if len(retired) != 3 || retired["stashdb:7d58546c"] != "b4246a54" || retired["stashdb:b4246a54"] != "" ||
 				retired["theporndb:t-cleo"] != "" {
 				t.Fatalf("IDs and their retirement %v, want 7d58546c retired into b4246a54 and kept", retired)
+			}
+			// A metadata lookup must know it too, or it would ask for the retired ID.
+			if _, aliases, err := fixture.database.GetCatalogEntityWithAliases(ctx, "p-cleo"); err != nil || !slices.Equal(aliases, graph.Aliases) {
+				t.Fatalf("a lookup reads the IDs %v (%v), want those of the graph %v", aliases, err, graph.Aliases)
 			}
 			if owner, err := fixture.database.ResolveCatalogEntityAlias(ctx, defaultLibraryID, "stashdb", "7d58546c"); err != nil || owner != "p-cleo" {
 				t.Fatalf("the retired ID resolves to %q (%v), want the performer", owner, err)

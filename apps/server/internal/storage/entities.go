@@ -3644,6 +3644,23 @@ func (database *Database) insertMetadataClaim(ctx context.Context, tx *sql.Tx, e
 	return database.recordClaimAKAKeysTx(ctx, tx, id, strings.TrimSpace(params.Field), string(params.ValueJSON))
 }
 
+// GetCatalogEntity reads an entity's own row, without its artwork, counts or
+// relations. A merged identity is not found.
+func (database *Database) GetCatalogEntity(ctx context.Context, id string) (CatalogEntity, error) {
+	return database.getCatalogEntity(ctx, id)
+}
+
+// GetCatalogEntityWithAliases reads what a metadata lookup asks about: an
+// entity's own row and its external identities.
+func (database *Database) GetCatalogEntityWithAliases(ctx context.Context, id string) (CatalogEntity, []CatalogEntityAlias, error) {
+	entity, err := database.getCatalogEntity(ctx, id)
+	if err != nil {
+		return CatalogEntity{}, nil, err
+	}
+	aliases, err := database.listCatalogEntityAliases(ctx, id)
+	return entity, aliases, err
+}
+
 func (database *Database) getCatalogEntity(ctx context.Context, id string) (CatalogEntity, error) {
 	return database.getCatalogEntityWith(ctx, database.sql, id)
 }

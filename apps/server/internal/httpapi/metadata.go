@@ -975,8 +975,8 @@ func (handler *Handler) metadataProviderInLibrary(response http.ResponseWriter, 
 }
 
 func (handler *Handler) catalogEntityBelongsToLibrary(response http.ResponseWriter, request *http.Request, entityID string) bool {
-	graph, err := handler.catalogEntities.GetCatalogEntityGraph(request.Context(), entityID)
-	if err == nil && graph.Entity.LibraryID != request.PathValue("libraryId") {
+	entity, err := handler.catalogEntities.GetCatalogEntity(request.Context(), entityID)
+	if err == nil && entity.LibraryID != request.PathValue("libraryId") {
 		err = storage.ErrCatalogEntityNotFound
 	}
 	if err != nil {
@@ -987,10 +987,10 @@ func (handler *Handler) catalogEntityBelongsToLibrary(response http.ResponseWrit
 }
 
 func (handler *Handler) metadataTargetBelongsToLibrary(response http.ResponseWriter, request *http.Request, provider storage.MetadataProvider, targetID string) bool {
-	graph, err := handler.catalogEntities.GetCatalogEntityGraph(request.Context(), targetID)
+	entity, err := handler.catalogEntities.GetCatalogEntity(request.Context(), targetID)
 	if err == nil {
-		if graph.Entity.LibraryID == request.PathValue("libraryId") {
-			if provider.RequiresFilm() && !provider.IsTMDBPerson(string(graph.Entity.Kind)) {
+		if entity.LibraryID == request.PathValue("libraryId") {
+			if provider.RequiresFilm() && !provider.IsTMDBPerson(string(entity.Kind)) {
 				writeAPIError(response, request, http.StatusBadRequest, "invalid_job_request", "TMDB metadata is available only for films and performers.")
 				return false
 			}

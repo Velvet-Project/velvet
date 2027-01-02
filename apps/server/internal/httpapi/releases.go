@@ -122,20 +122,20 @@ func (h *Handler) putReleaseFollowing(w http.ResponseWriter, r *http.Request) {
 			writeAccountScopeChangeError(w, r, err)
 			return
 		}
-		graph, err := h.catalogEntities.GetCatalogEntityGraph(r.Context(), f.PerformerID)
+		performer, err := h.catalogEntities.GetCatalogEntity(r.Context(), f.PerformerID)
 		if err != nil {
 			writeCatalogEntityLookupError(w, r, err)
 			return
 		}
-		if graph.Entity.LibraryID != f.LibraryID || graph.Entity.Kind != storage.CatalogEntityPerformer {
+		if performer.LibraryID != f.LibraryID || performer.Kind != storage.CatalogEntityPerformer {
 			writeAPIError(w, r, 400, "invalid_performer", "Choose a performer in this library.")
 			return
 		}
-		name := graph.Entity.Name
+		name := performer.Name
 		for len(name) > 200 || !utf8.ValidString(name) {
 			name = name[:len(name)-1]
 		}
-		c.Follow = &releases.Follow{ID: graph.Entity.ID, LibraryID: f.LibraryID, PerformerID: graph.Entity.ID, Name: name, SourceActorID: f.SourceActorID}
+		c.Follow = &releases.Follow{ID: performer.ID, LibraryID: f.LibraryID, PerformerID: performer.ID, Name: name, SourceActorID: f.SourceActorID}
 	}
 	if !releases.ValidCommand(c) {
 		writeAPIError(w, r, 400, "invalid_request", "The release following request is invalid.")

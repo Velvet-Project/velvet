@@ -44,7 +44,7 @@ var (
 
 type Repository interface {
 	GetMetadataProvider(context.Context, string) (storage.MetadataProvider, error)
-	GetCatalogEntityGraph(context.Context, string) (storage.CatalogEntityGraph, error)
+	GetCatalogEntityWithAliases(context.Context, string) (storage.CatalogEntity, []storage.CatalogEntityAlias, error)
 	GetCanonicalSceneGraph(context.Context, string) (storage.CanonicalSceneGraph, error)
 	AccumulateMetadataClaims(context.Context, string, string, []storage.ProviderMetadataClaim) ([]storage.MetadataClaim, error)
 	AccumulateSceneMetadataClaims(context.Context, string, string, []storage.ProviderMetadataClaim) error

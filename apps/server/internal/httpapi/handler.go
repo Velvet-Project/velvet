@@ -263,7 +263,7 @@ type CatalogEntityStore interface {
 	ResolveCatalogEntityAlias(context.Context, string, string, string) (string, error)
 	CreateCatalogEntity(context.Context, storage.CreateCatalogEntityParams) (storage.CatalogEntity, error)
 	BulkCreateCatalogEntities(context.Context, []storage.CreateCatalogEntityParams) ([]storage.CatalogEntity, error)
-	GetCatalogEntityGraph(context.Context, string) (storage.CatalogEntityGraph, error)
+	GetCatalogEntity(context.Context, string) (storage.CatalogEntity, error)
 	CatalogEntityAliasDetails(context.Context, string) (storage.ProviderAliasDetails, error)
 	ResolveMergedCatalogEntity(context.Context, string, string) (string, error)
 	ListCatalogEntitiesPage(context.Context, storage.ListCatalogEntitiesPageParams) (storage.CatalogEntityPage, error)

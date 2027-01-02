@@ -914,7 +914,7 @@ func decodeCursor(encoded string, destination any) error {
 // mergedEntityBelongsToPath is entityBelongsToPath for a performer that may have been merged into
 // another since: its survivor must belong to the path's library.
 func (handler *Handler) mergedEntityBelongsToPath(response http.ResponseWriter, request *http.Request) bool {
-	if _, err := handler.catalogEntities.GetCatalogEntityGraph(request.Context(), request.PathValue("entityId")); err == nil {
+	if _, err := handler.catalogEntities.GetCatalogEntity(request.Context(), request.PathValue("entityId")); err == nil {
 		return handler.entityBelongsToPath(response, request)
 	}
 	survivor, err := handler.catalogEntities.ResolveMergedCatalogEntity(request.Context(), request.PathValue("libraryId"),
@@ -931,12 +931,12 @@ func (handler *Handler) entityBelongsToPath(response http.ResponseWriter, reques
 }
 
 func (handler *Handler) catalogEntityIDBelongsToLibrary(response http.ResponseWriter, request *http.Request, id string) bool {
-	graph, err := handler.catalogEntities.GetCatalogEntityGraph(request.Context(), id)
+	entity, err := handler.catalogEntities.GetCatalogEntity(request.Context(), id)
 	if err != nil {
 		handler.writeCatalogEntityError(response, request, err)
 		return false
 	}
-	if graph.Entity.LibraryID != request.PathValue("libraryId") {
+	if entity.LibraryID != request.PathValue("libraryId") {
 		writeAPIError(response, request, http.StatusNotFound, "catalog_entity_not_found", "The catalog entity was not found.")
 		return false
 	}
