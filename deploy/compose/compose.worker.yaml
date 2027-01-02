@@ -18,7 +18,7 @@ name: velvet-transcode-worker
 
 services:
   velvet-transcode-worker:
-    image: "${VELVET_SERVER_IMAGE:-ghcr.io/velvet-project/velvet-server:${VELVET_VERSION:-v0.3.0-beta.3}}"
+    image: "${VELVET_SERVER_IMAGE:-ghcr.io/velvet-project/velvet-server:${VELVET_VERSION:-v1.0.0}}"
     pull_policy: missing
     restart: unless-stopped
     user: "${PUID:-65532}:${PGID:-65532}"

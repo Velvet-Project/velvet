@@ -41,6 +41,8 @@ services:
       - type: bind
         source: "${VELVET_DATA_PATH:-./data}/postgres"
         target: /var/lib/postgresql/data
+        bind:
+          create_host_path: true
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U velvet -d velvet"]
       interval: 5s
@@ -61,6 +63,8 @@ services:
       - type: bind
         source: "${VELVET_DATA_PATH:-./data}/valkey"
         target: /data
+        bind:
+          create_host_path: true
     depends_on:
       data-init: { condition: service_completed_successfully }
     healthcheck:
@@ -104,7 +108,7 @@ services:
   velvet-server:
     # The published image for VELVET_VERSION; build-local-images.sh sets VELVET_SERVER_IMAGE (in
     # release.env) to a locally built one instead.
-    image: "${VELVET_SERVER_IMAGE:-ghcr.io/velvet-project/velvet-server:${VELVET_VERSION:-v0.3.0-beta.3}}"
+    image: "${VELVET_SERVER_IMAGE:-ghcr.io/velvet-project/velvet-server:${VELVET_VERSION:-v1.0.0}}"
     pull_policy: missing
     restart: unless-stopped
     user: "${PUID:-1000}:${PGID:-1000}"
@@ -217,7 +221,7 @@ services:
     networks: [velvet-private, velvet-egress]
 
   velvet-web:
-    image: "${VELVET_WEB_IMAGE:-ghcr.io/velvet-project/velvet-web:${VELVET_VERSION:-v0.3.0-beta.3}}"
+    image: "${VELVET_WEB_IMAGE:-ghcr.io/velvet-project/velvet-web:${VELVET_VERSION:-v1.0.0}}"
     pull_policy: missing
     restart: unless-stopped
     user: "${PUID:-1000}:${PGID:-1000}"
@@ -283,6 +287,8 @@ services:
       - type: bind
         source: "${VELVET_DATA_PATH:-./data}/web"
         target: /app/data
+        bind:
+          create_host_path: true
       - type: bind
         source: ./smoke.mjs
         target: /opt/velvet-smoke/smoke.mjs

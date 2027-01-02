@@ -60,9 +60,8 @@ lines as copied. A bare tag such as `postgres:17-trixie` would run whatever that
 the time, not the scanned image. The offline bundle's `images.env`, loaded after `.env`, replaces
 them with the tags it loaded from `images.tar` (see "Offline installation and upgrade").
 
-PostgreSQL versions: Compose and the offline bundle ship PostgreSQL 17 (`postgres:17-trixie`,
-pinned by digest), and CI runs the server tests against PostgreSQL 18. No hard minimum is declared;
-the provider ID details read was also checked on PostgreSQL 15.
+Use PostgreSQL 15 or newer for driver support. Compose and the offline bundle ship PostgreSQL 17
+(`postgres:17-trixie`, pinned by digest), and CI runs the server tests against PostgreSQL 18.
 
 Before moving an existing Alpine database to Debian, follow the
 [database upgrade guide](../../../docs/install.md#bundled-postgresql-upgrade-from-alpine-to-debian).
@@ -77,6 +76,12 @@ For Server alone in an `apps/server` checkout, set these entries in `.env` and s
 COMPOSE_FILE=compose.yaml:../../deploy/compose/compose.external-postgres.yaml
 VELVET_DATABASE_DSN='host=db.example.org port=5432 user=velvet dbname=velvet sslmode=verify-full'
 ```
+
+Use a host name covered by the PostgreSQL certificate with `sslmode=verify-full`.
+If you use `sslmode=verify-ca` without a configured root certificate, the driver
+also checks the host name against the certificate. For a private certificate authority,
+configure `sslrootcert` with the path to its public certificate inside the server container.
+The [Compose instructions](../../../deploy/compose/README.md#external-postgresql) show where to put it.
 
 The overlay removes the bundled service and its volume declaration. Existing data stays in
 place. The isolated offline bundle uses its own database. When running the binary directly,
