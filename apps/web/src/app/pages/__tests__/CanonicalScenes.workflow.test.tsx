@@ -2802,6 +2802,7 @@ describe('canonical scene workflow', () => {
   });
 
   it('mounts the prominent first-party player from the opaque Velvet HLS manifest', async () => {
+    const master = '/api/v1/playback-sessions/00000000-0000-4000-8000-000000000099/master.m3u8';
     const requests: Array<{ url: string; method: string; body: string }> = [];
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = requestPath(input);
@@ -2847,21 +2848,20 @@ describe('canonical scene workflow', () => {
           reasonCodes: ['source_container_supported'],
           fallbacks: [],
           sessionId: '00000000-0000-4000-8000-000000000099',
-          masterManifestUrl:
-            '/api/v1/playback-sessions/00000000-0000-4000-8000-000000000099/master.m3u8',
+          masterManifestUrl: master,
         });
       }
-      if (url.endsWith('/master.m3u8') && method === 'GET')
+      if (url === `${master}?wait=1` && method === 'GET')
         return new Response('#EXTM3U', { status: 200 });
       return new Response(null, { status: 404 });
     });
 
     renderPage(<CanonicalSceneDetail requestedSceneId={sceneId} />, `/scene/${sceneId}`);
 
-    expect(await screen.findByTestId('canonical-hls-player')).toHaveAttribute(
-      'data-src',
-      '/api/v1/playback-sessions/00000000-0000-4000-8000-000000000099/master.m3u8'
-    );
+    expect(await screen.findByTestId('canonical-hls-player')).toHaveAttribute('data-src', master);
+    expect(requests.filter(({ url }) => url.startsWith(master))).toEqual([
+      expect.objectContaining({ url: `${master}?wait=1`, method: 'GET' }),
+    ]);
     const playbackRequest = requests.find((request) => request.url.endsWith('/playback-plans'));
     expect(playbackRequest?.body).not.toContain('path');
     const playbackBody = JSON.parse(playbackRequest?.body || '{}');
