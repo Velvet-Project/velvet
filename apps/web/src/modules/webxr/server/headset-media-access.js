@@ -93,19 +93,34 @@ export function createHeadsetMediaAccess({
   };
 }
 
-// Whether a browser session still exists and is the grant's user's: one read of the session
-// store (express-session sets req.sessionStore on every request it handles). Without a store
-// nothing can be checked, so the grant is refused.
-export const browserSessionAlive = (req, sessionId, userId) =>
+// A grant's browser session, while it still exists and is the grant's user's: one read of the
+// session store (express-session sets req.sessionStore on every request it handles), so the tokens
+// are the stored ones also for a player that sends no cookie. The result is the request itself when
+// it carries that session, else a stand-in the session can be renewed and saved through. Null
+// otherwise, and without a store, where nothing can be checked.
+export const openBrowserSession = (req, sessionId, userId) =>
   new Promise((resolve) => {
     const store = req?.sessionStore;
-    if (!store || typeof store.get !== 'function') return resolve(false);
+    if (!store || typeof store.get !== 'function') return resolve(null);
     try {
-      store.get(sessionId, (error, data) =>
-        resolve(!error && String(data?.user?.id || '') === String(userId))
-      );
+      store.get(sessionId, (error, data) => {
+        if (error || String(data?.user?.id || '') !== String(userId)) return resolve(null);
+        if (req.sessionID === sessionId && String(req.session?.user?.id || '') === String(userId)) {
+          return resolve(req);
+        }
+        const owner = {
+          requestId: req.requestId,
+          sessionID: sessionId,
+          sessionStore: store,
+          session: data,
+        };
+        if (typeof store.createSession === 'function' && data.cookie) {
+          store.createSession(owner, data);
+        }
+        return resolve(owner);
+      });
     } catch {
-      resolve(false);
+      resolve(null);
     }
   });
 
@@ -113,7 +128,8 @@ export const browserSessionAlive = (req, sessionId, userId) =>
  * Checks a headset grant: signature, expiry and format 2; its binding (a player credential,
  * verified again through Core as `protocol`, or a live browser session; neither only with
  * authentication off); and its use. A media grant never opens playback events, and an events
- * grant (`use: 'events'`: one scene, no path) never opens media.
+ * grant (`use: 'events'`: one scene, no path) never opens media. `session` is a browser session's
+ * own request (openBrowserSession), which its media are fetched as.
  */
 export async function verifyHeadsetGrant({
   grants,
@@ -130,13 +146,15 @@ export async function verifyHeadsetGrant({
   if (use === 'events' ? !events || claims.path || !claims.sceneId : events) return REFUSED;
   // With authentication on, a grant names a player credential or a browser session, which
   // lasts only while the session does; a grant naming neither was issued with it off.
+  let session = null;
   if (!identity?.authDisabled) {
     if (!claims.tokenId && !claims.session) return REFUSED;
-    if (claims.session && !(await browserSessionAlive(req, claims.session, claims.userId))) {
-      return REFUSED;
+    if (claims.session) {
+      session = await openBrowserSession(req, claims.session, claims.userId);
+      if (!session) return REFUSED;
     }
   }
-  if (!claims.tokenId) return { status: 'ok', claims, coreHeaders: undefined };
+  if (!claims.tokenId) return { status: 'ok', claims, coreHeaders: undefined, session };
   const credential = parseDeviceCredential(claims.credential);
   if (!credential) return REFUSED;
   const result = await identity.resolveCredential(credential, null, { protocol, req });

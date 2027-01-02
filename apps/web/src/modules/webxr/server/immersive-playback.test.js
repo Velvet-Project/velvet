@@ -78,6 +78,7 @@ describe('immersive playback gateway', () => {
       token: 'protocol-secret-abcdef0123456789',
       protocolBase: '/deovr',
       fetchImpl,
+      authDisabled: true,
     });
     const req = {
       method: 'GET',
@@ -100,49 +101,32 @@ describe('immersive playback gateway', () => {
     );
   });
 
-  it.each([
-    ['a DeoVR browser session', { deovrUser: { userId: 'viewer', accountId: 'd'.repeat(64) } }],
-    ['a Hub user', { user: { id: 'viewer' } }, { actingAccount: 'd'.repeat(64) }],
-  ])(
-    'names %s’s Core account on the playback plan when no player credential is sent',
-    async (_, who, options) => {
-      const plans = [];
-      const fetchImpl = vi.fn(async (url, init) => {
-        const path = new URL(String(url)).pathname;
-        if (path.endsWith('/playback-plans')) {
-          plans.push(init.headers);
-          return response({ sessionId: 'session-1' });
-        }
-        if (path.endsWith('/master.m3u8')) {
-          return response('#EXTM3U\n', 'application/vnd.apple.mpegurl');
-        }
-        throw new Error(`unexpected ${path}`);
-      });
-      const gateway = createImmersivePlaybackGateway({
-        baseUrl: 'http://velvet:8080',
-        token: 'protocol-secret-abcdef0123456789',
-        protocolBase: '/deovr',
-        fetchImpl,
-      });
-      const res = {
-        status: vi.fn().mockReturnThis(),
-        setHeader: vi.fn(),
-        removeHeader: vi.fn(),
-        send: vi.fn(),
-        json: vi.fn(),
-        end: vi.fn(),
-      };
-      await gateway.streamScene(
-        { method: 'GET', query: { renditionId: 'rendition-1' }, headers: {}, ...who },
-        res,
-        'scene-1',
-        options
-      );
-      expect(plans).toHaveLength(1);
-      expect(plans[0]['Velvet-Acting-Account']).toBe('d'.repeat(64));
-      expect(plans[0]).not.toHaveProperty('Velvet-Device-Credential');
+  it('refuses a call that has neither a player credential nor a session', async () => {
+    const fetchImpl = vi.fn();
+    const gateway = createImmersivePlaybackGateway({
+      baseUrl: 'http://velvet:8080',
+      token: 'protocol-secret-abcdef0123456789',
+      protocolBase: '/deovr',
+      fetchImpl,
+    });
+    const req = {
+      method: 'GET',
+      query: {},
+      headers: {},
+      deovrUser: { userId: 'viewer', accountId: 'd'.repeat(64) },
+    };
+    for (const call of [
+      () => gateway.streamScene(req, {}, 'scene-1'),
+      () => gateway.streamOriginal(req, {}, 'scene-1', 'rendition-1'),
+      () => gateway.streamTimedAction(req, {}, 'scene-1'),
+      () => gateway.previewScene(req, 'scene-1', {}),
+      () => gateway.requestSeekVideo(req, 'scene-1', 'rendition-1'),
+      async () => gateway.fetchArtwork(req, '/api/v1/art'),
+    ]) {
+      await expect(call()).rejects.toThrow('signed out');
     }
-  );
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
 
   it('runs a player’s timed action, HLS resource and artwork as the credential owner', async () => {
     const owner = {
@@ -262,11 +246,6 @@ describe('immersive playback gateway', () => {
         Authorization: 'Bearer protocol-secret-abcdef0123456789',
       });
     }
-
-    // A browser session keeps the protocol service identity.
-    seen.length = 0;
-    await gateway.streamScene({ ...req, deovrUser: { userId: 'session-user' } }, res, 'scene-1');
-    expect(seen[0].headers).not.toHaveProperty('Velvet-Device-Credential');
   });
 
   it('calls Core as the credential owner and returns its answer, never as the service', async () => {

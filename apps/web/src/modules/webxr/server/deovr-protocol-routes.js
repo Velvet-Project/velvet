@@ -37,6 +37,8 @@ import {
   createHeadsetMediaAccess,
   verifyHeadsetGrant,
 } from './headset-media-access.js';
+import { HeadsetSignedOutError } from './headset-session-core.js';
+import { answerSessionError } from './headset-session-media.js';
 import { headsetRungOptions, headsetStreamOptions, previewHeadsetRungs } from './headset-media.js';
 import { addressRateLimit } from '../../../server/address-rate-limit.js';
 import {
@@ -243,8 +245,10 @@ export function createDeoVRRouter({
     message: { error: 'Too many authentication attempts, please try again later' },
   }),
   // A browser session user's Core principal digest (session-account.js), so the session's video
-  // detail and play count as that user's scene opens.
+  // detail counts as that user's scene open.
   sessionAccounts = null,
+  // A browser session's media and pictures, fetched as that session (headset-session-media.js).
+  sessionMedia = null,
 }) {
   const router = express.Router();
   // Media URLs carry bearer grants and navigation links may carry a query credential: no DeoVR
@@ -276,6 +280,7 @@ export function createDeoVRRouter({
         req.deovrAuthState = 'authenticated';
         const accountId = (await sessionAccounts?.accountIdFor(req.session)) || '';
         req.deovrUser = { userId: req.session.user.id, tokenId: '', accountId };
+        req.headsetSession = req;
         return next();
       }
       const result = await identity.resolveDeoVR(req);
@@ -522,20 +527,16 @@ export function createDeoVRRouter({
       return res.status(429).json({ error: 'Too many authentication attempts' });
     }
     if (verified.status !== 'ok') return res.status(404).json({ error: 'Media not found' });
-    const { claims, coreHeaders } = verified;
+    const { claims, coreHeaders, session } = verified;
     // A scene route needs a grant for that scene. A path-only artwork grant must not
     // select a different scene on the stream, original, HLS or funscript route.
     if (req.params.sceneId && claims.sceneId !== req.params.sceneId) {
       return res.status(404).json({ error: 'Media not found' });
     }
-    // A credential grant plays as the credential's owner (coreHeaders); a session grant names the
-    // session user's Core account instead.
-    req.deovrUser = {
-      userId: claims.userId,
-      tokenId: claims.tokenId,
-      coreHeaders,
-      ...(claims.tokenId ? {} : { accountId: claims.accountId }),
-    };
+    // A credential grant plays as the credential's owner (coreHeaders); a session grant as the
+    // session it seals, whoever's cookie comes with the request.
+    req.deovrUser = { userId: claims.userId, tokenId: claims.tokenId, coreHeaders };
+    req.headsetSession = session;
     req.deovrMediaGrant = req.params.grant;
     req.deovrMediaClaims = claims;
     return next();
@@ -563,7 +564,13 @@ export function createDeoVRRouter({
   const requirePlayback = (_req, res, next) =>
     playback ? next() : res.status(503).json({ error: 'Velvet playback is not configured' });
 
-  const mediaFailure = (label) => (error, _req, res, next) => {
+  const mediaFailure = (label) => (error, req, res, next) => {
+    // A session that ended answers as its grants do once it is gone.
+    const signedOut = () =>
+      req.params.grant
+        ? res.status(404).json({ error: 'Media not found' })
+        : res.status(401).json({ error: 'Authentication required' });
+    if (!res.headersSent && answerSessionError(error, res, signedOut)) return undefined;
     logger.error?.(`DeoVR ${label} error:`, error.message);
     if (res.headersSent) return next(error);
     return res.status(502).json({ error: `Failed to load ${label}` });
@@ -765,6 +772,17 @@ export function createDeoVRRouter({
     mediaFailure('funscript')
   );
 
+  // A picture goes to Core as its player's owner or as its browser session, so the person's own
+  // image rules apply; with the shared catalog credential only while authentication is off.
+  const fetchPicture = (req, res, path, options) => {
+    if (req.deovrUser.coreHeaders && playback?.fetchArtwork) {
+      return playback.fetchArtwork(req, path, options);
+    }
+    if (!authEnabled) return catalog.fetchResource(path, options);
+    if (!req.headsetSession || !sessionMedia) throw new HeadsetSignedOutError('signed out');
+    return sessionMedia.fetchResource(req.headsetSession, res, path, options);
+  };
+
   // Artwork, preview and seek videos, with byte ranges.
   const resourceHandler = async (req, res, next) => {
     try {
@@ -786,11 +804,7 @@ export function createDeoVRRouter({
         if (req.headers[name]) headers[name] = req.headers[name];
       }
       const method = req.method === 'HEAD' ? 'HEAD' : 'GET';
-      // A player's artwork goes to Core as its owner, so the owner's image policy applies.
-      const upstream =
-        req.deovrUser?.coreHeaders && playback?.fetchArtwork
-          ? await playback.fetchArtwork(req, path, { method, headers })
-          : await catalog.fetchResource(path, { method, headers });
+      const upstream = await fetchPicture(req, res, path, { method, headers });
       if (![200, 206, 304].includes(upstream.status)) {
         return res.status(upstream.status === 404 ? 404 : 502).json({ error: 'Media not found' });
       }

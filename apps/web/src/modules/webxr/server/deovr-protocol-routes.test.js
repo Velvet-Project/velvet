@@ -121,6 +121,10 @@ describe('DeoVR protocol routes', () => {
           accountIdFor: async (session) =>
             session?.tokens?.access_token === 'session-access-token' ? SESSION_ACCOUNT : null,
         },
+        sessionMedia: {
+          fetchResource: async (_session, _res, path, options) =>
+            catalog.fetchResource(path, options),
+        },
       })
     );
     const server = http.createServer(app);
@@ -181,7 +185,7 @@ describe('DeoVR protocol routes', () => {
           user: req.deovrUser.userId,
           grant: req.deovrMediaGrant,
           owner: req.deovrUser.coreHeaders || null,
-          account: req.deovrUser.accountId || null,
+          session: req.headsetSession?.sessionID || null,
         })
       ),
       streamResource: vi.fn(async (req, res) => res.json({ user: req.deovrUser.userId })),
@@ -193,6 +197,7 @@ describe('DeoVR protocol routes', () => {
       ),
       fetchOwnerJson: vi.fn(async () => ({ items: [], nextCursor: null })),
       requestSeekVideo: vi.fn(async () => ({ status: 202, retryAfter: 0 })),
+      fetchArtwork: vi.fn(async (_req, path, options) => catalog.fetchResource(path, options)),
     };
     await start();
   });
@@ -305,7 +310,7 @@ describe('DeoVR protocol routes', () => {
     expect(options.actingAccount.slice(0, 32)).toBe(device.userId);
   });
 
-  it('opens and plays for a browser-session user’s Core account', async () => {
+  it('opens for a browser-session user’s Core account and plays as the session', async () => {
     sessionUser = { id: 'session-user' };
     sessionStore.set('browser-session-1', { user: sessionUser });
     const video = await get(`/deovr/video/${sceneId}`);
@@ -313,7 +318,7 @@ describe('DeoVR protocol routes', () => {
     expect(catalog.getSceneDetails.mock.calls.at(-1)[1]).toEqual({
       actingAccount: SESSION_ACCOUNT,
     });
-    // The media grant carries the account to the stream, which has no session of its own.
+    // The media grant carries the session to the stream, which sends no cookie.
     sessionUser = null;
     const stream = await get(
       video.body.encodings.find((encoding) => encoding.name === 'hls').videoSources[0].url
@@ -322,7 +327,7 @@ describe('DeoVR protocol routes', () => {
     expect(stream.body).toMatchObject({
       user: 'session-user',
       owner: null,
-      account: SESSION_ACCOUNT,
+      session: 'browser-session-1',
     });
   });
 

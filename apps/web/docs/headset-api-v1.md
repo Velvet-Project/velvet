@@ -4,7 +4,7 @@
 `/apps/<slug>/` (see [client apps](client-apps.md)).
 
 - Only a browser session signs in. Device codes, `x-deovr-token` and Bearer headers never do.
-- Core is read and written as that session's own account. Its content category and blocked
+- Core is read, written and played as that session's own account. Its content category and blocked
   content apply as on Web.
 - Every route answers 409 `plugin_disabled` unless an enabled Hub plugin is installed.
   The routes need `VR_ENABLED=true`, `VELVET_SERVER_CATALOG_TOKEN`, `VELVET_PROTOCOL_SERVICE_TOKEN`
