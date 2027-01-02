@@ -110,6 +110,8 @@ func loadQueryPlanFixture(t *testing.T, ctx context.Context, database *Database,
 		t.Fatal(err)
 	}
 	rebuildSearchDocuments(t, ctx, database)
+	// ANALYZE and a search index build that is still running can wait for each other.
+	WaitForSearchMatchingForTest(database)
 	if _, err := database.sql.ExecContext(ctx, `ANALYZE`); err != nil {
 		t.Fatal(err)
 	}

@@ -186,3 +186,11 @@ POST /api/v1/plugins/install added the new `webxr-player-v1` enum value to the `
 # recognize these values before this server is enabled for administrator sign-in.
 GET /api/v1/audit/events added the new `local_admin` enum value to the `items/items/actorKind` response property for the response status `200`
 GET /api/v1/system/info added the new `administrator` enum value to the `authentication/methods/items` response property for the response status `200`
+
+# A Stash import accepts more Stash releases and names the one it read. See docs/sdk.md, "Stash import".
+POST /api/v1/libraries/{libraryId}/stash-imports/connection/plan added the new `v0.32.0` enum value to the `sourceVersion` response property for the response status `200`
+POST /api/v1/libraries/{libraryId}/stash-imports/connection/plan added the new `v0.32.1` enum value to the `sourceVersion` response property for the response status `200`
+POST /api/v1/libraries/{libraryId}/stash-imports/connection/test added the new `v0.32.0` enum value to the `version` response property for the response status `200`
+POST /api/v1/libraries/{libraryId}/stash-imports/connection/test added the new `v0.32.1` enum value to the `version` response property for the response status `200`
+POST /api/v1/libraries/{libraryId}/stash-imports/plan added the new `v0.32.0` enum value to the `sourceVersion` response property for the response status `200`
+POST /api/v1/libraries/{libraryId}/stash-imports/plan added the new `v0.32.1` enum value to the `sourceVersion` response property for the response status `200`

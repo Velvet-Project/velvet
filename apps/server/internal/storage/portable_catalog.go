@@ -28,7 +28,10 @@ var (
 	ErrPortableCatalogVersion  = errors.New("unsupported portable catalog version")
 	ErrPortableCatalogChecksum = errors.New("portable catalog checksum mismatch")
 	ErrPortableCatalogConflict = errors.New("portable catalog conflict")
-	ErrPortableBlobNotFound    = errors.New("portable catalog blob not found")
+	// ErrPortableCatalogPartlyPresent is an import of which some titles or entries were imported
+	// before: it can only repeat an earlier one in full, not add to it. Nothing is written.
+	ErrPortableCatalogPartlyPresent = errors.New("portable catalog was partly imported before")
+	ErrPortableBlobNotFound         = errors.New("portable catalog blob not found")
 )
 
 type PortableCatalogManifest struct {
@@ -593,7 +596,7 @@ func (database *Database) ImportPortableCatalog(ctx context.Context, libraryID s
 		return result, err
 	}
 	result.ResolvedLocations = resolvedLocations
-	conflicts, resumed, err := database.previewPortableCatalogImport(ctx, libraryID, snapshot)
+	conflicts, existing, err := database.previewPortableCatalogImport(ctx, libraryID, snapshot)
 	if err != nil {
 		return result, err
 	}
@@ -601,7 +604,10 @@ func (database *Database) ImportPortableCatalog(ctx context.Context, libraryID s
 	conflicts = append(conflicts, portablePerformerStashConflicts(snapshot)...)
 	conflicts = append(conflicts, portablePerformerFoldConflicts(snapshot)...)
 	result.Conflicts = append(locationConflicts, conflicts...)
-	result.Resumed = resumed && len(conflicts) == 0
+	result.Resumed = existing > 0 && existing == len(snapshot.Scenes)+len(snapshot.Entities) && len(conflicts) == 0
+	if len(conflicts) != 0 && existing > 0 {
+		return result, fmt.Errorf("%w: %w: %d conflict(s)", ErrPortableCatalogConflict, ErrPortableCatalogPartlyPresent, len(conflicts))
+	}
 	if len(conflicts) != 0 {
 		return result, fmt.Errorf("%w: %d conflict(s)", ErrPortableCatalogConflict, len(conflicts))
 	}
@@ -648,6 +654,10 @@ func (database *Database) ImportPortableCatalog(ctx context.Context, libraryID s
 			}
 		}
 		return result, nil
+	}
+	if existing > 0 {
+		// Inserting would fail on the first one that is here.
+		return result, fmt.Errorf("%w: %d of %d", ErrPortableCatalogPartlyPresent, existing, len(snapshot.Scenes)+len(snapshot.Entities))
 	}
 	// A Velvet portable import keeps the source's discovery state: imported
 	// scenes carry the provider aliases they were exported with and are
@@ -902,7 +912,7 @@ func remapPortablePath(relativePath string, mappings map[string]string) string {
 }
 
 func (database *Database) previewPortableCatalogImport(ctx context.Context, libraryID string,
-	snapshot PortableCatalogSnapshot) ([]PortableCatalogImportConflict, bool, error) {
+	snapshot PortableCatalogSnapshot) ([]PortableCatalogImportConflict, int, error) {
 	conflicts := []PortableCatalogImportConflict{}
 	existing := 0
 	for _, portable := range snapshot.Scenes {
@@ -913,7 +923,7 @@ func (database *Database) previewPortableCatalogImport(ctx context.Context, libr
 			continue
 		}
 		if err != nil {
-			return nil, false, fmt.Errorf("check portable scene conflict: %w", err)
+			return nil, 0, fmt.Errorf("check portable scene conflict: %w", err)
 		}
 		existing++
 		if foundLibrary != libraryID || title != portable.Scene.Title {
@@ -928,14 +938,14 @@ func (database *Database) previewPortableCatalogImport(ctx context.Context, libr
 			continue
 		}
 		if err != nil {
-			return nil, false, fmt.Errorf("check portable entity conflict: %w", err)
+			return nil, 0, fmt.Errorf("check portable entity conflict: %w", err)
 		}
 		existing++
 		if foundLibrary != libraryID || name != portable.Entity.Name {
 			conflicts = append(conflicts, PortableCatalogImportConflict{Kind: "entity", ID: portable.Entity.ID, Reason: "stable ID already has different content"})
 		}
 	}
-	return conflicts, existing == len(snapshot.Scenes)+len(snapshot.Entities) && existing > 0, nil
+	return conflicts, existing, nil
 }
 
 func (database *Database) importPortableCore(ctx context.Context, tx *sql.Tx, libraryID string,
