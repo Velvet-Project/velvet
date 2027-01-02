@@ -4880,7 +4880,7 @@ export type StashImportRequest = {
    */
   deploymentKey: string;
   /**
-   * Offline pinned v0.31.1 JSON export ZIP. Database files and source URLs are not accepted.
+   * Offline JSON export ZIP from Stash v0.31.1, v0.32.0 or v0.32.1. Database files and source URLs are not accepted.
    */
   archiveBase64: string;
   /**
@@ -4929,12 +4929,12 @@ export type StashConnectionApplyRequest = {
 };
 
 export type StashConnectionResult = {
-  version: 'v0.31.1';
+  version: 'v0.31.1' | 'v0.32.0' | 'v0.32.1';
   mediaRoots: Array<string>;
 };
 
 export type StashConnectionPreview = {
-  sourceVersion: 'v0.31.1';
+  sourceVersion: 'v0.31.1' | 'v0.32.0' | 'v0.32.1';
   digest: string;
   creates: number;
   associations: number;
@@ -4961,7 +4961,7 @@ export type StashImportAction = {
 };
 
 export type StashImportPlan = {
-  sourceVersion: 'v0.31.1';
+  sourceVersion: 'v0.31.1' | 'v0.32.0' | 'v0.32.1';
   digest: string;
   creates: Array<StashImportAction>;
   associations: Array<StashImportAction>;

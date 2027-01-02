@@ -379,7 +379,7 @@ export const StashImportPanel: React.FC<{ libraryId: string }> = ({ libraryId })
         </summary>
         <div className="pb-2">
           <p className="mt-1 max-w-3xl text-sm text-pearl-500">
-            {t`Connect read-only to Stash v0.31.1, preview every change, then import the exact previewed snapshot. Velvet never modifies your Stash installation.`}
+            {t`Connect read-only to Stash (v0.31.1, v0.32.0, v0.32.1), preview every change, then import the exact previewed snapshot. Velvet never modifies your Stash installation.`}
           </p>
           <p className="mt-1 max-w-3xl text-xs text-pearl-500">
             {t`The connection migrates scenes, performers, studios, tags, groups, and their media-file links. The export ZIP remains available as a fallback.`}

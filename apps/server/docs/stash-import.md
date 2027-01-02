@@ -1,8 +1,9 @@
 # Import from Stash
 
 Start with a new Velvet installation and bring your collection over from Stash. You do not need
-a Velvet backup. Velvet can connect to Stash `v0.31.1` or read its JSON export ZIP. Neither method
-changes your Stash installation or moves, copies, or deletes your media files.
+a Velvet backup. Velvet can connect to Stash `v0.31.1`, `v0.32.0` or `v0.32.1`, or read the JSON
+export ZIP of one of them. Other versions are refused with a message that names yours. Neither
+method changes your Stash installation or moves, copies, or deletes your media files.
 
 ## Connect to Stash
 
@@ -40,13 +41,15 @@ The ZIP must keep Stash's standard `scenes/`, `performers/`, `studios/`, `tags/`
 
 ```json
 {
-  "stashVersion": "v0.31.1",
+  "stashVersion": "v0.32.1",
   "localIds": {
     "scenes/example.abcd.json": "123",
     "performers/example.json": "456"
   }
 }
 ```
+
+`stashVersion` must be the version that made the export.
 
 Export the numeric IDs into `localIds` before retiring Stash: its JSON filenames do not reliably
 retain them. Velvet uses them only as namespaced aliases such as `stash:old-home:scene`; canonical Velvet IDs

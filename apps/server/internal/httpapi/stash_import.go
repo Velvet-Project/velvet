@@ -7,6 +7,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -15,6 +16,9 @@ import (
 
 const maxStashImportRequestBytes = 90 << 20
 const maxStashConnectionRequestBytes = 32 << 10
+
+var stashVersionPattern = regexp.MustCompile(`^v?[0-9][0-9A-Za-z.+-]{0,39}$`)
+
 const stashConnectionPlanWriteTimeout = 125 * time.Second
 const stashConnectionApplyWriteTimeout = 29 * time.Minute
 
@@ -186,7 +190,23 @@ func (handler *Handler) decodeStashImportRequest(response http.ResponseWriter, r
 		ExpectedDigest: body.ExpectedDigest}, true
 }
 
+func acceptedStashVersions() string {
+	versions := stashimport.SupportedVersions()
+	return strings.Join(versions[:len(versions)-1], ", ") + " or " + versions[len(versions)-1]
+}
+
+// unsupportedStashVersionMessage repeats the version only when it looks like one: it comes from
+// the other server or from the archive.
+func unsupportedStashVersionMessage(found string) string {
+	message := "Velvet can import from Stash " + acceptedStashVersions() + "."
+	if stashVersionPattern.MatchString(found) {
+		message += " This Stash is " + found + "."
+	}
+	return message
+}
+
 func writeStashImportError(response http.ResponseWriter, request *http.Request, err error) {
+	var unsupported *stashimport.UnsupportedVersionError
 	switch {
 	case errors.Is(err, stashimport.ErrStashImportTooLarge):
 		writeAPIError(response, request, http.StatusBadRequest, "stash_import_too_large",
@@ -203,9 +223,11 @@ func writeStashImportError(response http.ResponseWriter, request *http.Request, 
 	case errors.Is(err, stashimport.ErrStashConnection):
 		writeAPIError(response, request, http.StatusBadGateway, "stash_connection_failed",
 			"Velvet could not read the Stash API. Check the URL, API key, and Stash version.")
+	case errors.As(err, &unsupported):
+		writeAPIError(response, request, http.StatusBadRequest, "unsupported_stash_version", unsupportedStashVersionMessage(unsupported.Found))
 	case errors.Is(err, stashimport.ErrInvalidExport), errors.Is(err, stashimport.ErrUnsupportedVersion):
 		writeAPIError(response, request, http.StatusBadRequest, "unsupported_stash_version",
-			"This migration requires Stash v0.31.1.")
+			"Velvet could not read this Stash export. It needs Stash's JSON export as a ZIP, with a velvet-manifest.json, from Stash "+acceptedStashVersions()+".")
 	case errors.Is(err, stashimport.ErrStashPreviewChanged):
 		writeAPIError(response, request, http.StatusConflict, "stash_preview_changed",
 			"Stash changed after this preview. Preview the migration again before importing.")

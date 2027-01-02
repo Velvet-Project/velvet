@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -23,12 +24,34 @@ import (
 )
 
 const (
-	pinnedStashVersion = "v0.31.1"
-	maxArchiveBytes    = 64 << 20
-	maxArchiveFiles    = 100_000
-	maxEntryBytes      = 8 << 20
-	maxExpandedBytes   = 256 << 20
+	maxArchiveBytes  = 64 << 20
+	maxArchiveFiles  = 100_000
+	maxEntryBytes    = 8 << 20
+	maxExpandedBytes = 256 << 20
 )
+
+// supportedStashVersions are the releases whose GraphQL and export fields read
+// here were compared with each other. Add a release only after the same check.
+var supportedStashVersions = []string{"v0.31.1", "v0.32.0", "v0.32.1"}
+
+// SupportedVersions lists the Stash releases an import accepts, oldest first.
+func SupportedVersions() []string { return slices.Clone(supportedStashVersions) }
+
+// UnsupportedVersionError names a Stash release an import does not accept.
+type UnsupportedVersionError struct{ Found string }
+
+func (err *UnsupportedVersionError) Error() string {
+	return fmt.Sprintf("%v: accept %s, received %q", ErrUnsupportedVersion, strings.Join(supportedStashVersions, ", "), err.Found)
+}
+
+func (err *UnsupportedVersionError) Unwrap() error { return ErrUnsupportedVersion }
+
+func requireSupportedVersion(version string) error {
+	if !slices.Contains(supportedStashVersions, version) {
+		return &UnsupportedVersionError{Found: version}
+	}
+	return nil
+}
 
 var (
 	ErrInvalidExport       = errors.New("invalid Stash export")
@@ -339,9 +362,10 @@ func parseArchive(archive []byte) (parsedExport, string, error) {
 	if !ok || json.Unmarshal(manifestBytes, &parsed.manifest) != nil {
 		return parsedExport{}, "", fmt.Errorf("%w: velvet-manifest.json is required", ErrInvalidExport)
 	}
-	if parsed.manifest.StashVersion != pinnedStashVersion {
-		return parsedExport{}, "", fmt.Errorf("%w: require %s, received %s", ErrUnsupportedVersion,
-			pinnedStashVersion, parsed.manifest.StashVersion)
+	// The manifest is written by hand, so the "v" may be missing.
+	parsed.manifest.StashVersion = normalizeStashVersion(parsed.manifest.StashVersion)
+	if err := requireSupportedVersion(parsed.manifest.StashVersion); err != nil {
+		return parsedExport{}, "", err
 	}
 	for name, data := range parsed.entries {
 		switch {
@@ -432,7 +456,7 @@ func (service *Service) buildEntities(request Request, parsed parsedExport, snap
 				claimID := deterministicUUID(id + "\x00details")
 				value, _ := json.Marshal(chosen.data.Details)
 				claims = append(claims, storage.MetadataClaim{ID: claimID, EntityID: id, Field: "description",
-					Provider: "stash-json-export", ProviderVersion: pinnedStashVersion, ValueJSON: value,
+					Provider: "stash-json-export", ProviderVersion: parsed.manifest.StashVersion, ValueJSON: value,
 					EvidenceJSON: json.RawMessage(`{"origin":"pinned-json-export"}`), Confidence: 1,
 					Authority: 10, ObservedAt: epochTime(), CreatedAt: epochTime()})
 			}

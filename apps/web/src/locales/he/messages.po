@@ -3071,8 +3071,8 @@ msgid "Connect plugin"
 msgstr "חבר את התוסף"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:381
-msgid "Connect read-only to Stash v0.31.1, preview every change, then import the exact previewed snapshot. Velvet never modifies your Stash installation."
-msgstr "התחבר במצב קריאה בלבד ל-Stash v0.31.1, הצג תצוגה מקדימה של כל שינוי, ואז ייבא את תמונת המצב המדויקת שהוצגה. Velvet לעולם לא משנה את התקנת ה-Stash שלך."
+msgid "Connect read-only to Stash (v0.31.1, v0.32.0, v0.32.1), preview every change, then import the exact previewed snapshot. Velvet never modifies your Stash installation."
+msgstr "התחבר במצב קריאה בלבד ל-Stash (v0.31.1, v0.32.0, v0.32.1), הצג תצוגה מקדימה של כל שינוי, ואז ייבא את תמונת המצב המדויקת שהוצגה. Velvet לעולם לא משנה את התקנת ה-Stash שלך."
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:398
 msgid "Connect to Stash"

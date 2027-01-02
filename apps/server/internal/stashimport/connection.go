@@ -151,9 +151,8 @@ func (service *Service) TestConnection(ctx context.Context, request ConnectionRe
 		return ConnectionResult{}, err
 	}
 	version := normalizeStashVersion(payload.Version.Version)
-	if version != pinnedStashVersion {
-		return ConnectionResult{}, fmt.Errorf("%w: require %s, received %s", ErrUnsupportedVersion,
-			pinnedStashVersion, version)
+	if err := requireSupportedVersion(version); err != nil {
+		return ConnectionResult{}, err
 	}
 	roots := make([]string, 0, len(payload.Configuration.General.Stashes))
 	seen := map[string]struct{}{}

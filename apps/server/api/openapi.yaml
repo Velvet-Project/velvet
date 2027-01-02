@@ -8760,7 +8760,7 @@ paths:
       - { $ref: '#/components/parameters/APIVersionHeader' }
     post:
       operationId: planStashImport
-      summary: Inspect a pinned Stash v0.31.1 JSON export without contacting or modifying its source
+      summary: Inspect a supported Stash JSON export without contacting or modifying its source
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -16747,7 +16747,7 @@ components:
           type: string
           format: byte
           maxLength: 125829120
-          description: Offline pinned v0.31.1 JSON export ZIP. Database files and source URLs are not accepted.
+          description: Offline JSON export ZIP from Stash v0.31.1, v0.32.0 or v0.32.1. Database files and source URLs are not accepted.
         sourceRemap:
           type: object
           description: Maps old absolute media-root prefixes to existing target library source IDs.
@@ -16801,7 +16801,7 @@ components:
       additionalProperties: false
       required: [version, mediaRoots]
       properties:
-        version: { type: string, enum: [v0.31.1] }
+        version: { type: string, enum: [v0.31.1, v0.32.0, v0.32.1] }
         mediaRoots:
           type: array
           maxItems: 100
@@ -16812,7 +16812,7 @@ components:
       additionalProperties: false
       required: [sourceVersion, digest, creates, associations, remaps, ambiguities, exclusions, unsupported, pendingVerification, exclusionGroups]
       properties:
-        sourceVersion: { type: string, enum: [v0.31.1] }
+        sourceVersion: { type: string, enum: [v0.31.1, v0.32.0, v0.32.1] }
         digest: { type: string, pattern: '^[a-f0-9]{64}$' }
         creates: { type: integer, minimum: 0 }
         associations: { type: integer, minimum: 0 }
@@ -16852,7 +16852,7 @@ components:
       additionalProperties: false
       required: [sourceVersion, digest, creates, associations, remaps, ambiguities, exclusions, unsupported, snapshot]
       properties:
-        sourceVersion: { type: string, enum: [v0.31.1] }
+        sourceVersion: { type: string, enum: [v0.31.1, v0.32.0, v0.32.1] }
         digest: { type: string, pattern: '^[a-f0-9]{64}$' }
         creates: { type: array, items: { $ref: '#/components/schemas/StashImportAction' } }
         associations: { type: array, items: { $ref: '#/components/schemas/StashImportAction' } }

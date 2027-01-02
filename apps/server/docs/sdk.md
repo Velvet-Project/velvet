@@ -94,6 +94,10 @@ clients ignore it.
 studios, any of them), as `anyTagId` does for tags; `studioId` still requires each. More than 50 answer
 400.
 
+**Stash import**. The `version` and `sourceVersion` enums of the Stash import answers also name `v0.32.0` and
+`v0.32.1` (acknowledged). Another release answers `unsupported_stash_version` (400) with a message that names
+it and the accepted ones.
+
 **Client plugins**. Additive (the `contractRange` enum widening is acknowledged). `listClientPlugins` (`GET /api/v1/client-plugins`) lists enabled official client plugins with their files; `getClientPluginFile` (`GET /api/v1/client-plugins/{extensionId}/files/{sha256}`) reads one file by hash, immutable and cacheable. `ExtensionManifest` gains the optional `distribution` (`client-plugin`), `contractRange` also allows `webxr-player-v1`, and `executable` also allows `client.bundle`. New error codes: `client_plugin_official_only` (403), `client_plugin_slug_taken` (409), `client_plugin_api_unsupported` (409), `client_plugin_file_not_found` (404).
 
 **Automatic version and network downshift**. Additive; no break is acknowledged. Adopt this contract in the next native build.
