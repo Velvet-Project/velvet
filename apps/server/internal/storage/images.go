@@ -1647,7 +1647,10 @@ func (database *Database) ResolveGeneratedAssetContent(ctx context.Context, libr
 		var status string
 		if err := database.sql.QueryRowContext(ctx, database.bind(`SELECT status FROM generated_assets
 			WHERE library_id=? AND id=? AND blob_id=?`), libraryID, parameters.SpriteAssetID,
-			blobID).Scan(&status); err != nil || status != string(GeneratedAssetReady) {
+			blobID).Scan(&status); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return GeneratedAssetContent{}, fmt.Errorf("resolve generated asset sprite: %w", err)
+		}
+		if status != string(GeneratedAssetReady) {
 			return GeneratedAssetContent{}, ErrGeneratedAssetNotFound
 		}
 	}

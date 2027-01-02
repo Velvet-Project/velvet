@@ -747,6 +747,12 @@ func (handler *Handler) withRequestContext(routing routing) http.Handler {
 			}
 			request = request.WithContext(context.WithValue(request.Context(), principalContextKey{}, principal))
 			if denied, code := handler.clientPolicyDenied(request, principal, entry.access.policyCapability()); denied {
+				// A failed lookup is not a decision. Fail closed and let the
+				// normal GET error path distinguish disconnects from outages.
+				if code == "client_policy_unavailable" {
+					writeAPIError(response, request, http.StatusServiceUnavailable, code, "The effective client policy is unavailable.")
+					return
+				}
 				handler.recordAuthorizationAudit(request, principal, pattern, "policy_denied")
 				writeAPIError(response, request, http.StatusForbidden, code,
 					"The effective server policy does not allow this operation.")

@@ -422,3 +422,54 @@ func TestImagesAndGalleriesLeaveOutWhatTheViewerBlocked(t *testing.T) {
 		}
 	}
 }
+
+type failingAssetLookup struct {
+	httpapi.ImageGalleryStore
+	failure error
+	calls   int
+}
+
+func (s *failingAssetLookup) ResolveGeneratedAssetContent(context.Context, string, string) (storage.GeneratedAssetContent, error) {
+	s.calls++
+	return storage.GeneratedAssetContent{}, s.failure
+}
+
+func TestGeneratedImageReadSeparatesDenialsMissingAndInterruptedLookups(t *testing.T) {
+	for _, tc := range []struct {
+		name                 string
+		deny, canceled       bool
+		policyErr, lookupErr error
+		status               int
+		code                 string
+		calls                int
+	}{
+		{name: "disabled", deny: true, status: 403, code: "images_disabled_by_policy"},
+		{name: "policy timeout", policyErr: context.DeadlineExceeded, status: 503, code: "client_policy_unavailable"},
+		{name: "left during policy", canceled: true, policyErr: context.Canceled, status: 499, code: "client_closed_request"},
+		{name: "missing", lookupErr: storage.ErrGeneratedAssetNotFound, status: 404, code: "asset_not_found", calls: 1},
+		{name: "store timeout", lookupErr: context.DeadlineExceeded, status: 503, code: "asset_delivery_unavailable", calls: 1},
+		{name: "left during read", canceled: true, lookupErr: context.Canceled, status: 499, code: "client_closed_request", calls: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			lookup := &failingAssetLookup{failure: tc.lookupErr}
+			policy := &scriptedPolicies{next: func(_ context.Context, p storage.EffectiveClientPolicy) (storage.EffectiveClientPolicy, error) {
+				p.Rules.ImagesAllowed = !tc.deny
+				return p, tc.policyErr
+			}}
+			routes := httpapi.NewTestHandler(t, httpapi.Dependencies{
+				ImageGalleries: lookup, ClientPolicies: policy,
+				Identity: identityResolverStub{principal: httpapi.Principal{Kind: httpapi.PrincipalOIDCUser, Subject: "viewer", Roles: []string{"user"}}},
+			}).Routes()
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			if tc.canceled {
+				cancel()
+			}
+			response := httptest.NewRecorder()
+			routes.ServeHTTP(response, httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/libraries/library/generated-assets/asset/content", nil))
+			if response.Code != tc.status || !strings.Contains(response.Body.String(), tc.code) || lookup.calls != tc.calls {
+				t.Fatalf("status %d body %q calls %d", response.Code, response.Body, lookup.calls)
+			}
+		})
+	}
+}

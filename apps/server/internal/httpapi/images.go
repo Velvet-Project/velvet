@@ -645,6 +645,10 @@ func (handler *Handler) serveGeneratedAssetContent(response http.ResponseWriter,
 		return
 	}
 	content, err := handler.imageGalleries.ResolveGeneratedAssetContent(request.Context(), request.PathValue("libraryId"), request.PathValue("assetId"))
+	if err != nil && !errors.Is(err, storage.ErrGeneratedAssetNotFound) {
+		writeAPIError(response, request, http.StatusServiceUnavailable, "asset_delivery_unavailable", "Generated asset information is temporarily unavailable.")
+		return
+	}
 	if err != nil {
 		writeAPIError(response, request, http.StatusNotFound, "asset_not_found", "Generated asset content was not found.")
 		return
