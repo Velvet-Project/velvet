@@ -46,6 +46,8 @@ export function createFakeOwnerCore({
     feedback: [],
     // A status every write answers with instead of storing (503 is user_data_unavailable).
     refuseWrites: 0,
+    // A path whose reads answer 503.
+    unreadable: '',
     // External players (Core's playback targets) and the active handoffs, by grant id.
     playbackTargets: [{ id: 'deovr', name: 'DeoVR' }],
     handoffs: new Map(),
@@ -83,6 +85,7 @@ export function createFakeOwnerCore({
   };
 
   const read = (url) => {
+    if (url.pathname === state.unreadable) return refusal(503, 'user_data_unavailable');
     if (url.pathname === '/api/v1/user-data') {
       return answer(200, { clearGenerations: { ...state.generations } });
     }

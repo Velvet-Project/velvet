@@ -684,6 +684,15 @@ export function createVelvetProtocolCatalog({
     'excludeStudioId',
     'excludeTagId',
   ];
+  const BLOCK_FILTERS = SCENE_FILTERS.filter((name) => name.startsWith('exclude'));
+  // A filter may hold several IDs (Core requires each), sent as repeated parameters.
+  const appendFilters = (parameters, names, filters) => {
+    for (const name of names) {
+      for (const value of [filters[name]].flat()) {
+        if (value) parameters.append(name, String(value));
+      }
+    }
+  };
   // `category` is the account's content category (straight, gay, trans); omitted for all.
   const availableMedia = { headers: { 'Velvet-Available-Only': 'true' } };
   const listScenePage = async ({
@@ -708,12 +717,7 @@ export function createVelvetProtocolCatalog({
     if (video === 'vr' || video === 'flat') parameters.set('video', video);
     if (CONTENT_CATEGORIES.has(category)) parameters.set('category', category);
     if (query) parameters.set('q', String(query).slice(0, 500));
-    // A filter may hold several IDs (Core requires each), sent as repeated parameters.
-    for (const name of SCENE_FILTERS) {
-      for (const value of [filters[name]].flat()) {
-        if (value) parameters.append(name, String(value));
-      }
-    }
+    appendFilters(parameters, SCENE_FILTERS, filters);
     if (cursor) parameters.set('cursor', String(cursor));
     const page = await request(
       `/api/v1/libraries/${encodeURIComponent(libraryId)}/scenes?${parameters}`,
@@ -815,7 +819,15 @@ export function createVelvetProtocolCatalog({
   // performers and studios only (Core refuses it on tags).
   const listEntityDirectoryPage = async (
     kind,
-    { video = '', cursor = '', limit = 24, sort = 'name', query = '', category = '' } = {}
+    {
+      video = '',
+      cursor = '',
+      limit = 24,
+      sort = 'name',
+      query = '',
+      category = '',
+      excludeEntityId = [],
+    } = {}
   ) => {
     const libraryId = await getLibraryId();
     const order = DIRECTORY_SORTS.has(sort) ? sort : 'name';
@@ -828,6 +840,7 @@ export function createVelvetProtocolCatalog({
     if (video === 'vr' || video === 'flat') parameters.set('video', video);
     if (kind !== 'tag' && CONTENT_CATEGORIES.has(category)) parameters.set('category', category);
     if (query) parameters.set('q', String(query).slice(0, 500));
+    appendFilters(parameters, ['excludeEntityId'], { excludeEntityId });
     if (cursor) parameters.set('cursor', String(cursor));
     const page = await request(
       `/api/v1/libraries/${encodeURIComponent(libraryId)}/entity-directory?${parameters}`
@@ -882,13 +895,18 @@ export function createVelvetProtocolCatalog({
   };
 
   // Core's catalog search over the given kinds, as discovery results (kind, id, title, artwork).
-  const searchDiscovery = async (query, { kinds = [], limit = 50 } = {}) => {
+  const searchDiscovery = async (
+    query,
+    { kinds = [], limit = 50, category = '', ...blocks } = {}
+  ) => {
     const libraryId = await getLibraryId();
     const parameters = new URLSearchParams({
       q: String(query || '').slice(0, 500),
       limit: String(boundedInteger(limit, 50, MAX_PAGE_SIZE)),
     });
     for (const kind of kinds) parameters.append('kind', kind);
+    if (CONTENT_CATEGORIES.has(category)) parameters.set('category', category);
+    appendFilters(parameters, BLOCK_FILTERS, blocks);
     const page = await request(
       `/api/v1/libraries/${encodeURIComponent(libraryId)}/search?${parameters}`
     );
