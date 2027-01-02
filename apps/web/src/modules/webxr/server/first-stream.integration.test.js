@@ -32,13 +32,17 @@ describe('the first start of a headset stream', () => {
   let revoked;
   let published;
   let refuse;
+  let status;
+  let scripts;
   let hold;
+  let silent;
+  let endedAs;
 
   beforeEach(async () => {
     core = createFakeCoreDeviceCredentials();
     device = core.create({ username: 'viewer', deviceName: 'Quest', purpose: 'deovr' });
     [sessions, masters, revoked, published, refuse] = [[], [], [], false, 0];
-    hold = 20;
+    [status, scripts, hold, silent, endedAs] = ['running', 0, 20, false, null];
     const fetchImpl = async (url, init = {}) => {
       const allowed = await core.fetchImpl(url, init);
       if (!allowed.ok && allowed.status !== 404) return allowed;
@@ -49,8 +53,20 @@ describe('the first start of a headset stream', () => {
         return json(200, { sessionId: sessions.at(-1) });
       }
       const session = pathname.match(/\/playback-sessions\/([^/]+)/)?.[1];
+      if (session && pathname.endsWith(session) && init.method !== 'DELETE') {
+        scripts += 1;
+        // A Core that says nothing, until the gateway gives up on it.
+        if (silent) {
+          await Promise.race([once(init.signal || new EventTarget(), 'abort'), soon(1_000)]);
+          init.signal?.throwIfAborted();
+        }
+        const url = `/api/v1/playback-sessions/${session}/resources/script`;
+        const timedActions = published ? [{ axis: 'stroke', url }] : [];
+        return json(200, { status, timedActions });
+      }
       if (init.method === 'DELETE') {
         revoked.push(session);
+        endedAs = init.headers;
         return new Response(null, { status: 204 });
       }
       if (pathname.endsWith('/master.m3u8')) {
@@ -188,6 +204,11 @@ describe('the first start of a headset stream', () => {
     await expect(fetch(stream, { signal: AbortSignal.timeout(20) })).rejects.toThrow();
     await vi.waitFor(() => expect(revoked).toEqual(['session-1']));
     expect(sessions).toHaveLength(1);
+    // Ended as the owner of the player's code: Core knows the session under no other name.
+    expect(endedAs).toMatchObject({
+      'Velvet-Device-Credential': Buffer.from(`viewer:${device.code}`).toString('base64'),
+      'Velvet-Device-Protocol': 'deovr',
+    });
   });
 
   it('never ends one that plays, after a slow start, a hang-up and a seek', async () => {
@@ -234,5 +255,47 @@ describe('the first start of a headset stream', () => {
     published = true;
     expect((await fetch(stream)).status).toBe(200);
     expect(sessions).toHaveLength(2);
+  });
+
+  it('waits for a script in one session, and serves it while the video is still being made', async () => {
+    const script = (await videoJson()).fleshlight[0].url;
+    for (let index = 0; index < 3; index += 1) {
+      const answer = await fetch(script);
+      expect([answer.status, answer.headers.get('retry-after')]).toEqual([503, '1']);
+    }
+    setTimeout(() => (published = true), 20);
+    expect((await fetch(script)).status).toBe(200);
+    expect(sessions).toHaveLength(1);
+    // Nothing is ended: a later request can find it made.
+    await soon(120);
+    expect(revoked).toEqual([]);
+  });
+
+  it('limits the wait for a script, and ends it when the player leaves', async () => {
+    silent = true;
+    const script = (await videoJson()).fleshlight[0].url;
+    const before = Date.now();
+    expect((await fetch(script)).status).toBe(503);
+    expect(Date.now() - before).toBeLessThan(600);
+    // More hang-ups than one sign-in may have requests waiting: none keeps its place.
+    await Promise.all(
+      Array.from({ length: 8 }, () =>
+        expect(fetch(script, { signal: AbortSignal.timeout(20) })).rejects.toThrow()
+      )
+    );
+    await soon(20);
+    setTimeout(() => (published = true), 30);
+    const [stream] = await links();
+    expect((await fetch(stream)).status).toBe(200);
+    expect(masters.every(({ search }) => search === '?wait=1')).toBe(true);
+  });
+
+  it('asks once for a script that failed or is not there', async () => {
+    const script = (await videoJson()).fleshlight[0].url;
+    status = 'failed';
+    expect((await fetch(script)).status).toBe(409);
+    status = 'ready';
+    expect((await fetch(script)).status).toBe(404);
+    expect([sessions.length, scripts]).toEqual([2, 2]);
   });
 });

@@ -19,6 +19,9 @@ const MEDIA_HEADERS = [
   'last-modified',
 ];
 
+// A session's states before it has published everything.
+const PREPARING = new Set(['pending', 'running']);
+
 const optionalDimension = (value, maximum) => {
   const parsed = Number.parseInt(String(value || ''), 10);
   return parsed > 0 ? Math.min(parsed, maximum) : 0;
@@ -335,22 +338,42 @@ export function createImmersivePlaybackGateway({
     // planned like the video it goes with and never needs a conversion Core cannot make.
     async streamTimedAction(req, res, sceneId, axis = 'stroke', options = {}) {
       const { client, headers } = coreFor(req);
-      const { plan } = await createSession(req, sceneId, options);
-      const manifest = await client.getSession(plan.sessionId, { headers });
-      if (manifest.status !== 'ready') {
-        res.setHeader('retry-after', '2');
-        return res.status(425).json({ error: 'Timed action is not ready' });
+      const { sessionId, upstream: script } = await firstStreams.open({
+        login: loginOf(req),
+        delivery: ['script', ...deliveryOf(req, sceneId, options)],
+        start: async () => (await createSession(req, sceneId, options)).plan.sessionId,
+        // Core lists a session's scripts from its first playlist on.
+        ask: async (id, { signal }) => {
+          let manifest;
+          try {
+            manifest = await client.getSession(id, { headers, signal });
+          } catch (error) {
+            if (error.status === 404) return { status: 404 };
+            throw error;
+          }
+          // Core names the track's content `url` (PlaybackTimedActionResource). The DeoVR and Hub
+          // script routes both read it here.
+          const track = (manifest.timedActions || []).find((item) => item.axis === axis);
+          const resource = /\/resources\/([^/?]+)/.exec(String(track?.url || ''))?.[1];
+          if (resource) return { status: 200, resource };
+          if (manifest.status === 'failed') return { status: 409 };
+          const preparing = PREPARING.has(manifest.status) && !manifest.timedActions?.length;
+          return { status: preparing ? 425 : 404 };
+        },
+        response: res,
+      });
+      if (!script) return undefined;
+      if (script.preparing) return answerPreparing(res);
+      if (!script.resource) {
+        return script.status === 409
+          ? res.status(409).json({ error: 'Timed action could not be prepared' })
+          : res.status(404).json({ error: 'Timed action not found' });
       }
-      // Core names the track's content `url` (PlaybackTimedActionResource). The DeoVR and Hub
-      // script routes both read it here.
-      const track = (manifest.timedActions || []).find((item) => item.axis === axis);
-      const resource = /\/resources\/([^/?]+)/.exec(String(track?.url || ''));
-      if (!resource) return res.status(404).json({ error: 'Timed action not found' });
-      const upstream = await client.fetchResource(plan.sessionId, resource[1], {
+      const upstream = await client.fetchResource(sessionId, script.resource, {
         method: 'GET',
         headers,
       });
-      await proxy(upstream, req, res, '');
+      return proxy(upstream, req, res, '');
     },
     async streamResource(req, res, sessionId, resourceId, { binding = '' } = {}) {
       const handle = String(req.query?.playSessionId || '');

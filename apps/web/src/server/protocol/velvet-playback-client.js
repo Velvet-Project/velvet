@@ -83,8 +83,8 @@ export function createVelvetPlaybackClient({ baseUrl, token, fetchImpl = globalT
           ...(previewOnly ? { previewOnly: true } : {}),
         },
       }),
-    getSession: (sessionId, { headers = {} } = {}) =>
-      readJSON(`/api/v1/playback-sessions/${encodeURIComponent(sessionId)}`, { headers }),
+    getSession: (sessionId, { headers = {}, signal } = {}) =>
+      readJSON(`/api/v1/playback-sessions/${encodeURIComponent(sessionId)}`, { headers, signal }),
     // `wait`: Core holds its answer until the playlist is there, at most 10 s (first-stream.js).
     fetchMaster: (sessionId, { wait = false, ...options } = {}) =>
       request(
