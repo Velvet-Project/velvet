@@ -51,6 +51,10 @@ msgstr "اتصال‌های موجود تغییر نمی‌کنند."
 msgid "First skipped file"
 msgstr "اولین فایل نادیده‌گرفته‌شده"
 
+#: src/app/pages/admin/CatalogTransferAdmin.tsx:112
+msgid "Markers are not read over the connection. To bring them along, import the export ZIP instead."
+msgstr "نشانگرها از طریق اتصال خوانده نمی‌شوند. برای آوردن آن‌ها، به‌جای آن فایل ZIP خروجی را درون‌ریزی کنید."
+
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:497
 msgid "New scenes are searched as they are scanned either way. Searching now sends a request for each unmatched scene. You can start it later from the provider."
 msgstr "صحنه‌های جدید در هر صورت هنگام اسکن جستجو می‌شوند. جستجوی اکنون برای هر صحنهٔ تطبیق‌نیافته یک درخواست می‌فرستد. می‌توانید بعداً آن را از ارائه‌دهنده شروع کنید."
@@ -66,6 +70,10 @@ msgstr "قرار دادن جستجوی فراداده با {providerName} در �
 #: src/app/pages/admin/LibraryScanAdmin.tsx:374
 msgid "Scan again once the files contain data."
 msgstr "وقتی فایل‌ها حاوی داده شدند، دوباره اسکن کنید."
+
+#: src/app/pages/admin/CatalogTransferAdmin.tsx:110
+msgid "These scenes have no title in Stash. Add one there before you import, then preview again."
+msgstr "این صحنه‌ها در Stash عنوان ندارند. پیش از درون‌ریزی آنجا عنوانی اضافه کنید و دوباره پیش‌نمایش بگیرید."
 
 #. placeholder {0}: emptyFiles.count
 #: src/app/pages/admin/LibraryScanAdmin.tsx:363
@@ -3071,8 +3079,8 @@ msgid "Connect plugin"
 msgstr "اتصال افزونه"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:381
-msgid "Connect read-only to Stash v0.31.1, preview every change, then import the exact previewed snapshot. Velvet never modifies your Stash installation."
-msgstr "به‌صورت فقط‌خواندنی به Stash v0.31.1 متصل شوید، همهٔ تغییرات را پیش‌نمایش کنید و سپس دقیقاً همان نسخهٔ پیش‌نمایش‌شده را درون‌ریزی کنید. Velvet هرگز نصب Stash شما را تغییر نمی‌دهد."
+msgid "Connect read-only to Stash (v0.31.1, v0.32.0, v0.32.1), preview every change, then import the exact previewed snapshot. Velvet never modifies your Stash installation."
+msgstr "به‌صورت فقط‌خواندنی به Stash (v0.31.1, v0.32.0, v0.32.1) متصل شوید، همهٔ تغییرات را پیش‌نمایش کنید و سپس دقیقاً همان نسخهٔ پیش‌نمایش‌شده را درون‌ریزی کنید. Velvet هرگز نصب Stash شما را تغییر نمی‌دهد."
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:398
 msgid "Connect to Stash"

@@ -271,6 +271,7 @@ func TestStashAPIConnectionIsReadOnlyAndProducesAnImportPlan(t *testing.T) {
 			"VelvetStashPerformers": `{"data":{"findPerformers":{"count":1,"performers":[{"id":"p1","name":"Alex","details":"Performer","disambiguation":"","alias_list":[],"stash_ids":[]}]}}}`,
 			"VelvetStashStudios":    `{"data":{"findStudios":{"count":1,"studios":[{"id":"s1","name":"Studio","details":"","aliases":[],"stash_ids":[]}]}}}`,
 			"VelvetStashTags":       `{"data":{"findTags":{"count":1,"tags":[{"id":"t1","name":"Feature","description":"","aliases":[]}]}}}`,
+			"VelvetStashMarkers":    `{"data":{"findSceneMarkers":{"count":0}}}`,
 			"VelvetStashGroups":     `{"data":{"findGroups":{"count":0,"groups":[]}}}`,
 			"VelvetStashScenes":     `{"data":{"findScenes":{"count":1,"scenes":[{"id":"1","title":"Imported over API","details":"","urls":[],"stash_ids":[],"studio":{"name":"Studio"},"performers":[{"name":"Alex"}],"tags":[{"name":"Feature"}],"files":[{"path":"/old/media/scene.mp4","duration":30,"video_codec":"h264","audio_codec":"aac","format":"mp4","width":1920,"height":1080,"bit_rate":1000}] }]}}}`,
 		}

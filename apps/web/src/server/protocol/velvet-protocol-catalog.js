@@ -5,6 +5,7 @@ import {
   normalizeProtocolItemsQuery,
   scoreProtocolScene,
 } from '../../modules/webxr/server/protocol-browse-query.js';
+import { createListPositions } from './scene-list-memory.js';
 
 // Core answers 426 to any other version.
 const API_VERSION = 'v1';
@@ -434,6 +435,73 @@ export function createVelvetProtocolCatalog({
     );
   };
 
+  // Players that ask for the same page at once share its one request.
+  const listRequests = new Map();
+  const shareScenePage = (filters) => {
+    const key = JSON.stringify(filters);
+    if (!listRequests.has(key)) {
+      listRequests.set(
+        key,
+        listScenePage(filters).finally(() => listRequests.delete(key))
+      );
+    }
+    return listRequests.get(key);
+  };
+
+  // Core's entity answer names its oldest 200 scenes. This reads `count` more, `skip` after those, in
+  // the same order from the scene list. `named` are left out rather than counted off: a tag's answer
+  // also names scenes tagged only through a marker, which the list does not have.
+  const positions = createListPositions();
+  const listScenesAfterNamed = async ({ kind, entityId, named, sceneCount, skip, count }) => {
+    const filters = { sort: 'created_at', direction: 'asc', [`${kind}Id`]: entityId };
+    const list = JSON.stringify(filters);
+    // `passed` scenes that are not named come before `cursor`. `apart` named ones are not in the
+    // list; `beyond` is how many scenes the entity has in all that the list does not.
+    let [passed, place] = positions.nearest(list, skip) || [0, null];
+    let cursor = place?.cursor || '';
+    let apart = place?.apart;
+    const startOver = () => {
+      positions.forget(list);
+      [passed, place, cursor, apart] = [0, null, '', undefined];
+    };
+    const scenes = [];
+    let listed = 0;
+    while (scenes.length < count) {
+      const wanted = Math.max(0, skip - passed) + count - scenes.length;
+      let page;
+      try {
+        page = await shareScenePage({
+          ...filters,
+          // From the start, the named ones come first.
+          limit: Math.min(MAX_PAGE_SIZE, wanted + (cursor ? 0 : named.size)),
+          cursor,
+        });
+      } catch (error) {
+        // Core no longer takes a remembered cursor.
+        if (error.status !== 400 || !place) throw error;
+        startOver();
+        continue;
+      }
+      listed = page.total;
+      const beyond = sceneCount - listed;
+      if (place && place.beyond !== beyond) {
+        // Scenes came or went that only one of the two knows, so the counts no longer fit.
+        startOver();
+        continue;
+      }
+      place = null;
+      const others = page.items.filter((scene) => !named.has(scene.id));
+      apart ??= named.size - (page.items.length - others.length);
+      scenes.push(...others.slice(Math.max(0, skip - passed)).slice(0, count - scenes.length));
+      passed += others.length;
+      // An empty page or the same cursor again would loop.
+      if (!page.nextCursor || page.nextCursor === cursor || !page.items.length) break;
+      cursor = page.nextCursor;
+      positions.set(list, passed, { cursor, apart, beyond });
+    }
+    return { scenes, total: listed + apart };
+  };
+
   const getEntityScenePage = async ({
     entityId,
     entityKind,
@@ -456,9 +524,32 @@ export function createVelvetProtocolCatalog({
             entityKind: entityKind || graph.entity.kind,
           })
         : null;
-    const related = page
-      ? page.scenes
-      : (graph.scenes || []).slice(safeStart, safeStart + safeLimit);
+    let related = page?.scenes;
+    let total = page?.total;
+    if (!page) {
+      const named = graph.scenes || [];
+      related = named.slice(safeStart, safeStart + safeLimit);
+      total = Number(graph.sceneCount || related.length);
+      const kind = entityKind || graph.entity?.kind;
+      if (
+        related.length < safeLimit &&
+        safeStart < total &&
+        total > named.length &&
+        ['performer', 'studio', 'tag'].includes(kind)
+      ) {
+        const more = await listScenesAfterNamed({
+          kind,
+          // The entity's own ID: the asked one may have been merged into it, which the list ignores.
+          entityId: graph.entity?.id || entityId,
+          named: new Set(named.map((scene) => scene.id)),
+          sceneCount: total,
+          skip: Math.max(0, safeStart - named.length),
+          count: safeLimit - related.length,
+        });
+        related = [...related, ...more.scenes];
+        total = more.total;
+      }
+    }
     const scenes = await getScenesByIds(related.map((scene) => scene.id));
     const progressMap = playbackStore?.getAllPlaybackProgress?.(userId) || new Map();
     const favoriteIds = await getUserFavoriteIds(userId);
@@ -468,7 +559,7 @@ export function createVelvetProtocolCatalog({
         playbackProgress: progressMap.get(scene.id),
         isFavorite: favoriteIds.has(scene.id),
       })),
-      total: page ? page.total : Number(graph.sceneCount || related.length),
+      total,
       startIndex: safeStart,
     };
   };
@@ -593,6 +684,15 @@ export function createVelvetProtocolCatalog({
     'excludeStudioId',
     'excludeTagId',
   ];
+  const BLOCK_FILTERS = SCENE_FILTERS.filter((name) => name.startsWith('exclude'));
+  // A filter may hold several IDs (Core requires each), sent as repeated parameters.
+  const appendFilters = (parameters, names, filters) => {
+    for (const name of names) {
+      for (const value of [filters[name]].flat()) {
+        if (value) parameters.append(name, String(value));
+      }
+    }
+  };
   // `category` is the account's content category (straight, gay, trans); omitted for all.
   const availableMedia = { headers: { 'Velvet-Available-Only': 'true' } };
   const listScenePage = async ({
@@ -617,12 +717,7 @@ export function createVelvetProtocolCatalog({
     if (video === 'vr' || video === 'flat') parameters.set('video', video);
     if (CONTENT_CATEGORIES.has(category)) parameters.set('category', category);
     if (query) parameters.set('q', String(query).slice(0, 500));
-    // A filter may hold several IDs (Core requires each), sent as repeated parameters.
-    for (const name of SCENE_FILTERS) {
-      for (const value of [filters[name]].flat()) {
-        if (value) parameters.append(name, String(value));
-      }
-    }
+    appendFilters(parameters, SCENE_FILTERS, filters);
     if (cursor) parameters.set('cursor', String(cursor));
     const page = await request(
       `/api/v1/libraries/${encodeURIComponent(libraryId)}/scenes?${parameters}`,
@@ -724,7 +819,15 @@ export function createVelvetProtocolCatalog({
   // performers and studios only (Core refuses it on tags).
   const listEntityDirectoryPage = async (
     kind,
-    { video = '', cursor = '', limit = 24, sort = 'name', query = '', category = '' } = {}
+    {
+      video = '',
+      cursor = '',
+      limit = 24,
+      sort = 'name',
+      query = '',
+      category = '',
+      excludeEntityId = [],
+    } = {}
   ) => {
     const libraryId = await getLibraryId();
     const order = DIRECTORY_SORTS.has(sort) ? sort : 'name';
@@ -737,6 +840,7 @@ export function createVelvetProtocolCatalog({
     if (video === 'vr' || video === 'flat') parameters.set('video', video);
     if (kind !== 'tag' && CONTENT_CATEGORIES.has(category)) parameters.set('category', category);
     if (query) parameters.set('q', String(query).slice(0, 500));
+    appendFilters(parameters, ['excludeEntityId'], { excludeEntityId });
     if (cursor) parameters.set('cursor', String(cursor));
     const page = await request(
       `/api/v1/libraries/${encodeURIComponent(libraryId)}/entity-directory?${parameters}`
@@ -791,13 +895,18 @@ export function createVelvetProtocolCatalog({
   };
 
   // Core's catalog search over the given kinds, as discovery results (kind, id, title, artwork).
-  const searchDiscovery = async (query, { kinds = [], limit = 50 } = {}) => {
+  const searchDiscovery = async (
+    query,
+    { kinds = [], limit = 50, category = '', ...blocks } = {}
+  ) => {
     const libraryId = await getLibraryId();
     const parameters = new URLSearchParams({
       q: String(query || '').slice(0, 500),
       limit: String(boundedInteger(limit, 50, MAX_PAGE_SIZE)),
     });
     for (const kind of kinds) parameters.append('kind', kind);
+    if (CONTENT_CATEGORIES.has(category)) parameters.set('category', category);
+    appendFilters(parameters, BLOCK_FILTERS, blocks);
     const page = await request(
       `/api/v1/libraries/${encodeURIComponent(libraryId)}/search?${parameters}`
     );

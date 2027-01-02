@@ -51,6 +51,10 @@ msgstr "Vorhandene Verbindungen bleiben unverändert."
 msgid "First skipped file"
 msgstr "Erste übersprungene Datei"
 
+#: src/app/pages/admin/CatalogTransferAdmin.tsx:112
+msgid "Markers are not read over the connection. To bring them along, import the export ZIP instead."
+msgstr "Markierungen werden über die Verbindung nicht gelesen. Um sie mitzunehmen, importieren Sie stattdessen das Export-ZIP."
+
 #: src/app/pages/admin/MetadataProvidersAdmin.tsx:497
 msgid "New scenes are searched as they are scanned either way. Searching now sends a request for each unmatched scene. You can start it later from the provider."
 msgstr "Neue Szenen werden in jedem Fall beim Scannen durchsucht. Eine Suche jetzt sendet eine Anfrage für jede nicht zugeordnete Szene. Sie können sie auch später beim Anbieter starten."
@@ -66,6 +70,10 @@ msgstr "Eine Metadatensuche mit {providerName} für nicht zugeordnete Szenen in 
 #: src/app/pages/admin/LibraryScanAdmin.tsx:374
 msgid "Scan again once the files contain data."
 msgstr "Erneut scannen, sobald die Dateien Daten enthalten."
+
+#: src/app/pages/admin/CatalogTransferAdmin.tsx:110
+msgid "These scenes have no title in Stash. Add one there before you import, then preview again."
+msgstr "Diese Szenen haben in Stash keinen Titel. Fügen Sie dort vor dem Import einen hinzu und starten Sie die Vorschau erneut."
 
 #. placeholder {0}: emptyFiles.count
 #: src/app/pages/admin/LibraryScanAdmin.tsx:363
@@ -3071,8 +3079,8 @@ msgid "Connect plugin"
 msgstr "Plugin verbinden"
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:381
-msgid "Connect read-only to Stash v0.31.1, preview every change, then import the exact previewed snapshot. Velvet never modifies your Stash installation."
-msgstr "Verbinden Sie sich schreibgeschützt mit Stash v0.31.1, prüfen Sie jede Änderung in der Vorschau und importieren Sie dann genau den Snapshot aus der Vorschau. Velvet verändert Ihre Stash-Installation niemals."
+msgid "Connect read-only to Stash (v0.31.1, v0.32.0, v0.32.1), preview every change, then import the exact previewed snapshot. Velvet never modifies your Stash installation."
+msgstr "Verbinden Sie sich schreibgeschützt mit Stash (v0.31.1, v0.32.0, v0.32.1), prüfen Sie jede Änderung in der Vorschau und importieren Sie dann genau den Snapshot aus der Vorschau. Velvet verändert Ihre Stash-Installation niemals."
 
 #: src/app/pages/admin/CatalogTransferAdmin.tsx:398
 msgid "Connect to Stash"

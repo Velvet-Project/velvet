@@ -60,6 +60,7 @@ import {
   createHeadsetApiRouter,
 } from '../modules/webxr/server/headset-api-routes.js';
 import { createHeadsetSessionCore } from '../modules/webxr/server/headset-session-core.js';
+import { createHeadsetSessionMedia } from '../modules/webxr/server/headset-session-media.js';
 import {
   getPluginClientEntryPath,
   loadPluginRuntime,
@@ -1393,11 +1394,22 @@ app.use(createDeviceTokenRouter());
 // are DeoVR's grant-sealed /deovr/m/... routes, so they share one grant key. Query-token auth is
 // accepted only by DeoVR; the Hub's API takes only the browser session.
 if (VR_ENABLED && webxrCatalog) {
+  // A browser session's headset media go to Core with that session's own token.
+  const headsetSessionMedia = AUTH_DISABLED
+    ? null
+    : createHeadsetSessionMedia({
+        baseUrl: VELVET_SERVER_URL,
+        refreshSessionAccessToken: oidcSessionRenewal.refreshAccessToken,
+        expireSession: endBrowserSession,
+        logger,
+      });
   const deovrPlayback = VELVET_PROTOCOL_SERVICE_TOKEN
     ? createImmersivePlaybackGateway({
         baseUrl: VELVET_SERVER_URL,
         token: VELVET_PROTOCOL_SERVICE_TOKEN,
         protocolBase: (req) => `/deovr/m/${req.deovrMediaGrant}`,
+        sessionMedia: headsetSessionMedia,
+        authDisabled: AUTH_DISABLED,
       })
     : null;
   if (headsetGrantKey) {
@@ -1412,6 +1424,7 @@ if (VR_ENABLED && webxrCatalog) {
         publicUrl: process.env.PUBLIC_URL || '',
         logger,
         sessionAccounts,
+        sessionMedia: headsetSessionMedia,
         trustedProxies: WEB_TRUST,
       })
     );

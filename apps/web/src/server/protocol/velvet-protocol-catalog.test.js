@@ -510,6 +510,10 @@ describe('session reads for the headset API', () => {
     expect(last()).toBe('entity-directory?kind=tag&sort=birth_date&direction=desc&limit=24');
     await catalog.listEntityDirectoryPage('studio', { sort: 'bogus' });
     expect(last()).toBe('entity-directory?kind=studio&sort=name&direction=asc&limit=24');
+    await catalog.listEntityDirectoryPage('studio', { excludeEntityId: ['a', 'b'] });
+    expect(last()).toBe(
+      'entity-directory?kind=studio&sort=name&direction=asc&limit=24&excludeEntityId=a&excludeEntityId=b'
+    );
   });
 
   it('reads the account or library recommendations with seed, category and video', async () => {
@@ -533,5 +537,11 @@ describe('session reads for the headset API', () => {
     const items = await catalog.searchDiscovery('st', { kinds: ['scene', 'tag'] });
     expect(last()).toBe('search?q=st&limit=50&kind=scene&kind=tag');
     expect(items).toEqual([{ kind: 'tag', id: sceneId }]);
+    await catalog.searchDiscovery('st', { excludeSceneId: ['a'], excludeTagId: ['b', 'c'] });
+    expect(last()).toBe('search?q=st&limit=50&excludeSceneId=a&excludeTagId=b&excludeTagId=c');
+    await catalog.searchDiscovery('st', { category: 'trans' });
+    expect(last()).toBe('search?q=st&limit=50&category=trans');
+    await catalog.searchDiscovery('st', { category: 'all' });
+    expect(last()).toBe('search?q=st&limit=50');
   });
 });

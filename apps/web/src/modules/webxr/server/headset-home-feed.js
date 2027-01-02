@@ -9,7 +9,7 @@ import {
 } from '../../homepage/homeFeed.ts';
 import { HOMEPAGE_DISCOVERY_SEED } from '../../recommendations/feed.ts';
 import { shouldShowContinueWatching } from '../../../platform/discovery/personalization.ts';
-import { headsetExcludedEntities } from './headset-account-filters.js';
+import { headsetEntityBlocked, headsetExcludedEntities } from './headset-account-filters.js';
 
 // Continue cards on Web's Home (continueWatchingQueryOptions.ts HOME_CONTINUE_LIMIT).
 export const HOME_CONTINUE_LIMIT = 20;
@@ -134,6 +134,7 @@ export function headsetHomeInput(home, hub) {
   );
   const scenes = home.favoriteScenes || new Set();
   const continuing = (home.continuing || []).filter((row) => row?.scene?.id);
+  const excludedEntities = headsetExcludedEntities(visual.excludedEntities);
   const input = {
     now: hub.now,
     libraryId: home.libraryId,
@@ -143,7 +144,7 @@ export function headsetHomeInput(home, hub) {
     vrFilter: hub.vrFilter,
     watchedSceneVisibility: visual.watchedSceneVisibility === 'hide' ? 'hide' : 'show',
     thumbnailSize: hub.thumbnailSize,
-    excludedEntities: headsetExcludedEntities(visual.excludedEntities),
+    excludedEntities,
     catalog: (home.catalog || []).map(toRecommendationScene),
     candidates: (home.candidates || []).map((item) => ({
       ...toRecommendationScene(item.scene),
@@ -156,7 +157,10 @@ export function headsetHomeInput(home, hub) {
       personal && hub.sessionMode !== 'ghost'
         ? (home.history || []).filter((entry) => !entry.unavailable).map(historyEntry)
         : [],
-    directory: (home.directory || []).map(directoryEntry),
+    // Blocked performers stay out of the performer row (useHomepageFeed.ts performersData).
+    directory: (home.directory || [])
+      .filter((entity) => !headsetEntityBlocked('performer', entity.id, excludedEntities))
+      .map(directoryEntry),
     favoritePerformers: (favorites.performers || []).map(({ id, name }) => ({ id, name })),
     signals: {
       collectionsEnabled: personal,

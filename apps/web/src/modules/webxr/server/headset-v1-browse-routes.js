@@ -3,6 +3,7 @@
 // thrown here.
 import {
   headsetBlockedFilters,
+  headsetEntityBlocked,
   headsetExcludedEntities,
   headsetSceneBlocked,
   headsetSceneInCategory,
@@ -41,6 +42,11 @@ const OWNER_LISTS = new Set(['collection', 'continue', 'history', 'following']);
 // Following reads at most this many followed studios (Core's anyStudioId bound).
 const FOLLOWED_STUDIOS_MAX = 50;
 const ENTITY_FILTERS = { studio: 'studioId', performer: 'performerId', tag: 'tagId' };
+const ENTITY_BLOCKS = {
+  studio: 'excludeStudioId',
+  performer: 'excludePerformerId',
+  tag: 'excludeTagId',
+};
 // The Hub's directory sorts: names A to Z, newest first, most scenes first.
 const DIRECTORY_SORTS = { name: 'name', recent: 'created_at', scenes: 'sceneCount' };
 const CATEGORIES = new Set(['straight', 'gay', 'trans']);
@@ -414,6 +420,8 @@ export function mountHeadsetBrowseRoutes(
       if (cursorText && !cursor) throw httpError(400);
       // Core refuses a category on tags.
       const category = kind === 'tag' ? undefined : await reads.category();
+      const excluded = await reads.excluded();
+      const blocked = headsetBlockedFilters(excluded)[ENTITY_BLOCKS[kind]];
       const page = await restartable(cursor?.c, () =>
         reads.catalog.listEntityDirectoryPage(kind, {
           ...(video ? { video } : {}),
@@ -421,10 +429,14 @@ export function mountHeadsetBrowseRoutes(
           limit: V1_PAGE_SIZE,
           sort,
           ...(category ? { category } : {}),
+          ...(blocked ? { excludeEntityId: blocked } : {}),
         })
       );
       return {
-        items: (page.items || []).map(entityRow),
+        // Core leaves the blocked ones out up to its bound; the page drops any past it.
+        items: (page.items || [])
+          .filter((entity) => !headsetEntityBlocked(kind, entity.id, excluded))
+          .map(entityRow),
         // Every entity the filters keep (Core's CatalogEntityDirectory.total); null when not a number.
         total: Number.isFinite(page.total) ? page.total : null,
         nextCursor: page.nextCursor ? encodeV1Cursor({ c: page.nextCursor, s: 0 }) : null,
@@ -468,15 +480,31 @@ export function mountHeadsetBrowseRoutes(
       const query = queryText(req.query.q) ?? '';
       const typed = query.trim();
       if (typed.length < QUERY_MIN || typed.length > QUERY_MAX) return { query, groups: {} };
+      const [category, excluded] = await Promise.all([reads.category(), reads.excluded()]);
       const results = await reads.catalog.searchDiscovery(typed, {
         kinds: SUGGEST_KINDS,
         limit: SUGGEST_READ,
+        ...(category ? { category } : {}),
+        ...headsetBlockedFilters(excluded),
       });
+      // Core leaves blocked content out up to its bounds; what is past them goes here.
       const group = (kind) =>
-        results.filter((result) => result?.kind === kind && result.id).slice(0, SUGGEST_GROUP);
-      const scenes = group('scene');
+        results
+          .filter(
+            (result) =>
+              result?.kind === kind && result.id && !headsetEntityBlocked(kind, result.id, excluded)
+          )
+          .slice(0, SUGGEST_GROUP);
+      const suggested = group('scene');
+      const listed = suggested.length
+        ? await reads.catalog.listScenesByIds(suggested.map((scene) => scene.id))
+        : [];
+      const hidden = new Set(
+        listed.filter((scene) => headsetSceneBlocked(scene, excluded)).map((scene) => scene.id)
+      );
+      const scenes = suggested.filter((scene) => !hidden.has(scene.id));
       const covers = new Map(
-        (scenes.length ? await reads.catalog.listScenesByIds(scenes.map((scene) => scene.id)) : [])
+        listed
           .filter((scene) => scene.artworkState === 'ready' && scene.artworkUrl)
           .map((scene) => [scene.id, scene.artworkUrl])
       );

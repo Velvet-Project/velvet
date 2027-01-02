@@ -170,7 +170,12 @@ const CORE_EXCLUSIONS = [
   ['tags', 'excludeTagId', 50],
 ];
 
-/** The blocked IDs a Core scene list read takes, as Web's browse sends them. */
+/** Whether a performer, studio or tag is itself blocked. */
+export function headsetEntityBlocked(kind, id, excluded) {
+  return (excluded?.[`${kind}s`] || []).some((entity) => entity.id === id);
+}
+
+/** The blocked IDs a Core scene list or search takes, as Web's browse sends them. */
 export function headsetBlockedFilters(excluded) {
   const filters = {};
   for (const [kind, name, bound] of CORE_EXCLUSIONS) {

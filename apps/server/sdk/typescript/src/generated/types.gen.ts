@@ -4706,7 +4706,7 @@ export type StashImportRequest = {
      */
     deploymentKey: string;
     /**
-     * Offline pinned v0.31.1 JSON export ZIP. Database files and source URLs are not accepted.
+     * Offline JSON export ZIP from Stash v0.31.1, v0.32.0 or v0.32.1. Database files and source URLs are not accepted.
      */
     archiveBase64: string;
     /**
@@ -4755,12 +4755,12 @@ export type StashConnectionApplyRequest = {
 };
 
 export type StashConnectionResult = {
-    version: 'v0.31.1';
+    version: 'v0.31.1' | 'v0.32.0' | 'v0.32.1';
     mediaRoots: Array<string>;
 };
 
 export type StashConnectionPreview = {
-    sourceVersion: 'v0.31.1';
+    sourceVersion: 'v0.31.1' | 'v0.32.0' | 'v0.32.1';
     digest: string;
     creates: number;
     associations: number;
@@ -4787,7 +4787,7 @@ export type StashImportAction = {
 };
 
 export type StashImportPlan = {
-    sourceVersion: 'v0.31.1';
+    sourceVersion: 'v0.31.1' | 'v0.32.0' | 'v0.32.1';
     digest: string;
     creates: Array<StashImportAction>;
     associations: Array<StashImportAction>;
@@ -26136,7 +26136,7 @@ export type ApplyStashConnectionErrors = {
      */
     403: ApiError;
     /**
-     * Stash changed after the confirmed preview and must be previewed again.
+     * Stash changed after the confirmed preview and must be previewed again, or part of it was imported before and nothing was changed.
      */
     409: ApiError;
     /**
@@ -26195,6 +26195,10 @@ export type ApplyStashImportErrors = {
      * The authenticated identity lacks the required user/admin role or device command scope.
      */
     403: ApiError;
+    /**
+     * The archive or its mapping changed after the preview, or part of it was imported before and nothing was changed.
+     */
+    409: ApiError;
     /**
      * The requested API version is not supported.
      */

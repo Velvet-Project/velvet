@@ -749,6 +749,44 @@ describe('/api/headset/v1 browse', () => {
     expect(tags.body.total).toBe(30);
   });
 
+  it('leaves blocked studios, performers and tags out of their directories', async () => {
+    await start();
+    // Fixture rows are fixtureUuid(900) and up. Core takes 50 of a kind; the rest go after the read.
+    const blocks = (first) =>
+      Array.from({ length: 51 }, (_, index) => ({
+        id: fixtureUuid(first + index),
+        name: 'Blocked',
+      }));
+    fixture.owner.state.visual = {
+      excludedEntities: {
+        performers: [{ id: fixtureUuid(901), name: 'performer 1' }],
+        studios: blocks(855),
+        scenes: [{ id: fixtureUuid(902), name: 'Scene' }],
+      },
+    };
+    const rows = async (kind) => ids((await getJson(`/directories/${kind}`)).body.items);
+    const sent = () => api.catalog.listEntityDirectoryPage.mock.lastCall[1].excludeEntityId;
+    const performers = await rows('performer');
+    expect(sent()).toEqual([fixtureUuid(901)]);
+    expect(performers).toHaveLength(23);
+    expect(performers).not.toContain(fixtureUuid(901));
+    // Only its own kind counts.
+    expect(performers).toContain(fixtureUuid(902));
+    const studios = await rows('studio');
+    expect(sent()).toEqual(
+      blocks(855)
+        .slice(0, 50)
+        .map(({ id }) => id)
+    );
+    expect(studios).not.toContain(fixtureUuid(905));
+    expect(studios).toContain(fixtureUuid(906));
+    await rows('tag');
+    expect(sent()).toBeUndefined();
+    // Settings that cannot be read block nothing, as in the other lists.
+    fixture.owner.state.unreadable = '/api/v1/user-settings/visual';
+    expect(await rows('performer')).toHaveLength(24);
+  });
+
   it('answers total null when Core gives no finite total', async () => {
     await start();
     const real = api.catalog.listEntityDirectoryPage;
@@ -956,6 +994,43 @@ describe('/api/headset/v1 browse', () => {
     for (const q of ['s', 'x'.repeat(201)]) {
       expect((await getJson(`/suggest?q=${q}`)).body).toEqual({ query: q, groups: {} });
     }
+  });
+
+  it('applies the content category and leaves blocked content out of the suggestions', async () => {
+    await start();
+    fixture.owner.state.visual = {
+      contentCategory: 'gay',
+      excludedEntities: {
+        performers: [
+          { id: fixtureUuid(600), name: 'Star 0' },
+          // Scenes 3 and 6 of the suggested ones carry it.
+          { id: fixtureUuid(800), name: 'Performer 0' },
+        ],
+        studios: [{ id: fixtureUuid(701), name: 'Studio 1' }],
+        tags: [{ id: fixtureUuid(752), name: 'Style 2' }],
+        scenes: [{ id: fixtureUuid(1), name: 'Scene 1' }],
+      },
+    };
+    const { groups } = (await getJson('/suggest?q=st')).body;
+    expect(api.catalog.searchDiscovery).toHaveBeenLastCalledWith('st', {
+      kinds: ['scene', 'performer', 'studio', 'tag'],
+      limit: 50,
+      category: 'gay',
+      excludePerformerId: [fixtureUuid(600), fixtureUuid(800)],
+      excludeStudioId: [fixtureUuid(701)],
+      excludeTagId: [fixtureUuid(752)],
+      excludeSceneId: [fixtureUuid(1)],
+    });
+    // The fixture's search ignores them; what Core would have left out is dropped all the same.
+    expect(ids(groups.performers)).toEqual(
+      Array.from({ length: 8 }, (_, index) => fixtureUuid(601 + index))
+    );
+    expect(ids(groups.studios)).not.toContain(fixtureUuid(701));
+    expect(groups.studios).toHaveLength(8);
+    expect(ids(groups.tags)).toEqual([fixtureUuid(750), fixtureUuid(751)]);
+    expect(ids(groups.scenes)).toEqual([2, 4, 5, 7, 8].map((index) => fixtureUuid(index)));
+    fixture.owner.state.unreadable = '/api/v1/user-settings/visual';
+    expect((await getJson('/suggest?q=st')).body.groups.performers[0].id).toBe(fixtureUuid(600));
   });
 
   it('never sends the session tokens in a browse answer', async () => {
@@ -1845,6 +1920,18 @@ describe('/api/headset/v1 home feed', () => {
     expect(
       body.rails.flatMap((rail) => rail.items).some((card) => card.studio?.id === fixtureUuid(850))
     ).toBe(false);
+  });
+
+  it('leaves blocked performers out of the performer row', async () => {
+    await start();
+    const row = async () => (await feed()).body.performers.map(({ id }) => id);
+    const all = await row();
+    expect(all.length).toBeGreaterThan(2);
+    fixture.owner.state.visual = {
+      excludedEntities: { performers: [{ id: all[1], name: 'Blocked' }] },
+    };
+    expect(await row()).not.toContain(all[1]);
+    expect(await row()).toContain(all[0]);
   });
 
   it('moves cards this headset has seen after unseen ones, on the server’s clock', async () => {
