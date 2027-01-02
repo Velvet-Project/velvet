@@ -47,8 +47,8 @@ func TestStackComposeIsPinnedPrivateAndReadOnly(t *testing.T) {
 	compose := string(payload)
 	for _, required := range []string{
 		"name: velvet\n",
-		`${VELVET_SERVER_IMAGE:-ghcr.io/velvet-project/velvet-server:${VELVET_VERSION:-v0.3.0-beta.3}}`,
-		`${VELVET_WEB_IMAGE:-ghcr.io/velvet-project/velvet-web:${VELVET_VERSION:-v0.3.0-beta.3}}`,
+		`${VELVET_SERVER_IMAGE:-ghcr.io/velvet-project/velvet-server:${VELVET_VERSION:-v0.7.0-beta.1}}`,
+		`${VELVET_WEB_IMAGE:-ghcr.io/velvet-project/velvet-web:${VELVET_VERSION:-v0.7.0-beta.1}}`,
 		`VELVET_DEVICE_CREDENTIAL_KEY: "${VELVET_DEVICE_CREDENTIAL_KEY:-}"`,
 		`VELVET_PROTOCOL_SERVICE_TOKEN: "${VELVET_PROTOCOL_SERVICE_TOKEN:-}"`,
 		`VELVET_BACKUP_ENCRYPTION_KEY: "${VELVET_BACKUP_ENCRYPTION_KEY:-}"`,
@@ -126,6 +126,20 @@ func TestStackComposeIsPinnedPrivateAndReadOnly(t *testing.T) {
 	for _, forbidden := range []string{"9999:9999", "VELVET_STASH_MIGRATION_BRIDGE_ENABLED: true", "network_mode: host", "pull_policy: never"} {
 		if strings.Contains(compose, forbidden) {
 			t.Errorf("release-candidate compose contains unsafe coexistence setting %q", forbidden)
+		}
+	}
+}
+
+// Compose before 2.30 refuses a missing bind source, and it creates every container before data-init runs.
+func TestStackComposeCreatesItsOwnMissingDataFolders(t *testing.T) {
+	payload, err := os.ReadFile("../../../../deploy/compose/compose.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for folder, target := range map[string]string{"postgres": "/var/lib/postgresql/data", "valkey": "/data", "web": "/app/data"} {
+		mount := "source: \"${VELVET_DATA_PATH:-./data}/" + folder + "\"\n        target: " + target + "\n        bind:\n          create_host_path: true\n"
+		if !strings.Contains(string(payload), mount) {
+			t.Errorf("a first start needs create_host_path: true on the %s folder", folder)
 		}
 	}
 }
@@ -866,8 +880,8 @@ func TestStackComposeDefaultsToPublishedImagesSoftwareOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	for service, want := range map[string]string{
-		"velvet-server": "ghcr.io/velvet-project/velvet-server:v0.3.0-beta.3",
-		"velvet-web":    "ghcr.io/velvet-project/velvet-web:v0.3.0-beta.3",
+		"velvet-server": "ghcr.io/velvet-project/velvet-server:v0.7.0-beta.1",
+		"velvet-web":    "ghcr.io/velvet-project/velvet-web:v0.7.0-beta.1",
 	} {
 		if got := config.Services[service].Image; got != want {
 			t.Errorf("%s image = %q, want %q", service, got, want)

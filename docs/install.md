@@ -5,8 +5,8 @@ A step-by-step first install with Docker Compose, plus upgrades, GPUs and backup
 
 Start with a new Velvet installation. You can scan your media folders or
 [import your collection from Stash](../apps/server/docs/stash-import.md); neither needs a
-previous Velvet installation or backup. See the [0.4.0 upgrade checklist](release-0.4.0.md) or the
-[0.5.0 beta release notes](release-0.5.0.md). The final planned beta series is 0.5.0, followed by 1.0.0.
+previous Velvet installation or backup. If you already run a
+Velvet beta, read the [0.7.0-beta.1 release notes](release-0.7.0.md) before you update.
 
 ## Requirements
 
@@ -29,7 +29,7 @@ All commands run on your server.
 ### 1. Get the files
 
 ```sh
-git clone https://github.com/Velvet-Project/velvet.git
+git clone --branch v0.7.0-beta.1 https://github.com/Velvet-Project/velvet.git
 cd velvet/deploy/compose
 ```
 
@@ -47,7 +47,7 @@ overwrite an existing file. For an existing installation, [keep your original ke
   tmp=$(mktemp .env.XXXXXX)
   trap 'rm -f "$tmp"' EXIT
   cat > "$tmp" <<EOF
-VELVET_VERSION=v0.5.0-beta.1
+VELVET_VERSION=v0.7.0-beta.1
 COMPOSE_FILE=compose.yaml:compose.loopback.yaml
 VELVET_PUBLIC_URL=http://127.0.0.1:13000
 VELVET_MEDIA_PATH=/srv/media
@@ -79,7 +79,7 @@ Open `.env` in a text editor and set the following values.
 
 | Setting | What to put there |
 | --- | --- |
-| `VELVET_VERSION` | The release to run. For example, set `v0.5.0-beta.1`. Check the [release notes](https://github.com/Velvet-Project/velvet/releases) for a newer release. |
+| `VELVET_VERSION` | The release to run. For example, set `v0.7.0-beta.1`. Check the [release notes](https://github.com/Velvet-Project/velvet/releases) for a newer release. |
 | `VELVET_MEDIA_PATH` | The folder with your videos, for example `/srv/media`. It must already exist. Velvet sees it as `/media`, read-only. |
 | `VELVET_DATA_PATH` | Where Velvet keeps thumbnails, backups, plugin data and the bundled database, for example `/srv/velvet/data`. Keep this directory even with external PostgreSQL. |
 | `PUID` and `PGID` | The user and group ID Velvet runs as. That user must be able to read your media. `id -u` and `id -g` print yours. |
@@ -162,7 +162,7 @@ has ready-made Traefik and nginx settings, and covers CDNs and shared networks.
 
 #### Plain HTTP on your own network
 
-HTTPS is recommended. Without it, browsers on a network you trust can still use Velvet 1.0 or newer.
+HTTPS is recommended. Without it, browsers on a network you trust can still use Velvet 0.6 or newer.
 Reserve a fixed address for the server in your router: if it changes, Web cannot start. With
 `192.168.1.20` as that address, set:
 
@@ -188,7 +188,12 @@ firewall such as `ufw` blocks it.
 
 ### Optional external PostgreSQL
 
-Velvet starts PostgreSQL by default. To use an external database with this checkout,
+Velvet starts PostgreSQL by default. For an external database, use PostgreSQL 15 or newer.
+If it runs in a container, give it 1 GiB of shared memory to support concurrent searches.
+See [external PostgreSQL](../apps/server/docs/deployment.md#using-an-external-postgresql)
+for the container setting and certificate checks.
+
+To use an external database with this checkout,
 append `:compose.external-postgres.yaml` to `COMPOSE_FILE` in `.env`. Set
 `VELVET_DATABASE_DSN` and replace the generated `VELVET_POSTGRES_PASSWORD` with the
 database role’s password. Use the [full Compose stack and matching overlay](../deploy/compose/README.md#external-postgresql).
@@ -339,50 +344,153 @@ entrypoint checks for the old Alpine owner's UID 70 before changing ownership. C
 can hide that signal. If you used the Alpine image, migrate even if the check stays silent.
 [PostgreSQL explains the collation risk](https://www.postgresql.org/docs/17/sql-altercollation.html).
 
-For the default bundled database, test this procedure on an isolated copy first. Plan space for
-the original cluster, a private dump and the new cluster. Run commands from the stack directory
-using the same Compose project and overlays as the installation.
+For the default bundled database, follow the steps below. Test them on an isolated copy first if
+you can. You need free space for a second copy of the database and an export.
 
-1. Follow [Backups and restore](#backups-and-restore) and preserve the original configuration,
-   keys and data. Stop Web, Server and any other writers. Keep the old database running while
-   you export it. Use the configured user and database if you changed the defaults.
+Run everything from `deploy/compose` in one terminal, one block at a time. Stop if a block ends
+with an error. If you changed the database user or name, use yours. If your installation has
+extra database roles, create them again before the import in step 7.
 
-   ```sh
-   (
-     set -eC
-     umask 077
-     docker compose exec -T postgres pg_dump -U velvet -d velvet -Fc > velvet-before-debian.dump
-     docker compose exec -T postgres pg_restore --list < velvet-before-debian.dump > /dev/null
-   )
-   ```
+Set two folders first: your own `VELVET_DATA_PATH`, and a new folder for your way back. Keep the
+new one outside your media and data folders, but on the same disk as your data folder if you can:
 
-2. Continue only if the export and archive check succeeded. Store the dump outside the served
-   folders. Stop the old database.
-   Keep its storage intact. For the release stack, move only the stopped `postgres` directory
-   under `VELVET_DATA_PATH` to a separate rollback location. For a source installation, select a
-   fresh named volume for the `postgres` service. Preserve the old volume and the other services'
-   data.
-3. Apply the new Compose files and image pins while writers remain stopped. Start only the
-   bundled database with `docker compose up -d --wait postgres`. After it becomes healthy,
-   recreate any additional roles your installation uses. Restore into the empty database
-   initialized by the image.
+```sh
+data="/srv/velvet/data"
+old="/srv/velvet/before-0.7"
+```
+
+1. Stop the web app and server, and anything else that writes to the database. The database keeps
+   running:
 
    ```sh
-   docker compose exec -T postgres pg_restore -U velvet -d velvet --single-transaction --exit-on-error < velvet-before-debian.dump &&
-     docker compose exec -T postgres psql -U velvet -d velvet -v ON_ERROR_STOP=1 -c 'ANALYZE'
+   docker compose stop velvet-web velvet-server
    ```
 
-4. Stop on any error. Compare table counts with the original, then complete the normal update
-   and check library search and playback before allowing other writers. For rollback, stop the
-   new stack and restore the original image settings, storage and matching application backup
-   together. Keep writes paused during verification so rollback cannot discard new activity.
+2. **Only for small libraries:** take an encrypted backup. Skip this step if you have more than about
+   5,000 scenes, a large number of images, or less than 6 GB of free memory: the backup holds the whole
+   database in memory. The copies from the next steps are your way back, with or without it. It needs
+   `VELVET_BACKUP_ENCRYPTION_KEY` in `.env`:
+
+   ```sh
+   docker compose run --rm velvet-server backup create 00000000-0000-4000-8000-000000000001 --encrypt
+   ```
+
+   If this backup fails, leave it out and go on with step 3. Your installation has not changed.
+
+3. Copy your settings and plugin data. They belong to different users, so this needs `sudo`:
+
+   ```sh
+   : "${data:?set data and old first}" "${old:?set data and old first}" &&
+     sudo mkdir -m 700 "$old" &&
+     sudo chown "$(id -u):$(id -g)" "$old" &&
+     cp -p .env "$old/env" &&
+     sudo cp -a "$data/extensions" "$old/extensions"
+   ```
+
+4. Export the database and count its rows. Go on only if you see `Export is fine`:
+
+   ```sh
+   : "${old:?set data and old first}" && test ! -e "$old/postgres" &&
+     printf '%s\n' "SELECT format('SELECT %L, count(*) FROM %I.%I', tablename, schemaname, tablename) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1 \gexec" > "$old/count.sql" &&
+     docker compose exec -T postgres pg_dump -U velvet -d velvet -Fc > "$old/velvet.dump" &&
+     docker compose exec -T postgres pg_restore --list < "$old/velvet.dump" > /dev/null &&
+     docker compose exec -T postgres psql -U velvet -d velvet -At < "$old/count.sql" > "$old/rows-before.txt" &&
+     echo "Export is fine"
+   ```
+
+5. Stop the database, move its folder aside and make an empty one. Go on only if you see
+   `Database moved`:
+
+   ```sh
+   : "${data:?set data and old first}" "${old:?set data and old first}" &&
+     test ! -e "$old/postgres" &&
+     docker compose stop postgres &&
+     sudo mv "$data/postgres" "$old/postgres" &&
+     sudo mkdir "$data/postgres" &&
+     echo "Database moved"
+   ```
+
+6. Fetch the release tag and switch to its Compose files. Save any local changes first.
+
+   ```sh
+   git fetch origin tag v0.7.0-beta.1 &&
+     git checkout --detach v0.7.0-beta.1
+   ```
+
+   Check image overrides in `.env` and Compose overrides before starting any services.
+   Update the server, web app and any [remote workers](../apps/server/docs/remote-transcoding.md)
+   to the same release. Workers need protocol 4 to receive jobs.
+
+   Then set the version and add the new key for sync. Keep a copy of the key with your other keys:
+
+   ```sh
+   sed -i 's/^VELVET_VERSION=.*/VELVET_VERSION=v0.7.0-beta.1/' .env &&
+     { grep -q '^VELVET_USER_DATA_KEY=.' .env ||
+       printf '\nVELVET_USER_DATA_KEY=%s\n' "$(openssl rand -base64 32)" >> .env; } &&
+     grep -E '^VELVET_(VERSION|USER_DATA_KEY)=.' .env | cut -d= -f1
+   ```
+
+   You should see one line for each. If one is missing, add it by hand before you go on.
+
+7. Start the new, empty database:
+
+   ```sh
+   docker compose up -d --wait postgres
+   ```
+
+   Then import and compare the rows. Go on only if you see `Import is complete`:
+
+   ```sh
+   docker compose exec -T postgres pg_restore -U velvet -d velvet --single-transaction --exit-on-error < "$old/velvet.dump" &&
+     docker compose exec -T postgres psql -U velvet -d velvet -v ON_ERROR_STOP=1 -c 'ANALYZE' &&
+     docker compose exec -T postgres psql -U velvet -d velvet -At < "$old/count.sql" > "$old/rows-after.txt" &&
+     diff "$old/rows-before.txt" "$old/rows-after.txt" &&
+     echo "Import is complete"
+   ```
+
+8. Check that the right disk is mounted and that `data` still matches
+   `VELVET_DATA_PATH` in `.env`. For **bundled PostgreSQL only**, confirm that
+   `sudo cat "$data/postgres/PG_VERSION"` prints `17`. If the file is missing or the
+   version differs, stop here and check the disk and path before running preflight.
+
+   Start Velvet, then check your library, search and playback. If the library opens
+   empty, [stop and check the data disk](#if-the-library-opens-empty).
+
+   ```sh
+   ./preflight.sh && docker compose pull && docker compose up -d --wait
+   ```
+
+**If a step fails:**
+
+If you see `set data and old first`, set the two folders and run the block again. Otherwise:
+
+- **Before you see `Database moved` or `Database copied`,** run `sudo ls "$data/postgres/PG_VERSION"`.
+  If it shows the file, your database is still in its place and your installation has not changed.
+  Run `docker compose up -d --wait` to go on with the old version. Before you try again, choose a
+  new folder for `old` with enough space. If it does not show the file, run the remaining commands
+  of step 5. If the old version does not start because files are missing, or the `mkdir` in
+  step 5 says `File exists`, [go back](release-0.7.0.md#before-you-update): the complete database
+  is in `old`.
+- **After that,** fix the cause, then run the failed command and the ones after it, not the whole
+  block. If the import in step 7 failed, you can run its block again. If you cannot fix it,
+  [go back](release-0.7.0.md#before-you-update).
+
+With an external database, nothing has changed until step 6.
+
+Keep the `before-0.7` folder until you are sure you will not go back. It holds your old keys and
+an unencrypted copy of the database. Then delete it.
+To go back, see the [release notes](release-0.7.0.md#before-you-update).
+
+For a source installation, select a fresh named volume for the `postgres` service instead of
+step 5, and keep the old volume and the other services' data.
 
 For an isolated demo, use a fresh demo project, data path and database volume with the synthetic
 corpus. Never load a customer dump into the demo.
 
 ## Later updates
 
-If your bundled database runs Alpine, complete the [PostgreSQL migration](#bundled-postgresql-upgrade-from-alpine-to-debian) before switching images.
+If your bundled database runs Alpine, follow the [PostgreSQL migration](#bundled-postgresql-upgrade-from-alpine-to-debian)
+instead. It includes the whole update.
 
 These steps are for an installation you already use. First-time setup and Stash imports do not
 use the Velvet restore workflow.
@@ -392,13 +500,47 @@ use the Velvet restore workflow.
    open the migrated storage. Keep the matching keys separately. To roll back, restore
    the pre-upgrade database and extension root together, including hidden files, with the
    original version and its settings. Test this on an isolated copy first.
-2. Run `git pull` in the `velvet` folder, then set `VELVET_VERSION` in `deploy/compose/.env` to the
-   new release.
+2. From the directory containing your `velvet` checkout, run the following commands.
+   Replace `v0.7.0-beta.1` with the release tag you want, including the leading `v`.
+
+   ```sh
+   cd velvet &&
+     version=v0.7.0-beta.1 &&
+     git fetch origin tag "$version" &&
+     git checkout --detach "$version"
+   ```
+
+   Stop if any command fails. Set `VELVET_VERSION` in `deploy/compose/.env` to the
+   same tag on the server and all workers. Check any image overrides too.
 3. Preserve all existing keys. If the release requires a new key, check the release notes first.
    `scripts/generate-secrets.sh` explicitly fills **all** empty secret settings, including optional
    ones. Only use it after confirming none of your existing keys are missing.
-4. From `deploy/compose`: `./preflight.sh`, then `docker compose pull`, then
-   `docker compose up -d --wait`. Velvet updates its database on start.
+4. Check that the correct disk is mounted and that `VELVET_DATA_PATH` in
+   `deploy/compose/.env` points to your existing data. For **bundled PostgreSQL only**,
+   replace the example path below with that value. Stop if the file is missing or the
+   version differs from your installed PostgreSQL major version.
+
+   ```sh
+   data="/srv/velvet/data"
+   sudo cat "$data/postgres/PG_VERSION"
+   ```
+
+5. From the `velvet` checkout, start the new version and check your library.
+
+   ```sh
+   cd deploy/compose &&
+     ./preflight.sh &&
+     docker compose pull &&
+     docker compose up -d --wait
+   ```
+
+### If the library opens empty
+
+After an update or restart, **stop the stack** with
+`docker compose stop` from `deploy/compose`. Check the mount and `VELVET_DATA_PATH`
+before you scan, import or restore anything. A missing disk or a typo can cause
+Compose to create fresh folders and PostgreSQL to initialize an empty database.
+For an external database, also verify that the connection points to the right database.
 
 ## Backups and restore
 
@@ -411,7 +553,16 @@ Core requires `--encrypt` when an installed User Data plugin holds files, even w
 Save the matching `VELVET_USER_DATA_KEY` separately for recovery. The backup does not
 hold your media, Velvet-managed originals (add `--include-managed-media`), the thumbnails and
 previews (Velvet makes them again), problem reports, or sensitive plugin data such as People
-Identification's, which has its own protected export. From `deploy/compose`:
+Identification's, which has its own protected export.
+
+**This backup is for small libraries.** It holds the whole database in memory: in our tests with
+generated libraries about 1 GB for every 1,000 to 2,500 scenes. It also stops with `database changed while the backup snapshot was
+created` if the server changes anything meanwhile, so stop the web app and server first, and start
+them again afterward. Check that it really finishes, above all if you run it on a schedule: the newest
+entry of `backup list` with the same long ID must say `completed`. Expect a restore to need at least as
+much memory.
+
+From `deploy/compose`:
 
 ```sh
 docker compose run --rm velvet-server backup create 00000000-0000-4000-8000-000000000001 --encrypt
@@ -425,6 +576,21 @@ installation**, not over a running one. The plan checks the backup and changes n
 needs the exact confirmation the plan prints. See
 [installation backup and restore](../apps/server/docs/deployment.md#installation-backup-and-restore)
 for the full steps.
+
+**For a larger library,** set the two folders and follow steps 1, 3 and 4 of the
+[update from Alpine](#bundled-postgresql-upgrade-from-alpine-to-debian), with a new folder for `old`
+each time. Then copy the originals that Velvet cannot make again, and start Velvet:
+
+```sh
+: "${data:?set data and old first}" "${old:?set data and old first}" &&
+  { ! sudo test -d "$data/velvet" || sudo cp -a "$data/velvet" "$old/velvet"; } &&
+  docker compose up -d --wait
+```
+
+The new folder holds your keys and an unencrypted export of the database, so protect it. With an
+external database, make the export with your own tools instead of step 4. Do not copy the `postgres`
+folder while the database is running: that copy can be unusable. This guide does not describe yet how
+to bring such a copy back. Try it on a separate installation before you rely on it.
 
 ## Other ways to install
 

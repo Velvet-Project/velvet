@@ -22,8 +22,8 @@ find something to watch, and pick up where you left off.
 There's no Velvet account and no Velvet cloud. Your library stays on your disks, and the standard
 install mounts it read-only.
 
-**Velvet is in beta as we prepare for 1.0.0.** Expect rough edges. Find the latest download and
-changes on the [releases page](https://github.com/Velvet-Project/velvet/releases).
+**Velvet is in beta as we prepare for 1.0.0.** Read the [0.7.0-beta.1 upgrade notes](docs/release-0.7.0.md) before updating an existing installation.
+Downloads are on the [releases page](https://github.com/Velvet-Project/velvet/releases).
 
 > **Built with AI tools.** We use them on purpose, and so can you. A maintainer approves every
 > change; you're responsible for every line you submit. We may decline any pull request. See
@@ -40,8 +40,9 @@ changes on the [releases page](https://github.com/Velvet-Project/velvet/releases
 
 ## Get started
 
-Velvet runs on your own Linux server with Docker. You also need a sign-in provider and an HTTPS
-address; the [install guide](docs/install.md) walks through the setup.
+Velvet runs on your own Linux server with Docker. You can sign in with one administrator account.
+For more people, add a sign-in provider; for access from outside your network, an HTTPS address. The
+[install guide](docs/install.md) walks through the setup.
 
 1. [Install Velvet](docs/install.md) and sign in.
 2. Add the folders that hold your videos.
